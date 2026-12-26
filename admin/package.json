@@ -1,0 +1,19 @@
+{
+  "name": "@caudillos/admin",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@fontsource/archivo": "^6.0.0",
+    "@fontsource/unna": "^6.0.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

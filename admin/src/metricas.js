@@ -1,6 +1,6 @@
 // The numbers of the game, for whoever runs it. The server only answers to
 // the accounts it knows as staff.
-import { civs, safe } from "./game.js";
+import { civs, safe } from "../../juego/src/game.js";
 
 const whole = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 const fmt = (n) => whole.format(n ?? 0);

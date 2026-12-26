@@ -41,7 +41,6 @@ import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
 import { meter } from "./medidor.js";
 import { workshop } from "./taller.js";
-import { metricsPage } from "./metricas.js";
 import {
   World,
   loadArt,
@@ -1221,7 +1220,7 @@ const preferences = () => `<div class="scale-control">
  </div>
  <button id="power" aria-pressed="${saving}">${icon(Gauge)}Ahorro de recursos: ${saving ? "sí, 30 cuadros" : "no, 60 cuadros"}</button>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
- ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Métricas del juego</button>` : ""}
+ ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Abrir el panel del juego</button>` : ""}
  <div class="switches" role="group" aria-label="Sonido">${[
    ["musica", "Música"],
    ["ambiente", "Ambiente"],
@@ -1258,25 +1257,8 @@ function bindPreferences(back) {
       panel.toggle();
       back();
     };
-  if ($("#metrics")) $("#metrics").onclick = () => numbers(back);
-}
-/** Who plays and how it goes, for whoever runs the game. */
-async function numbers(back) {
-  const links =
-    '<div class="links"><button id="again">Actualizar</button><button id="back">Volver</button></div>';
-  const open = (body) => {
-    modal("Métricas", "metrics", body + links);
-    $("#again").onclick = () => numbers(back);
-    $("#back").onclick = back;
-  };
-  open('<p role="status">Contando…</p>');
-  let body;
-  try {
-    body = metricsPage(await accounts.metrics());
-  } catch (err) {
-    body = `<p>${err.message}</p>`;
-  }
-  if (mode === "metrics") open(body);
+  if ($("#metrics"))
+    $("#metrics").onclick = () => open("/dominios/panel", "_blank", "noopener");
 }
 /** The menu of the persistent world. */
 function settings() {

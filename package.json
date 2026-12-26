@@ -5,15 +5,16 @@
   "type": "module",
   "workspaces": [
     "juego",
+    "admin",
     "servidor"
   ],
   "scripts": {
     "reglas": "cd reglas && blood check && blood lint && blood test && blood build --target wasm32 --emit cdylib -o engine.wasm",
     "dev": "bun run --filter @caudillos/juego dev",
-    "build": "bun run --filter @caudillos/juego build && bun run --filter @caudillos/servidor build",
+    "build": "bun run --filter @caudillos/juego --filter @caudillos/admin build && bun run --filter @caudillos/servidor build",
     "test": "bun run --filter \"*\" test",
     "package": "bun run --filter @caudillos/juego package",
-    "format": "prettier --write juego/src juego/tests juego/tools"
+    "format": "prettier --write juego/src juego/tests juego/tools admin/src admin/tests"
   },
   "devDependencies": {
     "prettier": "^3.10.3"
