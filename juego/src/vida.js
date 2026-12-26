@@ -547,9 +547,10 @@ export class Life {
     if (d < Math.max(0.08, stride)) return true;
     const want = Math.atan2(dx, dz),
       turn = Math.atan2(Math.sin(want - a.angle), Math.cos(want - a.angle));
-    a.angle += turn * Math.min(1, dt * (a.kind === "carro" ? 1.6 : 7));
+    const pulled = a.kind === "carro" || a.kind === "arado";
+    a.angle += turn * Math.min(1, dt * (pulled ? 1.6 : 7));
     // Carts swing round their corners. Everybody else goes straight there.
-    const wide = a.kind === "carro" && d > 1.4;
+    const wide = pulled && d > 1.4;
     a.x += (wide ? Math.sin(a.angle) : dx / d) * stride;
     a.z += (wide ? Math.cos(a.angle) : dz / d) * stride;
     a.step = (a.step + stride / a.scale / STRIDE[a.kind]) % 1;

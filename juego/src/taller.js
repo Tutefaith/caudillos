@@ -58,7 +58,8 @@ export function workshop({ icon, notice, facts, watch }) {
         ],
       ]);
     if (f.world) {
-      const { world } = f;
+      const { world } = f,
+        { figures } = world;
       if (!still)
         groups.push([
           "Costo por cuadro",
@@ -79,8 +80,16 @@ export function workshop({ icon, notice, facts, watch }) {
             "Resolución",
             `${world.canvas.width} × ${world.canvas.height} (${Math.round(world.ratio * 100)} %)`,
           ],
-          ["Figuras", whole.format(world.count ?? 0)],
-          ["Texturas", mb(world.vram ?? 0)],
+          ["Imágenes", whole.format(world.count ?? 0)],
+          ...(figures?.shown
+            ? [
+                [
+                  "Figuras",
+                  `${whole.format(figures.shown)} · ${whole.format(figures.triangles / 1000)} mil triángulos · ${ms(figures.cost)}`,
+                ],
+              ]
+            : []),
+          ["Texturas", mb((world.vram ?? 0) + (figures?.vram ?? 0))],
           ...(f.map ? [["Último mapa", ms(f.map)]] : []),
           ...(heap ? [["Memoria", mb(heap)]] : []),
         ],

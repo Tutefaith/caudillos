@@ -1388,7 +1388,7 @@ export function realm({
         second = t;
         ticking();
       }
-      if (tab !== "pueblo" || !village || t - last < (saving() ? 52 : 26))
+      if (tab !== "pueblo" || !village || t - last < (saving() ? 26 : 10))
         return false;
       const dt = Math.min(0.2, last ? (t - last) / 1000 : 0);
       last = t;
@@ -1408,6 +1408,7 @@ export function realm({
         if (Math.hypot(flight.x - world.x, flight.z - world.z) < 0.03)
           flight = null;
       }
+      world.adapt(dt, t);
       world.draw([], 0, dt, lag / 0.05);
       place();
       heard += dt;

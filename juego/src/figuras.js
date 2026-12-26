@@ -64,12 +64,12 @@ vec3 film(vec3 c){
 void main(){
  if(any(lessThan(gl_FragCoord.xy,box.xy))||any(greaterThan(gl_FragCoord.xy,box.zw)))discard;
  vec3 n=normalize(normal);if(!gl_FrontFacing)n=-n;
- float ao=shade.b,face=dot(n,L),day=smoothstep(-.06,1.,face)*max(face,0.)+max(face,0.);day*=.5;
+ float ao=shade.b,day=max(dot(n,L),0.);
  if(day>0.)day*=lit(at+n*.03);
  vec3 base=texture(skin,tex,-.6).rgb;
- vec3 sky=mix(vec3(.2,.17,.11),vec3(.56,.67,.86),n.y*.5+.5)*mix(.35,1.,ao)*ao;
+ vec3 sky=mix(vec3(.26,.24,.2),vec3(.53,.63,.81),smoothstep(-.9,.5,n.y))*ao;
  float edge=pow(1.-max(dot(n,V),0.),3.);
- vec3 c=base*(vec3(1.42,1.27,1.05)*day*mix(.7,1.,ao)+sky);
+ vec3 c=base*(vec3(1.337,1.203,.989)*day*mix(.6,1.,ao)+sky);
  c+=(base*.7+.05)*edge*(.18+.5*max(n.y,0.))*vec3(.8,.9,1.)*ao;
  c=film(c*1.087);
  vec2 m=min(shade.rg*1.04,1.);
@@ -361,12 +361,16 @@ export class Figures {
     this.cost = 0;
   }
   /** Adds a figure, or says that its model is not here. `o` remembers its body
-   * between pictures. who: { rider, mount, team, coat, cloth, scale }. */
+   * between pictures. who: { rider, mount, team, coat, cloth, scale }, or
+   * { cart, crew: [{ model, at: [x, z] }], shift } for what others pull. */
   add(o, who, now, alpha = 1) {
     const began = performance.now(),
+      base = who.mount ?? who.cart,
       rider = who.rider && this.get(who.rider),
-      mount = who.mount && this.get(who.mount);
-    if ((who.rider && !rider) || (who.mount && !mount)) return null;
+      mount = base && this.get(base),
+      crew = who.crew?.map((c) => this.get(c.model));
+    if ((who.rider && !rider) || (base && !mount) || crew?.includes(null))
+      return null;
     let b = o.body;
     if (
       !b ||
@@ -382,39 +386,67 @@ export class Figures {
       b = o.body = {
         rider: rider ? make(rider, 0) : undefined,
         mount: mount ? make(mount, 31) : undefined,
+        crew: crew?.map((model, n) => ({
+          actor: make(model, 50 + n),
+          phase: chance(seed + n),
+          pace: 0,
+        })),
         phase: chance(seed + 2),
         tall: 0.96 + chance(seed + 4) * 0.08,
-        // A corpse whose fall nobody saw is already on the ground.
-        since: 0,
       };
     }
     const scale = (who.scale ?? 1) * b.tall,
       legs = b.mount ?? b.rider;
     now.scale = scale;
-    // Below or above the walk: the ground covered by a cycle is that of the
-    // clip on top, and both share the same instant of the step.
-    direct(
-      legs,
-      b.mount
-        ? { ...now, due: undefined, struck: false, work: false, cheer: false }
-        : now,
-    );
-    if (b.mount && b.rider) direct(b.rider, { ...now, mounted: true });
+    if (who.cart) legs.play("walk", { t: 0 });
+    else if (!b.mount) direct(legs, now);
+    else {
+      // The horse only carries. What the rider does with the arms is apart.
+      const under = { ...now, due: undefined, struck: false, cheer: false };
+      direct(legs, b.rider ? under : now);
+      if (b.rider) direct(b.rider, { ...now, mounted: true });
+    }
+    // Feet go with the ground: a cycle covers what its clip says.
     const stride = legs.top.clip.stride || (b.mount ? 1.9 : 1.12);
     b.phase += (now.moved ?? 0) / (stride * scale);
     b.phase -= Math.floor(b.phase);
     legs.tick(now.dt, b.phase);
     if (b.mount && b.rider) b.rider.tick(now.dt, b.phase);
+    b.crew?.forEach((c, n) => this.pull(c, who.crew[n], o, who, scale, now.dt));
     const item = this.stage(o, b, who, scale, alpha);
     this.cost += performance.now() - began;
     return item ?? true;
+  }
+  /** One of those who pull: goes where the shaft takes it, on its own feet. */
+  pull(c, { at, coat, team }, o, who, scale, dt) {
+    const s = Math.sin(o.angle) * scale,
+      k = Math.cos(o.angle) * scale,
+      z = at[1] + (who.shift ?? 0),
+      x = o.px + k * at[0] + s * z,
+      y = o.pz - s * at[0] + k * z;
+    let far = c.x === undefined ? 0 : Math.hypot(x - c.x, y - c.z);
+    if (far > 1) far = 0;
+    const back = far && (x - c.x) * s + (y - c.z) * k < -0.4 * far * scale;
+    Object.assign(c, {
+      x,
+      z: y,
+      coat: coat ?? who.coat,
+      team: team ?? who.team,
+    });
+    if (dt > 0) c.pace += (far / dt - c.pace) * (1 - Math.exp(-dt * 10));
+    direct(c.actor, { dt, pace: c.pace, scale });
+    const stride = c.actor.top.clip.stride || 1.2;
+    c.phase += (back ? -far : far) / (stride * scale) + 1;
+    c.phase -= Math.floor(c.phase);
+    c.actor.tick(dt, c.phase);
   }
   /** Outline on screen. Nothing outside of it is worth posing. */
   stage(o, b, who, scale, alpha) {
     const { eye } = this,
       angle = o.angle ?? 0,
-      x = o.px - eye.x,
-      z = o.pz - eye.z,
+      shift = (who.shift ?? 0) * scale,
+      x = o.px - eye.x + Math.sin(angle) * shift,
+      z = o.pz - eye.z + Math.cos(angle) * shift,
       y = o.y ?? 0,
       sx = x,
       sy = y * TALL - z * FLAT;
@@ -474,6 +506,20 @@ export class Figures {
         box[3] += swing;
       } else around(rider, 0, 0);
       part(rider, seat, who.team, who.cloth ?? who.coat);
+    }
+    for (const c of b.crew ?? []) {
+      const steer = Math.max(-0.3, Math.min(0.3, (o.spin ?? 0) * 0.5)),
+        ck = Math.cos(angle + steer) * scale,
+        cs = Math.sin(angle + steer) * scale,
+        cx = c.x - eye.x,
+        cz = c.z - eye.z;
+      part(
+        c.actor,
+        [ck, 0, cs, cx, 0, scale, 0, y, -cs, 0, ck, cz],
+        c.team,
+        c.coat,
+      );
+      around(c.actor, (cx - x) / scale, (-(cz - z) * FLAT) / scale);
     }
     const [kx, ky] = this.px,
       lean = Math.abs(roll) + Math.abs(pitch) + 0.02;

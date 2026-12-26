@@ -1698,7 +1698,7 @@ function frame(t) {
   const began = performance.now();
   const scene = turn(t);
   if (scene) {
-    const cap = scene === "pueblo" ? (saving ? 15 : 30) : saving ? 30 : 60;
+    const cap = saving ? 30 : 60;
     meter.frame(scene, t, performance.now() - began, cap);
   }
 }

@@ -1,18 +1,17 @@
 // Stand-in figures that follow docs/figuras.md, made of simple tubes. They let
 // the renderer be tried without the real models:
 //   node tools/figuras-prueba.mjs <empty folder> [names…]
-import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { TAU, mul, pack, qx, qy, qz } from "./tubos.mjs";
 
 const { sin, cos, PI, hypot, acos, atan2, max, min, sqrt } = Math;
-const TAU = PI * 2;
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (t) => ((t = max(0, min(1, t))), t * t * (3 - 2 * t));
 
 // A strip of flat colours is the whole texture.
 const INK = {
-  paño: [205, 205, 205],
+  paño: [184, 184, 184],
   piel: [176, 122, 88],
   hilo: [212, 204, 184],
   cuero: [92, 60, 38],
@@ -21,107 +20,6 @@ const INK = {
   caña: [170, 134, 84],
   lana: [214, 204, 184],
 };
-const inks = Object.keys(INK);
-function png(colors) {
-  const crc = (b) => {
-    let c = -1;
-    for (const n of b) {
-      c ^= n;
-      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
-    }
-    return ~c >>> 0;
-  };
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type), data]),
-      out = Buffer.alloc(body.length + 8);
-    out.writeUInt32BE(data.length, 0);
-    body.copy(out, 4);
-    out.writeUInt32BE(crc(body), body.length + 4);
-    return out;
-  };
-  const W = colors.length * 16,
-    H = 16,
-    raw = Buffer.alloc((W * 3 + 1) * H);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++)
-      raw.set(colors[x >> 4], y * (W * 3 + 1) + 1 + x * 3);
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(W, 0);
-  head.writeUInt32BE(H, 4);
-  head.set([8, 2, 0, 0, 0], 8);
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk("IHDR", head),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
-/** Tubes along lists of [x, y, z, radius, joint, radius z]. */
-function mesh(tubes, sides) {
-  const out = { pos: [], nrm: [], uv: [], col: [], jnt: [], wgt: [], idx: [] };
-  for (const { ink, team = 0, coat = 0, path } of tubes) {
-    const u = (inks.indexOf(ink) + 0.5) / inks.length;
-    const first = path[0],
-      last = path.at(-1);
-    const rings = [[...first], ...path, [...last]];
-    rings[0][3] = rings.at(-1)[3] = 0.001;
-    if (rings[0].length > 5) rings[0][5] = rings.at(-1)[5] = 0.001;
-    const base = out.pos.length / 3;
-    rings.forEach((p, i) => {
-      const a = rings[i < 2 ? 0 : i - 1],
-        b = rings[i < 2 ? 2 : min(rings.length - 1, i + 1)];
-      let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-      const l = hypot(...d) || 1;
-      d = d.map((v) => v / l);
-      const side = Math.abs(d[2]) > 0.8 ? [1, 0, 0] : [0, 0, 1];
-      const cross = (a, b) => [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-      ];
-      let e = cross(side, d);
-      const el = hypot(...e);
-      e = e.map((v) => v / el);
-      const f = cross(d, e);
-      for (let k = 0; k < sides; k++) {
-        const t = (k / sides) * TAU,
-          c = cos(t),
-          s = sin(t),
-          r2 = p[5] ?? p[3];
-        for (let n = 0; n < 3; n++)
-          out.pos.push(p[n] + e[n] * c * p[3] + f[n] * s * r2);
-        const cap = i === 0 ? -1 : i === rings.length - 1 ? 1 : 0;
-        const n = [0, 1, 2].map((n) =>
-          cap ? d[n] * cap : e[n] * c * r2 + f[n] * s * p[3],
-        );
-        const nl = hypot(...n) || 1;
-        out.nrm.push(...n.map((v) => v / nl));
-        out.uv.push(u, 0.5);
-        out.col.push(team, coat, min(1, 0.55 + p[1] * 0.35), 1);
-        out.jnt.push(p[4], 0, 0, 0);
-        out.wgt.push(1, 0, 0, 0);
-      }
-    });
-    for (let i = 0; i < rings.length - 1; i++)
-      for (let k = 0; k < sides; k++) {
-        const a = base + i * sides + k,
-          b = base + i * sides + ((k + 1) % sides);
-        out.idx.push(a, b, a + sides, b, b + sides, a + sides);
-      }
-  }
-  return out;
-}
-
-const qx = (a) => [sin(a / 2), 0, 0, cos(a / 2)],
-  qy = (a) => [0, sin(a / 2), 0, cos(a / 2)],
-  qz = (a) => [0, 0, sin(a / 2), cos(a / 2)];
-const mul = (a, b) => [
-  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
-  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
-  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
-  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
-];
 /** Angles of hip and knee that put a foot at (y, z) from the hip. */
 function leg(y, z, a, b, bend) {
   const d = min(a + b - 1e-4, hypot(y, z)),
@@ -918,172 +816,12 @@ export const NAMES = [
 ];
 /** The bytes of a stand-in figure. */
 export function figure(name) {
-  const { bones, tubes, clips } = BEAST[name]
+  const parts = BEAST[name]
     ? beast(name)
     : name === "gallina" || name === "nandu"
       ? bird(name)
       : person(name);
-  const parts = [],
-    json = {
-      asset: { version: "2.0", generator: "Caudillos, figuras de prueba" },
-      scene: 0,
-      accessors: [],
-      bufferViews: [],
-    };
-  let size = 0;
-  const view = (bytes) => {
-    json.bufferViews.push({
-      buffer: 0,
-      byteOffset: size,
-      byteLength: bytes.length,
-    });
-    const pad = (4 - (bytes.length % 4)) % 4;
-    parts.push(bytes, Buffer.alloc(pad));
-    size += bytes.length + pad;
-    return json.bufferViews.length - 1;
-  };
-  const put = (array, type, componentType, extra = {}) => {
-    const width = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[type];
-    json.accessors.push({
-      bufferView: view(Buffer.from(array.buffer)),
-      componentType,
-      count: array.length / width,
-      type,
-      ...extra,
-    });
-    return json.accessors.length - 1;
-  };
-  const F = (list, type, extra) =>
-    put(new Float32Array(list), type, 5126, extra);
-  // Only turns and shifts, so the resting place of a joint is a sum.
-  const at = [];
-  bones.forEach(
-    ([, parent, t], n) => (at[n] = t.map((v, k) => v + (at[parent]?.[k] ?? 0))),
-  );
-  json.nodes = bones.map(([name, , t], n) => {
-    const children = bones.flatMap((b, i) => (b[1] === n ? [i] : []));
-    return { name, translation: t, ...(children.length ? { children } : {}) };
-  });
-  json.meshes = [];
-  const skin = {
-    joints: bones.map((_, n) => n),
-    inverseBindMatrices: F(
-      at.flatMap(([x, y, z]) => [
-        1,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        -x,
-        -y,
-        -z,
-        1,
-      ]),
-      "MAT4",
-    ),
-  };
-  [14, 6].forEach((sides, level) => {
-    const m = mesh(tubes, sides),
-      bound = (f) =>
-        [0, 1, 2].map((k) =>
-          m.pos.reduce(
-            (s, v, n) => (n % 3 === k ? f(s, v) : s),
-            k * 0 + (f === min ? 1e9 : -1e9),
-          ),
-        );
-    json.meshes.push({
-      name: `${name}_${level}`,
-      primitives: [
-        {
-          attributes: {
-            POSITION: F(m.pos, "VEC3", { min: bound(min), max: bound(max) }),
-            NORMAL: F(m.nrm, "VEC3"),
-            TEXCOORD_0: F(m.uv, "VEC2"),
-            COLOR_0: put(
-              new Uint8Array(m.col.map((v) => Math.round(v * 255))),
-              "VEC4",
-              5121,
-              { normalized: true },
-            ),
-            JOINTS_0: put(new Uint8Array(m.jnt), "VEC4", 5121),
-            WEIGHTS_0: F(m.wgt, "VEC4"),
-          },
-          indices: put(new Uint16Array(m.idx), "SCALAR", 5123),
-          material: 0,
-        },
-      ],
-    });
-    json.nodes.push({ name: `${name}_${level}`, mesh: level, skin: 0 });
-  });
-  json.skins = [skin];
-  json.scenes = [{ nodes: [0, bones.length, bones.length + 1] }];
-  json.materials = [
-    { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } },
-  ];
-  json.textures = [{ source: 0 }];
-  json.images = [
-    { mimeType: "image/png", bufferView: view(png(Object.values(INK))) },
-  ];
-  json.animations = Object.entries(clips).map(
-    ([clip, [duration, pose, stride]]) => {
-      const frames = Math.round(duration * 30),
-        times = F(
-          Array.from({ length: frames + 1 }, (_, n) => (n / frames) * duration),
-          "SCALAR",
-        );
-      const seen = Array.from({ length: frames + 1 }, (_, n) =>
-          pose(n / frames),
-        ),
-        samplers = [],
-        channels = [];
-      const track = (node, path, list, type) => {
-        samplers.push({ input: times, output: F(list.flat(), type) });
-        channels.push({ sampler: samplers.length - 1, target: { node, path } });
-      };
-      bones.forEach(([bone], node) => {
-        if (seen[0].R[bone])
-          track(
-            node,
-            "rotation",
-            seen.map((s) => s.R[bone]),
-            "VEC4",
-          );
-        if (seen[0].T[bone])
-          track(
-            node,
-            "translation",
-            seen.map((s) => s.T[bone]),
-            "VEC3",
-          );
-      });
-      return {
-        name: clip,
-        samplers,
-        channels,
-        ...(stride ? { extras: { stride } } : {}),
-      };
-    },
-  );
-  json.buffers = [{ byteLength: size }];
-  let text = Buffer.from(JSON.stringify(json));
-  text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 32)]);
-  const head = Buffer.alloc(20),
-    mid = Buffer.alloc(8);
-  head.writeUInt32LE(0x46546c67, 0);
-  head.writeUInt32LE(2, 4);
-  head.writeUInt32LE(28 + text.length + size, 8);
-  head.writeUInt32LE(text.length, 12);
-  head.writeUInt32LE(0x4e4f534a, 16);
-  mid.writeUInt32LE(size, 0);
-  mid.writeUInt32LE(0x004e4942, 4);
-  return Buffer.concat([head, text, mid, ...parts]);
+  return pack(name, { ...parts, paint: INK });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

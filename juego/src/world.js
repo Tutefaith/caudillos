@@ -82,7 +82,7 @@ const coats = [
   [0.6, 0.31, 0.19],
 ];
 const GREY = [1.22, 1.2, 1.16];
-const SHADOW = 0.6; // how dark, as in the sprites
+const SHADOW = 0.59; // how dark, as in the sprites
 
 const shared = `#version 300 es
 precision highp float;

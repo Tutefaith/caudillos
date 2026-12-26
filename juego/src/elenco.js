@@ -20,9 +20,43 @@ const LINEN = [
   [0.8, 0.78, 0.74],
   [0.98, 0.92, 0.82],
 ];
+// Oxen under a yoke, and what they pull. The numbers are where each one goes
+// from the axle, across and ahead.
+const TEAMS = {
+  carro: ({ coat }) => ({
+    cart: "carreta",
+    shift: -0.8,
+    crew: [
+      { model: "buey", at: [0.4, 1.86], coat },
+      { model: "buey", at: [-0.4, 1.86], coat: coat.map((c) => c * 0.86) },
+    ],
+  }),
+  arado: ({ coat }) => ({
+    cart: "arado",
+    crew: [
+      { model: "buey", at: [0.4, 1.56], coat },
+      { model: "buey", at: [-0.4, 1.56], coat: coat.map((c) => c * 1.2) },
+      {
+        model: "paisano",
+        at: [0, -0.98],
+        coat: LINEN[1],
+        team: [0.5, 0.36, 0.26],
+      },
+    ],
+  }),
+};
 const linen = (seed) => LINEN[Math.floor(seed * 13) % LINEN.length];
 // How nimble each one is: larger settles sooner.
-const NIMBLE = { 4: 9, jinete: 8, caballo: 6, vaca: 5, buey: 5, nandu: 9 };
+const NIMBLE = {
+  4: 9,
+  jinete: 8,
+  caballo: 6,
+  vaca: 5,
+  buey: 5,
+  nandu: 9,
+  carro: 4,
+  arado: 4,
+};
 
 /** Takes a unit to where the rules put it, without jerks. */
 export function march(o, x, z, w, i, dt) {
@@ -93,11 +127,13 @@ export function neighbour(figures, a, dt) {
         ? leader
           ? LEADER
           : TROOP[4]
-        : PEOPLE.has(kind)
-          ? { rider: kind }
-          : BEASTS.has(kind)
-            ? { mount: kind }
-            : null;
+        : TEAMS[kind]
+          ? TEAMS[kind](a)
+          : PEOPLE.has(kind)
+            ? { rider: kind }
+            : BEASTS.has(kind)
+              ? { mount: kind }
+              : null;
   if (!who) return null;
   const o = (a.eye ??= { seed: a.seed, angle: a.angle });
   glide(o, a.x, a.z, dt, a.angle, a.state === "walk", NIMBLE[kind] ?? 11);
