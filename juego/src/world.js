@@ -13,6 +13,7 @@ import {
 import { sway, swayVS, swayFS } from "./viento.js";
 import { GRAIN, grain, groundVS, groundFS } from "./suelo.js";
 import { lightVS, lightFS, toneGLSL } from "./luz.js";
+import { Sharpness } from "./nitidez.js";
 import { Air, carry } from "./aire.js";
 import atlas from "../art/atlas.json" with { type: "json" };
 import extra from "../art/pueblo.json" with { type: "json" };
@@ -250,8 +251,7 @@ export class World {
     this.fine = true;
     this.maxRatio = Math.min(window.devicePixelRatio || 1, 1.5);
     this.ratio = this.maxRatio;
-    this.frameCost = 14;
-    this.lastScale = 0;
+    this.sharpness = new Sharpness();
     this.objects = new Map();
     this.data = new Float32Array(MAX * STRIDE);
     canvas.addEventListener("webglcontextlost", (e) => {
@@ -509,6 +509,7 @@ export class World {
     this.remains = [];
     this.soil = { splat: null, size: [W, H], span: SPAN };
     this.ghost = null;
+    this.sharpness.reset();
     this.rand = random(91);
     this.x = -11.65;
     this.z = 14.65;
@@ -633,18 +634,14 @@ export class World {
     this.ghost = k ? { k, x, z, ok } : null;
   }
   adapt(dt, t) {
-    if (dt <= 0 || dt > 0.25) return;
-    this.frameCost = mix(this.frameCost, dt * 1000, 0.06);
-    if (t - this.lastScale < 1800) return;
-    const slow = this.frameCost > (this.budget ?? 16.7) * 1.45,
-      fast = this.frameCost < (this.budget ?? 16.7) * 1.12;
-    const next = clamp(
-      this.ratio * (slow ? 0.86 : fast ? 1.08 : 1),
-      0.5,
+    const next = this.sharpness.frame(
+      dt * 1000,
+      t,
+      this.budget ?? 16.7,
+      this.ratio,
       this.maxRatio,
     );
     if (Math.abs(next - this.ratio) < 0.01) return;
-    this.lastScale = t;
     this.ratio = next;
     this.resize();
   }
