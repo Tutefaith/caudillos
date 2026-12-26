@@ -130,6 +130,7 @@ export function realm({
   engine,
   fight,
   menu,
+  rig,
   saving,
 }) {
   let rule,
@@ -150,7 +151,6 @@ export function realm({
     world,
     drag = null,
     area = 0, // the town or its country
-    flight = null,
     lag = 0,
     last = 0,
     heard = 0,
@@ -397,6 +397,8 @@ export function realm({
     const chip = root.querySelector("#places span");
     chip.innerHTML = `<b>${stages[grown]}</b> ${plural(souls(t.levels), "habitante", "habitantes")}`;
   }
+  /** A quiet village needs half the pictures. Moving over it needs them all. */
+  const rest = () => (saving() ? (rig.busy ? 26 : 52) : rig.busy ? 5 : 26);
   /** Fits the town or its country between the header and the board. */
   function frame(glide = true) {
     const [right, bottom] = sheet()
@@ -417,6 +419,7 @@ export function realm({
           [-30, 5, -6, 26],
           [-33, 4, -6, 27],
         ][grown];
+    rig.stop();
     [world.x, world.z, world.zoom] = [(x1 + x2) / 2, (z1 + z2) / 2, 1];
     world.focus();
     const flat = 38 / Math.hypot(38, 41),
@@ -431,8 +434,8 @@ export function realm({
     };
     if (glide) {
       [world.x, world.z, world.zoom] = [ox, oz, oldZoom];
-      flight = to;
-    } else [world.x, world.z, world.zoom] = [to.x, to.z, to.zoom];
+      rig.go(to.x, to.z, to.zoom);
+    } else rig.go(to.x, to.z, to.zoom, true);
     world.focus();
     for (const b of root.querySelectorAll("[data-area]"))
       b.setAttribute("aria-pressed", Number(b.dataset.area) === area);
@@ -441,6 +444,15 @@ export function realm({
     if (area === to) return;
     area = to;
     frame();
+  }
+  /** The switch follows whatever is on screen. */
+  function follow() {
+    if (rig.goal) return;
+    const seen = world.z < -1 ? 1 : 0;
+    if (seen === area) return;
+    area = seen;
+    for (const b of root.querySelectorAll("[data-area]"))
+      b.setAttribute("aria-pressed", Number(b.dataset.area) === area);
   }
   function labels() {
     const t = town();
@@ -483,27 +495,21 @@ export function realm({
   field.addEventListener("pointerdown", (e) => {
     if (root.hidden || e.button) return;
     field.setPointerCapture(e.pointerId);
-    flight = null;
-    drag = { x: e.clientX, y: e.clientY, cx: world.x, cz: world.z, far: 0 };
+    if (rig.down(e)) return void (drag = null);
+    rig.stop();
+    drag = { x: e.clientX, y: e.clientY, far: 0 };
   });
   field.addEventListener("pointermove", (e) => {
-    if (root.hidden || !drag) return;
+    if (root.hidden || rig.move(e) || !drag) return;
     const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
     drag.far = Math.max(drag.far, Math.hypot(dx, dy));
     if (drag.far < 6) return;
-    world.x = drag.cx - dx / world.unit;
-    world.z = drag.cz - (dy / world.unit) * (Math.hypot(38, 41) / 38);
-    world.focus();
-    // The switch follows whatever is on screen.
-    const seen = world.z < -1 ? 1 : 0;
-    if (seen !== area) {
-      area = seen;
-      for (const b of root.querySelectorAll("[data-area]"))
-        b.setAttribute("aria-pressed", Number(b.dataset.area) === area);
-    }
+    if (rig.held) rig.drag(e.clientX, e.clientY);
+    else rig.grab(e.clientX, e.clientY);
   });
   field.addEventListener("pointerup", (e) => {
-    if (root.hidden || !drag) return;
+    if (root.hidden || rig.up(e) || !drag) return;
+    rig.drop();
     const tapped = drag.far < 6;
     drag = null;
     if (!tapped) return;
@@ -517,8 +523,7 @@ export function realm({
   });
   field.addEventListener("wheel", (e) => {
     if (root.hidden) return;
-    world.zoom = clamp(world.zoom * Math.exp(-e.deltaY * 0.0011), 0.6, 2);
-    world.focus();
+    rig.wheel(e);
   });
   root.querySelector("#places").onclick = (e) => {
     const to = e.target.closest("[data-area]")?.dataset.area;
@@ -1388,8 +1393,7 @@ export function realm({
         second = t;
         ticking();
       }
-      if (tab !== "pueblo" || !village || t - last < (saving() ? 52 : 26))
-        return false;
+      if (tab !== "pueblo" || !village || t - last < rest()) return false;
       const dt = Math.min(0.2, last ? (t - last) / 1000 : 0);
       last = t;
       lag += dt;
@@ -1400,14 +1404,7 @@ export function realm({
       }
       meter.sim += (performance.now() - began - meter.sim) * 0.1;
       village.events.length = 0;
-      if (flight) {
-        const u = 1 - Math.exp(-dt * 4.5);
-        for (const k of ["x", "z", "zoom"])
-          world[k] += (flight[k] - world[k]) * u;
-        world.focus();
-        if (Math.hypot(flight.x - world.x, flight.z - world.z) < 0.03)
-          flight = null;
-      }
+      if (rig.step(dt)) follow();
       world.draw([], 0, dt, lag / 0.05);
       place();
       heard += dt;
