@@ -207,3 +207,17 @@ Figures in juego/public/caudillos/figuras (animals)
 caballo.glb: the head is derived from "Horse Head" by Poly Haven (https://polyhaven.com/a/horse_head), CC0 1.0.
 Gaits were timed on Eadweard Muybridge's plates of 1878-1887, public domain. No image of the plates is included.
 Everything else in the animals was built for this project by the scripts in juego/art/figuras.
+
+---
+
+Figures in juego/public/caudillos/figuras (people)
+
+Human base mesh, shape targets, skin masks and skinning weights: MakeHuman / MPFB
+(https://github.com/makehumancommunity/mpfb2), released under CC0 1.0 Universal.
+
+Motion capture: The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217. It is free for use in
+research and commercial projects. BVH conversion by Bruce Hahne (cgspeed.com), who
+places no additional restrictions on it.
+
+Fabric, leather and wood scans: Poly Haven (https://polyhaven.com), CC0 1.0 Universal.
