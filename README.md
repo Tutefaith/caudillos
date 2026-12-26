@@ -137,7 +137,7 @@ En la pantalla de preparación elegí el mapa, tocá **Jugar contra otra persona
 ## Métricas y panel dev
 
 - **Panel dev** (F2, o el menú para quien administra): cuadros por segundo, tirones, costo del procesador y de la placa, resolución, memoria, red, sala y equipo, con un botón que copia el informe. Solo mide la placa mientras está abierto.
-- **Métricas** (en `/dominios/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe): en línea, activos por día, semana y mes, regreso, tiempo de juego, qué hacen, facciones, batallas, rendimiento por tipo de equipo y errores.
+- **Métricas** (en `/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe): en línea, activos por día, semana y mes, regreso, tiempo de juego, qué hacen, facciones, batallas, rendimiento por tipo de equipo y errores.
 
 Todo queda en la base del juego, sin servicios de terceros ni cookies nuevas. Las visitas están atadas a la cuenta y se borran con ella. Las muestras de rendimiento y los errores no dicen de quién son y se guardan 90 días. El día se cuenta en hora argentina.
 
@@ -151,7 +151,7 @@ El repositorio tiene cuatro partes, con una sola instalación:
 |---|---|
 | [reglas](reglas) | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor. |
 | [juego](juego) | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte. |
-| [admin](admin) | El panel de quien lleva el juego, en `/dominios/panel`: métricas, denuncias de la charla y respaldo del mundo. |
+| [admin](admin) | El panel de quien lleva el juego, en `/panel`: métricas, denuncias de la charla y respaldo del mundo. |
 | [servidor](servidor) | Cuentas, mundo, batallas, charla y métricas en Cloudflare Workers, con D1 y Durable Objects. |
 
 Se ha probado con [Bun 1.3](https://bun.sh), Node.js 22 y [Blood 0.0.23](https://github.com/anomalyco/blood). El módulo WebAssembly está en el repositorio, así que solo necesitás Blood para modificar las reglas.
