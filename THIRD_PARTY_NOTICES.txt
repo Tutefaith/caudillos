@@ -199,3 +199,11 @@ an adaptation of works under CC BY-SA, that file is available under CC BY-SA 4.0
 Licenses: https://creativecommons.org/licenses/by-sa/4.0/
 https://creativecommons.org/licenses/by-sa/3.0/
 https://creativecommons.org/licenses/by/4.0/
+
+---
+
+Figures in juego/public/caudillos/figuras (animals)
+
+caballo.glb: the head is derived from "Horse Head" by Poly Haven (https://polyhaven.com/a/horse_head), CC0 1.0.
+Gaits were timed on Eadweard Muybridge's plates of 1878-1887, public domain. No image of the plates is included.
+Everything else in the animals was built for this project by the scripts in juego/art/figuras.
