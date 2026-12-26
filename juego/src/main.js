@@ -1611,6 +1611,8 @@ window.onkeydown = (e) => {
   const k = e.key.toLowerCase();
   if (realm.on && $("#loading").hidden && !accounts.busy && !e.repeat) {
     if (k === "escape") mode ? close() : realm.escape();
+    if (!mode && e.target === document.body && !e.ctrlKey && !e.metaKey)
+      keys.add(k);
     return;
   }
   if (!game || e.repeat || accounts.busy || !$("#loading").hidden) return;
@@ -1722,18 +1724,19 @@ function frame(t) {
 function turn(t) {
   const dt = last ? Math.min(0.2, (t - last) / 1000) : 0;
   last = t;
+  const down = (a, b) => Number(keys.has(a) || keys.has(b)),
+    dx = down("d", "arrowright") - down("a", "arrowleft"),
+    dz = down("s", "arrowdown") - down("w", "arrowup");
   // A match against a person goes on behind any open panel.
   if (realm.on) {
     last = t;
+    rig.push(mode ? 0 : dx, mode ? 0 : dz);
     return realm.frame(t) && "pueblo";
   }
   if (!game) return;
   const link = !w[2] ? game.link : null;
   if (!mode) {
-    const down = (a, b) => Number(keys.has(a) || keys.has(b));
-    const dx = down("d", "arrowright") - down("a", "arrowleft") + edge[0],
-      dz = down("s", "arrowdown") - down("w", "arrowup") + edge[1];
-    rig.push(dx, dz);
+    rig.push(dx + edge[0], dz + edge[1]);
     rig.step(dt);
     if (escort) follow(dt);
     if (building) {

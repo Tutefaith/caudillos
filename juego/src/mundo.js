@@ -390,6 +390,8 @@ export function realm({
         .map((i) => ({ x: w[i + 2], z: w[i + 3], r: w[i + 6] })),
     });
     village.life.welcome(neighbours);
+    // A crowded battle may have blurred the picture. Here there is time.
+    world.ratio = Math.max(world.ratio, Math.min(1, world.maxRatio));
     world.load(village);
     if (same) [world.x, world.z, world.zoom] = camera;
     else frame(false);
@@ -397,8 +399,13 @@ export function realm({
     const chip = root.querySelector("#places span");
     chip.innerHTML = `<b>${stages[grown]}</b> ${plural(souls(t.levels), "habitante", "habitantes")}`;
   }
-  /** A quiet village needs half the pictures. Moving over it needs them all. */
-  const rest = () => (saving() ? (rig.busy ? 26 : 52) : rig.busy ? 5 : 26);
+  /** A quiet village needs half the pictures. Somebody at it needs them all. */
+  let awake = 0;
+  const rest = () => {
+    if (saving()) return rig.busy ? 26 : 52;
+    if (world.ratio < Math.min(1, world.maxRatio)) return 26;
+    return rig.busy ? 5 : performance.now() - awake < 3000 ? 10.5 : 26;
+  };
   /** Fits the town or its country between the header and the board. */
   function frame(glide = true) {
     const [right, bottom] = sheet()
@@ -500,6 +507,7 @@ export function realm({
     drag = { x: e.clientX, y: e.clientY, far: 0 };
   });
   field.addEventListener("pointermove", (e) => {
+    awake = performance.now();
     if (root.hidden || rig.move(e) || !drag) return;
     const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
     drag.far = Math.max(drag.far, Math.hypot(dx, dy));
