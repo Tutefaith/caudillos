@@ -3,6 +3,7 @@ import { accounts, type Bindings } from "./cuentas";
 
 // biome-ignore lint/performance/noBarrelFile: Cloudflare finds these classes here.
 export { Batalla } from "./batalla";
+export { Charla } from "./charla";
 export { Mundo } from "./mundo";
 export { Sala } from "./sala";
 

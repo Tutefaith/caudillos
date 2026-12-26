@@ -27,6 +27,7 @@ export async function site(t, bindings = {}, turns = 150) {
       DOMINIOS_SALA: { className: "Sala", useSQLite: true },
       DOMINIOS_MUNDO: { className: "Mundo", useSQLite: true },
       DOMINIOS_BATALLA: { className: "Batalla", useSQLite: true },
+      DOMINIOS_CHARLA: { className: "Charla", useSQLite: true },
     },
     ratelimits: {
       DOMINIOS_LIMIT: { simple: { limit: 40, period: 60 } },
