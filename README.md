@@ -178,6 +178,13 @@ gh workflow run caudillos.yml -R ataschz/me
 
 Todas las noches el mundo deja una copia en la tabla `backup` de la base, y se guardan las últimas siete.
 
+**Discord:** [discord/plan.js](discord/plan.js) dice qué canales, roles, textos y filtros tiene el servidor, y [discord/armar.js](discord/armar.js) agrega lo que falte. Lee el token del bot de la variable `DISCORD_BOT_TOKEN`, se puede repetir y nunca borra nada.
+
+```sh
+node discord/armar.js             # muestra los cambios sin hacerlos
+node discord/armar.js --aplicar
+```
+
 ## Cómo está hecho
 
 - Todas las reglas están en Blood y corren en WebAssembly a 20 pasos por segundo, sobre memoria compartida con el navegador:

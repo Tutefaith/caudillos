@@ -20,6 +20,10 @@
         "vite-plugin-singlefile": "^2.3.4",
       },
     },
+    "discord": {
+      "name": "@caudillos/discord",
+      "version": "0.1.0",
+    },
     "juego": {
       "name": "@caudillos/juego",
       "version": "0.1.0",
@@ -91,6 +95,8 @@
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.4.9", "", { "os": "win32", "cpu": "x64" }, "sha512-NS4g/2G9SoQ4ktKtz31pvyc/rmgzlcIDCGU/zWbmHJAqx6gcRj2gj5Q/guXhoWTzCUaQZDIqiCQXHS7BcGYc0w=="],
 
     "@caudillos/admin": ["@caudillos/admin@workspace:admin"],
+
+    "@caudillos/discord": ["@caudillos/discord@workspace:discord"],
 
     "@caudillos/juego": ["@caudillos/juego@workspace:juego"],
 

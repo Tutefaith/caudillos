@@ -6,7 +6,8 @@
   "workspaces": [
     "juego",
     "admin",
-    "servidor"
+    "servidor",
+    "discord"
   ],
   "scripts": {
     "reglas": "cd reglas && blood check && blood lint && blood test && blood build --target wasm32 --emit cdylib -o engine.wasm",
@@ -14,7 +15,7 @@
     "build": "bun run --filter @caudillos/juego --filter @caudillos/admin build && bun run --filter @caudillos/servidor build",
     "test": "bun run --filter \"*\" test",
     "package": "bun run --filter @caudillos/juego package",
-    "format": "prettier --write juego/src juego/tests juego/tools admin/src admin/tests"
+    "format": "prettier --write juego/src juego/tests juego/tools admin/src admin/tests discord"
   },
   "devDependencies": {
     "prettier": "^3.10.3"
