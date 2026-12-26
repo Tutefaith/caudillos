@@ -738,7 +738,7 @@ kbd {
 #ui-value {
   font-variant-numeric: tabular-nums;
 }
-#ui-scale {
+.scale-control input {
   width: 100%;
   accent-color: var(--divisa);
 }

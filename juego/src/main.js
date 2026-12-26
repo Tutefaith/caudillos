@@ -34,7 +34,7 @@ import {
   ChartColumn,
 } from "lucide";
 
-import { play, say, setMood, toggle, wanted } from "./sonido.js";
+import { play, say, setMood, setVolume, toggle, wanted } from "./sonido.js";
 import { playerAccounts } from "./accounts.js";
 import { producer, intent, productionPanel } from "./orders.js";
 import { Duel, Siege } from "./duel.js";
@@ -304,7 +304,7 @@ function select(ids) {
   cancel();
   update();
   play();
-  if (soldiers(selected)) say("orden", 0.6);
+  if (soldiers(selected)) say("orden", 0.48);
 }
 function center(i) {
   if (!w[i]) return;
@@ -1233,7 +1233,12 @@ const preferences = () => `<div class="scale-control">
      ([k, label]) =>
        `<button data-sound="${k}" aria-pressed="${wanted[k]}">${icon(wanted[k] ? Volume2 : VolumeX, 18)}${label}</button>`,
    )
-   .join("")}</div>`;
+   .join("")}</div>
+ <div class="scale-control">
+   <label for="volume">Volumen</label>
+   <output id="volume-value" for="volume">${wanted.volumen} %</output>
+   <input type="range" id="volume" min="0" max="100" step="5" value="${wanted.volumen}">
+ </div>`;
 function bindPreferences(back) {
   accounts.bind();
   applyScale(uiScale, false);
@@ -1245,6 +1250,11 @@ function bindPreferences(back) {
       back();
       play();
     };
+  $("#volume").oninput = (e) => {
+    setVolume(e.target.valueAsNumber);
+    $("#volume-value").textContent = `${wanted.volumen} %`;
+  };
+  $("#volume").onchange = () => play();
   $("#power").onclick = () => {
     saving = !saving;
     try {
@@ -1765,8 +1775,8 @@ function turn(t) {
           play(2);
         } else {
           world.effect(e);
-          if (!e.death && Math.hypot(e.x - world.x, e.z - world.z) < 16)
-            play(2);
+          const far = Math.hypot(e.x - world.x, e.z - world.z) / 16;
+          if (!e.death && far < 1) play(2, 1 - far);
         }
       }
       game.events.length = 0;

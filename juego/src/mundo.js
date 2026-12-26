@@ -298,11 +298,11 @@ export function realm({
         (o) => !known.has(o.id) && o.side !== 0,
       )
     )
-      return say("aviso_ataque", 0.9);
+      return say("aviso_ataque", 0.7);
     const before = old.towns.find((t) => t.id === here),
       after = fresh.towns.find((t) => t.id === here);
     if (before && after && sum(after.levels) > sum(before.levels))
-      say("aviso_obra", 0.8);
+      say("aviso_obra", 0.55);
   }
   /** An order given with a button. Says what went wrong next to it. */
   async function send(order, done) {
@@ -545,7 +545,7 @@ export function realm({
       town()?.troops.some(Boolean) &&
       focus?.site !== BARRACKS
     )
-      say("orden", 0.6);
+      say("orden", 0.48);
     focus = what;
     if (what?.site !== undefined && tab === "pueblo")
       wander(inCountry(what.site) ? 1 : 0);
