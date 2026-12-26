@@ -160,8 +160,8 @@ void main(){
  float wind=gust(pos,clock);c*=1.+(wind-.5)*(.1+.1*hay)*(.4+clump);
  // Earth: packed and pale where most feet go, with two ruts from the carts.
  vec3 dust=e*mix(vec3(.86,.87,.86),vec3(1.1,1.1,1.09),smoothstep(.55,.95,s.r+(mid.b-.5)*.3));
- float rut=smoothstep(.055,.0,abs(s.r-.68+(mid.a-.5)*.05))*smoothstep(.35,.6,mid.b+.1);
- dust*=1.-.2*rut;
+ float rut=smoothstep(.09,.0,abs(s.r-.7+(mid.a-.5)*.16+(clump-.5)*.2))*smoothstep(.42,.68,mid.b+far.a*.1);
+ dust*=1.-.13*rut;
  float bare=smoothstep(.3,.68,trod+(le-.42)*.35-(mix(lg,ld,hay)-.36)*.95);
  c=mix(c,dust,bare);
  if(s.b>.02){vec3 r=tex(3.,q*.9);c=mix(c,r*.95,smoothstep(.28,.6,s.b+(lum(r)-.45)*.5+(clump-.5)*.3));}

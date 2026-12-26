@@ -79,7 +79,7 @@ export class Air {
         grow: (0.5 + r() * 0.35) * big,
         life: 1.1 + r() * 0.9,
         color,
-        alpha: 0.6,
+        alpha: 0.42,
       });
     }
     if (busy < 260)
@@ -92,7 +92,7 @@ export class Air {
         grow: (0.95 + r() * 0.5) * big,
         life: 3.4 + r() * 2.4,
         color,
-        alpha: 0.26,
+        alpha: 0.2,
       });
     if (busy < 300)
       for (let i = 0; i < 3; i++)
