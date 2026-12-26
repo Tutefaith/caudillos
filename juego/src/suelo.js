@@ -1,10 +1,9 @@
 import { random } from "./game.js";
 import { gustGLSL } from "./viento.js";
-import { toneGLSL } from "./luz.js";
+import { FLAT, toneGLSL } from "./luz.js";
 // The ground and the water, in one quad. The tiles are photographs of a field
 // taken with the camera of the game (see art/blender/suelos.py), so their
 // blades already stand up and catch the sun from the left.
-const FLAT = 38 / Math.hypot(38, 41);
 /** Layer of the tile array that holds the numbers below. */
 export const GRAIN = 4;
 

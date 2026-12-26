@@ -12,7 +12,7 @@ import {
 } from "./terrain.js";
 import { sway, swayVS, swayFS } from "./viento.js";
 import { GRAIN, grain, groundVS, groundFS } from "./suelo.js";
-import { lightVS, lightFS, toneGLSL } from "./luz.js";
+import { lightVS, lightFS, LIGHT, toneGLSL } from "./luz.js";
 import { Sharpness } from "./nitidez.js";
 import { Air, carry } from "./aire.js";
 import atlas from "../art/atlas.json" with { type: "json" };
@@ -92,11 +92,11 @@ const GREY = [1.22, 1.2, 1.16],
 
 const shared = `#version 300 es
 precision highp float;
-uniform vec2 cam,ext;uniform float clock;`;
+uniform vec2 cam,ext;uniform float clock,px;`;
 const spriteVS = `${shared}
-in vec2 corner;in vec4 A,B,C,D,E;out vec2 uv,st;out vec4 team,coat;flat out vec4 opt,wind;flat out vec2 cell;
+in vec2 corner;in vec4 A,B,C,D,E;out vec2 uv,st;out vec4 team,coat;flat out vec4 opt,wind;flat out vec3 cell;
 ${swayVS}
-void main(){st=corner;uv=B.xy+vec2(corner.x,1.-corner.y)*B.zw;team=C;coat=D;opt=E;cell=vec2(B.z,-B.w);
+void main(){st=corner;uv=B.xy+vec2(corner.x,1.-corner.y)*B.zw;team=C;coat=D;opt=E;cell=vec3(B.z,-B.w,log2(max(abs(B.z*px/A.z),1e-6)));
  int mode=int(D.w);
  wind=mode==9||mode<6&&(mode>0||E.z<2.)?vec4(0):breath(mode,D.xyz,A,vec2(A.x+cam.x,E.w));
  vec2 p=A.xy+corner*A.zw;gl_Position=vec4(p/ext,0,1);}`;
@@ -104,11 +104,15 @@ void main(){st=corner;uv=B.xy+vec2(corner.x,1.-corner.y)*B.zw;team=C;coat=D;opt=
 // 4 glow, 5 pole, 9 smoke. From 6 on, sprites that the wind moves.
 const spriteFS = `${shared}
 precision highp sampler2DArray;
-in vec2 uv,st;in vec4 team,coat;flat in vec4 opt,wind;flat in vec2 cell;out vec4 color;
+in vec2 uv,st;in vec4 team,coat;flat in vec4 opt,wind;flat in vec3 cell;out vec4 color;
 uniform sampler2DArray art,art2,tile;uniform sampler2D divisa,divisa2,aire;
 ${toneGLSL}${swayFS}
-// A bias towards the larger copies keeps the art crisp at the usual distance.
-vec4 look(vec2 p){return opt.y>5.5?texture(aire,p,-.6):opt.y>2.5?texture(art2,vec3(p,opt.y-3.),-.7):texture(art,vec3(p,opt.y),-.7);}
+// The camera is flat, so each sprite knows the size of its copy; a little larger
+// keeps the art crisp, and what the wind bends shows no seams.
+vec4 look(vec2 p){
+ if(opt.y>5.5)return textureLod(aire,p,cell.z+log2(float(textureSize(aire,0).x))-.6);
+ if(opt.y>2.5)return textureLod(art2,vec3(p,opt.y-3.),cell.z+log2(float(textureSize(art2,0).x))-.7);
+ return textureLod(art,vec3(p,opt.y),cell.z+log2(float(textureSize(art,0).x))-.7);}
 vec2 cloth(vec2 p){vec2 m=opt.y>2.5?texture(divisa2,vec2(p.x,(p.y+opt.y-3.)/3.)).rg:texture(divisa,vec2(p.x,(p.y+opt.y)/3.)).rg;return min(m*1.12,1.);}
 bool straw(vec4 s){return s.a>.8&&s.r>s.b*1.3&&s.r<s.b*3.&&s.g>s.b*1.12&&s.r>.2;}
 vec3 dye(vec3 c,vec2 m,vec3 fur){c=mix(c,c*team.rgb,m.r);return mix(c,c*fur,m.g);}
@@ -117,25 +121,28 @@ void main(){
  if(mode==0||mode>5&&mode!=9){
   if(st.y>opt.x)discard;
   int kind=int(opt.z);bool dyed=opt.y<1.5||opt.y>2.5&&opt.y<5.5||kind%2==1;
-  vec4 c=look(mode==7?uv-crop(st,coat.x*.25,wind)*cell:uv);
-  if(mode==6){c=plant(c,look(uv-bend(st,wind)*cell));c.rgb*=team.rgb;}
-  if(kind>1&&st.y<.62&&!straw(c)){
+  // Where the wind brings this point from. Whatever moves looks twice, no more.
+  vec2 by=vec2(0);float curl=0.;
+  if(mode==6)by=-bend(st,wind);
+  else if(mode==7)by=-crop(st,coat.x*.25,wind);
+  else if(mode==8){if(st.x>coat.x&&st.y>coat.y&&st.y<coat.z){
+   // The pole holds one end; the wave grows towards the other.
+   float u=(st.x-coat.x)*9.,f=clock*(4.+wind.x*3.)+wind.y,k=u*5.-f;
+   by.y=sin(k)*.017*min(1.,u*1.6)*(.45+wind.x)+(1.-wind.x)*u*.012;curl=.24*cos(k)*min(1.,u*2.);}}
+  else if(mode==10)by.x=sin(clock*2.3+floor(st.x*11.)*1.7+wind.y)*.014*clamp((coat.z-st.y)*4.,0.,1.)*(.3+wind.x);
+  else if(kind>1&&st.y<.62){
    // The loose ends of the eaves, each one on its own.
    float n=floor(st.x*130.),r=.3+.7*fract(sin(n*12.99)*4375.5);
-   vec4 s=look(uv+vec2(0,r*.016*(.25+wind.x)*(1.+sin(clock*(2.5+r*2.)+r*40.)))*cell);
-   if(straw(s))c=s;}
-  if(dyed){vec2 m=cloth(uv);vec3 fur=mode==8?vec3(1):coat.rgb;
-   if(mode==8&&st.x>coat.x&&st.y>coat.y&&st.y<coat.z){
-    // The pole holds one end; the wave grows towards the other.
-    float u=(st.x-coat.x)*9.,f=clock*(4.+wind.x*3.)+wind.y,a=.017*min(1.,u*1.6)*(.45+wind.x);
-    vec2 p=uv+vec2(0,sin(u*5.-f)*a+(1.-wind.x)*u*.012)*cell,q=cloth(p);
-    vec4 s=look(p);
-    if(q.r*s.a>.45){c=s;m=q;c.rgb*=1.+.24*cos(u*5.-f)*min(1.,u*2.);}}
-   if(mode==10){
-    fur=team.rgb.brg;float h=clamp((coat.z-st.y)*4.,0.,1.),n=floor(st.x*11.);
-    vec2 p=uv+vec2(sin(clock*2.3+n*1.7+wind.y)*.014*h*(.3+wind.x),0)*cell,q=cloth(p);vec4 s=look(p);
-    if(max(q.r,q.g)*s.a>.45){c=s;m=q;}}
-   c.rgb=dye(c.rgb,m,fur);}
+   by.y=r*.016*(.25+wind.x)*(1.+sin(clock*(2.5+r*2.)+r*40.));}
+  vec2 to=uv+by*cell.xy;
+  vec4 c=look(mode==7?to:uv);vec2 m=dyed?cloth(uv):vec2(0);
+  if(mode!=7&&by!=vec2(0)){
+   vec4 s=look(to);
+   if(mode==6)c=plant(c,s);
+   else if(mode==0){if(!straw(c)&&straw(s))c=s;}
+   else{vec2 q=cloth(to);if((mode==8?q.r:max(q.r,q.g))*s.a>.45){c=s;m=q;c.rgb*=1.+curl;}}}
+  if(mode==6)c.rgb*=team.rgb;
+  if(dyed)c.rgb=dye(c.rgb,m,mode==8?vec3(1):mode==10?team.rgb.brg:coat.rgb);
   if(c.a<.004)discard;
   color=vec4(tone(c.rgb/c.a)*c.a,c.a)*team.a;
  }else{
@@ -150,7 +157,7 @@ void main(){
   else if(mode==9){
    // Smoke thins from its edges inwards as it grows old, and lets light in.
    float n=cos(opt.y),s=sin(opt.y);vec2 q=mat2(n,s,-s,n)*(st-.5)*1.08;if(max(abs(q.x),abs(q.y))>.49)discard;
-   vec4 c=texture(aire,uv+(q-st+.5)*cell);if(c.a<.004)discard;
+   vec4 c=textureLod(aire,uv+(q-st+.5)*cell.xy,cell.z+log2(float(textureSize(aire,0).x))-.6);if(c.a<.004)discard;
    float a=smoothstep(opt.x*.75,opt.x*.55+.6,c.a),l=c.r/max(c.a,.01);
    color=vec4(team.rgb*mix(vec3(.5,.5,.56),vec3(1.1,1.05,.96),smoothstep(.05,.85,l+opt.x*.25)),1.)*a*team.a;}
   else{float a=pow(max(0.,1.-r),1.6);color=vec4(team.rgb*a*team.a,0.);}
@@ -456,7 +463,7 @@ export class World {
       return vao;
     };
     this.landVAO = corner(this.land);
-    this.lightVAO = corner(this.light);
+    this.lightVAO = gl.createVertexArray();
     this.spriteVAO = corner(this.sprites);
     this.buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
@@ -480,7 +487,6 @@ export class World {
     gl.useProgram(this.light.p);
     gl.uniform1i(this.light.u.tile, 2);
     gl.uniform1f(this.light.u.grain, GRAIN);
-    gl.uniform1f(this.light.u.flat_, FLAT);
     gl.disable(gl.DEPTH_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
@@ -1194,7 +1200,6 @@ export class World {
       ...(game.map === 0 ? [0.47, 0.4, 0.28, 1] : [0.3, 0.31, 0.22, 0]),
     );
     gl.uniform1f(this.land.u.fine, this.fine ? 1 : 0);
-    gl.uniform1f(this.land.u.px, (2 * this.ex) / this.canvas.width);
     gl.uniform1f(this.land.u.dry, game.dry ? 0.72 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
@@ -1215,7 +1220,7 @@ export class World {
     this.view(this.light);
     gl.uniform2f(this.light.u.day, this.game.dry ? 0.35 : 1, 1);
     gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.drawArrays(gl.TRIANGLES, 0, LIGHT);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
   view({ u }) {
@@ -1223,5 +1228,6 @@ export class World {
     gl.uniform2f(u.cam, this.x, this.z);
     gl.uniform2f(u.ext, this.ex, this.ey);
     gl.uniform1f(u.clock, this.life);
+    gl.uniform1f(u.px ?? null, (2 * this.ex) / this.canvas.width);
   }
 }
