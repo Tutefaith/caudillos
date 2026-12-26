@@ -2,6 +2,7 @@ import "@fontsource/archivo/latin-500.css";
 import "@fontsource/archivo/latin-700.css";
 import "@fontsource/unna/latin-700.css";
 import "./style.css";
+import { reportsPage } from "./denuncias.js";
 import { metricsPage } from "./metricas.js";
 
 // For whoever runs the game. The page itself holds nothing private: every
@@ -49,15 +50,43 @@ async function open() {
   }
   if (!session.staff) return lost();
   document.title = "Panel de Caudillos";
-  page.innerHTML = `<header><h1>Panel de Caudillos</h1><span role="status">Contando…</span><button id="copy">Bajar respaldo</button><button id="again" disabled>Actualizar</button></header><main></main><div id="tip" hidden></div>`;
+  page.innerHTML = `<header><h1>Panel de Caudillos</h1><span role="status">Contando…</span><button id="copy">Bajar respaldo</button><button id="again" disabled>Actualizar</button></header><main><section id="reports" aria-label="Denuncias"></section><section id="numbers"></section></main><div id="tip" hidden></div>`;
   const status = page.querySelector("[role=status]"),
     again = page.querySelector("#again"),
     copy = page.querySelector("#copy"),
-    main = page.querySelector("main");
+    reports = page.querySelector("#reports"),
+    main = page.querySelector("#numbers");
   let timer;
+  async function complaints() {
+    // The page may be newer than the server, which then has no chat.
+    const data = await ask("denuncias", { name: session.user }).catch(
+      () => null,
+    );
+    if (data) reports.innerHTML = reportsPage(data.reports);
+  }
+  reports.onclick = async (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    const all = [...reports.querySelectorAll("button")];
+    for (const o of all) o.disabled = true;
+    try {
+      const data = await ask("resolver", {
+        name: session.user,
+        message: Number(b.closest("[data-message]").dataset.message),
+        act: b.dataset.act,
+        days: Number(b.dataset.days) || 0,
+      });
+      reports.innerHTML = reportsPage(data.reports);
+      status.textContent = "Listo.";
+    } catch (err) {
+      status.textContent = err.message;
+      for (const o of all) o.disabled = false;
+    }
+  };
   async function count() {
     clearTimeout(timer);
     again.disabled = true;
+    complaints();
     try {
       const data = await ask("metricas", { name: session.user }),
         table = main.querySelector("details")?.open;
@@ -68,6 +97,7 @@ async function open() {
         new Date().toLocaleTimeString("es-AR", {
           hour: "2-digit",
           minute: "2-digit",
+          hour12: false,
         });
     } catch (err) {
       if (err.status === 401 || err.status === 404) return lost();

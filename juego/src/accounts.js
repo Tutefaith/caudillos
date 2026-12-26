@@ -38,6 +38,7 @@ export function playerAccounts({
           caudillo: data.caudillo,
           caudilloRevision: data.caudilloRevision,
           staff: data.staff,
+          chat: data.chat,
         }
       : null;
     badge.querySelector("span").textContent = player?.user ?? "Cuenta";

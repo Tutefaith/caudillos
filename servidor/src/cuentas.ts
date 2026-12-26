@@ -265,6 +265,8 @@ async function profile(db: D1Database, user: Player, load = false) {
     save: load ? save : undefined,
     // Whoever runs the game also sees its numbers.
     staff: row?.staff ? true : undefined,
+    // Tells the game that this server has where to talk.
+    chat: true,
   };
 }
 

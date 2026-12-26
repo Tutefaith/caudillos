@@ -283,3 +283,47 @@ main summary {
     grid-template-columns: 1fr;
   }
 }
+
+/* Reports from the chat */
+#reports {
+  margin-bottom: 24px;
+}
+#reports h3 {
+  margin-top: 0;
+}
+#reports h3 b {
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #d2452f;
+  font-size: 12px;
+}
+#reports article {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 2px;
+  padding: 12px;
+  background: var(--hueco);
+}
+#reports p {
+  overflow-wrap: anywhere;
+}
+#reports .before {
+  padding-left: 10px;
+  border-left: 1px solid var(--linea);
+  color: var(--apagado);
+  font-size: 13px;
+}
+#reports .said {
+  font-size: 16px;
+}
+#reports .acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#reports .acts span {
+  margin-left: 12px;
+  color: var(--apagado);
+  font-size: 13px;
+}

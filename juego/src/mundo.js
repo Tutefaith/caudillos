@@ -8,6 +8,7 @@ import {
   Hammer,
   Map as MapIcon,
   Menu,
+  MessageSquare,
   ScrollText,
   Shield,
   Sun,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide";
 import { shield } from "./caudillo.js";
+import { Talk } from "./charla.js";
 import {
   civs,
   clamp,
@@ -35,6 +37,7 @@ import {
   stages,
 } from "./plano.js";
 import { meter } from "./medidor.js";
+import { talkPage } from "./rueda.js";
 import { ambience, say, setMood } from "./sonido.js";
 import { Life } from "./vida.js";
 import { livery } from "./world.js";
@@ -172,6 +175,7 @@ export function realm({
       ["pueblo", "Pueblo", Castle],
       ["mapa", "Mapa", MapIcon],
       ["partes", "Partes", ScrollText],
+      ["charla", "Charla", MessageSquare],
     ]
       .map(
         ([id, label, i]) =>
@@ -179,6 +183,7 @@ export function realm({
       )
       .join("")}</nav>
     <section id="news" hidden></section>
+    <section id="talk" aria-label="Charla" hidden></section>
     <aside id="board"></aside>`;
   $("#interface").after(root);
   const board = root.querySelector("#board"),
@@ -186,6 +191,26 @@ export function realm({
     pais = root.querySelector("#pais"),
     news = root.querySelector("#news"),
     field = $("#field");
+  // Another person may have entered since: their rooms are not these.
+  let speaker = "";
+  const talk = new Talk({
+      change(what) {
+        if (!state || root.hidden) return;
+        if (tab === "charla") page.draw();
+        if (what !== "line") badges();
+      },
+      warn(text, back) {
+        if (back) page.restore(back);
+        notice(text, 4000);
+      },
+    }),
+    page = talkPage({
+      root: root.querySelector("#talk"),
+      talk,
+      day,
+      notice,
+      faction: () => me().faction,
+    });
   plots.innerHTML = WORKS.map(
     ([name], n) => `<button data-site="${n}" aria-label="${name}"></button>`,
   ).join("");
@@ -673,13 +698,17 @@ export function realm({
         title,
         `${owner} ${where}`,
       );
+      const letter =
+        user && !mine && talk.on
+          ? `<button class="write" data-letter="${safe(user)}" data-faction="${faction}">Escribirle a ${safe(user)}</button>`
+          : "";
       if (mine)
         return `${top}${info}${id === town().id ? '<button class="go" data-tab="pueblo">Ver el pueblo</button>' : `<button class="go" data-visit="${id}">Ir a ${safe(title)}</button>${army(x, y, "refuerzo")}${carts(id, x, y)}`}`;
       if (faction === me().faction)
-        return `${top}${info}<p>Es de tu facción. No se atacan entre ustedes.</p>`;
+        return `${top}${info}<p>Es de tu facción. No se atacan entre ustedes.</p>${letter}`;
       if (sheltered && !city)
-        return `${top}<p>Está bajo protección de recién llegado. Todavía no se puede atacar.</p>`;
-      return top + info + army(x, y, "ataque");
+        return `${top}<p>Está bajo protección de recién llegado. Todavía no se puede atacar.</p>${letter}`;
+      return top + info + letter + army(x, y, "ataque");
     }
     const deal = state.deals.find((d) => d.x === x && d.y === y);
     if (deal)
@@ -1025,7 +1054,16 @@ export function realm({
       t = town();
     if (b.classList.contains("back")) look(null);
     else if (d.tab) switchTo(d.tab);
-    else if (d.site) {
+    else if (d.letter) {
+      const room = talk.write({
+        user: d.letter,
+        name: d.letter,
+        faction: Number(d.faction),
+      });
+      switchTo("charla");
+      page.enter(room);
+      page.focus();
+    } else if (d.site) {
       switchTo("pueblo");
       look({ site: Number(d.site) });
     } else if (d.do === "build")
@@ -1222,10 +1260,11 @@ export function realm({
     for (const [id, n] of [
       ["partes", tab === "partes" ? 0 : fresh],
       ["pueblo", alarms],
+      ["charla", tab === "charla" ? 0 : talk.waiting],
     ]) {
       const b = root.querySelector(`[data-tab="${id}"] b`);
       b.hidden = !n;
-      b.textContent = n;
+      b.textContent = n > 99 ? "99+" : n;
     }
     document.title =
       (alarms + fresh ? `(${alarms + fresh}) ` : "") + "Caudillos";
@@ -1254,6 +1293,7 @@ export function realm({
     plots.hidden = tab !== "pueblo";
     root.querySelector("#places").hidden = tab !== "pueblo";
     news.hidden = tab !== "partes";
+    root.querySelector("#talk").hidden = tab !== "charla";
     setMood(founded && growth(town().levels) > 1 ? "pueblo" : "campo");
     field.style.visibility = tab === "pueblo" ? "visible" : "hidden";
     if (founded) counts();
@@ -1300,6 +1340,7 @@ export function realm({
       chart.select(null);
       if (Date.now() - countryAt > 60_000) poll();
     }
+    if (id === "charla") page.enter();
     if (id === "partes" && state.reports.some((r) => !r.seen)) {
       draft.open = state.reports[0].id;
       paper();
@@ -1330,7 +1371,10 @@ export function realm({
     chart.redraw();
   });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && !root.hidden && state) poll();
+    if (document.hidden || root.hidden || !state) return;
+    poll();
+    talk.wake();
+    if (tab === "charla") page.draw();
   });
 
   return {
@@ -1362,6 +1406,18 @@ export function realm({
       try {
         await ask({ op: "estado" });
         switchTo(state.towns.length ? (report ? "partes" : "pueblo") : "mapa");
+        if (speaker !== accounts.player.user) {
+          talk.close();
+          talk.reset();
+          page.forget();
+          speaker = accounts.player.user;
+        }
+        const chat = accounts.player.chat;
+        root.querySelector("[data-tab=charla]").hidden = !chat;
+        if (chat)
+          talk.open(
+            location.origin.replace(/^http/, "ws") + "/api/dominios/charla",
+          );
       } catch (err) {
         root.hidden = true;
         throw err;
@@ -1369,6 +1425,7 @@ export function realm({
     },
     close() {
       root.hidden = true;
+      talk.close();
       setMood(null);
       clearTimeout(timer);
       field.style.visibility = "";
@@ -1423,7 +1480,15 @@ export function realm({
       if (!state) return [];
       const life = village?.life;
       return [
-        ["Pantalla", { pueblo: "Pueblo", mapa: "Mapa", partes: "Partes" }[tab]],
+        [
+          "Pantalla",
+          {
+            pueblo: "Pueblo",
+            mapa: "Mapa",
+            partes: "Partes",
+            charla: "Charla",
+          }[tab],
+        ],
         ["Pueblos", fmt(state.towns.length)],
         ...(life && tab === "pueblo"
           ? [["Gente y animales", fmt(life.agents.length)]]
