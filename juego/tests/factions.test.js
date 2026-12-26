@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { Game, maps, civs, unitName } from "../src/game.js";
 
 const engine = new WebAssembly.Module(
-  readFileSync(new URL("../src/engine.wasm", import.meta.url)),
+  readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 test("Cada facción tiene sus especialidades y puede desplegar ambos caudillos en los cuatro mapas", () => {
   assert.equal(civs.length, 5);

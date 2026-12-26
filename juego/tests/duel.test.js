@@ -5,7 +5,7 @@ import { Game, random } from "../src/game.js";
 import { Duel } from "../src/duel.js";
 
 const engine = new WebAssembly.Module(
-  readFileSync(new URL("../src/engine.wasm", import.meta.url)),
+  readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 const field = (me) => new Game(engine, 2, 0, 2, 1, { me, foe: 2 });
 // A server without network: collects orders and returns them in turns.

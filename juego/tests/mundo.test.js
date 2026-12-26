@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { Game, rulebook } from "../src/game.js";
 
 const engine = new WebAssembly.Module(
-  readFileSync(new URL("../src/engine.wasm", import.meta.url)),
+  readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 const rule = rulebook(engine);
 // Field, then faction, skill, leader and troops of each side.

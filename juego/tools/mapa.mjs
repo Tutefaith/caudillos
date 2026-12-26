@@ -289,7 +289,7 @@ const cities = CITY.map(([p, name, lon, lat]) => {
   return [c, r];
 });
 writeFileSync(
-  "simulation/country.blood",
+  "../reglas/country.blood",
   `/// The lands of the old viceroyalty around 1829, one byte per cell of about 12 km.
 /// Low five bits: province 1..23, Empire of Brazil 24..26, 30 Gran Chaco,
 /// 31 Tierra Adentro, 0 elsewhere.

@@ -2,4 +2,6 @@ node_modules/
 dist/
 .blood/
 .DS_Store
-art/sound/effects.*
+juego/art/sound/effects.*
+servidor/public/
+.wrangler/

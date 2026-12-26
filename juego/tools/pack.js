@@ -16,7 +16,7 @@ for (const [url, encoded] of originals) {
     "data:image/webp;base64," + bytes.toString("base64"),
   );
 }
-const credits = await readFile("THIRD_PARTY_NOTICES.txt", "utf8");
+const credits = await readFile("../THIRD_PARTY_NOTICES.txt", "utf8");
 html = html.replace(
   "</body>",
   '<template id="third-party-notices">' +

@@ -5,7 +5,7 @@ import { Game, maps } from "../src/game.js";
 import { shore, land } from "../src/shore.js";
 
 const engine = new WebAssembly.Module(
-  readFileSync(new URL("../src/engine.wasm", import.meta.url)),
+  readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 test("La orilla dibujada coincide con la que usa el motor", () => {
   for (let map = 0; map < maps.length; map++) {

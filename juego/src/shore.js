@@ -1,5 +1,5 @@
 // Shapes of rivers, ridges and lagoons, only to draw them. Maps are painted in
-// the menus before the engine arrives. simulation/terrain.blood holds the rules
+// the menus before the engine arrives. reglas/terrain.blood holds the rules
 // and tests/terrain.test.js checks that both agree.
 export const river = (z) =>
   2.25 * Math.sin((z - 14) * 0.185) + 1.15 * Math.sin((z - 14) * 0.27);

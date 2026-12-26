@@ -1,24 +1,21 @@
 {
-  "name": "dominios",
+  "name": "caudillos",
   "version": "0.1.0",
-  "type": "module",
   "private": true,
+  "type": "module",
+  "workspaces": [
+    "juego",
+    "servidor"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "vite build && node tools/pack.js",
-    "blood": "cd simulation && blood build --target wasm32 --emit cdylib -o ../src/engine.wasm",
-    "test": "node --test tests/*.test.js",
-    "package": "npm run build && node -e \"require('node:fs').copyFileSync('dist/index.html','Dominios.html')\""
-  },
-  "dependencies": {
-    "@fontsource/archivo": "^6.0.0",
-    "@fontsource/unna": "^6.0.0",
-    "lucide": "^1.96.0"
+    "reglas": "cd reglas && blood check && blood lint && blood test && blood build --target wasm32 --emit cdylib -o engine.wasm",
+    "dev": "bun run --filter @caudillos/juego dev",
+    "build": "bun run --filter @caudillos/juego build && bun run --filter @caudillos/servidor build",
+    "test": "bun run --filter \"*\" test",
+    "package": "bun run --filter @caudillos/juego package",
+    "format": "prettier --write juego/src juego/tests juego/tools"
   },
   "devDependencies": {
-    "prettier": "^3.10.3",
-    "sharp": "^0.34.5",
-    "vite": "^7.3.8",
-    "vite-plugin-singlefile": "^2.3.4"
+    "prettier": "^3.10.3"
   }
 }

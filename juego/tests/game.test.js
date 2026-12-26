@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { Game, maps, civs } from "../src/game.js";
 
 const engine = new WebAssembly.Module(
-  readFileSync(new URL("../src/engine.wasm", import.meta.url)),
+  readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 const advance = (game, seconds) => {
   for (let t = 0; t < seconds * 20 && !game.w[2]; t++) game.step();

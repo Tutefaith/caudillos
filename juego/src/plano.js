@@ -1,5 +1,5 @@
 // The plan of a settlement: streets, plaza, lots and the works out in the
-// country. Only for looks. simulation/batalla.blood holds the places of the ten
+// country. Only for looks. reglas/batalla.blood holds the places of the ten
 // buildings and tests/plano.test.js checks that both agree.
 import { land } from "./shore.js";
 

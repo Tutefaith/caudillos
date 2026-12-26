@@ -7,7 +7,7 @@ import { land } from "../src/shore.js";
 import { Life } from "../src/vida.js";
 
 const engine = new WebAssembly.Module(
-  readFileSync(new URL("../src/engine.wasm", import.meta.url)),
+  readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 const levels = (n) => new Array(10).fill(n);
 const village = (map, l, troops = [12, 8, 3]) =>

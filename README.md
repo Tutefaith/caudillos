@@ -145,47 +145,54 @@ Para sumar a alguien: `INSERT INTO staff SELECT id FROM "user" WHERE username='n
 
 ## Desarrollo
 
-Se ha probado con Node.js 22 y [Blood 0.0.22](https://github.com/anomalyco/blood). El módulo WebAssembly está en el repositorio. Solo necesitás el compilador de Blood para modificar la simulación.
+El repositorio tiene tres partes, con una sola instalación:
+
+| Carpeta | Qué hay |
+|---|---|
+| [reglas](reglas) | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor. |
+| [juego](juego) | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte. |
+| [servidor](servidor) | Cuentas, mundo, batallas y métricas en Cloudflare Workers, con D1 y Durable Objects. |
+
+Se ha probado con [Bun 1.3](https://bun.sh), Node.js 22 y [Blood 0.0.23](https://github.com/anomalyco/blood). El módulo WebAssembly está en el repositorio, así que solo necesitás Blood para modificar las reglas.
 
 ```sh
-npm ci
-npm test
-npm run package
+bun install
+bun run build     # el juego y después el servidor
+bun run test      # necesita el build anterior
 ```
 
-Para regenerar el módulo, instalá Blood y agregá su directorio bin a PATH. La compilación se ha probado en Linux x86-64 con Clang 18 y wasm-ld 18.
+Para regenerar el módulo, instalá Blood y agregá su directorio bin a PATH. La versión está fijada en `reglas/package.blood`. La compilación se ha probado en Linux x86-64 con Clang 18 y wasm-ld 18.
 
 ```sh
-(cd simulation && blood test && blood check && blood lint)
-npm run blood
-npm test
-npm run package
+bun run reglas
 ```
 
-`npm run build` produce la interfaz en `dist/index.html`. La orden `npm run package` también actualiza `Dominios.html` en la raíz. Al abrir el archivo directamente se ofrece un enlace al sitio. La aplicación requiere una sesión válida para obtener el motor de Blood. Vite por sí solo sirve la interfaz y requiere la API para jugar.
+`bun run package` actualiza además `Dominios.html` en la raíz. Al abrir ese archivo directamente se ofrece un enlace al sitio. La aplicación requiere una sesión válida para obtener el motor de Blood.
 
-Cloudflare Workers sirve el juego en la cuenta personal `ataschz`. Para actualizarlo en [ataschz/me](https://github.com/ataschz/me), copiá `Dominios.html` a `public/dominios.html`, `public/caudillos/` a `public/caudillos/` y `src/engine.wasm` a `src/dominios.wasm`. Ese repositorio contiene la [API de cuentas](https://github.com/ataschz/me/blob/main/src/dominios.ts) con Better Auth y las migraciones de D1. Al publicar en `main`, el flujo comprueba la cuenta y el subdominio de Workers antes de aplicar migraciones o desplegar.
+**Mudanza en curso:** el mundo que está en juego todavía corre en el Worker de [ataschz/me](https://github.com/ataschz/me). Hasta que se transfiera, el código de `servidor/` no se publica. Para actualizar el sitio, copiá `juego/dist/index.html` a `public/dominios.html`, `juego/public/caudillos/` a `public/caudillos/` y `reglas/engine.wasm` a `src/dominios.wasm` de ese repositorio.
+
+## Cómo está hecho
 
 - Todas las reglas están en Blood y corren en WebAssembly a 20 pasos por segundo, sobre memoria compartida con el navegador:
-  - [simulation/game.blood](simulation/game.blood): economía, construcción, producción, movimiento, colisiones, combate y el paso completo de la partida.
-  - [simulation/terrain.blood](simulation/terrain.blood): ríos, sierras y lagunas, terreno transitable, dónde se puede construir y la preparación de cada mapa.
-  - [simulation/routes.blood](simulation/routes.blood): rutas con campos de distancia que comparte todo un grupo.
-  - [simulation/rival.blood](simulation/rival.blood): decisiones del rival y órdenes en formación.
-  - [simulation/orders.blood](simulation/orders.blood): comprueba que cada orden sea legítima antes de aplicarla. Es la única entrada para las órdenes de una persona.
-  - [simulation/mundo.blood](simulation/mundo.blood): reglas del mundo (costos, tiempos, marchas, ciudades) y el cálculo de las batallas sin nadie presente. Las usan igual el servidor y el navegador.
-  - [simulation/country.blood](simulation/country.blood): la tabla del mapa, generada por [tools/mapa.mjs](tools/mapa.mjs) a partir de Natural Earth.
-  - [simulation/batalla.blood](simulation/batalla.blood): despliegue de los ejércitos y la IA que manda a la tropa del ausente.
-- El mundo vive en un Durable Object, [mundo.ts](https://github.com/ataschz/me/blob/main/src/mundo.ts), que sólo se despierta cuando pasa algo. Cada batalla dirigida corre en [otro](https://github.com/ataschz/me/blob/main/src/batalla.ts), que ejecuta el mismo motor y decide el resultado.
-- [src/mundo.js](src/mundo.js) es la interfaz del mundo y [src/mapa.js](src/mapa.js) dibuja el mapa.
-- [src/plano.js](src/plano.js) tiene el trazado de cada etapa y [src/vida.js](src/vida.js) mueve a vecinos, animales, carretas y cuadrillas. Es sólo ambientación y no toca las reglas. [src/sonido.js](src/sonido.js) mezcla música, ambiente y voces según lo que está en pantalla. Las imágenes y los sonidos de los pueblos están en [public/caudillos](public/caudillos) y se bajan recién cuando hacen falta.
-- En un duelo, los dos navegadores ejecutan el mismo motor con las mismas órdenes en los mismos turnos de 100 ms. [src/duel.js](src/duel.js) recibe los turnos. La sala es un Durable Object de Cloudflare que [ordena, guarda y reenvía las órdenes](https://github.com/ataschz/me/blob/main/src/sala.ts), y cada cinco segundos compara las huellas de ambos motores.
-- La interfaz es JavaScript. [src/game.js](src/game.js) guarda los nombres y conecta la memoria del motor. [src/main.js](src/main.js) maneja los paneles, el guardado y las órdenes. [src/shore.js](src/shore.js) repite la forma de la orilla solo para dibujar los mapas antes de cargar el motor, y una prueba comprueba que coincida.
-- [src/orders.js](src/orders.js) presenta las colas y los destinos. [src/icons.js](src/icons.js) tiñe retratos e íconos con el color de cada facción.
-- [src/world.js](src/world.js) dibuja el campo con WebGL 2 y sin bibliotecas: un plano para el terreno y una sola llamada para todos los sprites. [src/terrain.js](src/terrain.js) genera el suelo, los caminos, el agua y la vegetación de cada mapa.
-- [art/blender](art/blender) contiene los modelos y las escenas de Blender 4.5 con los que se renderizaron tropas, edificios, íconos y portada. [tools/atlas.mjs](tools/atlas.mjs), [tools/iconos.mjs](tools/iconos.mjs) y [tools/suelo.mjs](tools/suelo.mjs) los empaquetan. Las texturas y plantas de base son de Poly Haven (CC0). Las costas, ríos y relieve del mapa son de Natural Earth (dominio público).
-- Los retratos parten de ilustraciones creadas con un generador de imágenes, conservadas con sus [instrucciones](art/prompts.txt), y [tools/lito.mjs](tools/lito.mjs) los convierte en litografías. Los efectos de selección, construcción y combate se produjeron con Sound.
-- [art/sonido](art/sonido) contiene la música, compuesta como código, y las recetas de voces y ruidos. [tools/sonido.mjs](tools/sonido.mjs) los empaqueta. Las grabaciones y sus autores están en los avisos de terceros.
-- [tests/game.test.js](tests/game.test.js) ejecuta el módulo real, incluidas partidas completas que terminan en victoria y derrota en los cuatro mapas.
-- [tests/mundo.test.js](tests/mundo.test.js) comprueba el mapa, los costos y las batallas del mundo.
-- [tests/plano.test.js](tests/plano.test.js) comprueba que el plano coincida con Blood y que nadie camine sobre el agua.
+  - [reglas/game.blood](reglas/game.blood): economía, construcción, producción, movimiento, colisiones, combate y el paso completo de la partida.
+  - [reglas/terrain.blood](reglas/terrain.blood): ríos, sierras y lagunas, terreno transitable, dónde se puede construir y la preparación de cada mapa.
+  - [reglas/routes.blood](reglas/routes.blood): rutas con campos de distancia que comparte todo un grupo.
+  - [reglas/rival.blood](reglas/rival.blood): decisiones del rival y órdenes en formación.
+  - [reglas/orders.blood](reglas/orders.blood): comprueba que cada orden sea legítima antes de aplicarla. Es la única entrada para las órdenes de una persona.
+  - [reglas/mundo.blood](reglas/mundo.blood): reglas del mundo (costos, tiempos, marchas, ciudades) y el cálculo de las batallas sin nadie presente. Las usan igual el servidor y el navegador.
+  - [reglas/country.blood](reglas/country.blood): la tabla del mapa, generada por [juego/tools/mapa.mjs](juego/tools/mapa.mjs) a partir de Natural Earth.
+  - [reglas/batalla.blood](reglas/batalla.blood): despliegue de los ejércitos y la IA que manda a la tropa del ausente.
+- El mundo vive en un Durable Object, [mundo.ts](servidor/src/mundo.ts), que sólo se despierta cuando pasa algo. Cada batalla dirigida corre en [otro](servidor/src/batalla.ts), que ejecuta el mismo motor y decide el resultado.
+- [juego/src/mundo.js](juego/src/mundo.js) es la interfaz del mundo y [juego/src/mapa.js](juego/src/mapa.js) dibuja el mapa.
+- [juego/src/plano.js](juego/src/plano.js) tiene el trazado de cada etapa y [juego/src/vida.js](juego/src/vida.js) mueve a vecinos, animales, carretas y cuadrillas. Es sólo ambientación y no toca las reglas. [juego/src/sonido.js](juego/src/sonido.js) mezcla música, ambiente y voces según lo que está en pantalla. Las imágenes y los sonidos de los pueblos están en [juego/public/caudillos](juego/public/caudillos) y se bajan recién cuando hacen falta.
+- En un duelo, los dos navegadores ejecutan el mismo motor con las mismas órdenes en los mismos turnos de 100 ms. [juego/src/duel.js](juego/src/duel.js) recibe los turnos. La sala es un Durable Object de Cloudflare que [ordena, guarda y reenvía las órdenes](servidor/src/sala.ts), y cada cinco segundos compara las huellas de ambos motores.
+- La interfaz es JavaScript. [juego/src/game.js](juego/src/game.js) guarda los nombres y conecta la memoria del motor. [juego/src/main.js](juego/src/main.js) maneja los paneles, el guardado y las órdenes. [juego/src/shore.js](juego/src/shore.js) repite la forma de la orilla solo para dibujar los mapas antes de cargar el motor, y una prueba comprueba que coincida.
+- [juego/src/orders.js](juego/src/orders.js) presenta las colas y los destinos. [juego/src/icons.js](juego/src/icons.js) tiñe retratos e íconos con el color de cada facción.
+- [juego/src/world.js](juego/src/world.js) dibuja el campo con WebGL 2 y sin bibliotecas: un plano para el terreno y una sola llamada para todos los sprites. [juego/src/terrain.js](juego/src/terrain.js) genera el suelo, los caminos, el agua y la vegetación de cada mapa.
+- [juego/art/blender](juego/art/blender) contiene los modelos y las escenas de Blender 4.5 con los que se renderizaron tropas, edificios, íconos y portada. [juego/tools/atlas.mjs](juego/tools/atlas.mjs), [juego/tools/iconos.mjs](juego/tools/iconos.mjs) y [juego/tools/suelo.mjs](juego/tools/suelo.mjs) los empaquetan. Las texturas y plantas de base son de Poly Haven (CC0). Las costas, ríos y relieve del mapa son de Natural Earth (dominio público).
+- Los retratos parten de ilustraciones creadas con un generador de imágenes, conservadas con sus [instrucciones](juego/art/prompts.txt), y [juego/tools/lito.mjs](juego/tools/lito.mjs) los convierte en litografías. Los efectos de selección, construcción y combate se produjeron con Sound.
+- [juego/art/sonido](juego/art/sonido) contiene la música, compuesta como código, y las recetas de voces y ruidos. [juego/tools/sonido.mjs](juego/tools/sonido.mjs) los empaqueta. Las grabaciones y sus autores están en los avisos de terceros.
+- [juego/tests/game.test.js](juego/tests/game.test.js) ejecuta el módulo real, incluidas partidas completas que terminan en victoria y derrota en los cuatro mapas.
+- [juego/tests/mundo.test.js](juego/tests/mundo.test.js) comprueba el mapa, los costos y las batallas del mundo.
+- [juego/tests/plano.test.js](juego/tests/plano.test.js) comprueba que el plano coincida con Blood y que nadie camine sobre el agua.
 - [Avisos de terceros](THIRD_PARTY_NOTICES.txt).

@@ -5,7 +5,7 @@ import { Game } from "../src/game.js";
 import { intent, producer } from "../src/orders.js";
 
 const engine = new WebAssembly.Module(
-  readFileSync(new URL("../src/engine.wasm", import.meta.url)),
+  readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 test("El clic derecho distingue trabajo, combate, reunión y objetivos inválidos", () => {
   const game = new Game(engine),

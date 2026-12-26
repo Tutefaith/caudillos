@@ -1,0 +1,22 @@
+{
+  "name": "@caudillos/juego",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node tools/pack.js",
+    "test": "node --test tests/*.test.js",
+    "package": "bun run build && node -e \"require('node:fs').copyFileSync('dist/index.html','../Dominios.html')\""
+  },
+  "dependencies": {
+    "@fontsource/archivo": "^6.0.0",
+    "@fontsource/unna": "^6.0.0",
+    "lucide": "^1.96.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.5",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
