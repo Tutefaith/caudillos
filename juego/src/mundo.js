@@ -1408,7 +1408,8 @@ export function realm({
         if (Math.hypot(flight.x - world.x, flight.z - world.z) < 0.03)
           flight = null;
       }
-      world.adapt(dt, t);
+      // Calm scenery: only a really slow card gives up sharpness.
+      world.adapt(dt, t, saving() ? 33.4 : 22);
       world.draw([], 0, dt, lag / 0.05);
       place();
       heard += dt;

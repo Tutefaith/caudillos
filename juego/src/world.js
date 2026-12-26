@@ -606,12 +606,12 @@ export class World {
   preview(k, x, z, ok) {
     this.ghost = k ? { k, x, z, ok } : null;
   }
-  adapt(dt, t) {
+  adapt(dt, t, budget = this.budget ?? 16.7) {
     if (dt <= 0 || dt > 0.25) return;
     this.frameCost = mix(this.frameCost, dt * 1000, 0.06);
     if (t - this.lastScale < 1800) return;
-    const slow = this.frameCost > (this.budget ?? 16.7) * 1.45,
-      fast = this.frameCost < (this.budget ?? 16.7) * 1.12;
+    const slow = this.frameCost > budget * 1.45,
+      fast = this.frameCost < budget * 1.12;
     const next = clamp(
       this.ratio * (slow ? 0.86 : fast ? 1.08 : 1),
       0.5,
