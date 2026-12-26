@@ -142,6 +142,9 @@ export class Skeleton {
     this.rest = Array.from({ length: this.count }, (_, j) =>
       invert(this.inverse, j * 12),
     );
+    this.pivots = new Float64Array(
+      this.rest.flatMap((m) => [m[3], m[7], m[11]]),
+    );
     this.world = new Float64Array(nodes.length * 12);
     this.local = new Float64Array(12);
     this.clips = {};
@@ -285,71 +288,112 @@ export class Skeleton {
     }
   }
   /** Two poses far apart: joints travel straight and the rest turns around
-   * them, so that no limb shrinks half way. */
+   * them, so that no limb shrinks half way. This is the busiest loop of a
+   * battle, hence so many names and no arrays. */
   blend(data, a, b, u, w, joint, out, k) {
-    const rest = this.rest[joint],
-      px = rest[3],
-      py = rest[7],
-      pz = rest[11];
-    for (let r = 0; r < 12; r += 4) {
-      let from = out[k + r + 3],
-        to = data[a + r + 3] + (data[b + r + 3] - data[a + r + 3]) * u;
-      const i = k + r,
-        m = a + r,
-        n = b + r;
-      const x = data[m] + (data[n] - data[m]) * u,
-        y = data[m + 1] + (data[n + 1] - data[m + 1]) * u,
-        z = data[m + 2] + (data[n + 2] - data[m + 2]) * u;
-      from += out[i] * px + out[i + 1] * py + out[i + 2] * pz;
-      to += x * px + y * py + z * pz;
-      M[r] = out[i] + (x - out[i]) * w;
-      M[r + 1] = out[i + 1] + (y - out[i + 1]) * w;
-      M[r + 2] = out[i + 2] + (z - out[i + 2]) * w;
-      M[r + 3] = from + (to - from) * w;
-      // Lengths, to give back what mixing two turns takes away.
-      L[r >> 2] =
-        Math.sqrt(out[i] ** 2 + out[i + 1] ** 2 + out[i + 2] ** 2) * (1 - w) +
-        Math.sqrt(x * x + y * y + z * z) * w;
-    }
-    const ax = M[0],
-      ay = M[1],
-      az = M[2],
-      la = Math.sqrt(ax * ax + ay * ay + az * az) || 1,
-      nx = ax / la,
-      ny = ay / la,
-      nz = az / la,
-      d = M[4] * nx + M[5] * ny + M[6] * nz,
-      bx = M[4] - nx * d,
-      by = M[5] - ny * d,
-      bz = M[6] - nz * d,
-      lb = Math.sqrt(bx * bx + by * by + bz * bz) || 1,
-      ox = bx / lb,
-      oy = by / lb,
-      oz = bz / lb;
-    M[0] = nx * L[0];
-    M[1] = ny * L[0];
-    M[2] = nz * L[0];
-    M[4] = ox * L[1];
-    M[5] = oy * L[1];
-    M[6] = oz * L[1];
-    M[8] = (ny * oz - nz * oy) * L[2];
-    M[9] = (nz * ox - nx * oz) * L[2];
-    M[10] = (nx * oy - ny * ox) * L[2];
-    for (let r = 0; r < 12; r += 4) {
-      out[k + r] = M[r];
-      out[k + r + 1] = M[r + 1];
-      out[k + r + 2] = M[r + 2];
-      out[k + r + 3] = M[r + 3] - (M[r] * px + M[r + 1] * py + M[r + 2] * pz);
-    }
+    const { pivots } = this,
+      v = 1 - w,
+      px = pivots[joint * 3],
+      py = pivots[joint * 3 + 1],
+      pz = pivots[joint * 3 + 2];
+    const o0 = out[k],
+      o1 = out[k + 1],
+      o2 = out[k + 2],
+      o4 = out[k + 4],
+      o5 = out[k + 5],
+      o6 = out[k + 6],
+      o8 = out[k + 8],
+      o9 = out[k + 9],
+      o10 = out[k + 10];
+    let n = data[a];
+    const d0 = n + (data[b] - n) * u;
+    n = data[a + 1];
+    const d1 = n + (data[b + 1] - n) * u;
+    n = data[a + 2];
+    const d2 = n + (data[b + 2] - n) * u;
+    n = data[a + 3];
+    const d3 = n + (data[b + 3] - n) * u;
+    n = data[a + 4];
+    const d4 = n + (data[b + 4] - n) * u;
+    n = data[a + 5];
+    const d5 = n + (data[b + 5] - n) * u;
+    n = data[a + 6];
+    const d6 = n + (data[b + 6] - n) * u;
+    n = data[a + 7];
+    const d7 = n + (data[b + 7] - n) * u;
+    n = data[a + 8];
+    const d8 = n + (data[b + 8] - n) * u;
+    n = data[a + 9];
+    const d9 = n + (data[b + 9] - n) * u;
+    n = data[a + 10];
+    const d10 = n + (data[b + 10] - n) * u;
+    n = data[a + 11];
+    const d11 = n + (data[b + 11] - n) * u;
+    // Where the joint is.
+    const x =
+        v * (out[k + 3] + o0 * px + o1 * py + o2 * pz) +
+        w * (d3 + d0 * px + d1 * py + d2 * pz),
+      y =
+        v * (out[k + 7] + o4 * px + o5 * py + o6 * pz) +
+        w * (d7 + d4 * px + d5 * py + d6 * pz),
+      z =
+        v * (out[k + 11] + o8 * px + o9 * py + o10 * pz) +
+        w * (d11 + d8 * px + d9 * py + d10 * pz);
+    // Lengths, to give back what mixing two turns takes away.
+    const la =
+        v * Math.sqrt(o0 * o0 + o1 * o1 + o2 * o2) +
+        w * Math.sqrt(d0 * d0 + d1 * d1 + d2 * d2),
+      lb =
+        v * Math.sqrt(o4 * o4 + o5 * o5 + o6 * o6) +
+        w * Math.sqrt(d4 * d4 + d5 * d5 + d6 * d6),
+      lc =
+        v * Math.sqrt(o8 * o8 + o9 * o9 + o10 * o10) +
+        w * Math.sqrt(d8 * d8 + d9 * d9 + d10 * d10);
+    let ax = v * o0 + w * d0,
+      ay = v * o1 + w * d1,
+      az = v * o2 + w * d2;
+    n = 1 / (Math.sqrt(ax * ax + ay * ay + az * az) || 1);
+    ax *= n;
+    ay *= n;
+    az *= n;
+    let bx = v * o4 + w * d4,
+      by = v * o5 + w * d5,
+      bz = v * o6 + w * d6;
+    n = bx * ax + by * ay + bz * az;
+    bx -= ax * n;
+    by -= ay * n;
+    bz -= az * n;
+    n = 1 / (Math.sqrt(bx * bx + by * by + bz * bz) || 1);
+    bx *= n;
+    by *= n;
+    bz *= n;
+    const cx = (ay * bz - az * by) * lc,
+      cy = (az * bx - ax * bz) * lc,
+      cz = (ax * by - ay * bx) * lc;
+    ax *= la;
+    ay *= la;
+    az *= la;
+    bx *= lb;
+    by *= lb;
+    bz *= lb;
+    out[k] = ax;
+    out[k + 1] = ay;
+    out[k + 2] = az;
+    out[k + 3] = x - (ax * px + ay * py + az * pz);
+    out[k + 4] = bx;
+    out[k + 5] = by;
+    out[k + 6] = bz;
+    out[k + 7] = y - (bx * px + by * py + bz * pz);
+    out[k + 8] = cx;
+    out[k + 9] = cy;
+    out[k + 10] = cz;
+    out[k + 11] = z - (cx * px + cy * py + cz * pz);
   }
   /** Where a joint stands, from the matrices of a pose. */
   place(joint, pose, k) {
     return times(pose, k + joint * 12, this.rest[joint], 0, new Array(12), 0);
   }
 }
-const M = new Float64Array(12),
-  L = new Float64Array(3);
-
 /** The joint that moves each vertex the most, and the few vertices of each
  * joint that can ever be on its outline. */
 function edge({ count, pos, joints, weights }) {

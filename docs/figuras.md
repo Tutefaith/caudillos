@@ -45,3 +45,13 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 ## Montar
 
 `caballo` tiene un hueso `silla` en el lugar del asiento, con el frente en +Z. El origen de `jinete` y `caudillo` es ese asiento, no el suelo. Quien dibuja pone la figura en el hueso y usa la misma fase en `walk` y `run`: el instante 0 es el mismo apoyo del casco delantero izquierdo.
+
+## Cómo se dibujan
+
+- [juego/src/glb.js](../juego/src/glb.js) lee el archivo, [esqueleto.js](../juego/src/esqueleto.js) hornea y mezcla los movimientos, [actuar.js](../juego/src/actuar.js) elige cuál toca según lo que pasa en las reglas, [elenco.js](../juego/src/elenco.js) dice qué modelos forman cada figura y [figuras.js](../juego/src/figuras.js) dibuja.
+- Cada figura se dibuja en una celda de una imagen compartida, con profundidad y cuatro muestras por píxel, y esa celda entra en la misma cola que las demás imágenes. Así se ordena bien con árboles y edificios sin que ellos tengan profundidad.
+- Las sombras salen de un solo mapa visto desde el sol. Cada punto del suelo se oscurece una vez, por más gente que se amontone.
+- Si falta un modelo, esa figura se sigue viendo con su imagen de antes. Los modelos se piden recién cuando hacen falta.
+- La vista liviana usa siempre el nivel `_1` y un mapa de sombras más chico.
+- `carreta.glb` y `arado.glb` los hace [juego/tools/carreta.mjs](../juego/tools/carreta.mjs). Son un esqueleto más: el eje de las ruedas gira con `walk`, y los bueyes caminan aparte.
+- Para probar sin los modelos de verdad: `node tools/figuras-prueba.mjs <carpeta vacía>` desde `juego/` arma muñecos que cumplen este contrato.

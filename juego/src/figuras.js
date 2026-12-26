@@ -73,7 +73,9 @@ void main(){
  c+=(base*.7+.05)*edge*(.18+.5*max(n.y,0.))*vec3(.8,.9,1.)*ao;
  c=film(c*1.087);
  vec2 m=min(shade.rg*1.04,1.);
- color=vec4(c*mix(vec3(1),team,m.r)*mix(vec3(1),coat,m.g),1);}`;
+ c*=mix(vec3(1),team,m.r)*mix(vec3(1),coat,m.g);
+ // White coats keep their volume instead of burning.
+ color=vec4(mix(c,1.-.25*exp(3.-4.*c),step(.75,c)),1);}`;
 
 const pause = () => new Promise((done) => setTimeout(done));
 
