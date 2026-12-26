@@ -738,9 +738,12 @@ kbd {
 #ui-value {
   font-variant-numeric: tabular-nums;
 }
-#ui-scale {
+.scale-control input {
   width: 100%;
   accent-color: var(--divisa);
+}
+#volume {
+  grid-column: 1 / -1;
 }
 .switches {
   display: grid;
@@ -1399,6 +1402,7 @@ kbd {
 }
 #tabs {
   position: absolute;
+  z-index: 1;
   left: 0;
   bottom: 0;
   display: flex;
@@ -2000,6 +2004,206 @@ kbd {
   margin-bottom: 4px;
 }
 
+/* Talking: rooms above, lines and where to write below */
+#talk {
+  position: absolute;
+  inset: 45px 312px 0 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 65px;
+  background: var(--tinta);
+  pointer-events: auto;
+}
+#talk nav {
+  display: flex;
+  gap: 1px;
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* The pennant hangs over this corner. */
+  padding-left: 60px;
+  background: var(--hueco);
+}
+#talk nav button {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  height: 44px;
+  padding: 0 16px;
+  background: var(--panel);
+  color: var(--apagado);
+}
+#talk nav button:hover {
+  color: var(--hueso);
+}
+#talk nav button:focus-visible {
+  outline-offset: -3px;
+}
+#talk nav button[aria-pressed="true"] {
+  background: var(--tinta);
+  color: var(--hueso);
+  font-weight: 700;
+}
+#talk nav b {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #d2452f;
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+}
+#talk .flag {
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+}
+#talk .lines {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 24px;
+  touch-action: pan-y;
+}
+#talk .lines > :first-child {
+  margin-top: auto;
+}
+#talk .lines:focus-visible {
+  outline: 2px solid var(--linea);
+  outline-offset: -2px;
+}
+#talk .line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 16px;
+  width: 100%;
+  max-width: 760px;
+  padding: 5px 0;
+}
+#talk .line:not(.mine) {
+  cursor: pointer;
+}
+#talk .line p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#talk .line .flag {
+  margin-right: 7px;
+}
+#talk .line :is(b, .who) {
+  margin-right: 4px;
+  font-weight: 700;
+}
+#talk .who:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#talk .line p span {
+  color: #d3c9b5;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#talk .line.mine p span {
+  color: var(--hueso);
+}
+#talk time {
+  padding-top: 2px;
+  font-size: 12px;
+  color: var(--apagado);
+  white-space: nowrap;
+}
+#talk .acts {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 8px;
+  padding: 10px 12px;
+  background: var(--panel);
+  cursor: default;
+}
+#talk .acts small {
+  width: 100%;
+}
+#talk .acts button,
+#talk .muted p button,
+#board .write {
+  min-height: 34px;
+  padding: 4px 12px;
+  background: var(--alto);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  font-size: 13px;
+}
+#board .write {
+  width: 100%;
+  margin: 10px 0;
+}
+:is(#talk .acts button, #talk .muted p button, #board .write):hover {
+  border-color: var(--apagado);
+}
+#talk .muted {
+  max-width: 760px;
+  margin-bottom: 10px;
+  color: var(--apagado);
+  font-size: 13px;
+}
+#talk .muted summary {
+  cursor: pointer;
+}
+#talk .muted p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 420px;
+  padding: 6px 0;
+}
+#talk .empty {
+  color: var(--apagado);
+}
+#talk .state {
+  flex: none;
+  padding: 6px 24px;
+  color: var(--apagado);
+  font-size: 13px;
+}
+#talk form {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  max-width: 808px;
+  padding: 10px 24px 14px;
+}
+#talk input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  /* Smaller letters make phones zoom in. */
+  font-size: 16px;
+  background: var(--hueco);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#talk form button {
+  padding: 0 18px;
+  background: var(--hueso);
+  color: var(--tinta);
+  border-radius: 3px;
+  font-weight: 700;
+}
+#talk form button:hover {
+  background: #fff;
+}
+
 /* A battle: who is still standing, in place of the resources */
 #tally {
   display: none;
@@ -2143,7 +2347,18 @@ kbd {
   #news ~ #board {
     transition: none;
   }
-  #realm:has(#news:not([hidden])) #board {
+  #talk {
+    inset: 45px 0 56px;
+    padding: 0;
+  }
+  #talk nav {
+    padding-left: 40px;
+  }
+  #talk :is(.lines, form, .state) {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  #realm:has(:is(#news, #talk):not([hidden])) #board {
     display: none;
   }
 }
@@ -2160,6 +2375,10 @@ kbd {
   }
   #news {
     padding: 16px 16px 70px;
+  }
+  #talk {
+    inset: 45px 270px 0 0;
+    padding-bottom: 53px;
   }
 }
 @media (max-width: 480px) {
@@ -2283,186 +2502,5 @@ body:not(.reign) #taller {
   }
   #taller header {
     min-height: 40px;
-  }
-}
-
-/* The numbers of the game */
-#dialog.metrics {
-  width: min(880px, 96%);
-}
-.metrics .since {
-  font-size: 13px;
-}
-.metrics h3 {
-  margin: 22px 0 8px;
-}
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2px;
-}
-.stats > div {
-  display: grid;
-  align-content: start;
-  padding: 10px 12px;
-  background: var(--hueco);
-}
-.stats b {
-  font: 700 28px/1.2 var(--texto);
-}
-.stats span {
-  font-size: 12px;
-  color: var(--apagado);
-}
-.daily figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 16px;
-}
-.daily h3 {
-  flex: 1;
-}
-.key {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--apagado);
-}
-.key i {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: #3987e5;
-}
-.key.fresh i {
-  background: #c98500;
-}
-.plot {
-  position: relative;
-  display: flex;
-  height: 150px;
-  margin-left: 26px;
-  border-bottom: 1px solid var(--linea);
-}
-.plot > div {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-}
-.plot > div:hover {
-  background: #ffffff0d;
-}
-.plot > div i {
-  width: min(24px, 70%);
-  background: #3987e5;
-}
-.plot > div i:first-child {
-  border-radius: 4px 4px 0 0;
-}
-.plot > div i.fresh {
-  background: #c98500;
-}
-.plot u {
-  position: absolute;
-  left: -26px;
-  right: 0;
-  top: 0;
-  border-top: 1px solid var(--linea);
-  font-size: 11px;
-  line-height: 14px;
-  text-decoration: none;
-  color: var(--apagado);
-  pointer-events: none;
-}
-.plot u:nth-of-type(2) {
-  top: 50%;
-}
-.plot u:nth-of-type(3) {
-  top: auto;
-  bottom: 0;
-  border: 0;
-}
-.dates {
-  display: flex;
-  justify-content: space-between;
-  margin: 4px 0 6px 26px;
-  font-size: 12px;
-  color: var(--apagado);
-}
-.metrics summary {
-  font-size: 13px;
-  color: var(--apagado);
-  cursor: pointer;
-}
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 32px;
-}
-.pair p {
-  margin-top: 8px !important;
-  font-size: 13px;
-}
-.bars {
-  display: grid;
-  grid-template-columns: minmax(0, auto) 1fr auto;
-  align-items: center;
-  gap: 5px 10px;
-  font-size: 13px;
-}
-.bars i {
-  height: 12px;
-}
-.bars em {
-  display: block;
-  height: 100%;
-  min-width: 1px;
-  border-radius: 0 4px 4px 0;
-  background: #3987e5;
-}
-.bars b {
-  font-variant-numeric: tabular-nums;
-}
-.sheet {
-  overflow-x: auto;
-}
-.sheet table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.sheet th {
-  font-weight: 500;
-  color: var(--apagado);
-}
-.sheet th,
-.sheet td {
-  padding: 6px 12px 6px 0;
-  border-bottom: 1px solid var(--linea);
-  text-align: right;
-  white-space: nowrap;
-}
-.sheet :is(th, td):first-child {
-  text-align: left;
-  min-width: 112px;
-  white-space: normal;
-  overflow-wrap: break-word;
-}
-.sheet + p {
-  margin-top: 8px !important;
-  font-size: 13px;
-}
-@media (max-width: 700px) {
-  .stats {
-    grid-template-columns: 1fr 1fr;
-  }
-  .pair {
-    grid-template-columns: 1fr;
   }
 }

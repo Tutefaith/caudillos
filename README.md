@@ -81,13 +81,13 @@ Desde la comandancia podés entrenar peones y ordenar la movilización. La movil
 | Seleccionar las unidades visibles del mismo tipo        | Doble clic                                                                                 |
 | Mover, atacar, recoger, terminar una obra o reparar     | Clic derecho sobre el destino                                                              |
 | Desplazar la cámara                                     | Llevar el mouse al borde, arrastrar con el botón central, usar el minimapa, WASD o flechas |
-| Acercar y alejar                                        | Rueda del mouse                                                                            |
+| Acercar y alejar                                        | Rueda del mouse, hacia donde apunta, o dos dedos                                           |
 | Cambiar el tamaño de los paneles                        | − y + para ajustar, 0 para volver al 100 %                                                 |
 | Caudillo, comandancia, cuartel, ejército, peón inactivo | C, H, B, G, I                                                                              |
 | Acciones de la selección                                | Q, E, R, T, Y                                                                              |
 | Pausa, ayuda y menú                                     | Espacio, F1 y Esc                                                                          |
 
-En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Ahorro de recursos** baja a 30 cuadros por segundo y a menor resolución, útil para notebooks con batería. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**. Todas las preferencias quedan guardadas en este navegador.
+En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Ahorro de recursos** baja a 30 cuadros por segundo y a menor resolución, útil para notebooks con batería. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**, y **Volumen** regula todo junto. Todas las preferencias quedan guardadas en este navegador.
 
 ## Producción y destinos
 
@@ -137,7 +137,7 @@ En la pantalla de preparación elegí el mapa, tocá **Jugar contra otra persona
 ## Métricas y panel dev
 
 - **Panel dev** (F2, o el menú para quien administra): cuadros por segundo, tirones, costo del procesador y de la placa, resolución, memoria, red, sala y equipo, con un botón que copia el informe. Solo mide la placa mientras está abierto.
-- **Métricas del juego** (menú, solo cuentas de la tabla `staff`): en línea, activos por día, semana y mes, regreso, tiempo de juego, qué hacen, facciones, batallas, rendimiento por tipo de equipo y errores.
+- **Métricas** (en `/dominios/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe): en línea, activos por día, semana y mes, regreso, tiempo de juego, qué hacen, facciones, batallas, rendimiento por tipo de equipo y errores.
 
 Todo queda en la base del juego, sin servicios de terceros ni cookies nuevas. Las visitas están atadas a la cuenta y se borran con ella. Las muestras de rendimiento y los errores no dicen de quién son y se guardan 90 días. El día se cuenta en hora argentina.
 
@@ -145,13 +145,14 @@ Para sumar a alguien: `INSERT INTO staff SELECT id FROM "user" WHERE username='n
 
 ## Desarrollo
 
-El repositorio tiene tres partes, con una sola instalación:
+El repositorio tiene cuatro partes, con una sola instalación:
 
 | Carpeta | Qué hay |
 |---|---|
 | [reglas](reglas) | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor. |
 | [juego](juego) | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte. |
-| [servidor](servidor) | Cuentas, mundo, batallas y métricas en Cloudflare Workers, con D1 y Durable Objects. |
+| [admin](admin) | El panel de quien lleva el juego, en `/dominios/panel`: métricas, denuncias de la charla y respaldo del mundo. |
+| [servidor](servidor) | Cuentas, mundo, batallas, charla y métricas en Cloudflare Workers, con D1 y Durable Objects. |
 
 Se ha probado con [Bun 1.3](https://bun.sh), Node.js 22 y [Blood 0.0.23](https://github.com/anomalyco/blood). El módulo WebAssembly está en el repositorio, así que solo necesitás Blood para modificar las reglas.
 
@@ -169,7 +170,7 @@ bun run reglas
 
 `bun run package` actualiza además `Dominios.html` en la raíz. Al abrir ese archivo directamente se ofrece un enlace al sitio. La aplicación requiere una sesión válida para obtener el motor de Blood.
 
-**Mudanza en curso:** el mundo que está en juego todavía corre en el Worker de [ataschz/me](https://github.com/ataschz/me). Hasta que se transfiera, el código de `servidor/` no se publica. Para actualizar el sitio, copiá `juego/dist/index.html` a `public/dominios.html`, `juego/public/caudillos/` a `public/caudillos/` y `reglas/engine.wasm` a `src/dominios.wasm` de ese repositorio.
+**Mudanza en curso:** el mundo que está en juego todavía corre en el Worker de [ataschz/me](https://github.com/ataschz/me). Hasta que se transfiera, el código de `servidor/` no se publica. Para actualizar el sitio, copiá `juego/dist/index.html` a `public/dominios.html`, `admin/dist/index.html` a `public/dominios/panel.html`, `juego/public/caudillos/` a `public/caudillos/` y `reglas/engine.wasm` a `src/dominios.wasm` de ese repositorio.
 
 ## Cómo está hecho
 

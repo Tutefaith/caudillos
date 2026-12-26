@@ -4,10 +4,11 @@ import index from "../art/sonido.json" with { type: "json" };
 import clickSrc from "../art/sound/select.wav";
 import buildSrc from "../art/sound/build.wav";
 import battleSrc from "../art/sound/battle.wav";
+import { Calm } from "./calma.js";
 
 const FOLDER = "caudillos/",
   KEY = "caudillos-sonido",
-  LEVEL = { musica: 0.34, ambiente: 0.8, voces: 0.85 };
+  LEVEL = { musica: 0.2, ambiente: 0.62, voces: 0.6 };
 // What plays where. Pieces alternate, with a while of silence between them.
 const SCORE = {
   campo: ["milonga", "estilo"],
@@ -17,13 +18,24 @@ const SCORE = {
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
-export const wanted = { musica: true, ambiente: true, voces: true };
+export const wanted = {
+  musica: true,
+  ambiente: true,
+  voces: true,
+  volumen: 100,
+};
 try {
   Object.assign(wanted, JSON.parse(localStorage.getItem(KEY)));
 } catch {}
+wanted.volumen = clamp(+wanted.volumen || 0, 0, 100);
+// The ear hears halfway well below half.
+const master = () => (wanted.volumen / 100) ** 2;
 
 let ctx,
   bus = {},
+  out, // everything, at the volume of the menu
+  floor, // the beds, which make way
+  under, // the music, which makes way too
   mood = null,
   player, // one <audio> for all the music: iPhones unlock each one by touch
   volume,
@@ -33,8 +45,7 @@ let ctx,
   lastTune = "",
   beds = {},
   live = 0,
-  spoke = 0,
-  due = {};
+  spoke = 0;
 const bank = {}; // decoded files, on demand
 
 /** Browsers allow sound only after a tap or a key. */
@@ -46,11 +57,24 @@ function wake() {
     } catch {
       return;
     }
+    out = ctx.createGain();
+    out.gain.value = master();
+    out.connect(ctx.destination);
     for (const k of Object.keys(LEVEL)) {
       bus[k] = ctx.createGain();
       bus[k].gain.value = wanted[k] ? LEVEL[k] : 0;
-      bus[k].connect(ctx.destination);
     }
+    // Takes the edge off strokes and calls, as distance does.
+    const soft = ctx.createBiquadFilter();
+    soft.type = "highshelf";
+    soft.frequency.value = 3200;
+    soft.gain.value = -6;
+    bus.ambiente.connect(soft).connect(out);
+    bus.voces.connect(out);
+    under = ctx.createGain();
+    bus.musica.connect(under).connect(out);
+    floor = ctx.createGain();
+    floor.connect(bus.ambiente);
     // Leaves alone whatever the person is already listening to.
     if (navigator.audioSession) navigator.audioSession.type = "ambient";
     player = new Audio(clickSrc);
@@ -76,15 +100,33 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-export function toggle(k) {
-  wanted[k] = !wanted[k];
+function keep() {
   try {
     localStorage.setItem(KEY, JSON.stringify(wanted));
   } catch {}
+}
+/** From 0 to 100, for all of it. */
+export function setVolume(v) {
+  wanted.volumen = clamp(v, 0, 100);
+  keep();
+  if (ctx) out.gain.setTargetAtTime(master(), ctx.currentTime, 0.05);
+}
+export function toggle(k) {
+  wanted[k] = !wanted[k];
+  keep();
   if (!ctx) return;
   bus[k].gain.setTargetAtTime(wanted[k] ? LEVEL[k] : 0, ctx.currentTime, 0.12);
   if (k === "musica") wanted[k] ? begin() : hush(0.4);
-  if (k === "ambiente" && !wanted[k]) quiet();
+  if (k === "ambiente") wanted[k] ? breeze() : quiet();
+}
+/** Music and beds step back while something is being heard. */
+function yieldFor(seconds, to) {
+  const t = ctx.currentTime;
+  for (const { gain } of [under, floor]) {
+    gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(to, t, 0.12);
+    gain.setTargetAtTime(1, t + seconds, 0.9);
+  }
 }
 
 // Short sounds ----------------------------------------------------------------
@@ -95,19 +137,23 @@ function load(file) {
       return r.arrayBuffer();
     })
     .then((data) => ctx.decodeAudioData(data))
-    .then((buffer) => (bank[file].buffer = buffer))
+    .then((buffer) => {
+      bank[file].buffer = buffer;
+      breeze();
+    })
     .catch(() => {
       // Tries again in a while. A silent village is still a village.
       setTimeout(() => delete bank[file], 60_000);
     });
   return bank[file].buffer;
 }
-function sound(group, name, gain, pan = 0, pitch = 1) {
+/** Returns how many seconds it lasts, or nothing if it is not heard. */
+function sound(group, name, gain, pan = 0, pitch = 1, delay = 0) {
   const file = group === "voces" ? "voces" : "ruidos",
     clip = index[file][name];
   if (!clip || !ctx || ctx.state !== "running" || !wanted[group]) return;
   const buffer = load(file);
-  if (!buffer || live > 11 || gain < 0.015) return;
+  if (!buffer || live > 7 || gain < 0.015) return;
   const source = ctx.createBufferSource(),
     volume = ctx.createGain(),
     side = ctx.createStereoPanner();
@@ -116,13 +162,14 @@ function sound(group, name, gain, pan = 0, pitch = 1) {
   volume.gain.value = gain;
   side.pan.value = clamp(pan, -0.8, 0.8);
   source.connect(volume).connect(side).connect(bus[group]);
-  source.start(0, clip[0], clip[1]);
+  source.start(ctx.currentTime + delay, clip[0], clip[1]);
   live++;
   source.onended = () => {
     live--;
     side.disconnect();
   };
-  return true;
+  if (group === "voces") yieldFor(clip[1], 0.6);
+  return clip[1] / pitch;
 }
 /** A noise that goes on and on, at the given volume. Zero stops it. */
 function bed(name, gain) {
@@ -147,33 +194,82 @@ function bed(name, gain) {
   source.loopEnd = clip[0] + clip[1];
   volume.gain.value = 0;
   volume.gain.setTargetAtTime(gain, ctx.currentTime, 0.7);
-  source.connect(volume).connect(bus.ambiente);
+  source.connect(volume).connect(floor);
   source.start(0, clip[0] + Math.random() * clip[1]);
   beds[name] = { source, volume };
 }
 function quiet() {
   if (ctx) for (const name of Object.keys(beds)) bed(name, 0);
 }
-const effects = [clickSrc, buildSrc, battleSrc].map((src) => new Audio(src));
-let lastShot = 0;
-/** Buttons, works and clashes. */
-export function play(i = 0) {
+/** On the field, just a little wind under the music and its silences. */
+function breeze() {
+  if (mood === "batalla" && wanted.ambiente && ctx) bed("viento", 0.16);
+}
+const EFFECTS = [clickSrc, buildSrc, battleSrc],
+  LOUD = [0.17, 0.26, 0.15];
+const effects = EFFECTS.map((src) => new Audio(src)),
+  clips = [];
+let quietUntil = 0;
+/**
+ * Buttons, works and clashes. `near` tells a clash that just happens somewhere,
+ * from 0 to 1, from one the player asked for.
+ */
+export function play(i = 0, near) {
   if (!wanted.ambiente) return;
+  const t = performance.now(),
+    clash = i === 2;
+  if (clash) {
+    if (t < quietUntil) return;
+    // Volleys come and go: some close together, then a breath.
+    quietUntil =
+      t +
+      (Math.random() < 0.3 ? 450 : 1100 + Math.random() * 1900) +
+      (near === undefined ? 900 : 0);
+  }
+  const gain =
+      LOUD[i] *
+      (clash ? (0.35 + 0.65 * (near ?? 1)) * (0.7 + Math.random() * 0.4) : 1),
+    pitch = clash ? 0.78 + Math.random() * 0.4 : 0.97 + Math.random() * 0.06;
+  if (ctx?.state === "running") {
+    if (clash) yieldFor(1.4, 0.55);
+    clips[i] ??= fetch(EFFECTS[i])
+      .then((r) => r.arrayBuffer())
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => (clips[i].buffer = buffer))
+      .catch(() => {});
+    if (clips[i].buffer) {
+      const source = ctx.createBufferSource(),
+        volume = ctx.createGain(),
+        tone = ctx.createBiquadFilter();
+      source.buffer = clips[i].buffer;
+      source.playbackRate.value = pitch;
+      volume.gain.value = gain;
+      // Far away only the thud arrives.
+      tone.frequency.value = clash ? 1100 + 5200 * (near ?? 1) ** 2 : 9000;
+      source.connect(tone).connect(volume).connect(out);
+      source.start();
+      source.onended = () => volume.disconnect();
+      return;
+    }
+  }
   const a = effects[i];
-  if (i === 2 && performance.now() - lastShot < 420) return;
-  if (i === 2) lastShot = performance.now();
-  a.volume = [0.26, 0.42, 0.18][i];
+  a.volume = gain * master();
+  a.preservesPitch = false;
+  a.playbackRate = pitch;
   a.currentTime = 0;
   a.play().catch(() => {});
 }
 /** Somebody says something, unless another is still talking. */
-export function say(what, gain = 0.8, pan = 0, wait = 1500) {
+export function say(what, gain = 0.62, pan = 0, wait = 4000) {
   const t = performance.now();
   if (t - spoke < wait) return;
   const takes = Object.keys(index.voces).filter(
     (k) => k.replace(/\d$/, "") === what || k === what,
   );
-  if (takes.length && sound("voces", pick(takes), gain, pan)) spoke = t;
+  if (takes.length && sound("voces", pick(takes), gain, pan)) {
+    spoke = t;
+    calm.hold(8);
+  }
 }
 
 // Music -------------------------------------------------------------------------
@@ -184,6 +280,7 @@ export function setMood(to) {
   const sudden = to === "batalla" || mood === "batalla" || !to || !mood;
   mood = to;
   if (to !== "pueblo" && to !== "campo") quiet();
+  if (ctx && to === "batalla" && load("ruidos")) breeze();
   if (ctx && to && wanted.voces) load("voces");
   if (!ctx || !sudden) return;
   hush(1.4);
@@ -199,7 +296,7 @@ function hush(s) {
 function begin() {
   clearTimeout(tuneTimer);
   if (!ctx || !mood || !wanted.musica || tune) return;
-  tuneTimer = setTimeout(next, mood === "batalla" ? 1500 : 2500);
+  tuneTimer = setTimeout(next, mood === "batalla" ? 1500 : 6000);
 }
 async function next() {
   if (!mood || !wanted.musica || tune) return;
@@ -223,8 +320,13 @@ async function next() {
     if (tune === name) wait(120);
     return;
   }
-  player.loop = mood === "batalla";
-  player.onended = () => tune === name && wait(25 + Math.random() * 35);
+  player.loop = false;
+  // Silence is part of the piece.
+  player.onended = () =>
+    tune === name &&
+    wait(
+      mood === "batalla" ? 20 + Math.random() * 25 : 70 + Math.random() * 80,
+    );
   volume.gain.cancelScheduledValues(ctx.currentTime);
   volume.gain.setTargetAtTime(1, ctx.currentTime, 0.05);
   if (!document.hidden) player.play().catch(() => {});
@@ -232,19 +334,20 @@ async function next() {
 
 // The settlement ------------------------------------------------------------------
 const CALLS = {
-  // kind: sounds, mean seconds between two of them for each one in sight, gain
-  vaca: [["vaca"], 45, 0.5],
-  oveja: [["oveja1", "oveja2", "oveja3"], 40, 0.4],
-  gallina: [["gallina1", "gallina2", "gallina3"], 60, 0.34],
-  caballo: [["caballo"], 80, 0.4],
-  perro: [["perro"], 75, 0.42],
-  carro: [["carro"], 16, 0.4],
-  jinete: [["galope"], 28, 0.34],
+  // kind: sounds, gain, odds of being the one heard, seconds until the next
+  vaca: [["vaca"], 0.26, 2, 70],
+  oveja: [["oveja1", "oveja2", "oveja3"], 0.2, 2, 60],
+  gallina: [["gallina1", "gallina2", "gallina3"], 0.16, 1.5, 60],
+  caballo: [["caballo"], 0.2, 1, 110],
+  perro: [["perro"], 0.17, 0.7, 120],
+  carro: [["carro"], 0.2, 1.5, 50],
+  jinete: [["galope"], 0.18, 1.5, 50],
 };
 const BIRDS = ["chingolo1", "chingolo2", "tero", "hornero", "benteveo"];
 const CRIES = ["pregon1", "pregon2", "pregon3", "pregon4", "pregon5"];
-const HITS = { pico: 0.62, cincel: 0.42, obra: 0.5 };
-const chance = (seconds, dt) => Math.random() < dt / seconds;
+// Tools: seconds between strokes and gain. A few strokes, then a long rest.
+const HITS = { pico: [0.78, 0.13], cincel: [0.56, 0.1], obra: [0.62, 0.14] };
+const calm = new Calm();
 /**
  * What is heard from where one is looking. Call it a few times a second.
  * `eye` is { x, z, reach }: the middle of the screen and half its width.
@@ -253,83 +356,91 @@ export function ambience(life, eye, dt) {
   if (!ctx || ctx.state !== "running") return;
   const near = (x, z) =>
       clamp(1.15 - Math.hypot(x - eye.x, (z - eye.z) * 1.2) / eye.reach, 0, 1),
-    side = (x) => ((x - eye.x) / eye.reach) * 0.8,
+    side = (x) => ((x - eye.x) / eye.reach) * 0.6,
     { stage, plaza } = life;
   if (wanted.ambiente) {
-    const centre = near(...plaza),
-      out = 1 - centre;
-    bed("viento", 0.3 + out * 0.3 - stage * 0.03);
-    bed("gente", [0, 0.1, 0.22, 0.4, 0.55][stage] * centre);
+    const centre = near(...plaza);
+    bed("viento", 0.3 - centre * 0.12 - stage * 0.015);
+    bed("gente", [0, 0.05, 0.1, 0.17, 0.23][stage] * centre);
     const fire = life.pieces.find((p) => p.name === "fogon");
-    bed("fuego", fire ? 0.7 * near(fire.x, fire.z) : 0);
-    let saw = 0;
-    for (const s of life.sources) {
-      const g = near(s.x, s.z) * s.gain;
-      if (s.kind === "sierra") saw = Math.max(saw, g * 0.42);
-      const every = HITS[s.kind];
-      if (!every || g < 0.05) continue;
-      const key = s.kind + s.x;
-      due[key] = (due[key] ?? Math.random()) - dt;
-      if (due[key] > 0) continue;
-      // Tools fall in rhythm, with a rest every few strokes.
-      due[key] =
-        every * (0.85 + Math.random() * 0.3) + (Math.random() < 0.14) * 2.5;
-      sound(
-        "ambiente",
-        (s.kind === "obra" ? "martillo" : s.kind) + pick([1, 2, 3]),
-        g * 0.4,
-        side(s.x),
-        0.94 + Math.random() * 0.12,
-      );
-    }
-    bed("sierra", saw);
-    for (const a of life.agents) {
-      const call = CALLS[a.kind];
-      if (!call || !chance(call[1], dt)) continue;
-      if ((a.kind === "carro" || a.kind === "jinete") && a.state !== "walk")
-        continue;
-      sound(
-        "ambiente",
-        pick(call[0]),
-        call[2] * near(a.x, a.z),
-        side(a.x),
-        0.93 + Math.random() * 0.14,
-      );
-    }
-    if (chance(7 + stage * 5, dt))
-      sound(
-        "ambiente",
-        pick(BIRDS),
-        (0.1 + Math.random() * 0.16) * (1 - stage * 0.12),
-        Math.random() * 1.6 - 0.8,
-        0.95 + Math.random() * 0.1,
-      );
-    if (stage < 4 && chance(75, dt))
-      sound("ambiente", pick(["gallo1", "gallo2"]), 0.22, Math.random() - 0.5);
-    if (life.church && chance(200, dt))
-      sound("ambiente", "campana", 0.15 + 0.3 * near(...life.church));
-    if (life.levels[7] > 2 && chance(70, dt))
-      sound(
-        "ambiente",
-        "yunque",
-        0.16 * near(...life.yard),
-        side(life.yard[0]),
-      );
+    bed("fuego", fire ? 0.3 * near(fire.x, fire.z) : 0);
   }
-  if (!wanted.voces) return;
-  load("voces");
-  // Vendors, greetings and children, from wherever they are walking.
-  const talk = (seconds, list, who, gain) => {
-    if (!chance(seconds, dt) || performance.now() - spoke < 7000) return;
-    const a = pick(life.agents.filter(who));
-    if (!a) return;
-    const g = gain * near(a.x, a.z);
-    if (g > 0.08 && sound("voces", pick(list), g, side(a.x)))
-      spoke = performance.now();
+  if (wanted.voces) load("voces");
+  const offers = () => {
+    const list = [],
+      offer = (kind, clips, gain, odds, rest, x, more) =>
+        list.push({ kind, clips, gain, odds, rest, pan: side(x), ...more });
+    if (wanted.ambiente) {
+      for (const s of life.sources) {
+        const g = near(s.x, s.z) * s.gain,
+          hit = HITS[s.kind];
+        if (s.kind === "sierra")
+          offer("sierra", ["sierra"], g * 0.13, 1, 70, s.x);
+        if (!hit) continue;
+        const tool = s.kind === "obra" ? "martillo" : s.kind;
+        offer(
+          s.kind,
+          [1, 2, 3].map((n) => tool + n),
+          g * hit[1],
+          1.6,
+          40,
+          s.x,
+          {
+            every: hit[0],
+          },
+        );
+      }
+      for (const a of life.agents) {
+        const call = CALLS[a.kind];
+        if (!call) continue;
+        if ((a.kind === "carro" || a.kind === "jinete") && a.state !== "walk")
+          continue;
+        offer(a.kind, call[0], call[1] * near(a.x, a.z), call[2], call[3], a.x);
+      }
+      const far = eye.x + (Math.random() - 0.5) * 2 * eye.reach;
+      offer("ave", BIRDS, 0.12 - stage * 0.015, 3 - stage * 0.4, 20, far);
+      if (stage < 4) offer("gallo", ["gallo1", "gallo2"], 0.1, 0.5, 200, far);
+      if (life.church) {
+        const [x, z] = life.church;
+        offer("campana", ["campana"], 0.07 + 0.12 * near(x, z), 0.5, 320, x);
+      }
+      if (life.levels[7] > 2) {
+        const [x, z] = life.yard;
+        offer("yunque", ["yunque"], 0.08 * near(x, z), 0.8, 150, x);
+      }
+    }
+    if (wanted.voces)
+      for (const a of life.agents) {
+        const g = near(a.x, a.z),
+          talk = (kind, clips, gain, odds, rest) =>
+            offer(kind, clips, gain * g, odds, rest, a.x, { voice: true });
+        if (a.kind === "peon") talk("peon", ["obra1", "obra2"], 0.24, 0.7, 110);
+        if (a.go !== "errand") continue;
+        if (a.scale < 0.8) talk("chicos", ["chicos"], 0.2, 0.7, 130);
+        else {
+          talk("saludo", ["saludo1", "saludo2", "saludo3"], 0.22, 0.8, 90);
+          if (stage) talk("pregon", CRIES, 0.27, 0.5 + stage * 0.2, 110);
+        }
+      }
+    return list;
   };
-  const walks = (a) => a.go === "errand" && a.scale > 0.8;
-  if (stage) talk([0, 42, 30, 22, 17][stage], CRIES, walks, 0.5);
-  talk(34, ["saludo1", "saludo2", "saludo3"], walks, 0.36);
-  talk(40, ["chicos"], (a) => a.go === "errand" && a.scale < 0.8, 0.34);
-  talk(26, ["obra1", "obra2"], (a) => a.kind === "peon", 0.4);
+  const heard = calm.turn(dt, offers);
+  if (!heard) return;
+  const { clips, gain, pan, every, voice } = heard,
+    strokes = every ? 3 + Math.floor(Math.random() * 3) : 1;
+  let at = 0,
+    took = 0;
+  for (let i = 0; i < strokes; i++) {
+    took = sound(
+      voice ? "voces" : "ambiente",
+      pick(clips),
+      gain * (0.75 + Math.random() * 0.4),
+      pan,
+      0.94 + Math.random() * 0.12,
+      at,
+    );
+    if (!took) return;
+    if (every) at += every * (0.85 + Math.random() * 0.3);
+  }
+  calm.took(at + took);
 }

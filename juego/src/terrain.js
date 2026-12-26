@@ -57,12 +57,12 @@ export function splat(map, trodden = pathDistance) {
         noise(x * 0.46 + 9, z * 0.46) * 0.3 +
         noise(x * 1.4, z * 1.4 + 5) * 0.2;
       const path =
-        trodden(x, z) + (n - 0.5) * (trodden === pathDistance ? 2.1 : 1.1);
+        trodden(x, z) + (n - 0.5) * (trodden === pathDistance ? 0.9 : 0.5);
       const bald = clamp((noise(x * 0.31 + 40, z * 0.31) - 0.76) * 5, 0, 0.7);
-      const bank = wet ? clamp(1.25 - d + (n - 0.5) * 1.6, 0, 1) : 0;
+      const bank = wet ? clamp(0.75 - d * 1.15 + (n - 0.5) * 1.9, 0, 0.8) : 0;
       const i = (row * W + col) * 4;
-      data[i] = 255 * Math.max(clamp(0.95 - path * 0.9, 0, 0.92), bald, bank);
-      data[i + 1] = 255 * clamp((n - 0.47 + dryness[map]) * 3.6 + 0.35, 0, 1);
+      data[i] = 255 * Math.max(clamp(0.95 - path * 0.75, 0, 1), bald, bank);
+      data[i + 1] = 255 * clamp((n - 0.47 + dryness[map]) * 2.1 + 0.35, 0, 1);
       data[i + 2] =
         map === 2 ? 255 * clamp(0.75 - d * 0.55 + (n - 0.5) * 1.8, 0, 1) : 0;
       data[i + 3] = wet ? 255 * clamp((d + 4) / 8, 0, 1) : 255;
@@ -113,7 +113,16 @@ export function scenery(game) {
     bases = game.bases.filter(Boolean),
     props = [];
   const add = (name, x, z, scale = 1, flat = false) =>
-    props.push({ name, x, z, scale, flat, flip: false, hidden: false });
+    props.push({
+      name,
+      x,
+      z,
+      scale,
+      flat,
+      // Grass at ankle height: it never hides anybody.
+      low: /^(pasto|seco|flor)/.test(name),
+      hidden: false,
+    });
   const busy = game
     .all()
     .filter((i) => w[i] > 4)
@@ -212,6 +221,28 @@ export function scenery(game) {
         z,
         0.5 + r() * 0.6,
       );
+  }
+  // Clumps that grow together: reeds on the shore, tall straw on the dry
+  // ground and flowers on the good one.
+  const wet = map === 0 || map === 3;
+  for (let i = 0; i < 5600; i++) {
+    const x = (r() - 0.5) * 80,
+      z = (r() - 0.5) * 64,
+      d = shore(map, x, z),
+      patch = noise(x * 0.34 + 20, z * 0.34 + 70),
+      q = r();
+    if (wet && d < 0.5 && d > -0.75) {
+      if (patch < 0.42 || (map === 0 && bridge(z)) || q > (patch - 0.36) * 6)
+        continue;
+      add(pick(["junco1", "junco2", "junco3"]), x, z, 0.7 + r() * 0.4);
+      continue;
+    }
+    if (d < 1 || q > 0.4 || trodden(x, z) < 1.1 || near(x, z, 0.8)) continue;
+    const fertile = noise(x * 0.22 + 60, z * 0.22);
+    if (patch > 0.7 && fertile > 0.45)
+      add("flor" + (1 + (Math.floor(patch * 40) % 3)), x, z, 0.7 + r() * 0.5);
+    else if (patch < 0.26 && fertile < 0.6 && (!game.plan || q < 0.15))
+      add(pick(["paja1", "paja2"]), x, z, 0.65 + r() * 0.45);
   }
   // Shade around each comandancia, clear of the working areas.
   for (const i of game.plan ? [] : bases) {

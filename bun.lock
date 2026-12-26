@@ -8,6 +8,18 @@
         "prettier": "^3.10.3",
       },
     },
+    "admin": {
+      "name": "@caudillos/admin",
+      "version": "0.1.0",
+      "dependencies": {
+        "@fontsource/archivo": "^6.0.0",
+        "@fontsource/unna": "^6.0.0",
+      },
+      "devDependencies": {
+        "vite": "^7.3.8",
+        "vite-plugin-singlefile": "^2.3.4",
+      },
+    },
     "juego": {
       "name": "@caudillos/juego",
       "version": "0.1.0",
@@ -77,6 +89,8 @@
     "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.4.9", "", { "os": "win32", "cpu": "arm64" }, "sha512-aDZr0RBC3sMGJOU10BvG7eZIlWLK/i51HRIfScE2lVhfts2dQTreowLiJJd+UYg/tHKxS470IbzpuKmd0MiD6g=="],
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.4.9", "", { "os": "win32", "cpu": "x64" }, "sha512-NS4g/2G9SoQ4ktKtz31pvyc/rmgzlcIDCGU/zWbmHJAqx6gcRj2gj5Q/guXhoWTzCUaQZDIqiCQXHS7BcGYc0w=="],
+
+    "@caudillos/admin": ["@caudillos/admin@workspace:admin"],
 
     "@caudillos/juego": ["@caudillos/juego@workspace:juego"],
 

@@ -36,12 +36,21 @@
     "bindings": [
       { "name": "DOMINIOS_SALA", "class_name": "Sala" },
       { "name": "DOMINIOS_MUNDO", "class_name": "Mundo" },
-      { "name": "DOMINIOS_BATALLA", "class_name": "Batalla" }
+      { "name": "DOMINIOS_BATALLA", "class_name": "Batalla" },
+      { "name": "DOMINIOS_CHARLA", "class_name": "Charla" }
     ]
   },
+  // The first step brings the live world from the Worker of ataschz/me.
   "migrations": [
-    { "tag": "salas", "new_sqlite_classes": ["Sala"] },
-    { "tag": "mundo", "new_sqlite_classes": ["Mundo", "Batalla"] }
+    {
+      "tag": "mudanza",
+      "transferred_classes": [
+        { "from": "Sala", "from_script": "me", "to": "Sala" },
+        { "from": "Mundo", "from_script": "me", "to": "Mundo" },
+        { "from": "Batalla", "from_script": "me", "to": "Batalla" }
+      ]
+    },
+    { "tag": "charla", "new_sqlite_classes": ["Charla"] }
   ],
   "d1_databases": [
     {

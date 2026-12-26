@@ -38,6 +38,7 @@ export function playerAccounts({
           caudillo: data.caudillo,
           caudilloRevision: data.caudilloRevision,
           staff: data.staff,
+          chat: data.chat,
         }
       : null;
     badge.querySelector("span").textContent = player?.user ?? "Cuenta";
@@ -303,7 +304,6 @@ export function playerAccounts({
       }),
     engine: () => request("engine", { name: player.user }),
     world: (order) => request("mundo", { name: player.user, order }, false),
-    metrics: () => request("metricas", { name: player.user }, false),
     /** Leaves a sample of how the game runs. Nobody waits for the answer. */
     pulse(sample) {
       if (!player) return;

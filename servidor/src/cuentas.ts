@@ -8,14 +8,15 @@ import type {
 import { betterAuth } from "better-auth";
 import { isAPIError } from "better-auth/api";
 import { username } from "better-auth/plugins/username";
-
 import engine from "../../reglas/engine.wasm?url&inline";
+import { chat, chatRoom } from "./charla";
 import { isStaff, knock, metrics, type Pulse, pulse, touch } from "./metricas";
 import { Refusal, world } from "./mundo";
 
 export interface Bindings {
   DOMINIOS_AUTH_SECRET: string;
   DOMINIOS_BATALLA: DurableObjectNamespace;
+  DOMINIOS_CHARLA: DurableObjectNamespace;
   DOMINIOS_DB: D1Database;
   DOMINIOS_JUEGO: RateLimit;
   DOMINIOS_LIMIT: RateLimit;
@@ -40,7 +41,11 @@ const PRIVATE = new Set([
   "mundo",
   "pulso",
   "metricas",
+  "respaldo",
+  "denuncias",
+  "resolver",
 ]);
+const STAFF = new Set(["metricas", "respaldo", "denuncias", "resolver"]);
 const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
@@ -59,9 +64,12 @@ const error = (message: string, status = 400) =>
   reply({ error: message }, status);
 const limited = () => error("Demasiados intentos. Espera un minuto.", 429);
 interface Command {
+  act?: string;
   caudillo?: Caudillo;
   caudilloRevision?: number;
   code?: string;
+  days?: number;
+  message?: number;
   name: string;
   order?: Record<string, unknown>;
   password?: string;
@@ -257,6 +265,8 @@ async function profile(db: D1Database, user: Player, load = false) {
     save: load ? save : undefined,
     // Whoever runs the game also sees its numbers.
     staff: row?.staff ? true : undefined,
+    // Tells the game that this server has where to talk.
+    chat: true,
   };
 }
 
@@ -502,8 +512,32 @@ async function leaveAccount(
     headers,
     returnHeaders: true,
   });
-  await world(env, "olvidar", { id });
+  await Promise.all([
+    world(env, "olvidar", { id }),
+    chat(env, "olvidar", { id }),
+  ]);
   return reply({ user: null }, 200, gone.headers);
+}
+
+/** Nobody else learns that this exists. */
+async function forStaff(
+  env: Bindings,
+  action: string,
+  input: Command,
+  user: { id: string; name: string }
+) {
+  if (!(await isStaff(env.DOMINIOS_DB, user.id))) {
+    return error("Ruta desconocida.", 404);
+  }
+  const { act, days, message } = input;
+  const answers: Record<string, () => Promise<object>> = {
+    denuncias: () => chat<object>(env, action, {}),
+    metricas: () => metrics(env),
+    resolver: () => chat<object>(env, action, { act, days, message }),
+    respaldo: () => world<object>(env, action, {}),
+  };
+  const data = await answers[action]();
+  return reply({ ...data, user: user.name });
 }
 
 async function authenticated(
@@ -530,10 +564,8 @@ async function authenticated(
     await pulse(db, input.pulse, agent);
     return reply({ user: user.name });
   }
-  if (action === "metricas") {
-    return (await isStaff(db, user.id))
-      ? reply({ ...(await metrics(env)), user: user.name })
-      : error("Ruta desconocida.", 404);
+  if (STAFF.has(action)) {
+    return forStaff(env, action, input, user);
   }
   if (action === "session" || action === "mundo") {
     // Counting visits never delays nor breaks the game.
@@ -605,9 +637,7 @@ async function greet(request: Request, env: Bindings, url: URL) {
   }
   const seat = await seatOf(env.DOMINIOS_DB, session.user);
   const version = url.searchParams.get("version") ?? "";
-  return seat && VERSION.test(version)
-    ? { seat, version }
-    : error("Sala inválida.");
+  return seat ? { seat, version } : error("Creá tu caudillo para entrar.");
 }
 function connect(
   rooms: DurableObjectNamespace,
@@ -625,8 +655,22 @@ function connect(
     }) as unknown as Promise<Response>;
 }
 
-async function enterRoom(request: Request, env: Bindings, url: URL) {
+/** Matches also need to know which engine the browser runs. */
+async function greetPlayer(request: Request, env: Bindings, url: URL) {
   const guest = await greet(request, env, url);
+  return guest instanceof Response || VERSION.test(guest.version)
+    ? guest
+    : error("Sala inválida.");
+}
+async function enterChat(request: Request, env: Bindings, url: URL) {
+  const guest = await greet(request, env, url);
+  return guest instanceof Response
+    ? guest
+    : connect(env.DOMINIOS_CHARLA, chatRoom, {}, guest.seat);
+}
+
+async function enterRoom(request: Request, env: Bindings, url: URL) {
+  const guest = await greetPlayer(request, env, url);
   if (guest instanceof Response) {
     return guest;
   }
@@ -653,7 +697,7 @@ async function enterRoom(request: Request, env: Bindings, url: URL) {
 
 // The world says who may fight and with what. The room then runs the battle.
 async function enterBattle(request: Request, env: Bindings, url: URL) {
-  const guest = await greet(request, env, url);
+  const guest = await greetPlayer(request, env, url);
   if (guest instanceof Response) {
     return guest;
   }
@@ -680,6 +724,13 @@ async function enterBattle(request: Request, env: Bindings, url: URL) {
   }
 }
 
+/** What stays open instead of answering once. */
+const DOORS = new Map([
+  ["batalla", enterBattle],
+  ["charla", enterChat],
+  ["duelo", enterRoom],
+]);
+
 /** Counts a visit without a session, unless somebody insists too much. */
 async function welcome(env: Bindings, headers: Headers) {
   const key = `puerta:${headers.get("cf-connecting-ip") ?? "local"}`;
@@ -695,11 +746,9 @@ export async function accounts(
 ) {
   const url = new URL(request.url);
   const action = url.pathname.slice("/api/dominios/".length);
-  if (action === "duelo") {
-    return enterRoom(request, env, url);
-  }
-  if (action === "batalla") {
-    return enterBattle(request, env, url);
+  const door = DOORS.get(action);
+  if (door) {
+    return door(request, env, url);
   }
   if (!(ENTRY.has(action) || PRIVATE.has(action))) {
     return error("Ruta desconocida.", 404);

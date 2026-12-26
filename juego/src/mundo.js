@@ -8,6 +8,7 @@ import {
   Hammer,
   Map as MapIcon,
   Menu,
+  MessageSquare,
   ScrollText,
   Shield,
   Sun,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide";
 import { shield } from "./caudillo.js";
+import { Talk } from "./charla.js";
 import {
   civs,
   clamp,
@@ -35,6 +37,7 @@ import {
   stages,
 } from "./plano.js";
 import { meter } from "./medidor.js";
+import { talkPage } from "./rueda.js";
 import { ambience, say, setMood } from "./sonido.js";
 import { Life } from "./vida.js";
 import { livery } from "./world.js";
@@ -130,6 +133,7 @@ export function realm({
   engine,
   fight,
   menu,
+  rig,
   saving,
 }) {
   let rule,
@@ -150,7 +154,6 @@ export function realm({
     world,
     drag = null,
     area = 0, // the town or its country
-    flight = null,
     lag = 0,
     last = 0,
     heard = 0,
@@ -172,6 +175,7 @@ export function realm({
       ["pueblo", "Pueblo", Castle],
       ["mapa", "Mapa", MapIcon],
       ["partes", "Partes", ScrollText],
+      ["charla", "Charla", MessageSquare],
     ]
       .map(
         ([id, label, i]) =>
@@ -179,6 +183,7 @@ export function realm({
       )
       .join("")}</nav>
     <section id="news" hidden></section>
+    <section id="talk" aria-label="Charla" hidden></section>
     <aside id="board"></aside>`;
   $("#interface").after(root);
   const board = root.querySelector("#board"),
@@ -186,6 +191,26 @@ export function realm({
     pais = root.querySelector("#pais"),
     news = root.querySelector("#news"),
     field = $("#field");
+  // Another person may have entered since: their rooms are not these.
+  let speaker = "";
+  const talk = new Talk({
+      change(what) {
+        if (!state || root.hidden) return;
+        if (tab === "charla") page.draw();
+        if (what !== "line") badges();
+      },
+      warn(text, back) {
+        if (back) page.restore(back);
+        notice(text, 4000);
+      },
+    }),
+    page = talkPage({
+      root: root.querySelector("#talk"),
+      talk,
+      day,
+      notice,
+      faction: () => me().faction,
+    });
   plots.innerHTML = WORKS.map(
     ([name], n) => `<button data-site="${n}" aria-label="${name}"></button>`,
   ).join("");
@@ -298,11 +323,11 @@ export function realm({
         (o) => !known.has(o.id) && o.side !== 0,
       )
     )
-      return say("aviso_ataque", 0.9);
+      return say("aviso_ataque", 0.7);
     const before = old.towns.find((t) => t.id === here),
       after = fresh.towns.find((t) => t.id === here);
     if (before && after && sum(after.levels) > sum(before.levels))
-      say("aviso_obra", 0.8);
+      say("aviso_obra", 0.55);
   }
   /** An order given with a button. Says what went wrong next to it. */
   async function send(order, done) {
@@ -390,6 +415,8 @@ export function realm({
         .map((i) => ({ x: w[i + 2], z: w[i + 3], r: w[i + 6] })),
     });
     village.life.welcome(neighbours);
+    // A crowded battle may have blurred the picture. Here there is time.
+    world.ratio = Math.max(world.ratio, Math.min(1, world.maxRatio));
     world.load(village);
     if (same) [world.x, world.z, world.zoom] = camera;
     else frame(false);
@@ -397,6 +424,16 @@ export function realm({
     const chip = root.querySelector("#places span");
     chip.innerHTML = `<b>${stages[grown]}</b> ${plural(souls(t.levels), "habitante", "habitantes")}`;
   }
+  /** A quiet village needs half the pictures. Somebody at it needs them all,
+   * and so do figures that really move. */
+  let awake = 0;
+  const rest = () => {
+    const lively = world.figures?.shown > 0;
+    if (saving()) return rig.busy || lively ? 26 : 52;
+    if (world.ratio < Math.min(1, world.maxRatio)) return 26;
+    if (rig.busy) return 5;
+    return lively || performance.now() - awake < 3000 ? 10.5 : 26;
+  };
   /** Fits the town or its country between the header and the board. */
   function frame(glide = true) {
     const [right, bottom] = sheet()
@@ -417,6 +454,7 @@ export function realm({
           [-30, 5, -6, 26],
           [-33, 4, -6, 27],
         ][grown];
+    rig.stop();
     [world.x, world.z, world.zoom] = [(x1 + x2) / 2, (z1 + z2) / 2, 1];
     world.focus();
     const flat = 38 / Math.hypot(38, 41),
@@ -431,8 +469,8 @@ export function realm({
     };
     if (glide) {
       [world.x, world.z, world.zoom] = [ox, oz, oldZoom];
-      flight = to;
-    } else [world.x, world.z, world.zoom] = [to.x, to.z, to.zoom];
+      rig.go(to.x, to.z, to.zoom);
+    } else rig.go(to.x, to.z, to.zoom, true);
     world.focus();
     for (const b of root.querySelectorAll("[data-area]"))
       b.setAttribute("aria-pressed", Number(b.dataset.area) === area);
@@ -441,6 +479,15 @@ export function realm({
     if (area === to) return;
     area = to;
     frame();
+  }
+  /** The switch follows whatever is on screen. */
+  function follow() {
+    if (rig.goal) return;
+    const seen = world.z < -1 ? 1 : 0;
+    if (seen === area) return;
+    area = seen;
+    for (const b of root.querySelectorAll("[data-area]"))
+      b.setAttribute("aria-pressed", Number(b.dataset.area) === area);
   }
   function labels() {
     const t = town();
@@ -483,27 +530,22 @@ export function realm({
   field.addEventListener("pointerdown", (e) => {
     if (root.hidden || e.button) return;
     field.setPointerCapture(e.pointerId);
-    flight = null;
-    drag = { x: e.clientX, y: e.clientY, cx: world.x, cz: world.z, far: 0 };
+    if (rig.down(e)) return void (drag = null);
+    rig.stop();
+    drag = { x: e.clientX, y: e.clientY, far: 0 };
   });
   field.addEventListener("pointermove", (e) => {
-    if (root.hidden || !drag) return;
+    awake = performance.now();
+    if (root.hidden || rig.move(e) || !drag) return;
     const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
     drag.far = Math.max(drag.far, Math.hypot(dx, dy));
     if (drag.far < 6) return;
-    world.x = drag.cx - dx / world.unit;
-    world.z = drag.cz - (dy / world.unit) * (Math.hypot(38, 41) / 38);
-    world.focus();
-    // The switch follows whatever is on screen.
-    const seen = world.z < -1 ? 1 : 0;
-    if (seen !== area) {
-      area = seen;
-      for (const b of root.querySelectorAll("[data-area]"))
-        b.setAttribute("aria-pressed", Number(b.dataset.area) === area);
-    }
+    if (rig.held) rig.drag(e.clientX, e.clientY);
+    else rig.grab(e.clientX, e.clientY);
   });
   field.addEventListener("pointerup", (e) => {
-    if (root.hidden || !drag) return;
+    if (root.hidden || rig.up(e) || !drag) return;
+    rig.drop();
     const tapped = drag.far < 6;
     drag = null;
     if (!tapped) return;
@@ -517,8 +559,7 @@ export function realm({
   });
   field.addEventListener("wheel", (e) => {
     if (root.hidden) return;
-    world.zoom = clamp(world.zoom * Math.exp(-e.deltaY * 0.0011), 0.6, 2);
-    world.focus();
+    rig.wheel(e);
   });
   root.querySelector("#places").onclick = (e) => {
     const to = e.target.closest("[data-area]")?.dataset.area;
@@ -540,7 +581,7 @@ export function realm({
       town()?.troops.some(Boolean) &&
       focus?.site !== BARRACKS
     )
-      say("orden", 0.6);
+      say("orden", 0.48);
     focus = what;
     if (what?.site !== undefined && tab === "pueblo")
       wander(inCountry(what.site) ? 1 : 0);
@@ -673,13 +714,17 @@ export function realm({
         title,
         `${owner} ${where}`,
       );
+      const letter =
+        user && !mine && talk.on
+          ? `<button class="write" data-letter="${safe(user)}" data-faction="${faction}">Escribirle a ${safe(user)}</button>`
+          : "";
       if (mine)
         return `${top}${info}${id === town().id ? '<button class="go" data-tab="pueblo">Ver el pueblo</button>' : `<button class="go" data-visit="${id}">Ir a ${safe(title)}</button>${army(x, y, "refuerzo")}${carts(id, x, y)}`}`;
       if (faction === me().faction)
-        return `${top}${info}<p>Es de tu facción. No se atacan entre ustedes.</p>`;
+        return `${top}${info}<p>Es de tu facción. No se atacan entre ustedes.</p>${letter}`;
       if (sheltered && !city)
-        return `${top}<p>Está bajo protección de recién llegado. Todavía no se puede atacar.</p>`;
-      return top + info + army(x, y, "ataque");
+        return `${top}<p>Está bajo protección de recién llegado. Todavía no se puede atacar.</p>${letter}`;
+      return top + info + letter + army(x, y, "ataque");
     }
     const deal = state.deals.find((d) => d.x === x && d.y === y);
     if (deal)
@@ -1025,7 +1070,16 @@ export function realm({
       t = town();
     if (b.classList.contains("back")) look(null);
     else if (d.tab) switchTo(d.tab);
-    else if (d.site) {
+    else if (d.letter) {
+      const room = talk.write({
+        user: d.letter,
+        name: d.letter,
+        faction: Number(d.faction),
+      });
+      switchTo("charla");
+      page.enter(room);
+      page.focus();
+    } else if (d.site) {
       switchTo("pueblo");
       look({ site: Number(d.site) });
     } else if (d.do === "build")
@@ -1222,10 +1276,11 @@ export function realm({
     for (const [id, n] of [
       ["partes", tab === "partes" ? 0 : fresh],
       ["pueblo", alarms],
+      ["charla", tab === "charla" ? 0 : talk.waiting],
     ]) {
       const b = root.querySelector(`[data-tab="${id}"] b`);
       b.hidden = !n;
-      b.textContent = n;
+      b.textContent = n > 99 ? "99+" : n;
     }
     document.title =
       (alarms + fresh ? `(${alarms + fresh}) ` : "") + "Caudillos";
@@ -1254,6 +1309,7 @@ export function realm({
     plots.hidden = tab !== "pueblo";
     root.querySelector("#places").hidden = tab !== "pueblo";
     news.hidden = tab !== "partes";
+    root.querySelector("#talk").hidden = tab !== "charla";
     setMood(founded && growth(town().levels) > 1 ? "pueblo" : "campo");
     field.style.visibility = tab === "pueblo" ? "visible" : "hidden";
     if (founded) counts();
@@ -1300,6 +1356,7 @@ export function realm({
       chart.select(null);
       if (Date.now() - countryAt > 60_000) poll();
     }
+    if (id === "charla") page.enter();
     if (id === "partes" && state.reports.some((r) => !r.seen)) {
       draft.open = state.reports[0].id;
       paper();
@@ -1330,7 +1387,10 @@ export function realm({
     chart.redraw();
   });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && !root.hidden && state) poll();
+    if (document.hidden || root.hidden || !state) return;
+    poll();
+    talk.wake();
+    if (tab === "charla") page.draw();
   });
 
   return {
@@ -1362,6 +1422,18 @@ export function realm({
       try {
         await ask({ op: "estado" });
         switchTo(state.towns.length ? (report ? "partes" : "pueblo") : "mapa");
+        if (speaker !== accounts.player.user) {
+          talk.close();
+          talk.reset();
+          page.forget();
+          speaker = accounts.player.user;
+        }
+        const chat = accounts.player.chat;
+        root.querySelector("[data-tab=charla]").hidden = !chat;
+        if (chat)
+          talk.open(
+            location.origin.replace(/^http/, "ws") + "/api/dominios/charla",
+          );
       } catch (err) {
         root.hidden = true;
         throw err;
@@ -1369,6 +1441,7 @@ export function realm({
     },
     close() {
       root.hidden = true;
+      talk.close();
       setMood(null);
       clearTimeout(timer);
       field.style.visibility = "";
@@ -1388,8 +1461,7 @@ export function realm({
         second = t;
         ticking();
       }
-      if (tab !== "pueblo" || !village || t - last < (saving() ? 26 : 10))
-        return false;
+      if (tab !== "pueblo" || !village || t - last < rest()) return false;
       const dt = Math.min(0.2, last ? (t - last) / 1000 : 0);
       last = t;
       lag += dt;
@@ -1400,16 +1472,7 @@ export function realm({
       }
       meter.sim += (performance.now() - began - meter.sim) * 0.1;
       village.events.length = 0;
-      if (flight) {
-        const u = 1 - Math.exp(-dt * 4.5);
-        for (const k of ["x", "z", "zoom"])
-          world[k] += (flight[k] - world[k]) * u;
-        world.focus();
-        if (Math.hypot(flight.x - world.x, flight.z - world.z) < 0.03)
-          flight = null;
-      }
-      // Calm scenery: only a really slow card gives up sharpness.
-      world.adapt(dt, t, saving() ? 33.4 : 22);
+      if (rig.step(dt)) follow();
       world.draw([], 0, dt, lag / 0.05);
       place();
       heard += dt;
@@ -1425,7 +1488,15 @@ export function realm({
       if (!state) return [];
       const life = village?.life;
       return [
-        ["Pantalla", { pueblo: "Pueblo", mapa: "Mapa", partes: "Partes" }[tab]],
+        [
+          "Pantalla",
+          {
+            pueblo: "Pueblo",
+            mapa: "Mapa",
+            partes: "Partes",
+            charla: "Charla",
+          }[tab],
+        ],
         ["Pueblos", fmt(state.towns.length)],
         ...(life && tab === "pueblo"
           ? [["Gente y animales", fmt(life.agents.length)]]

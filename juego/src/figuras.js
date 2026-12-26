@@ -7,6 +7,7 @@
 import { Skeleton, times } from "./esqueleto.js";
 import { parse } from "./glb.js";
 import { Actor, chance, direct } from "./actuar.js";
+import { toneGLSL } from "./luz.js";
 
 const LEN = Math.hypot(38, 41),
   FLAT = 38 / LEN,
@@ -54,6 +55,7 @@ float lit(vec3 p){vec2 g=p.xz-vec2(${SLANT.map((n) => n.toFixed(5))})*p.y;
  vec3 q=vec3(vec2(g.x,-g.y*${FLAT.toFixed(5)})/ext*.5+.5,1.-(p.y+.035)/${CEIL.toFixed(1)});
  if(fine<.5)return texture(sun,q);
  vec2 e=.018/ext;return .25*(texture(sun,q+vec3(e.x,e.y*.4,0))+texture(sun,q+vec3(-e.x*.4,e.y,0))+texture(sun,q-vec3(e.x,e.y*.4,0))+texture(sun,q-vec3(-e.x*.4,e.y,0)));}
+${toneGLSL}
 // The film of the ray-traced scenes: AgX with medium high contrast.
 vec3 film(vec3 c){
  c=mat3(.8425,.0423,.0424,.0784,.8785,.0784,.0792,.0792,.8791)*c;
@@ -73,7 +75,7 @@ void main(){
  c+=(base*.7+.05)*edge*(.18+.5*max(n.y,0.))*vec3(.8,.9,1.)*ao;
  c=film(c*1.087);
  vec2 m=min(shade.rg*1.04,1.);
- c*=mix(vec3(1),team,m.r)*mix(vec3(1),coat,m.g);
+ c=tone(c*mix(vec3(1),team,m.r)*mix(vec3(1),coat,m.g));
  // White coats keep their volume instead of burning.
  color=vec4(mix(c,1.-.25*exp(3.-4.*c),step(.75,c)),1);}`;
 
