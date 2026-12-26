@@ -167,6 +167,8 @@ Poly Haven
 
 Some textures, plants, rocks and props used to render the artwork come from
 Poly Haven (https://polyhaven.com) and are released under CC0 1.0 Universal.
+The ground tiles use its dirt_floor, brown_mud_dry and rock_face_03. The grass
+blades, reeds, flowers, birds and smoke were made for this game.
 
 Sound of the settlements
 
