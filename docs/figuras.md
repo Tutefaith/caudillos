@@ -1,0 +1,47 @@
+# Figuras 3D: el contrato
+
+Las personas, los caballos y los animales se dibujan como modelos con esqueleto en tiempo real, para que se muevan a los cuadros que dé la pantalla. El terreno y los edificios siguen siendo imágenes renderizadas en Blender. Este documento es el acuerdo entre quien hace los modelos y quien los dibuja.
+
+## Archivos
+
+- Uno por figura: `juego/public/caudillos/figuras/<nombre>.glb`, glTF 2.0 binario, sin extensiones obligatorias ni compresión de malla.
+- Los guiones que los generan van en `juego/art/figuras/` y se ejecutan con Blender 4.5 sin ventana. Todo tiene que poder rehacerse desde ahí.
+- Personas: `lancero`, `fusilero`, `peon`, `jinete` (solo la persona montada), `caudillo` (montado, más vistoso), `vecino`, `paisano`, `mujer`, `cura`.
+- Animales: `caballo`, `vaca`, `buey`, `oveja`, `perro`, `gallina`, `nandu`.
+- Peso total de la carpeta: 4 MB como máximo.
+
+## Malla
+
+- Una malla con dos niveles: `<nombre>_0`, hasta 3.500 triángulos (caballo, vaca y buey hasta 4.500), y `<nombre>_1`, hasta 900. Las dos comparten esqueleto, textura y material.
+- Atributos: `POSITION`, `NORMAL`, `TEXCOORD_0`, `COLOR_0`, `JOINTS_0`, `WEIGHTS_0`. Hasta 4 huesos por vértice y hasta 48 huesos.
+- `COLOR_0` no es un color: **R** es cuánto se tiñe con el color de la facción, **G** cuánto se tiñe con el pelaje o la ropa, **B** es la oclusión ambiental horneada (1 es luz plena).
+- Un solo material con una textura de color base de 512 × 512 (1024 si hace falta para el caballo) en WebP o JPEG, embebida. Lo que se tiñe va en gris claro neutro, con sus arrugas, costuras y desgaste.
+
+## Escala y ejes
+
+- Y hacia arriba, el frente mira a **+Z**, los pies en `y = 0`, centrada en el origen.
+- Una unidad del juego es una unidad del modelo. Alturas actuales, para no romper las proporciones con los edificios: persona a pie 1,55 a 1,75; jinete montado 2,25.
+- La cámara es ortográfica y no gira. En pantalla, `arriba = 0,733·y − 0,680·z`. Una persona mide entre 60 y 130 píxeles: importan la silueta, los volúmenes y el contraste, no los detalles menores a 2 cm.
+
+## Movimiento
+
+- Animaciones horneadas a 30 cuadros por segundo, sin desplazar la raíz. Los nombres son exactos.
+- Ciclos: `idle` (3 a 5 s, respira, cambia el peso, mira), `walk`, `run`, `work`. El primer cuadro y el último coinciden.
+- Una sola vez: `attack` (el golpe llega a 0,35 s), `shoot` (el disparo sale a 0,1 s, incluye el retroceso), `reload`, `hurt` (0,35 s), `die` (termina quieto en el suelo), `cheer`.
+- `extras.stride` en la animación `walk` y `run`: cuántas unidades avanza un ciclo entero. Hoy son 1,12 a pie y 1,9 a caballo. Los pies no pueden patinar.
+- Quién tiene qué:
+
+| Figura | Animaciones |
+|---|---|
+| lancero | idle walk run attack hurt die cheer |
+| fusilero | idle walk run shoot reload attack hurt die cheer |
+| peon | idle walk run work hurt die |
+| jinete, caudillo | idle walk run attack hurt die cheer |
+| vecino, paisano, mujer, cura | idle walk |
+| caballo | idle walk run graze hurt die |
+| vaca, oveja, gallina, nandu | idle walk graze (vaca además lie) |
+| buey, perro | idle walk |
+
+## Montar
+
+`caballo` tiene un hueso `silla` en el lugar del asiento, con el frente en +Z. El origen de `jinete` y `caudillo` es ese asiento, no el suelo. Quien dibuja pone la figura en el hueso y usa la misma fase en `walk` y `run`: el instante 0 es el mismo apoyo del casco delantero izquierdo.
