@@ -29,7 +29,7 @@ test("La muestra que se envía es corta, se vacía y no dice quién juega", () =
   for (let i = 1; i <= 400; i++) m.frame("pueblo", i * 33, 5, 30);
   for (let i = 1; i <= 20; i++) m.frame("batalla", 14_000 + i * 16, 5, 60);
   m.answered("estado", 90, true, 2048);
-  m.fault(new Error("Falló https://ataschz.me/dominios?sala=AAAAA algo"));
+  m.fault(new Error("Falló https://caudillos.xyz/?sala=AAAAA algo"));
   m.fault("Falló … algo");
   const { scenes, errors, gpu } = m.harvest();
   assert.deepEqual(errors, ["Falló … algo"]);

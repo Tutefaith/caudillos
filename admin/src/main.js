@@ -33,7 +33,7 @@ async function ask(action, body = {}) {
 
 function lost() {
   document.title = "Página no encontrada";
-  page.innerHTML = `<main class="lost"><h1>Página no encontrada</h1><p><a href="/dominios">Ir a Caudillos</a></p></main>`;
+  page.innerHTML = `<main class="lost"><h1>Página no encontrada</h1><p><a href="/">Ir a Caudillos</a></p></main>`;
 }
 function broken(message) {
   page.innerHTML = `<main class="lost"><p role="alert"></p><p><button>Probar de nuevo</button></p></main>`;

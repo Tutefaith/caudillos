@@ -4,9 +4,9 @@ import { cpSync, mkdirSync, rmSync } from "node:fs";
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 rmSync(at("public"), { recursive: true, force: true });
-mkdirSync(at("public/dominios"), { recursive: true });
-cpSync(at("../juego/dist/index.html"), at("public/dominios.html"));
-cpSync(at("../admin/dist/index.html"), at("public/dominios/panel.html"));
+mkdirSync(at("public"), { recursive: true });
+cpSync(at("../juego/dist/index.html"), at("public/index.html"));
+cpSync(at("../admin/dist/index.html"), at("public/panel.html"));
 cpSync(at("../juego/public/caudillos"), at("public/caudillos"), {
   recursive: true,
 });

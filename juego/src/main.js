@@ -1270,7 +1270,7 @@ function bindPreferences(back) {
       back();
     };
   if ($("#metrics"))
-    $("#metrics").onclick = () => open("/dominios/panel", "_blank", "noopener");
+    $("#metrics").onclick = () => open("/panel", "_blank", "noopener");
 }
 /** The menu of the persistent world. */
 function settings() {
@@ -1814,7 +1814,7 @@ function turn(t) {
 }
 if (location.protocol === "file:") {
   $("#loading p").innerHTML =
-    '<a href="https://ataschz.me/dominios">Iniciá sesión en ataschz.me para jugar</a>';
+    '<a href="https://caudillos.xyz">Entrá a caudillos.xyz para jugar</a>';
 } else {
   await accounts.init();
   // The province keeps its own notice up until the server answers.

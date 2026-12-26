@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
 
-export const origin = "https://ataschz.me";
+export const origin = "https://caudillos.xyz";
 
 /** The compiled worker, with everything production gives it. */
 export async function site(t, bindings = {}, turns = 150) {

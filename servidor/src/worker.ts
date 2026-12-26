@@ -1,5 +1,6 @@
 import type { ExecutionContext, Fetcher } from "@cloudflare/workers-types";
-import { accounts, type Bindings } from "./cuentas";
+import { keepCopy } from "./copias";
+import { accounts, type Bindings, ORIGIN } from "./cuentas";
 
 // biome-ignore lint/performance/noBarrelFile: Cloudflare finds these classes here.
 export { Batalla } from "./batalla";
@@ -9,11 +10,25 @@ export { Sala } from "./sala";
 
 type Site = Bindings & { ASSETS: Fetcher };
 
+/** Where the pages were while the game lived in ataschz.me. */
+const MOVED = new Map([
+  ["/dominios", "/"],
+  ["/dominios/panel", "/panel"],
+]);
+
 export default {
   fetch(request: Request, env: Site, ctx: ExecutionContext) {
-    if (new URL(request.url).pathname.startsWith("/api/dominios/")) {
+    const { hostname, pathname, search } = new URL(request.url);
+    const place = MOVED.get(pathname);
+    if (place || hostname.startsWith("www.")) {
+      return Response.redirect(ORIGIN + (place ?? pathname) + search, 301);
+    }
+    if (pathname.startsWith("/api/dominios/")) {
       return accounts(request, env, ctx);
     }
     return env.ASSETS.fetch(request.url, { headers: [...request.headers] });
+  },
+  scheduled(_event: unknown, env: Site, ctx: ExecutionContext) {
+    ctx.waitUntil(keepCopy(env));
   },
 };

@@ -2,7 +2,7 @@
 
 Estrategia en línea por navegador, ambientada en las guerras civiles del Río de la Plata. Fundás un pueblo en un mapa que comparten todos, lo hacés crecer aunque no estés y, cuando hay una batalla, podés dirigirla en tiempo real.
 
-**[Jugar en ataschz.me/dominios](https://ataschz.me/dominios)** · Conservás la cuenta de Dominios. Hace falta un navegador con WebGL 2 y WebAssembly. También funciona en el teléfono.
+**[Jugar en caudillos.xyz](https://caudillos.xyz)** · Conservás la cuenta de Dominios. Hace falta un navegador con WebGL 2 y WebAssembly. También funciona en el teléfono.
 
 ![Una villa vista desde la plaza](docs/pueblo.jpg)
 
@@ -104,7 +104,7 @@ El destino es independiente para cada edificio. Las unidades que ya salieron con
 
 ## Cuenta y partida en la nube
 
-En [la versión web](https://ataschz.me/dominios) elegí **Crear cuenta** o iniciá sesión. Usá un nombre de 3 a 20 caracteres y una contraseña de 15 a 128 caracteres. No hace falta correo electrónico.
+En [caudillos.xyz](https://caudillos.xyz) elegí **Crear cuenta** o iniciá sesión. Usá un nombre de 3 a 20 caracteres y una contraseña de 15 a 128 caracteres. No hace falta correo electrónico.
 
 Guardá el código de recuperación en un gestor de contraseñas. Se muestra una sola vez. Si te olvidás la contraseña, elegí **Olvidé mi contraseña** e ingresá el nombre y el código. Al recuperar el acceso se cierran las sesiones anteriores y recibís un código nuevo.
 
@@ -170,7 +170,13 @@ bun run reglas
 
 `bun run package` actualiza además `Dominios.html` en la raíz. Al abrir ese archivo directamente se ofrece un enlace al sitio. La aplicación requiere una sesión válida para obtener el motor de Blood.
 
-**Mudanza en curso:** el mundo que está en juego todavía corre en el Worker de [ataschz/me](https://github.com/ataschz/me). Hasta que se transfiera, el código de `servidor/` no se publica. Para actualizar el sitio, copiá `juego/dist/index.html` a `public/dominios.html`, `admin/dist/index.html` a `public/dominios/panel.html`, `juego/public/caudillos/` a `public/caudillos/` y `reglas/engine.wasm` a `src/dominios.wasm` de ese repositorio.
+**Para publicar:** `servidor/` se despliega en el Worker `caudillos`, que atiende caudillos.xyz y guarda el mundo. Los secretos están en [ataschz/me](https://github.com/ataschz/me), así que el despliegue sale de ahí y toma lo último de `main` de este repositorio:
+
+```sh
+gh workflow run caudillos.yml -R ataschz/me
+```
+
+Todas las noches el mundo deja una copia en la tabla `backup` de la base, y se guardan las últimas siete.
 
 ## Cómo está hecho
 

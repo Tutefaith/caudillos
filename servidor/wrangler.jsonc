@@ -4,8 +4,14 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/worker.ts",
-  "assets": { "binding": "ASSETS" },
-  // No address yet: the world still lives in the Worker of ataschz/me.
+  // The Worker looks at these first, to send www to the plain address.
+  "assets": { "binding": "ASSETS", "run_worker_first": ["/", "/panel"] },
+  "routes": [
+    { "pattern": "caudillos.xyz", "custom_domain": true },
+    { "pattern": "www.caudillos.xyz", "custom_domain": true }
+  ],
+  // A copy of the world, every night.
+  "triggers": { "crons": ["17 7 * * *"] },
   "workers_dev": false,
   "preview_urls": false,
   "observability": {
@@ -40,7 +46,7 @@
       { "name": "DOMINIOS_CHARLA", "class_name": "Charla" }
     ]
   },
-  // The first step brings the live world from the Worker of ataschz/me.
+  // The first step brought the live world from the Worker of ataschz/me.
   "migrations": [
     {
       "tag": "mudanza",

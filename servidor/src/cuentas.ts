@@ -27,7 +27,8 @@ export interface Bindings {
 }
 
 const USER = /^[a-zA-Z0-9_]{3,20}$/;
-const ORIGIN = "https://ataschz.me";
+/** The only address that may talk to the server. */
+export const ORIGIN = "https://caudillos.xyz";
 const MAX_BODY = 96 * 1024;
 const ENTRY = new Set(["register", "login", "recover"]);
 const PRIVATE = new Set([

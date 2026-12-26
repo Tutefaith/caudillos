@@ -7,6 +7,26 @@ const PHONE = "Mozilla/5.0 (Linux; Android 14) Mobile";
 const DAY = 86_400_000;
 const dayOf = (time) => new Date(time - DAY / 8).toISOString().slice(0, 10);
 
+test("The old addresses lead to the new ones", async (t) => {
+  const { mf } = await site(t);
+  const goes = async (from) => {
+    const res = await mf.dispatchFetch(from, { redirect: "manual" });
+    return [res.status, res.headers.get("location")];
+  };
+  assert.deepEqual(await goes(`${origin}/dominios?sala=ABCDE`), [
+    301,
+    `${origin}/?sala=ABCDE`,
+  ]);
+  assert.deepEqual(await goes(`${origin}/dominios/panel`), [
+    301,
+    `${origin}/panel`,
+  ]);
+  assert.deepEqual(await goes("https://www.caudillos.xyz/panel"), [
+    301,
+    `${origin}/panel`,
+  ]);
+});
+
 test("Only the owner sees the numbers of the game", async (t) => {
   const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
   const call = async (action, body, who, expected = 200) => {
@@ -153,6 +173,21 @@ test("Only the owner sees the numbers of the game", async (t) => {
   const copy = await call("respaldo", {}, owner);
   assert.equal(copy.tables.town.filter((r) => r.owner).length, m.world.towns);
   assert.ok(copy.tables.player.length && copy.at > 0);
+
+  // Every night the same copy stays in the database, for a week.
+  for (let n = 1; n <= 8; n++) {
+    await db
+      .prepare("INSERT INTO backup (day,part,data) VALUES (?,0,'{}')")
+      .bind(`2020-01-0${n}`)
+      .run();
+  }
+  const worker = await mf.getWorker();
+  await worker.scheduled({ cron: "17 7 * * *" });
+  await until("SELECT COUNT(*) AS n FROM backup", (r) => r?.n === 7);
+  const kept = await db
+    .prepare("SELECT data FROM backup ORDER BY day DESC, part")
+    .first();
+  assert.deepEqual(JSON.parse(kept.data).tables.town, copy.tables.town);
   assert.deepEqual(m.back, [
     { back: 1, n: 1 },
     { back: 1, n: 1 },
