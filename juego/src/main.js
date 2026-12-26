@@ -34,13 +34,14 @@ import {
   ChartColumn,
 } from "lucide";
 
-import { play, say, setMood, toggle, wanted } from "./sonido.js";
+import { play, say, setMood, setVolume, toggle, wanted } from "./sonido.js";
 import { playerAccounts } from "./accounts.js";
 import { producer, intent, productionPanel } from "./orders.js";
 import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
 import { meter } from "./medidor.js";
 import { workshop } from "./taller.js";
+import { Rig } from "./camara.js";
 import {
   World,
   loadArt,
@@ -94,6 +95,8 @@ $("#hud").innerHTML = `
  <div id="dragbox"></div><div id="notice" role="status"></div><div id="tooltip"></div><div id="bars"></div>
  <div id="veil" hidden><section id="dialog"></section></div>
  <div id="loading"><h1>Caudillos</h1><p>Comprobando sesión…</p></div>`;
+// Whoever touches the camera stops it from following the charge.
+const rig = new Rig({ touched: () => (escort = null) });
 let world,
   game,
   w,
@@ -149,6 +152,7 @@ try {
 } catch {}
 function applyPower() {
   if (!world) return;
+  rig.attach(world);
   world.budget = saving ? 33.4 : 16.7;
   world.maxRatio = saving ? 1 : Math.min(devicePixelRatio || 1, 1.5);
   world.ratio = Math.min(world.ratio, world.maxRatio);
@@ -210,6 +214,7 @@ function start(match, saved = false) {
   document.body.classList.toggle("fighting", !!game.battle);
   w = game.w;
   world.load(game);
+  rig.stop();
   setMood("batalla");
   selected = game.battle ? troops() : [game.bases[me]];
   hover = 0;
@@ -298,13 +303,12 @@ function select(ids) {
   cancel();
   update();
   play();
-  if (soldiers(selected)) say("orden", 0.6);
+  if (soldiers(selected)) say("orden", 0.48);
 }
 function center(i) {
   if (!w[i]) return;
-  world.x = w[i + 2];
-  world.z = w[i + 3];
-  world.focus();
+  escort = null;
+  rig.go(w[i + 2], w[i + 3]);
   select([i]);
 }
 function idle() {
@@ -425,14 +429,12 @@ function manoeuvres() {
 let escort = null;
 function follow(dt) {
   const men = escort.ids.filter((i) => w[i] && w[i] <= 4);
-  if (escort.x !== world.x || escort.z !== world.z || !men.length || w[2])
-    return (escort = null);
+  if (!men.length || w[2]) return (escort = null);
   const mean = (k) => men.reduce((sum, i) => sum + w[i + k], 0) / men.length;
   const near = 1 - Math.exp(-dt * 2.5);
   world.x += (mean(2) - world.x) * near;
   world.z += (mean(3) - world.z) * near;
   world.focus();
-  Object.assign(escort, { x: world.x, z: world.z });
 }
 function charge() {
   const mine = selected.filter((i) => w[i + 1] === game.me && w[i] <= 4),
@@ -452,7 +454,8 @@ function charge() {
   const rest = targets.splice(8).flatMap(([, ids]) => ids);
   if (rest.length) targets[0][1].push(...rest);
   game.act(targets.map(([j, ids]) => [2, ids, j, 0, w[j + 2], w[j + 3]]));
-  escort = { ids: mine, x: world.x, z: world.z };
+  rig.stop();
+  escort = { ids: mine };
   notice("¡A la carga!", 850);
   play(2);
 }
@@ -840,9 +843,8 @@ function minimap(e) {
       .sort((a, b) => a[1] - b[1])[0]?.[0];
     order(j || 0, x, z);
   } else {
-    world.x = x;
-    world.z = z;
-    world.focus();
+    escort = null;
+    rig.go(x, z);
   }
 }
 mini.onpointerdown = (e) => {
@@ -857,6 +859,11 @@ mini.onpointermove = (e) => {
 window.oncontextmenu = (e) => e.preventDefault();
 field.onpointerdown = (e) => {
   if (mode || realm.on) return;
+  if (rig.down(e)) {
+    // A second finger: it was not a tap nor a drag.
+    drag = null;
+    return;
+  }
   const x = e.clientX,
     y = e.clientY;
   if (e.button === 2) {
@@ -875,9 +882,8 @@ field.onpointerdown = (e) => {
     y,
     pan: e.button === 1 || e.altKey || e.pointerType === "touch",
     touch: e.pointerType === "touch",
-    cx: world.x,
-    cz: world.z,
   };
+  if (drag.pan) rig.stop();
 };
 function inBox(x, y, a, b) {
   return game.all(game.me).filter((i) => {
@@ -888,7 +894,7 @@ function inBox(x, y, a, b) {
   });
 }
 field.onpointermove = (e) => {
-  if (mode || realm.on) return;
+  if (mode || realm.on || rig.move(e)) return;
   const x = e.clientX,
     y = e.clientY;
   pointer = [x, y];
@@ -905,11 +911,9 @@ field.onpointermove = (e) => {
     dy = y - drag.y;
   if (drag.pan) {
     field.style.cursor = "grabbing";
-    const [a, b] = world.point(x, y),
-      [c, d] = world.point(drag.x, drag.y);
-    world.x = drag.cx + c - a;
-    world.z = drag.cz + d - b;
-    world.focus();
+    // A finger always trembles a little when it only wants to tap.
+    if (rig.held) rig.drag(x, y);
+    else if (Math.hypot(dx, dy) > (drag.touch ? 6 : 1)) rig.grab(x, y);
   } else if (!building) {
     if (Math.hypot(dx, dy) < 6) {
       previewIds = null;
@@ -934,6 +938,8 @@ field.onpointerleave = () => {
 };
 window.onpointerup = (e) => {
   dragMini = false;
+  if (rig.up(e)) return;
+  rig.drop();
   if (!drag) return;
   if (e.button === 2) return;
   const { x, y, pan, touch } = drag;
@@ -997,13 +1003,7 @@ field.ondblclick = (e) => {
 field.onwheel = (e) => {
   e.preventDefault();
   if (mode || realm.on) return;
-  const [x, z] = world.point(e.clientX, e.clientY);
-  world.zoom = clamp(world.zoom * Math.exp(-e.deltaY * 0.0011), 0.68, 2.1);
-  world.focus();
-  const [a, b] = world.point(e.clientX, e.clientY);
-  world.x += x - a;
-  world.z += z - b;
-  world.focus();
+  rig.wheel(e);
 };
 window.onpointermove = (e) => {
   const target = e.target.closest("[data-tip]");
@@ -1042,6 +1042,7 @@ function close() {
 }
 function modal(title, id, body) {
   cancel();
+  rig.stop();
   keys.clear();
   tooltip.hidden = true;
   mode = id;
@@ -1106,6 +1107,7 @@ const realm = openRealm({
   engine: getEngine,
   fight: siege,
   menu: () => menu(),
+  rig,
   saving: () => saving,
 });
 // Frames, costs and network, over whatever is on screen. F2 opens it.
@@ -1230,7 +1232,12 @@ const preferences = () => `<div class="scale-control">
      ([k, label]) =>
        `<button data-sound="${k}" aria-pressed="${wanted[k]}">${icon(wanted[k] ? Volume2 : VolumeX, 18)}${label}</button>`,
    )
-   .join("")}</div>`;
+   .join("")}</div>
+ <div class="scale-control">
+   <label for="volume">Volumen</label>
+   <output id="volume-value" for="volume">${wanted.volumen} %</output>
+   <input type="range" id="volume" min="0" max="100" step="5" value="${wanted.volumen}">
+ </div>`;
 function bindPreferences(back) {
   accounts.bind();
   applyScale(uiScale, false);
@@ -1242,6 +1249,11 @@ function bindPreferences(back) {
       back();
       play();
     };
+  $("#volume").oninput = (e) => {
+    setVolume(e.target.valueAsNumber);
+    $("#volume-value").textContent = `${wanted.volumen} %`;
+  };
+  $("#volume").onchange = () => play();
   $("#power").onclick = () => {
     saving = !saving;
     try {
@@ -1581,6 +1593,8 @@ window.onkeydown = (e) => {
   const k = e.key.toLowerCase();
   if (realm.on && $("#loading").hidden && !accounts.busy && !e.repeat) {
     if (k === "escape") mode ? close() : realm.escape();
+    if (!mode && e.target === document.body && !e.ctrlKey && !e.metaKey)
+      keys.add(k);
     return;
   }
   if (!game || e.repeat || accounts.busy || !$("#loading").hidden) return;
@@ -1639,6 +1653,8 @@ window.onpointercancel = window.onblur = () => {
   previewIds = null;
   onField = false;
   keys.clear();
+  rig.fingers.clear();
+  rig.stop();
   drag = null;
   dragMini = false;
   $("#dragbox").hidden = true;
@@ -1676,7 +1692,9 @@ function frame(t) {
   meter.beat(t);
   // Screens go from 60 to 240 Hz. These limits keep each of them at an even
   // pace: one picture per beat up to 90 Hz, one every two or three above.
-  if (last && t - last < (saving ? 26 : 10.5)) return;
+  // A moving camera takes every beat it can get, if the machine keeps up.
+  const quick = rig.busy && world?.ratio === world?.maxRatio ? 5 : 10.5;
+  if (last && t - last < (saving ? 26 : quick)) return;
   const began = performance.now();
   const scene = turn(t);
   if (scene) {
@@ -1688,22 +1706,20 @@ function frame(t) {
 function turn(t) {
   const dt = last ? Math.min(0.2, (t - last) / 1000) : 0;
   last = t;
+  const down = (a, b) => Number(keys.has(a) || keys.has(b)),
+    dx = down("d", "arrowright") - down("a", "arrowleft"),
+    dz = down("s", "arrowdown") - down("w", "arrowup");
   // A match against a person goes on behind any open panel.
   if (realm.on) {
     last = t;
+    rig.push(mode ? 0 : dx, mode ? 0 : dz);
     return realm.frame(t) && "pueblo";
   }
   if (!game) return;
   const link = !w[2] ? game.link : null;
   if (!mode) {
-    const down = (a, b) => Number(keys.has(a) || keys.has(b));
-    const dx = down("d", "arrowright") - down("a", "arrowleft") + edge[0],
-      dz = down("s", "arrowdown") - down("w", "arrowup") + edge[1];
-    if (dx || dz) {
-      world.x += (dx * dt * 15) / world.zoom;
-      world.z += (dz * dt * 15) / world.zoom;
-      world.focus();
-    }
+    rig.push(dx + edge[0], dz + edge[1]);
+    rig.step(dt);
     if (escort) follow(dt);
     if (building) {
       const [x, z] = world.point(...pointer);
@@ -1744,8 +1760,8 @@ function turn(t) {
           play(2);
         } else {
           world.effect(e);
-          if (!e.death && Math.hypot(e.x - world.x, e.z - world.z) < 16)
-            play(2);
+          const far = Math.hypot(e.x - world.x, e.z - world.z) / 16;
+          if (!e.death && far < 1) play(2, 1 - far);
         }
       }
       game.events.length = 0;

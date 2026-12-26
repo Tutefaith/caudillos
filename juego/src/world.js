@@ -10,20 +10,28 @@ import {
   scenery,
   chartCanvas,
 } from "./terrain.js";
+import { sway, swayVS, swayFS } from "./viento.js";
+import { GRAIN, grain, groundVS, groundFS } from "./suelo.js";
+import { lightVS, lightFS, LIGHT, toneGLSL } from "./luz.js";
+import { Sharpness } from "./nitidez.js";
+import { Air, carry } from "./aire.js";
 import atlas from "../art/atlas.json" with { type: "json" };
 import extra from "../art/pueblo.json" with { type: "json" };
+import air from "../art/aire.json" with { type: "json" };
 import tropa1Src from "../art/tropa1.webp";
 import tropa2Src from "../art/tropa2.webp";
 import campoSrc from "../art/campo.webp";
 import maskSrc from "../art/divisas.webp";
 import sueloSrc from "../art/suelo.webp";
+import aireSrc from "../art/aire.webp";
 
 // The camera never rotates, so the battlefield is drawn from ray-traced sprites.
-// One quad paints the ground and one instanced call paints everything on it.
+// One quad paints the ground, one instanced call paints everything on it and
+// another quad puts the light of the afternoon over both.
 const LEN = Math.hypot(38, 41),
   FLAT = 38 / LEN, // screen height of one unit of ground depth
   TALL = 41 / LEN, // screen height of one unit of altitude
-  PPU = [...atlas.ppu, ...extra.ppu];
+  PPU = [...atlas.ppu, ...extra.ppu, air.ppu];
 const STRIDE = 20,
   MAX = 4096;
 const HEIGHT = [
@@ -79,76 +87,79 @@ const coats = [
   [0.66, 0.6, 0.55],
   [0.6, 0.31, 0.19],
 ];
-const GREY = [1.22, 1.2, 1.16];
+const GREY = [1.22, 1.2, 1.16],
+  LEAF = [1, 0.99, 0.95];
 
 const shared = `#version 300 es
 precision highp float;
-uniform vec2 cam,ext;uniform float clock;
-float cloud(vec2 p){p=p*.055+vec2(clock*.011,clock*.004);
- float n=sin(p.x*2.1+sin(p.y*1.7)*1.3)+sin(p.y*2.7+sin(p.x*1.3+2.)*1.6)+.6*sin((p.x+p.y)*4.1);
- return 1.-.17*smoothstep(.55,1.5,n);}`;
-const groundVS = `${shared}
-in vec2 corner;out vec2 pos;
-void main(){vec2 c=corner*2.-1.;pos=cam+vec2(c.x*ext.x,-c.y*ext.y/${FLAT.toFixed(5)});gl_Position=vec4(c,0,1);}`;
-const groundFS = `${shared}
-precision highp sampler2DArray;
-in vec2 pos;out vec4 color;uniform sampler2D splat;uniform sampler2DArray tile;uniform vec4 river;uniform float dry;
-vec3 tex(float k,vec2 p){return texture(tile,vec3(p,k)).rgb;}
-float lum(vec3 c){return dot(c,vec3(.35,.5,.15));}
-void main(){
- vec2 uv=pos/vec2(${SPAN[0]},${SPAN[1]})+.5;vec4 s=texture(splat,uv);
- vec2 p=pos*.17,q=mat2(.8,.6,-.6,.8)*pos*.047;
- vec3 g=tex(0.,p),d=tex(1.,p*1.13+.37),e=tex(2.,p*.92+.11);
- vec3 far=tex(1.,q);float macro=lum(far)*2.;
- float n=lum(g)*2.-.75;
- vec3 c=mix(g,d,smoothstep(.25,.75,s.g+(n-.15)*.45));
- c=mix(c,e,smoothstep(.3,.62,s.r+(lum(e)-.42)*.9-(n-.1)*.22));
- if(s.b>.02){vec3 r=tex(3.,p*.8);c=mix(c,r*.9,smoothstep(.28,.6,s.b+(lum(r)-.45)*.5));}
- c*=mix(.8,1.2,clamp(macro-.35,0.,1.));
- // A drought turns the grass to straw and cracks the bare ground.
- if(dry>0.)c=mix(c,vec3(1.19,.99,.67)*lum(c)*mix(.94,1.1,smoothstep(.3,.7,lum(e))),dry);
- float depth=(.5-s.a)*8.;
- if(depth>-1.){
-  float wob=(lum(e)-.42)*.5+.2*sin(pos.x*1.27+sin(pos.y*.9)*1.4)+.15*sin(pos.y*1.9+pos.x*.7);depth+=wob;
-  c*=mix(1.,.74,smoothstep(-.6,-.05,depth));
-  float t=clock*.05;
-  vec2 f=river.w>.5?vec2(sin(pos.y*.18)*.3,1.):vec2(.35,.2);
-  float a=lum(tex(3.,pos*.12+f*t))+lum(tex(3.,pos.yx*.19-f.yx*t*.8+.4));
-  float b=lum(tex(3.,(pos+vec2(.22,-.16))*.12+f*t))+lum(tex(3.,(pos+vec2(.22,-.16)).yx*.19-f.yx*t*.8+.4));
-  vec3 w=mix(c*.9,river.rgb,smoothstep(-.02,.85,depth));
-  w=mix(w,river.rgb*.74,smoothstep(.7,2.6,depth));
-  float glint=(a-b);
-  w+=vec3(.7,.72,.7)*(clamp(glint*.6,-.05,.11)+smoothstep(.26,.5,glint)*.16);
-  w+=.1*smoothstep(.12,.0,abs(depth-.06-.035*sin(clock*.9+pos.x+pos.y)));
-  c=mix(c,w,smoothstep(-.04,.06,depth));
- }
- color=vec4(c*cloud(pos),1);}`;
+uniform vec2 cam,ext;uniform float clock,px;`;
 const spriteVS = `${shared}
-in vec2 corner;in vec4 A,B,C,D,E;out vec2 uv,st;out vec4 team,coat;flat out vec4 opt;out float shade;
-void main(){st=corner;uv=B.xy+vec2(corner.x,1.-corner.y)*B.zw;team=C;coat=D;opt=E;
- vec2 p=A.xy+corner*A.zw;shade=cloud(vec2(A.x+cam.x,E.w));gl_Position=vec4(p/ext,0,1);}`;
+in vec2 corner;in vec4 A,B,C,D,E;out vec2 uv,st;out vec4 team,coat;flat out vec4 opt,wind;flat out vec3 cell;
+${swayVS}
+void main(){st=corner;uv=B.xy+vec2(corner.x,1.-corner.y)*B.zw;team=C;coat=D;opt=E;cell=vec3(B.z,-B.w,log2(max(abs(B.z*px/A.z),1e-6)));
+ int mode=int(D.w);
+ wind=mode==9||mode<6&&(mode>0||E.z<2.)?vec4(0):breath(mode,D.xyz,A,vec2(A.x+cam.x,E.w));
+ vec2 p=A.xy+corner*A.zw;gl_Position=vec4(p/ext,0,1);}`;
+// Kinds of instance, in coat.w: 0 a sprite, 1 ring, 2 worn ground, 3 dot,
+// 4 glow, 5 pole, 9 smoke. From 6 on, sprites that the wind moves.
 const spriteFS = `${shared}
 precision highp sampler2DArray;
-in vec2 uv,st;in vec4 team,coat;flat in vec4 opt;in float shade;out vec4 color;
-uniform sampler2DArray art,art2,tile;uniform sampler2D divisa,divisa2;
+in vec2 uv,st;in vec4 team,coat;flat in vec4 opt,wind;flat in vec3 cell;out vec4 color;
+uniform sampler2DArray art,art2,tile;uniform sampler2D divisa,divisa2,aire;
+${toneGLSL}${swayFS}
+// The camera is flat, so each sprite knows the size of its copy; a little larger
+// keeps the art crisp, and what the wind bends shows no seams.
+vec4 look(vec2 p){
+ if(opt.y>5.5)return textureLod(aire,p,cell.z+log2(float(textureSize(aire,0).x))-.6);
+ if(opt.y>2.5)return textureLod(art2,vec3(p,opt.y-3.),cell.z+log2(float(textureSize(art2,0).x))-.7);
+ return textureLod(art,vec3(p,opt.y),cell.z+log2(float(textureSize(art,0).x))-.7);}
+vec2 cloth(vec2 p){vec2 m=opt.y>2.5?texture(divisa2,vec2(p.x,(p.y+opt.y-3.)/3.)).rg:texture(divisa,vec2(p.x,(p.y+opt.y)/3.)).rg;return min(m*1.12,1.);}
+bool straw(vec4 s){return s.a>.8&&s.r>s.b*1.3&&s.r<s.b*3.&&s.g>s.b*1.12&&s.r>.2;}
+vec3 dye(vec3 c,vec2 m,vec3 fur){c=mix(c,c*team.rgb,m.r);return mix(c,c*fur,m.g);}
 void main(){
  int mode=int(coat.w);
- if(mode==0){
+ if(mode==0||mode>5&&mode!=9){
   if(st.y>opt.x)discard;
-  bool town=opt.y>2.5;
-  vec4 c=town?texture(art2,vec3(uv,opt.y-3.)):texture(art,vec3(uv,opt.y));if(c.a<.004)discard;
-  if(town||opt.y<1.5||opt.z>.5){vec2 m=town?texture(divisa2,vec2(uv.x,(uv.y+opt.y-3.)/3.)).rg:texture(divisa,vec2(uv.x,(uv.y+opt.y)/3.)).rg;m=min(m*1.12,1.);
-   c.rgb=mix(c.rgb,c.rgb*team.rgb,m.r);c.rgb=mix(c.rgb,c.rgb*coat.rgb,m.g);}
-  color=vec4(c.rgb*shade,c.a)*team.a;
+  int kind=int(opt.z);bool dyed=opt.y<1.5||opt.y>2.5&&opt.y<5.5||kind%2==1;
+  // Where the wind brings this point from. Whatever moves looks twice, no more.
+  vec2 by=vec2(0);float curl=0.;
+  if(mode==6)by=-bend(st,wind);
+  else if(mode==7)by=-crop(st,coat.x*.25,wind);
+  else if(mode==8){if(st.x>coat.x&&st.y>coat.y&&st.y<coat.z){
+   // The pole holds one end; the wave grows towards the other.
+   float u=(st.x-coat.x)*9.,f=clock*(4.+wind.x*3.)+wind.y,k=u*5.-f;
+   by.y=sin(k)*.017*min(1.,u*1.6)*(.45+wind.x)+(1.-wind.x)*u*.012;curl=.24*cos(k)*min(1.,u*2.);}}
+  else if(mode==10)by.x=sin(clock*2.3+floor(st.x*11.)*1.7+wind.y)*.014*clamp((coat.z-st.y)*4.,0.,1.)*(.3+wind.x);
+  else if(kind>1&&st.y<.62){
+   // The loose ends of the eaves, each one on its own.
+   float n=floor(st.x*130.),r=.3+.7*fract(sin(n*12.99)*4375.5);
+   by.y=r*.016*(.25+wind.x)*(1.+sin(clock*(2.5+r*2.)+r*40.));}
+  vec2 to=uv+by*cell.xy;
+  vec4 c=look(mode==7?to:uv);vec2 m=dyed?cloth(uv):vec2(0);
+  if(mode!=7&&by!=vec2(0)){
+   vec4 s=look(to);
+   if(mode==6)c=plant(c,s);
+   else if(mode==0){if(!straw(c)&&straw(s))c=s;}
+   else{vec2 q=cloth(to);if((mode==8?q.r:max(q.r,q.g))*s.a>.45){c=s;m=q;c.rgb*=1.+curl;}}}
+  if(mode==6)c.rgb*=team.rgb;
+  if(dyed)c.rgb=dye(c.rgb,m,mode==8?vec3(1):mode==10?team.rgb.brg:coat.rgb);
+  if(c.a<.004)discard;
+  color=vec4(tone(c.rgb/c.a)*c.a,c.a)*team.a;
  }else{
   vec2 p=st*2.-1.;float r=length(p);
   if(mode==1){float w=opt.x,f=fwidth(r);float a=smoothstep(1.,1.-f,r)*smoothstep(1.-w-f,1.-w,r);
    float o=smoothstep(1.,1.-f,r)*smoothstep(1.-w*2.6,1.-w*1.2,r)*.45;color=vec4(team.rgb*a,max(a,o))*team.a;}
-  else if(mode==2){float n=texture(tile,vec3(st*.45+opt.zw,3.)).g;float a=smoothstep(1.,.1,r+(n-.4)*.7);color=vec4(team.rgb*(.82+.4*st.y*opt.x+n*.2),1.)*a*team.a;}
+  else if(mode==2){float n=texture(tile,vec3(st*.45+opt.zw,${GRAIN}.)).a;float a=smoothstep(1.,.1,r+(n-.4)*.7);color=vec4(team.rgb*(.82+n*.2),1.)*a*team.a;}
   else if(mode==3){color=vec4(team.rgb,1.)*team.a*smoothstep(1.,.55,r);}
   else if(mode==5){vec2 q=opt.zw,k=st*(q+.2)-.1;if(opt.y>.5)k.y=q.y-k.y;
    float d=abs(k.x*q.y-k.y*q.x)/max(length(q),.01);vec2 e=clamp(k,vec2(0),q)-k;d=max(d,length(e));
    float a=smoothstep(opt.x,opt.x*.55,d);color=vec4(team.rgb*(1.15-.5*d/opt.x)*a,a)*team.a;}
+  else if(mode==9){
+   // Smoke thins from its edges inwards as it grows old, and lets light in.
+   float n=cos(opt.y),s=sin(opt.y);vec2 q=mat2(n,s,-s,n)*(st-.5)*1.08;if(max(abs(q.x),abs(q.y))>.49)discard;
+   vec4 c=textureLod(aire,uv+(q-st+.5)*cell.xy,cell.z+log2(float(textureSize(aire,0).x))-.6);if(c.a<.004)discard;
+   float a=smoothstep(opt.x*.75,opt.x*.55+.6,c.a),l=c.r/max(c.a,.01);
+   color=vec4(team.rgb*mix(vec3(.5,.5,.56),vec3(1.1,1.05,.96),smoothstep(.05,.85,l+opt.x*.25)),1.)*a*team.a;}
   else{float a=pow(max(0.,1.-r),1.6);color=vec4(team.rgb*a*team.a,0.);}
  }}`;
 
@@ -207,12 +218,15 @@ export function loadArt(detail = needsDetail()) {
     ),
     bitmap(maskSrc),
     bitmap(sueloSrc),
+    bitmap(aireSrc),
   ]).catch((e) => {
     artwork = undefined;
     throw e;
   }));
 }
 
+const record = (name) =>
+  air.aire[name] ?? extra.pueblo[name] ?? atlas.campo[name];
 const hash = (n) => {
   const x = Math.sin(n * 127.1) * 43758.5453;
   return x - Math.floor(x);
@@ -241,10 +255,10 @@ export class World {
       gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ??
         "",
     );
+    this.fine = true;
     this.maxRatio = Math.min(window.devicePixelRatio || 1, 1.5);
     this.ratio = this.maxRatio;
-    this.frameCost = 14;
-    this.lastScale = 0;
+    this.sharpness = new Sharpness();
     this.objects = new Map();
     this.data = new Float32Array(MAX * STRIDE);
     canvas.addEventListener("webglcontextlost", (e) => {
@@ -261,7 +275,7 @@ export class World {
   // The decoded images live only until the graphics card has its copy.
   async prepare(detail) {
     if (this.detail === detail) return;
-    this.detail = detail;
+    this.detail = this.fine = detail;
     const art = await loadArt(detail);
     if (this.detail !== detail || this.gl.isContextLost()) return;
     if (this.ready) for (const t of this.textures) this.gl.deleteTexture(t);
@@ -345,10 +359,11 @@ export class World {
     this.furniture = null;
     this.folk = null;
   }
-  setup([tropa, tropa2, campo, mask, suelo]) {
+  setup([tropa, tropa2, campo, mask, suelo, aire]) {
     const gl = this.gl;
-    this.land = program(gl, groundVS, groundFS);
+    this.land = program(gl, groundVS, groundFS(SPAN));
     this.sprites = program(gl, spriteVS, spriteFS);
+    this.light = program(gl, lightVS, lightFS);
     const texture = (unit, target, filter, wrap) => {
       const t = gl.createTexture();
       this.textures.push(t);
@@ -383,7 +398,7 @@ export class World {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, mask);
     texture(2, array, gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT);
     const n = suelo.height;
-    gl.texStorage3D(array, Math.log2(n) + 1, gl.RGBA8, n, n, 4);
+    gl.texStorage3D(array, Math.log2(n) + 1, gl.RGBA8, n, n, 5);
     const c = new OffscreenCanvas(n, n),
       ctx = c.getContext("2d");
     for (let i = 0; i < 4; i++) {
@@ -402,13 +417,35 @@ export class World {
         c,
       );
     }
+    gl.texSubImage3D(
+      array,
+      0,
+      0,
+      0,
+      GRAIN,
+      n,
+      n,
+      1,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      grain(n),
+    );
     gl.generateMipmap(array);
+    this.aire = texture(
+      6,
+      gl.TEXTURE_2D,
+      gl.LINEAR_MIPMAP_LINEAR,
+      gl.CLAMP_TO_EDGE,
+    );
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, aire);
+    gl.generateMipmap(gl.TEXTURE_2D);
     texture(3, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
     // Bytes on the card, with their reduced copies.
     this.vram =
       tropa.width * tropa.height * 4 * 3 * 1.33 +
       mask.width * mask.height * 2 +
-      n * n * 4 * 4 * 1.33;
+      n * n * 4 * 5 * 1.33 +
+      aire.width * aire.height * 4 * 1.33;
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(
@@ -426,6 +463,7 @@ export class World {
       return vao;
     };
     this.landVAO = corner(this.land);
+    this.lightVAO = gl.createVertexArray();
     this.spriteVAO = corner(this.sprites);
     this.buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
@@ -445,6 +483,10 @@ export class World {
     gl.uniform1i(this.sprites.u.tile, 2);
     gl.uniform1i(this.sprites.u.art2, 4);
     gl.uniform1i(this.sprites.u.divisa2, 5);
+    gl.uniform1i(this.sprites.u.aire, 6);
+    gl.useProgram(this.light.p);
+    gl.uniform1i(this.light.u.tile, 2);
+    gl.uniform1f(this.light.u.grain, GRAIN);
     gl.disable(gl.DEPTH_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
@@ -471,7 +513,9 @@ export class World {
     this.objects = new Map();
     this.fx = [];
     this.remains = [];
+    this.soil = { splat: null, size: [W, H], span: SPAN };
     this.ghost = null;
+    this.sharpness.reset();
     this.rand = random(91);
     this.x = -11.65;
     this.z = 14.65;
@@ -484,8 +528,21 @@ export class World {
       this.splat = splat(game.map, plan.path);
       this.planned = { key: plan.key, splat: this.splat };
     }
+    this.soil.splat = this.splat;
+    (this.air ??= new Air(this)).load();
     this.chart = chartCanvas(game.map, this.splat);
     this.props = scenery(game);
+    for (const p of this.props) {
+      const f = record(p.name);
+      p.move = sway(p.name, f);
+      // No two plants have quite the same green.
+      const k = hash(p.x * 3.1 + p.z * 7.7),
+        l = 0.9 + 0.2 * hash(p.x * 5.3 + p.z);
+      const dull = /^junco/.test(p.name) ? 0.82 : 1;
+      p.tint = [l * (0.95 + k * 0.1), l * (1.01 - k * 0.02), l * 0.96].map(
+        (v) => v * dull,
+      );
+    }
     this.upload();
     this.resize();
   }
@@ -577,37 +634,20 @@ export class World {
       t: 0,
       life: Math.max(0.05, e.flight),
     });
-    this.fx.push({ type: "flash", x: ax, z: az, y, t: 0, life: 0.09 });
-    for (let i = 0; i < 5; i++) {
-      const s = 0.3 + i * 0.42;
-      this.puff(ax, y, az, {
-        vx: ux * s + (this.rand() - 0.5) * 0.35 + 0.18,
-        vz: uz * s + (this.rand() - 0.5) * 0.35,
-        vy: 0.14 + this.rand() * 0.2,
-        size: 0.16,
-        grow: 0.62 + this.rand() * 0.35,
-        life: 1.5 + this.rand() * 1.5,
-        color: [0.84, 0.82, 0.77],
-        alpha: 0.5,
-      });
-    }
+    this.air.shot(ax, y, az, ux, uz, k);
   }
   preview(k, x, z, ok) {
     this.ghost = k ? { k, x, z, ok } : null;
   }
   adapt(dt, t) {
-    if (dt <= 0 || dt > 0.25) return;
-    this.frameCost = mix(this.frameCost, dt * 1000, 0.06);
-    if (t - this.lastScale < 1800) return;
-    const slow = this.frameCost > (this.budget ?? 16.7) * 1.45,
-      fast = this.frameCost < (this.budget ?? 16.7) * 1.12;
-    const next = clamp(
-      this.ratio * (slow ? 0.86 : fast ? 1.08 : 1),
-      0.5,
+    const next = this.sharpness.frame(
+      dt * 1000,
+      t,
+      this.budget ?? 16.7,
+      this.ratio,
       this.maxRatio,
     );
     if (Math.abs(next - this.ratio) < 0.01) return;
-    this.lastScale = t;
     this.ratio = next;
     this.resize();
   }
@@ -650,10 +690,11 @@ export class World {
     coat = GREY,
     grow = 1,
     divisa = 0,
+    move = null,
   ) {
     const [layer, u, v, w, h, ox, oy] = f,
       k = scale / PPU[layer];
-    if (layer > 2 && !this.furniture) return;
+    if (layer > 2 && layer < 6 && !this.furniture) return;
     const sx = x - this.x - ox * k,
       sy = -(z - this.z) * FLAT + y * TALL - (h - oy) * k;
     if (
@@ -663,7 +704,8 @@ export class World {
       sy + h * k < -this.ey
     )
       return;
-    const [AW, AH] = atlas.size;
+    const [AW, AH] = layer > 5 ? air.size : atlas.size,
+      how = move?.how;
     this.push(
       sx,
       sy,
@@ -675,11 +717,11 @@ export class World {
       h / AH,
       team,
       alpha,
-      coat,
-      0,
+      how ?? coat,
+      how ? how[3] : 0,
       grow,
       layer,
-      divisa,
+      divisa + (move?.straw ? 2 : 0),
       z,
     );
   }
@@ -710,6 +752,32 @@ export class World {
       e[1],
       e[2],
       e[2] * 3.7,
+    );
+  }
+  /** One puff: how old it is (0 to 1), its turn and which of the six clouds. */
+  smoke(f, r, u, alpha) {
+    const sx = f.x - this.x,
+      sy = -(f.z - this.z) * FLAT + f.y * TALL;
+    if (Math.abs(sx) - r > this.ex || Math.abs(sy) - r > this.ey) return;
+    const [, x, y, w, h] = air.aire["humo" + Math.floor(f.seed * 6)],
+      [AW, AH] = air.size;
+    this.push(
+      sx - r,
+      sy - r,
+      r * 2,
+      r * 2,
+      x / AW,
+      y / AH,
+      w / AW,
+      h / AH,
+      f.color,
+      alpha,
+      [0, 0, 0],
+      9,
+      u,
+      ((f.seed * 37) % 1) - 0.5 + u * 0.5,
+      0,
+      0,
     );
   }
   /** A straight pole between two points, each [x, y, z]. */
@@ -763,10 +831,10 @@ export class World {
                 vy: 0.4 + this.rand() * 0.7,
                 vz: (this.rand() - 0.5) * 0.8,
                 size: 0.5,
-                grow: 0.8,
-                life: 2.2 + this.rand() * 2,
-                color: [0.55, 0.48, 0.39],
-                alpha: 0.55,
+                grow: 1.1,
+                life: 2.6 + this.rand() * 2.4,
+                color: [0.7, 0.62, 0.51],
+                alpha: 0.6,
               },
             );
         }
@@ -814,21 +882,14 @@ export class World {
         );
         o.leader = k === 4 && w[14 + 12 * o.team] === o.id;
         o.smoke -= dt;
-        if (k === 4 && w[i + 18] === 1 && o.smoke < 0 && dt) {
-          o.smoke = 0.16;
-          this.puff(
-            x - Math.sin(o.angle) * 0.7,
-            0.1,
-            z - Math.cos(o.angle) * 0.7,
-            {
-              vy: 0.12,
-              vx: (this.rand() - 0.5) * 0.3,
-              size: 0.12,
-              grow: 0.4,
-              life: 0.9,
-              color: [0.6, 0.52, 0.41],
-              alpha: 0.24,
-            },
+        if (w[i + 18] === 1 && o.smoke < 0 && dt) {
+          const ride = k === 4;
+          o.smoke = ride ? 0.13 : 0.4 + this.rand() * 0.3;
+          this.air.dust(
+            x - Math.sin(o.angle) * (ride ? 0.6 : 0.1),
+            z - Math.cos(o.angle) * (ride ? 0.6 : 0.1),
+            ride ? 0.17 : 0.08,
+            ride ? 0.4 : 0.22,
           );
         }
       } else if (k <= 8 && w[i + 11] <= 0 && dt) {
@@ -836,19 +897,21 @@ export class World {
         const hurt = w[i + 4] / w[i + 5];
         if (o.smoke < 0 && (hurt < 0.55 || k === 5)) {
           const burning = hurt < 0.55;
-          o.smoke = burning ? 0.16 : 0.42;
+          o.smoke = burning ? 0.16 : 0.36;
           const [px, py, pz] = burning
             ? [(this.rand() - 0.5) * o.r, o.h * 0.55, 0]
             : atlas.chimney;
           this.puff(w[i + 2] + px, py, w[i + 3] + pz, {
-            vx: 0.32,
-            vy: 0.55,
-            size: burning ? 0.3 : 0.12,
-            grow: burning ? 0.55 : 0.3,
-            life: 2.6,
-            color: burning ? [0.13, 0.12, 0.11] : [0.72, 0.71, 0.69],
-            alpha: burning ? 0.5 : 0.22,
+            vx: 0.2,
+            vy: burning ? 0.75 : 0.6,
+            size: burning ? 0.32 : 0.13,
+            grow: burning ? 0.9 : 0.5,
+            life: burning ? 3.4 : 4.2,
+            color: burning ? [0.2, 0.185, 0.175] : [0.84, 0.83, 0.81],
+            alpha: burning ? 0.62 : 0.3,
           });
+          if (burning)
+            this.air.ember(w[i + 2] + px, py * 0.8, w[i + 3] + pz, 0.4, 1.1);
         }
       }
       o.x = x;
@@ -888,6 +951,21 @@ export class World {
       o.leader ? GREY : o.coat,
     );
   }
+  plant(p) {
+    this.sprite(
+      record(p.name),
+      p.x,
+      0,
+      p.z,
+      p.scale,
+      p.tint,
+      1,
+      GREY,
+      1,
+      0,
+      p.move,
+    );
+  }
   structure(o) {
     const { k } = o,
       tint = o.team < 2 ? livery[o.civ].tint : GREY;
@@ -907,16 +985,17 @@ export class World {
       if (o.grow < 0.06) return;
     }
     this.sprite(
-      extra.pueblo[name] ?? atlas.campo[name],
+      record(name),
       o.x,
       0,
       o.z,
       1,
-      tint,
+      o.team < 2 ? tint : LEAF,
       1,
       GREY,
       o.grow,
       o.team < 2 ? 1 : 0,
+      sway(name, record(name)),
     );
   }
   /** Asks the graphics card for its own time, only while somebody looks. */
@@ -958,6 +1037,10 @@ export class World {
     // Ground marks first, then everything standing, back to front.
     for (const p of this.props)
       if (p.flat) this.sprite(atlas.campo[p.name], p.x, 0, p.z, p.scale, GREY);
+    this.air.step(dt);
+    // Low grass and flowers never hide anybody, so they need no sorting.
+    for (const p of this.props) if (p.low && !p.hidden) this.plant(p);
+    this.air.shadows();
     for (const o of this.objects.values())
       if (o.k > 4)
         this.disc(
@@ -976,8 +1059,8 @@ export class World {
     if (life) {
       life.step(Math.min(dt, 0.1));
       life.show(
-        (f, x, z, scale, depth, team, coat) =>
-          queue.push([depth, 7, f, x, z, scale, team, coat]),
+        (f, x, z, scale, depth, team, coat, name) =>
+          queue.push([depth, 7, f, x, z, scale, team, coat, name]),
         (f, p) => this.sprite(f, p.x, 0, p.z, p.scale, GREY),
         (...pole) => queue.push([pole[0], 8, pole]),
       );
@@ -1005,6 +1088,7 @@ export class World {
       if (
         !p.hidden &&
         !p.flat &&
+        !p.low &&
         Math.abs(p.z - this.z) < reach &&
         Math.abs(p.x - this.x) < this.ex + 6
       )
@@ -1013,20 +1097,23 @@ export class World {
     queue.sort((a, b) => a[0] - b[0]);
     for (const item of queue) {
       const [, type, o] = item;
-      if (type === 7)
+      if (type === 7) {
+        const move = item[8] && sway(item[8], o);
         this.sprite(
           o,
           item[3],
           0,
           item[4],
           item[5],
-          item[6] ?? GREY,
+          (o[0] === 2 ? LEAF : item[6]) ?? GREY,
           1,
           item[7] ?? GREY,
+          1,
+          0,
+          move,
         );
-      else if (type === 8) this.pole(o[1], o[2], o[3], o[4]);
-      else if (type === 5)
-        this.sprite(atlas.campo[o.name], o.x, 0, o.z, o.scale, GREY);
+      } else if (type === 8) this.pole(o[1], o[2], o[3], o[4]);
+      else if (type === 5) this.plant(o);
       else if (type === 3) this.figure(o, this.pose(o));
       else if (type === 4) this.structure(o);
       else if (type === 2)
@@ -1073,7 +1160,14 @@ export class World {
       if (f.type === "pulse")
         this.ring(f.x, f.z, 0.95 - u * 0.65, f.color, 1 - u * u);
       else if (f.type === "flash") {
-        this.disc(f.x, f.y, f.z, 0.62, 0.5, [1, 0.72, 0.3], 1.3 * (1 - u), 4);
+        const r = f.size ?? 0.62;
+        this.disc(f.x, f.y, f.z, r, r * 0.8, [1, 0.72, 0.3], 1.3 * (1 - u), 4);
+      } else if (f.type === "ember") {
+        f.x += (f.vx + Math.sin(f.t * 7 + f.seed) * 0.3) * dt;
+        f.y += f.vy * dt;
+        f.z += f.vz * dt;
+        const glow = [1, 0.62 - u * 0.35, 0.22 - u * 0.16];
+        this.disc(f.x, f.y, f.z, 0.05, 0.05, glow, 1.6 * (1 - u * u), 4);
       } else if (f.type === "ball") {
         this.disc(
           mix(f.x, f.tx, u),
@@ -1089,22 +1183,12 @@ export class World {
         f.x += f.vx * dt;
         f.y += f.vy * dt;
         f.z += f.vz * dt;
-        f.vx *= 1 - dt * 0.8;
-        f.vz *= 1 - dt * 0.8;
-        const r = f.size + f.grow * Math.sqrt(u);
-        this.disc(
-          f.x,
-          f.y,
-          f.z,
-          r,
-          r * 0.86,
-          f.color,
-          f.alpha * Math.min(1, u * 12) * (1 - u) ** 1.3,
-          2,
-          [1, 0, f.seed],
-        );
+        carry(f, dt, this.life);
+        const fade = Math.min(1, u * 14) * (1 - u) ** 0.8;
+        this.smoke(f, f.size + f.grow * Math.sqrt(u), u, f.alpha * fade);
       }
     }
+    this.air.show();
     if (!this.ready) return;
     const timed = this.clocked();
     gl.disable(gl.BLEND);
@@ -1113,8 +1197,9 @@ export class World {
     this.view(this.land);
     gl.uniform4f(
       this.land.u.river,
-      ...(game.map === 0 ? [0.5, 0.43, 0.31, 1] : [0.27, 0.36, 0.37, 0]),
+      ...(game.map === 0 ? [0.47, 0.4, 0.28, 1] : [0.3, 0.31, 0.22, 0]),
     );
+    gl.uniform1f(this.land.u.fine, this.fine ? 1 : 0);
     gl.uniform1f(this.land.u.dry, game.dry ? 0.72 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
@@ -1124,12 +1209,25 @@ export class World {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.count * STRIDE);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
+    this.shine();
     if (timed) gl.endQuery(this.watching.TIME_ELAPSED_EXT);
+  }
+  /** The afternoon: twice the light by whatever is already on screen. */
+  shine() {
+    const { gl } = this;
+    gl.useProgram(this.light.p);
+    gl.bindVertexArray(this.lightVAO);
+    this.view(this.light);
+    gl.uniform2f(this.light.u.day, this.game.dry ? 0.35 : 1, 1);
+    gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR);
+    gl.drawArrays(gl.TRIANGLES, 0, LIGHT);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
   view({ u }) {
     const gl = this.gl;
     gl.uniform2f(u.cam, this.x, this.z);
     gl.uniform2f(u.ext, this.ex, this.ey);
     gl.uniform1f(u.clock, this.life);
+    gl.uniform1f(u.px ?? null, (2 * this.ex) / this.canvas.width);
   }
 }

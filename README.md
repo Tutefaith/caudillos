@@ -81,13 +81,13 @@ Desde la comandancia podés entrenar peones y ordenar la movilización. La movil
 | Seleccionar las unidades visibles del mismo tipo        | Doble clic                                                                                 |
 | Mover, atacar, recoger, terminar una obra o reparar     | Clic derecho sobre el destino                                                              |
 | Desplazar la cámara                                     | Llevar el mouse al borde, arrastrar con el botón central, usar el minimapa, WASD o flechas |
-| Acercar y alejar                                        | Rueda del mouse                                                                            |
+| Acercar y alejar                                        | Rueda del mouse, hacia donde apunta, o dos dedos                                           |
 | Cambiar el tamaño de los paneles                        | − y + para ajustar, 0 para volver al 100 %                                                 |
 | Caudillo, comandancia, cuartel, ejército, peón inactivo | C, H, B, G, I                                                                              |
 | Acciones de la selección                                | Q, E, R, T, Y                                                                              |
 | Pausa, ayuda y menú                                     | Espacio, F1 y Esc                                                                          |
 
-En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Ahorro de recursos** baja a 30 cuadros por segundo y a menor resolución, útil para notebooks con batería. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**. Todas las preferencias quedan guardadas en este navegador.
+En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Ahorro de recursos** baja a 30 cuadros por segundo y a menor resolución, útil para notebooks con batería. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**, y **Volumen** regula todo junto. Todas las preferencias quedan guardadas en este navegador.
 
 ## Producción y destinos
 
@@ -151,8 +151,8 @@ El repositorio tiene cuatro partes, con una sola instalación:
 |---|---|
 | [reglas](reglas) | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor. |
 | [juego](juego) | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte. |
-| [admin](admin) | El panel de quien lleva el juego, en `/dominios/panel`: métricas y respaldo del mundo. |
-| [servidor](servidor) | Cuentas, mundo, batallas y métricas en Cloudflare Workers, con D1 y Durable Objects. |
+| [admin](admin) | El panel de quien lleva el juego, en `/dominios/panel`: métricas, denuncias de la charla y respaldo del mundo. |
+| [servidor](servidor) | Cuentas, mundo, batallas, charla y métricas en Cloudflare Workers, con D1 y Durable Objects. |
 
 Se ha probado con [Bun 1.3](https://bun.sh), Node.js 22 y [Blood 0.0.23](https://github.com/anomalyco/blood). El módulo WebAssembly está en el repositorio, así que solo necesitás Blood para modificar las reglas.
 

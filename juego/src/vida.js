@@ -693,10 +693,10 @@ export class Life {
       fire = this.pieces.find((q) => q.name === "fogon");
     const rise = (x, y, z, size, alpha, life, color) =>
       world.puff(x, y, z, {
-        vx: 0.22 + this.rand() * 0.14,
-        vy: 0.42,
+        vx: 0.12 + this.rand() * 0.14,
+        vy: 0.5,
         size,
-        grow: size * 2.4,
+        grow: size * 3.6,
         life,
         color,
         alpha,
@@ -706,13 +706,14 @@ export class Life {
         p.x + 0.5,
         p.name === "fogon" ? 0.5 : 1.9,
         p.z - 0.3,
-        0.1,
-        0.2,
-        2.8,
-        [0.74, 0.73, 0.71],
+        0.12,
+        0.34,
+        4,
+        [0.86, 0.85, 0.83],
       );
     if (fire) {
-      rise(fire.x, 0.5, fire.z, 0.1, 0.26, 2.6, [0.6, 0.58, 0.56]);
+      rise(fire.x, 0.5, fire.z, 0.12, 0.34, 3.6, [0.72, 0.7, 0.68]);
+      world.air.ember(fire.x, 0.3, fire.z);
       world.fx.push({
         type: "flash",
         x: fire.x + (this.rand() - 0.5) * 0.16,
@@ -722,17 +723,18 @@ export class Life {
         life: 0.34,
       });
     }
-    for (const a of this.agents)
-      if (a.kind === "carro" && a.state === "walk")
-        rise(
-          a.x - Math.sin(a.angle) * 1.4,
-          0.1,
-          a.z - Math.cos(a.angle) * 1.4,
-          0.16,
-          0.16,
-          1.3,
-          [0.62, 0.53, 0.41],
+    // Carts and riders leave a trail; the rest only on bare ground.
+    for (const a of this.agents) {
+      if (a.state !== "walk") continue;
+      const big = a.kind === "carro" ? 1.4 : a.kind === "jinete" ? 0.6 : 0;
+      if (big)
+        world.air.dust(
+          a.x - Math.sin(a.angle) * big,
+          a.z - Math.cos(a.angle) * big,
+          a.kind === "carro" ? 0.16 : 0.13,
+          0.3,
         );
+    }
   }
 
   // What the eye sees ---------------------------------------------------------
@@ -770,7 +772,7 @@ export class Life {
         p.team ??= this.pick(CLOTH);
         p.coat ??= this.pick(CLOTH);
         const low = /granja|huerta|maiz/.test(p.name) ? 1.3 : 0;
-        put(f, p.x, p.z, p.scale, p.z - low, p.team, p.coat);
+        put(f, p.x, p.z, p.scale, p.z - low, p.team, p.coat, p.name);
       }
     }
     if (this.saws)
