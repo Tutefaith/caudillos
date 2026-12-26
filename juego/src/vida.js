@@ -759,7 +759,7 @@ export class Life {
     ][dir];
   }
   /** Calls back with every sprite, whether flat on the ground, and its depth. */
-  show(put, flat, pole) {
+  show(put, flat, pole, body = () => null) {
     for (const p of this.pieces) {
       const f = extra.pueblo[p.name] ?? atlas.campo[p.name];
       if (p.name === "surcos") flat(f, p);
@@ -805,6 +805,6 @@ export class Life {
       );
     }
     for (const a of this.agents)
-      put(this.frame(a), a.x, a.z, a.scale, a.z, a.team, a.coat);
+      if (!body(a)) put(this.frame(a), a.x, a.z, a.scale, a.z, a.team, a.coat);
   }
 }

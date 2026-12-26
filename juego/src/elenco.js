@@ -1,0 +1,122 @@
+// Which figure plays each part, and what it is told about what goes on.
+import { foresee, glide } from "./actuar.js";
+
+const TROOP = [
+  null,
+  { rider: "peon" },
+  { rider: "lancero" },
+  { rider: "fusilero" },
+  { rider: "jinete", mount: "caballo" },
+];
+const LEADER = { rider: "caudillo", mount: "caballo" };
+const PEOPLE = new Set(
+  "peon lancero fusilero vecino paisano mujer cura".split(" "),
+);
+const BEASTS = new Set("caballo vaca oveja perro gallina nandu".split(" "));
+// Clothes that take no colour of a faction: linen, more or less washed.
+const LINEN = [
+  [1.04, 1.02, 0.98],
+  [0.92, 0.88, 0.8],
+  [0.8, 0.78, 0.74],
+  [0.98, 0.92, 0.82],
+];
+const linen = (seed) => LINEN[Math.floor(seed * 13) % LINEN.length];
+// How nimble each one is: larger settles sooner.
+const NIMBLE = { 4: 9, jinete: 8, caballo: 6, vaca: 5, buey: 5, nandu: 9 };
+
+/** Takes a unit to where the rules put it, without jerks. */
+export function march(o, x, z, w, i, dt) {
+  glide(
+    o,
+    x,
+    z,
+    dt,
+    Math.atan2(w[i + 16], w[i + 17]) || 0,
+    w[i + 18] === 1,
+    NIMBLE[o.k] ?? 13,
+  );
+}
+
+/** A unit of a battle, alive. */
+export function soldier(figures, o, game, dt, lag, tint) {
+  const { w } = game,
+    { i, k } = o,
+    state = w[i + 18],
+    cooldown = w[i + 10],
+    { due, engaged } = foresee(w, i, lag);
+  const struck = o.cooldown !== undefined && cooldown > o.cooldown + 0.3,
+    // Wounds of a crowd come all the time. Only some of them show.
+    hurt = w[i + 4] < (o.life ?? 0) - 3 && (o.ached ?? 9) > 0.9;
+  o.cooldown = cooldown;
+  o.life = w[i + 4];
+  o.ached = hurt ? 0 : (o.ached ?? 9) + dt;
+  // Relief, once nobody is left in front.
+  o.fought = engaged ? 0 : (o.fought ?? 99) + dt;
+  const cheer =
+    (w[2] > 0 && w[2] - 1 === o.team) ||
+    (o.fought > 0.7 && o.fought < 2.4 && o.seed < 0.5 && !w[i + 7]);
+  return figures.add(o, dressed(o, tint), {
+    dt,
+    moved: o.moved,
+    pace: o.pace,
+    ranged: k === 3,
+    work: state === 2,
+    due,
+    engaged,
+    struck,
+    hurt,
+    cheer,
+  });
+}
+/** One that fell. */
+export function fallen(figures, o, dt, tint, alpha) {
+  if (o.fall === undefined) {
+    o.fall = (o.seed * 7) % 1;
+    o.spin = o.lean = o.pitch = 0;
+  }
+  return figures.add(o, dressed(o, tint), { dt, dead: true, pace: 0 }, alpha);
+}
+const dressed = (o, tint) => ({
+  ...(o.leader ? LEADER : TROOP[o.k]),
+  team: tint,
+  coat: o.leader ? [1.22, 1.2, 1.16] : o.coat,
+  cloth: linen(o.seed),
+  scale: o.leader ? 1.06 : 1,
+});
+
+/** Somebody of a settlement: a neighbour, a soldier or an animal. */
+export function neighbour(figures, a, dt) {
+  const { kind } = a,
+    leader = kind === "jinete" && a.go === "roam",
+    who =
+      kind === "jinete"
+        ? leader
+          ? LEADER
+          : TROOP[4]
+        : PEOPLE.has(kind)
+          ? { rider: kind }
+          : BEASTS.has(kind)
+            ? { mount: kind }
+            : null;
+  if (!who) return null;
+  const o = (a.eye ??= { seed: a.seed, angle: a.angle });
+  glide(o, a.x, a.z, dt, a.angle, a.state === "walk", NIMBLE[kind] ?? 11);
+  const troop = kind === "lancero" || kind === "fusilero" || kind === "jinete";
+  return figures.add(
+    o,
+    {
+      ...who,
+      team: a.team,
+      coat: a.coat,
+      cloth: troop ? linen(a.seed) : a.coat,
+      scale: a.scale,
+    },
+    {
+      dt,
+      moved: o.moved,
+      pace: o.pace,
+      work: a.state === "act",
+      rest: { pasta: "graze", echada: "lie" }[a.state],
+    },
+  );
+}

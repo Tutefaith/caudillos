@@ -10,6 +10,8 @@ import {
   scenery,
   chartCanvas,
 } from "./terrain.js";
+import { fallen, march, neighbour, soldier } from "./elenco.js";
+import { Figures, SHADE, UNITS } from "./figuras.js";
 import atlas from "../art/atlas.json" with { type: "json" };
 import extra from "../art/pueblo.json" with { type: "json" };
 import tropa1Src from "../art/tropa1.webp";
@@ -80,6 +82,7 @@ const coats = [
   [0.6, 0.31, 0.19],
 ];
 const GREY = [1.22, 1.2, 1.16];
+const SHADOW = 0.6; // how dark, as in the sprites
 
 const shared = `#version 300 es
 precision highp float;
@@ -128,7 +131,7 @@ in vec2 corner;in vec4 A,B,C,D,E;out vec2 uv,st;out vec4 team,coat;flat out vec4
 void main(){st=corner;uv=B.xy+vec2(corner.x,1.-corner.y)*B.zw;team=C;coat=D;opt=E;
  vec2 p=A.xy+corner*A.zw;shade=cloud(vec2(A.x+cam.x,E.w));gl_Position=vec4(p/ext,0,1);}`;
 const spriteFS = `${shared}
-precision highp sampler2DArray;
+precision highp sampler2DArray;${SHADE}
 in vec2 uv,st;in vec4 team,coat;flat in vec4 opt;in float shade;out vec4 color;
 uniform sampler2DArray art,art2,tile;uniform sampler2D divisa,divisa2;
 void main(){
@@ -142,6 +145,8 @@ void main(){
   color=vec4(c.rgb*shade,c.a)*team.a;
  }else{
   vec2 p=st*2.-1.;float r=length(p);
+  if(mode==6){color=texture(cells,uv)*team.a;color.rgb*=shade;return;}
+  if(mode==7){color=vec4(team.rgb,1.)*shadow(st,opt.xy)*team.a;return;}
   if(mode==1){float w=opt.x,f=fwidth(r);float a=smoothstep(1.,1.-f,r)*smoothstep(1.-w-f,1.-w,r);
    float o=smoothstep(1.,1.-f,r)*smoothstep(1.-w*2.6,1.-w*1.2,r)*.45;color=vec4(team.rgb*a,max(a,o))*team.a;}
   else if(mode==2){float n=texture(tile,vec3(st*.45+opt.zw,3.)).g;float a=smoothstep(1.,.1,r+(n-.4)*.7);color=vec4(team.rgb*(.82+.4*st.y*opt.x+n*.2),1.)*a*team.a;}
@@ -217,8 +222,6 @@ const hash = (n) => {
   const x = Math.sin(n * 127.1) * 43758.5453;
   return x - Math.floor(x);
 };
-const lerpAngle = (a, b, t) =>
-  a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
 export class World {
   static async create(canvas, detail) {
@@ -250,6 +253,7 @@ export class World {
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
       this.ready = false;
+      this.figures = null;
       this.question = null;
     });
     canvas.addEventListener("webglcontextrestored", () => {
@@ -445,6 +449,13 @@ export class World {
     gl.uniform1i(this.sprites.u.tile, 2);
     gl.uniform1i(this.sprites.u.art2, 4);
     gl.uniform1i(this.sprites.u.divisa2, 5);
+    gl.uniform1i(this.sprites.u.cells, UNITS.cells);
+    gl.uniform1i(this.sprites.u.sun, UNITS.sun);
+    try {
+      this.figures ??= new Figures(gl, program);
+    } catch {
+      this.figures = null; // the sprites do the work
+    }
     gl.disable(gl.DEPTH_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
@@ -775,7 +786,7 @@ export class World {
       const k = w[i],
         unit = k <= 4,
         t = unit && old[i + 19] === w[i + 19] ? alpha : 1;
-      const x = mix(old[i + 2], w[i + 2], t),
+      let x = mix(old[i + 2], w[i + 2], t),
         z = mix(old[i + 3], w[i + 3], t);
       let o = this.objects.get(i);
       if (!o) {
@@ -805,13 +816,10 @@ export class World {
               p.hidden = true;
       }
       if (unit) {
-        const moved = Math.hypot(x - o.x, z - o.z);
-        o.step = (o.step + moved / (k === 4 ? 1.9 : 1.12)) % 1;
-        o.angle = lerpAngle(
-          o.angle,
-          Math.atan2(w[i + 16], w[i + 17]),
-          1 - Math.exp(-dt * 14),
-        );
+        march(o, x, z, w, i, dt);
+        x = o.px;
+        z = o.pz;
+        o.step = (o.step + Math.abs(o.moved) / (k === 4 ? 1.9 : 1.12)) % 1;
         o.leader = k === 4 && w[14 + 12 * o.team] === o.id;
         o.smoke -= dt;
         if (k === 4 && w[i + 18] === 1 && o.smoke < 0 && dt) {
@@ -874,6 +882,31 @@ export class World {
       return FRAME.act + clamp(Math.floor(since * 10), 0, 5);
     }
     return FRAME.idle;
+  }
+  /** A figure with a skeleton, already drawn in its cell. */
+  cell({ cell, rect, z, alpha }) {
+    if (!cell) return;
+    const [kx, ky] = this.figures.px,
+      [W, H] = this.figures.sheetSize,
+      [x, y, w, h] = cell;
+    this.push(
+      rect[0] / kx - this.ex,
+      rect[1] / ky - this.ey,
+      rect[2] / kx,
+      rect[3] / ky,
+      x / W,
+      (y + h) / H,
+      w / W,
+      -h / H,
+      GREY,
+      alpha,
+      GREY,
+      6,
+      0,
+      0,
+      0,
+      z,
+    );
   }
   figure(o, frame, alpha = 1) {
     const dir = ((Math.round((o.angle / Math.PI) * 8) % 16) + 16) % 16;
@@ -972,7 +1005,9 @@ export class World {
           [0, 0, o.seed],
         );
     const queue = [],
-      { life } = game;
+      { life } = game,
+      figures = this.ready ? this.figures : null;
+    figures?.begin(this, !this.detail);
     if (life) {
       life.step(Math.min(dt, 0.1));
       life.show(
@@ -980,6 +1015,11 @@ export class World {
           queue.push([depth, 7, f, x, z, scale, team, coat]),
         (f, p) => this.sprite(f, p.x, 0, p.z, p.scale, GREY),
         (...pole) => queue.push([pole[0], 8, pole]),
+        (a) => {
+          const item = figures && neighbour(figures, a, dt);
+          if (item) queue.push([a.eye.pz, 9, item]);
+          return item;
+        },
       );
       life.smoke?.(this, dt);
     }
@@ -987,7 +1027,11 @@ export class World {
       r.t += dt;
       if (r.t > r.life) this.remains.splice(this.remains.indexOf(r), 1);
       else if (r.k > 4) queue.push([r.z - r.r, 1, r]);
-      else queue.push([r.z - (r.t > 0.4 ? 0.6 : 0), 2, r]);
+      else {
+        const alpha = clamp((r.life - r.t) / 2, 0, 1),
+          item = figures && fallen(figures, r, dt, livery[r.civ].tint, alpha);
+        queue.push([r.z - (r.t > 0.4 ? 0.6 : 0), item ? 9 : 2, item || r]);
+      }
     }
     for (const o of this.objects.values()) {
       if (o.ring)
@@ -998,7 +1042,12 @@ export class World {
           o.team === 2 ? neutral : o.team === game.me ? bone : rival,
           o.ring === 2 ? 0.95 : 0.55,
         );
-      queue.push([o.k === 9 ? o.z - 1.7 : o.z, o.k <= 4 ? 3 : 4, o]);
+      const item =
+        o.k <= 4 &&
+        figures &&
+        soldier(figures, o, game, dt, (1 - alpha) * 0.05, livery[o.civ].tint);
+      if (item) queue.push([o.z, 9, item]);
+      else queue.push([o.k === 9 ? o.z - 1.7 : o.z, o.k <= 4 ? 3 : 4, o]);
     }
     const reach = this.ey / FLAT + 7;
     for (const p of this.props)
@@ -1011,6 +1060,15 @@ export class World {
         queue.push([p.z, 5, p]);
     if (this.ghost) queue.push([this.ghost.z, 6, this.ghost]);
     queue.sort((a, b) => a[0] - b[0]);
+    if (figures) {
+      figures.layout();
+      // One shade for all of them, over the ground and under everything else.
+      if (figures.items.length)
+        this.push(
+          ...[-this.ex, -this.ey, this.ex * 2, this.ey * 2, 0, 0, 0, 0],
+          ...[[0, 0, 0], SHADOW, GREY, 7, ...figures.window, 0, 0],
+        );
+    }
     for (const item of queue) {
       const [, type, o] = item;
       if (type === 7)
@@ -1025,6 +1083,7 @@ export class World {
           item[7] ?? GREY,
         );
       else if (type === 8) this.pole(o[1], o[2], o[3], o[4]);
+      else if (type === 9) this.cell(o);
       else if (type === 5)
         this.sprite(atlas.campo[o.name], o.x, 0, o.z, o.scale, GREY);
       else if (type === 3) this.figure(o, this.pose(o));
@@ -1107,6 +1166,7 @@ export class World {
     }
     if (!this.ready) return;
     const timed = this.clocked();
+    figures?.render();
     gl.disable(gl.BLEND);
     gl.useProgram(this.land.p);
     gl.bindVertexArray(this.landVAO);
