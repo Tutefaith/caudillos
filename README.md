@@ -246,3 +246,9 @@ node discord/armar.js --aplicar
 - [juego/tests/mundo.test.js](juego/tests/mundo.test.js) comprueba el mapa, los costos y las batallas del mundo.
 - [juego/tests/plano.test.js](juego/tests/plano.test.js) comprueba que el plano coincida con Blood y que nadie camine sobre el agua.
 - [Avisos de terceros](THIRD_PARTY_NOTICES.txt).
+
+## Licencia
+
+- **Código:** [AGPL-3.0](LICENSE). Podés usarlo, estudiarlo y modificarlo. Si abrís al público un servidor con tu versión, tenés que ofrecer su código a quienes lo usan.
+- **Arte, textos, nombre y logo:** reservados. [Qué se puede hacer con ellos](LICENSE-ARTE.md).
+- **Lo de terceros:** conserva su licencia, en [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
