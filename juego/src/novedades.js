@@ -7,6 +7,40 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-27-2",
+    title: "Más campo, tierras distintas y mercado",
+    items: [
+      {
+        title: "Diez obras en el campo",
+        text: "Tu pueblo conserva todo lo que tenía y suma seis lugares. Construí otra chacra, otra mina o una vaquería, que da los cueros para los jinetes.",
+        video: AT + "2026-12-27-2-campo.mp4",
+        poster: AT + "2026-12-27-2-campo.jpg",
+        alt: "El campo de un pueblo con cuatro obras y seis lugares libres. Después, el mismo campo con las diez obras construidas y dos vaquerías.",
+      },
+      {
+        title: "Cada tierra da lo suyo",
+        text: "Antes de fundar ves qué chance tiene el lugar de dar cada cosa. En las tierras ricas, marcadas en el mapa, casi todo sale de una sola.",
+        video: AT + "2026-12-27-2-tierras.mp4",
+        poster: AT + "2026-12-27-2-tierras.jpg",
+        alt: "En el mapa se tocan dos tierras ricas distintas y el tablero muestra la chance de cada obra en ese lugar.",
+      },
+      {
+        title: "El mercado hace tratos",
+        text: "Mandá carretas de un pueblo tuyo a otro. Con el mercado en nivel 3 hacés tratos con tus vecinos, y con los de tu facción desde más lejos.",
+        video: AT + "2026-12-27-2-mercado.mp4",
+        poster: AT + "2026-12-27-2-mercado.jpg",
+        alt: "En el mercado se acepta un trato de 500 de madera por 300 cueros. Después salen 800 cueros para otro pueblo propio.",
+      },
+      {
+        title: "Una charla con más vida",
+        text: "Tocá un mensaje para reaccionar o responder en su hilo. Con @ llamás a alguien. En los ajustes elegís quién te puede nombrar y escribir.",
+        video: AT + "2026-12-27-2-charla.mp4",
+        poster: AT + "2026-12-27-2-charla.jpg",
+        alt: "Se reacciona a un mensaje, llega una respuesta con @, se contesta en el hilo y se abren los ajustes de la charla.",
+      },
+    ],
+  },
+  {
     id: "2026-12-27",
     title: "Gente a escala y viajes a la vista",
     items: [

@@ -1479,11 +1479,13 @@ export function realm({
         board
           .querySelector("[data-form=ofrecer]")
           ?.scrollIntoView({ block: "start" });
-    } else if (d.accept)
+    } else if (d.accept) {
+      // The other deals stay in sight, even if none of them is for you.
+      draft.counter = "tratos";
       send({ op: "aceptar", town: t.id, offer: Number(d.accept) }, () =>
         notice("Trato hecho. Salieron las carretas."),
       );
-    else if (d.withdraw)
+    } else if (d.withdraw)
       send({ op: "retirar", offer: Number(d.withdraw) }, () =>
         notice("Retiraste el trato y la mercadería volvió al galpón."),
       );
