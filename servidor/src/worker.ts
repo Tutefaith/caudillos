@@ -1,6 +1,6 @@
 import type { ExecutionContext, Fetcher } from "@cloudflare/workers-types";
 import { chat } from "./charla";
-import { keepCopy } from "./copias";
+import { freeTowns, keepCopy } from "./copias";
 import { accounts, type Bindings, ORIGIN } from "./cuentas";
 import { sweep } from "./google";
 import { forgetSamples } from "./metricas";
@@ -33,7 +33,8 @@ export default {
     return env.ASSETS.fetch(request.url, { headers: [...request.headers] });
   },
   scheduled(_event: unknown, env: Site, ctx: ExecutionContext) {
-    ctx.waitUntil(keepCopy(env));
+    // The copy comes first, in case something is freed by mistake.
+    ctx.waitUntil(keepCopy(env).then(() => freeTowns(env)));
     ctx.waitUntil(sweep(env.DOMINIOS_DB));
     ctx.waitUntil(forgetSamples(env.DOMINIOS_DB));
     ctx.waitUntil(chat(env, "limpiar", { now: Date.now() }));

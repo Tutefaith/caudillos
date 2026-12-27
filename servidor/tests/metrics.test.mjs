@@ -231,4 +231,25 @@ test("Only the owner sees the numbers of the game", async (t) => {
     ).n,
     0
   );
+
+  // An account deleted while the world was away leaves its towns that night.
+  const late = await join("late");
+  await order(late, { name: "Tarde", op: "fundacion", province: 5 });
+  const worlds = await mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
+  const rulers = async () => {
+    const res = await worlds
+      .get(worlds.idFromName("virreinato-1"))
+      .fetch("https://mundo/caudillos", { body: "{}", method: "POST" });
+    return (await res.json()).ids.length;
+  };
+  assert.equal(await rulers(), 1);
+  await worker.scheduled({ cron: "17 7 * * *" });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.equal(await rulers(), 1);
+  await db.prepare(`DELETE FROM "user" WHERE username='late'`).run();
+  await worker.scheduled({ cron: "17 7 * * *" });
+  for (let n = 0; n < 50 && (await rulers()); n++) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.equal(await rulers(), 0);
 });

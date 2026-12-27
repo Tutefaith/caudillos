@@ -375,6 +375,10 @@ export class Mundo {
         };
       case "consumo":
         return { reads: this.reads };
+      case "caudillos":
+        return {
+          ids: this.rows<Player>("SELECT id FROM player").map((p) => p.id),
+        };
       case "censo":
         return this.census(body.since, now);
       case "respaldo":

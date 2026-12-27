@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { chat } from "./charla";
 import type { Bindings } from "./cuentas";
 import { world } from "./mundo";
 
@@ -7,6 +8,26 @@ import { world } from "./mundo";
 const KEEP = 7;
 /** Rows of the database hold two megabytes. A letter takes three at most. */
 const PART = 500_000;
+
+/** More than these at once is not a leftover but a mistake of ours. */
+const LEFTOVERS = 20;
+
+/** Frees the towns of accounts that were deleted while the world was away. */
+export async function freeTowns(env: Bindings) {
+  const { ids } = await world<{ ids: string[] }>(env, "caudillos", {});
+  const { results } = await env.DOMINIOS_DB.prepare(
+    'SELECT value AS id FROM json_each(?) WHERE value NOT IN (SELECT id FROM "user")'
+  )
+    .bind(JSON.stringify(ids))
+    .all<{ id: string }>();
+  if (results.length > LEFTOVERS) {
+    throw new Error(`${results.length} caudillos sin cuenta`);
+  }
+  for (const { id } of results) {
+    await world(env, "olvidar", { id });
+    await chat(env, "olvidar", { id });
+  }
+}
 
 export async function keepCopy(env: Bindings) {
   const db: D1Database = env.DOMINIOS_DB;
