@@ -88,10 +88,22 @@ test("Only the owner sees the numbers of the game", async (t) => {
 
   const owner = await join("owner");
   const guest = await join("guest", PHONE);
-  await call("metricas", {}, undefined, 401);
-  await call("metricas", {}, guest, 404);
-  await call("respaldo", {}, undefined, 401);
-  await call("respaldo", {}, guest, 404);
+  // Nobody else learns that there is a panel.
+  for (const action of [
+    "metricas",
+    "respaldo",
+    "enlinea",
+    "jugadores",
+    "jugador",
+    "apartar",
+  ]) {
+    const body = { act: "apartar", fresh: true, who: "owner" };
+    await call(action, body, undefined, 401);
+    assert.deepEqual(await call(action, body, guest, 404), {
+      cookie: undefined,
+      error: "Ruta desconocida.",
+    });
+  }
   await db.exec(
     `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE username='owner'`
   );
@@ -169,13 +181,18 @@ test("Only the owner sees the numbers of the game", async (t) => {
     "INSERT INTO visit (day,user_id,first,last,minutes,orders,mobile) VALUES (?,?,1,1,5,1,0)"
   );
   await insert.bind(dayOf(born), seen.user_id).run();
-  const before = await call("metricas", {}, owner);
-  assert.deepEqual(before.back[0], { back: 0, n: 1 });
+  const fresh = { fresh: true };
+  const before = await call("metricas", fresh, owner);
+  assert.deepEqual(before.cohorts, [
+    { d1: 0, d3: 0, d7: 0, day: dayOf(born), n: 1 },
+  ]);
   await insert.bind(dayOf(born + DAY), seen.user_id).run();
 
-  const m = await call("metricas", {}, owner);
+  // Asking again in a minute answers with what was already counted.
+  assert.deepEqual((await call("metricas", {}, owner)).cohorts, before.cohorts);
+  const m = await call("metricas", fresh, owner);
   const copy = await call("respaldo", {}, owner);
-  assert.equal(copy.tables.town.filter((r) => r.owner).length, m.world.towns);
+  assert.equal(copy.tables.town.filter((r) => r.owner).length, 1);
   assert.ok(copy.tables.player.length && copy.at > 0);
 
   // Every night the same copy stays in the database, for a week.
@@ -192,24 +209,56 @@ test("Only the owner sees the numbers of the game", async (t) => {
     .prepare("SELECT data FROM backup ORDER BY day DESC, part")
     .first();
   assert.deepEqual(JSON.parse(kept.data).tables.town, copy.tables.town);
-  assert.deepEqual(m.back, [
-    { back: 1, n: 1 },
-    { back: 1, n: 1 },
+  assert.deepEqual(m.cohorts, [
+    { d1: 1, d3: 0, d7: 0, day: dayOf(born), n: 1 },
   ]);
-  const { accounts, day, leaders, month, online, week } = m.people;
+  // The owner is not a player.
+  const { accounts, apart, day, month, today, week, weekBefore } = m.people;
   assert.deepEqual(
-    { accounts, day, leaders, month, online, week },
-    { accounts: 2, day: 2, leaders: 2, month: 2, online: 2, week: 2 }
+    { accounts, apart, day, month, today, week, weekBefore },
+    {
+      accounts: 1,
+      apart: 1,
+      day: 1,
+      month: 1,
+      today: 0,
+      week: 1,
+      weekBefore: 1,
+    }
   );
-  assert.equal(m.people.today, 1);
+  assert.equal(m.people.since, dayOf(born));
   assert.equal(m.days.length, 3);
   assert.deepEqual(
     [m.days.at(-1).active, m.days.at(-1).fresh, m.days.at(-1).played],
-    [2, 1, 1]
+    [1, 0, 1]
   );
-  assert.deepEqual([m.world.rulers, m.world.towns], [1, 1]);
-  assert.deepEqual(m.world.factions, [{ faction: 2, n: 1 }]);
+  assert.deepEqual(m.funnel.week.steps[0], { n: 0, step: "cuenta" });
+  assert.deepEqual(m.funnel.month, {
+    back: { due: 1, n: 1 },
+    steps: [
+      { n: 1, step: "cuenta" },
+      { n: 1, step: "caudillo" },
+      { n: 1, step: "pueblo" },
+      { n: 0, step: "obra" },
+      { n: 0, step: "tropa" },
+      { n: 0, step: "ataque" },
+    ],
+  });
+  assert.equal(m.world.rulers, 1);
+  assert.deepEqual(
+    m.world.factions.map((f) => [f.faction, f.players, f.towns]),
+    [
+      [0, 0, 0],
+      [1, 0, 0],
+      [2, 1, 1],
+      [3, 0, 0],
+      [4, 0, 0],
+    ]
+  );
+  assert.equal(m.world.cells.length, 1);
+  assert.equal(m.ages[0].from, 8);
   assert.ok(m.tallies.some((r) => r.what === "orden:fundacion" && r.n === 1));
+  assert.ok(m.read.base > 0 && m.read.world > 0);
   const [speed] = m.speed;
   assert.equal(m.speed.length, 1);
   assert.deepEqual([speed.name, speed.n, speed.slow], ["batalla:1", 2, 1]);
@@ -218,7 +267,11 @@ test("Only the owner sees the numbers of the game", async (t) => {
     m.errors.map((e) => e.text),
     ["TypeError: x is not a function"]
   );
-  assert.equal(m.latest[0].user_id, undefined);
+  assert.deepEqual([m.faults.n, m.pings.length], [1, 1]);
+  assert.deepEqual(m.graphics, []);
+  // Nothing that identifies an account leaves the server.
+  assert.ok(!JSON.stringify(m).includes(seen.user_id));
+  assert.ok(!JSON.stringify(m).includes("guest"));
 
   // Leaving takes the visits along.
   await call("delete", { password: guest.password }, guest);
@@ -287,7 +340,8 @@ test("Each link says who came, who joined and who stays", async (t) => {
     `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE username='owner'`
   );
   const origins = async () =>
-    (await call("metricas", { name: "owner" }, owner.cookie)).origins;
+    (await call("metricas", { fresh: true, name: "owner" }, owner.cookie))
+      .origins;
   assert.deepEqual(await origins(), []);
 
   for (const from of ["x-video", "x-video", "reddit", "x-video"]) {
@@ -329,10 +383,11 @@ test("Each link says who came, who joined and who stays", async (t) => {
   // Six days later is still the first week.
   await visit.bind(dayOf(born + 6 * DAY), await id("leaves")).run();
   await visit.bind(dayOf(born + 7 * DAY), await id("stays")).run();
+  // The owner came without a link too, but is not a player.
   assert.deepEqual(await origins(), [
     { came: 3, due: 2, joined: 2, link: "x-video", stayed: 1 },
     { came: 1, due: 0, joined: 0, link: "reddit", stayed: 0 },
-    { came: 0, due: 0, joined: 2, link: "", stayed: 0 },
+    { came: 0, due: 0, joined: 1, link: "", stayed: 0 },
   ]);
 
   // The label leaves with the account.
@@ -347,4 +402,147 @@ test("Each link says who came, who joined and who stays", async (t) => {
   await call("session", { from: "reddit" });
   await until("SELECT SUM(n) AS n FROM arrival WHERE link='reddit'", 2);
   await until("SELECT COUNT(*) AS n FROM arrival WHERE link='otro-mas'", 0);
+});
+
+test("The panel knows who is here, who plays most and what they did", async (t) => {
+  const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
+  const password = randomBytes(18).toString("hex");
+  const call = async (action, body, who) => {
+    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+      body: JSON.stringify({ name: who?.name, ...body }),
+      headers: {
+        "content-type": "application/json",
+        cookie: who?.cookie ?? "",
+        origin,
+        "user-agent": who?.agent ?? "Mozilla/5.0 (X11; Linux)",
+      },
+      method: "POST",
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200, `${action} ${data.error ?? ""}`);
+    return { ...data, cookie: res.headers.get("set-cookie")?.split(";")[0] };
+  };
+  const join = async (name, faction, agent) => {
+    const { cookie } = await call("register", { name, password });
+    const who = { agent, cookie, name };
+    if (faction >= 0) {
+      const caudillo = {
+        emblem: 1,
+        faction,
+        first: "Ana",
+        last: "Paz",
+        portrait: 1,
+        skill: 1,
+        story: "",
+      };
+      await call("caudillo", { caudillo, caudilloRevision: 0 }, who);
+    }
+    return who;
+  };
+  const row = (query) => db.prepare(query).first();
+  const until = async (query, want) => {
+    let last;
+    for (let n = 0; n < 50; n++) {
+      last = await row(query);
+      if (want(last)) {
+        return last;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    }
+    assert.fail(`${query} ${JSON.stringify(last)}`);
+  };
+  const order = (who, o) => call("mundo", { order: o }, who);
+
+  const owner = await join("Owner", 0);
+  await db.exec(
+    `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE username='owner'`
+  );
+  const ana = await join("Ana", 2, PHONE);
+  const beto = await join("Beto", 3);
+  const caro = await join("Caro", -1);
+  await order(ana, { en: "mapa", op: "estado" });
+  await order(ana, { name: "Areco", op: "fundacion", province: 5 });
+  const { towns } = await order(ana, { en: "charla", op: "estado" });
+  await order(beto, { en: "<b>otra</b>", op: "estado" });
+  await order(owner, { en: "pueblo", op: "estado" });
+  // Asking for news without a caudillo is still being here.
+  await call("mundo", { order: { op: "estado" } }, caro).catch(() => 0);
+  await until("SELECT COUNT(*) AS n FROM visit", (r) => r.n >= 3);
+  await until("SELECT n FROM crowd", (r) => r);
+
+  const fresh = { fresh: true };
+  const here = await call("enlinea", fresh, owner);
+  const find = (name) => here.people.find((p) => p.name === name);
+  assert.deepEqual(
+    [find("Ana").where, find("Ana").faction, find("Ana").mobile],
+    ["charla", 2, 1]
+  );
+  assert.equal(find("Beto").where, "");
+  assert.deepEqual([find("Owner").apart, find("Ana").apart], [1, 0]);
+  assert.ok(here.now - find("Ana").began < 60_000);
+  assert.ok(here.people.every((p) => p.id === undefined));
+  assert.equal(here.span, 3);
+  assert.equal(here.peak.at, here.crowd[0].at);
+  assert.ok(here.crowd[0].n <= 3);
+
+  // Without a sign of theirs in three minutes, they are gone.
+  const { id } = await row(`SELECT id FROM "user" WHERE username='beto'`);
+  await db.exec(`UPDATE visit SET last=last-200000 WHERE user_id='${id}'`);
+  const later = await call("enlinea", fresh, owner);
+  assert.ok(!later.people.some((p) => p.name === "Beto"));
+  // Coming back begins another stretch; two quick signs do not.
+  await db.exec(`UPDATE visit SET began=1 WHERE user_id='${id}'`);
+  await order(beto, { op: "estado" });
+  const { began } = await until(
+    `SELECT began FROM visit WHERE user_id='${id}'`,
+    (r) => r.began > 1
+  );
+  await db.exec(`UPDATE visit SET last=last-60000 WHERE user_id='${id}'`);
+  await order(beto, { op: "estado" });
+  await until(
+    `SELECT began, minutes FROM visit WHERE user_id='${id}'`,
+    (r) => r.minutes === 3 && r.began === began
+  );
+
+  // A work and some troops leave their mark on whoever orders them.
+  await order(ana, { op: "construir", town: towns[0].id, what: 1 });
+  const list = await call("jugadores", fresh, owner);
+  const mine = list.players.find((p) => p.name === "Ana");
+  assert.deepEqual(
+    [mine.towns, mine.faction, mine.battles, mine.apart, mine.days.length],
+    [1, 2, 0, 0, 1]
+  );
+  assert.equal(mine.days[0][2], 2);
+  assert.ok(list.players.every((p) => p.id === undefined));
+  const m = await call("metricas", fresh, owner);
+  assert.deepEqual(
+    m.funnel.week.steps.map((s) => s.n),
+    [3, 2, 1, 1, 0, 0]
+  );
+  assert.ok(m.world.annals.some((a) => a.what.startsWith("gasta:")));
+  assert.equal(m.world.since, list.since);
+
+  const page = await call("jugador", { who: "Ana" }, owner);
+  assert.equal(page.player.chief.name, "Ana Paz");
+  assert.equal(page.player.towns[0].name, "Areco");
+  assert.ok(page.player.towns[0].works.length > 0);
+  assert.ok(!JSON.stringify(page).includes('"id"'));
+  for (const who of ["nadie", 7, null]) {
+    assert.equal((await call("jugador", { who }, owner)).player, null);
+  }
+
+  // An account set apart leaves every number, and comes back.
+  await call("apartar", { act: "apartar", who: "Ana" }, owner);
+  const without = await call("metricas", {}, owner);
+  assert.deepEqual([without.people.accounts, without.world.rulers], [2, 0]);
+  const marked = await call("enlinea", {}, owner);
+  assert.equal(marked.people.find((p) => p.name === "Ana").apart, 1);
+  await call("apartar", { act: "contar", who: "Ana" }, owner);
+  const back = await call("metricas", {}, owner);
+  assert.deepEqual([back.people.accounts, back.world.rulers], [3, 1]);
+
+  // What somebody did leaves with their account.
+  await call("delete", { password }, ana);
+  const end = await call("metricas", fresh, owner);
+  assert.equal(end.funnel.week.steps[2].n, 0);
 });
