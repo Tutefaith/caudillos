@@ -11,7 +11,7 @@ const SHOP = 9,
   RIDER = 6; // pace of a chasqui, for the rules
 export const MANGRULLO = 1;
 export const PUESTO = 2;
-const FACES = ["", "mangrullo", "cuartel"];
+const FACES = ["", "mangrullo", "puesto"];
 const CLOSED = -1;
 export const CALLED = ["", "mangrullo", "puesto"];
 const total = (list) => list.reduce((a, b) => a + b, 0);
@@ -136,7 +136,7 @@ export function outposts(on) {
   function errand(m) {
     const resting = m.depart > on.now(),
       back = on.now() > (m.depart + m.arrive) / 2;
-    return `<div class="line" data-go="${m.x},${m.y}">${tile("jinete")}<span>${m.mail ? "Correo" : "Chasqui"} a ${on.name(m.x, m.y)}<small>${resting ? `Descansa. Sale en ${on.clockTag(m.depart)}` : back ? "Vuelve con noticias" : "Va a mirar"}</small></span>${resting ? "" : on.clockTag(m.arrive)}</div>${
+    return `<div class="line" data-go="${m.x},${m.y}">${tile("chasqui")}<span>${m.mail ? "Correo" : "Chasqui"} a ${on.name(m.x, m.y)}<small>${resting ? `Descansa. Sale en ${on.clockTag(m.depart)}` : back ? "Vuelve con noticias" : "Va a mirar"}</small></span>${resting ? "" : on.clockTag(m.arrive)}</div>${
       m.mail
         ? `<div class="orders"><button class="quiet" data-whistle="${m.id}">Cortar el correo</button></div>`
         : back
@@ -384,7 +384,7 @@ export function outposts(on) {
       ...marches.filter((m) => m.kind === "chasqui").map(errand),
       ...rides.map(
         (r) =>
-          `<div class="line">${tile("jinete")}<span>Un chasqui trae noticias</span>${on.clockTag(r.arrive)}</div>`,
+          `<div class="line">${tile("chasqui")}<span>Un chasqui trae noticias</span>${on.clockTag(r.arrive)}</div>`,
       ),
     ];
     return lines.length

@@ -92,7 +92,7 @@ const WORKS = [
   ["Mangrullo", "mangrullo", "Vigila y dispara cuando te atacan."],
   ["Mercado", "pulperia", "Cambia, manda y negocia recursos."],
   ["Vaquería", "vaqueria", "Caza ganado cimarrón: da cueros y algo de carne."],
-  ["Posta", "jinete", "Mantiene chasquis: van a mirar y traen noticias."],
+  ["Posta", "posta", "Mantiene chasquis: van a mirar y traen noticias."],
 ];
 const inCountry = (n) => FIELDS.includes(n);
 const TALL = [3.6, 1.8, 3.4, 2.4, 2.6, 2.1, 1.9, 2.3, 4.6, 2, 2.2, 2];
@@ -1372,7 +1372,7 @@ export function realm({
     const lines = [];
     for (const j of t.jobs)
       lines.push(
-        `<div class="line">${j.kind === "obra" ? icon(Hammer, 16) : tile(FACES[j.what] || "jinete")}<span>${j.kind === "chasqui" ? "Chasqui" : j.kind === "obra" ? WORKS[workOf(j.what, t.land)][0] : plural(j.qty, unitName(j.what, -1) ?? "carreta", TROOPS[j.what].toLowerCase())}</span>${clockTag(j.kind === "obra" ? j.done : j.done + (j.qty - 1) * j.each)}</div>`,
+        `<div class="line">${j.kind === "obra" ? icon(Hammer, 16) : tile(j.kind === "chasqui" ? "chasqui" : FACES[j.what] || "jinete")}<span>${j.kind === "chasqui" ? "Chasqui" : j.kind === "obra" ? WORKS[workOf(j.what, t.land)][0] : plural(j.qty, unitName(j.what, -1) ?? "carreta", TROOPS[j.what].toLowerCase())}</span>${clockTag(j.kind === "obra" ? j.done : j.done + (j.qty - 1) * j.each)}</div>`,
       );
     const roads = state.marches.flatMap((m) => {
       if (m.kind === "chasqui") return [];

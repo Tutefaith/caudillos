@@ -367,7 +367,7 @@ export function pieces(map, levels, seed = 1, lots = FIRST_LAND) {
     else add("toldo", at(-6.8, 5.6), 1, 1.2);
   }
   if (levels[POSTA]) {
-    add("casa", at(-6.8, 11.2), 0.9);
+    add(levels[POSTA] > 5 ? "posta2" : "posta", at(-6.8, 11.2), 0.9);
     add("palenque", at(-5, 9.6), 0.9);
     if (levels[POSTA] > 1) add("corral", at(-4.2, 11.8), 0.55);
     if (levels[POSTA] > 4) add("cobertizo", at(-7, 13.6), 0.7);

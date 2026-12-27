@@ -211,7 +211,24 @@ def rider(M,P,anim,t):
     h=arm(M,G,shR,h,'shirt',(-1,.4,-.4)); up=d.cross(V(1,0,0)).normalized()
     rows=[[h+d*(u*.62)+up*(.05*sin(u*pi*.9)*-1+o*(.02*(1-u*.8)))for u in (0,.25,.5,.75,1)] for o in (-1,1)]; surf(M['steel'],G,rows,close=False,thick=.009); rod(M['brass'],G,h-d*.06,h+d*.04,.022); 
     for s in (1,): rod(M['leather'],G,f(.05,-.3,.36),muz+V(s*.05,.03,0),.007)
-BUILD={'peon':lambda M,P,a,t:person(M,P,'peon',a,t),'lancero':lambda M,P,a,t:person(M,P,'lancero',a,t),'fusilero':lambda M,P,a,t:person(M,P,'fusilero',a,t),'jinete':rider}
+def chasqui(M,P,anim,t):
+    """The post rider: flat out on a grey, low over the neck, satchel at the hip and no weapon."""
+    M=dict(M); M['coat']=mat('tordillo',(.33,.31,.28),.6,noise=.3,scale=7,bump=.05); M['mane']=mat('crin',(.09,.08,.075),.7,noise=.4,scale=40)
+    G,f,muz=horse(M,P,anim,t); ph=t*2*pi
+    pel=f(0,.06,.36); chest=pel+V(0,-.13,.25); neck=chest+V(0,-.06,.12); shR,shL=chest+V(-.155,0,.05),chest+V(.155,0,.05)
+    L=[];B=[]
+    for s in (-1,1):
+        foot=f(s*.285,.02,-.25); k,an=ik(pel+V(s*.08,0,-.02),foot,.33,.33,(s*.6,-1,.4)); L.append([(pel+V(s*.08,0,-.02),.08),(k,.066),(lerp(k,an,.4),.056)]); B.append([(lerp(k,an,.25),.058),(an,.045)]); B.append([(an,.04),(an+V(s*.015,-.12,-.02),.033)])
+    body(M['trouser'],G,L,.016,3); body(M['boot'],G,B,.014,3); torso(M['shirt'],G,pel,chest,neck)
+    poncho(M,G,neck,.42,.29,.2,.4,flap=.42,swing=.03,twist=.5)
+    hf,e=head(M,G,neck+V(0,-.03,.13),0,-.12); hat(M,G,hf,e,'straw')
+    arm(M,G,shL,f(.05,-.42,.42),'shirt',(1,.4,-.5)); h=arm(M,G,shR,shR+V(-.24,.16,.08),'shirt',(-1,.2,-.6)); rod(M['wood'],G,h,h+V(-.04,.16,.2),.017); rod(M['leather'],G,h+V(-.04,.16,.2),h+V(-.05,.46,.12),.014,.008)
+    # Satchel with its flap and strap, riding on the near hip.
+    for s in (-1,1):
+        c=pel+V(s*.3,.2,-.03); box(M['leather'],G,c,(.13,.34,.27),(.12,s*.1,0),.03); box(M['belt'],G,c+V(s*.07,0,.05),(.02,.3,.12),(.12,s*.1,0),.008); body(M['brass'],G,[(tuple(c+V(s*.085,0,-.01)),(.014,.024,.024),(0,0,0))],.008,1)
+    surf(M['leather'],G,[[V(*(lerp(neck+V(.11,-.04,-.01),pel+V(-.27,.12,.08),u)))+V(-.03*sin(u*pi),-.17*sin(u*pi)+o*.02,o*.02+.04*sin(u*pi)) for u in [i/8 for i in range(9)]] for o in (-1,1)],close=False,thick=.012)
+    rod(M['leather'],G,f(.05,-.42,.42),muz+V(.05,.03,0),.007)
+BUILD={'chasqui':chasqui,'peon':lambda M,P,a,t:person(M,P,'peon',a,t),'lancero':lambda M,P,a,t:person(M,P,'lancero',a,t),'fusilero':lambda M,P,a,t:person(M,P,'fusilero',a,t),'jinete':rider}
 ANIMS=[('idle',1),('walk',8),('act',6),('die',3)]
 def clear(root):
     k=[root]; 

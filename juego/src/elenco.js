@@ -12,6 +12,7 @@ const TROOP = [
  * apart, but no longer taller than the doors. */
 export const TROOPER = 0.8;
 const LEADER = { rider: "caudillo", mount: "caballo" };
+const CHASQUI = { rider: "paisano", mount: "caballo" };
 const PEOPLE = new Set(
   "peon lancero fusilero vecino paisano mujer cura".split(" "),
 );
@@ -53,6 +54,7 @@ const linen = (seed) => LINEN[Math.floor(seed * 13) % LINEN.length];
 const NIMBLE = {
   4: 9,
   jinete: 8,
+  chasqui: 8,
   caballo: 6,
   vaca: 5,
   buey: 5,
@@ -130,13 +132,15 @@ export function neighbour(figures, a, dt) {
         ? leader
           ? LEADER
           : TROOP[4]
-        : TEAMS[kind]
-          ? TEAMS[kind](a)
-          : PEOPLE.has(kind)
-            ? { rider: kind }
-            : BEASTS.has(kind)
-              ? { mount: kind }
-              : null;
+        : kind === "chasqui"
+          ? CHASQUI
+          : TEAMS[kind]
+            ? TEAMS[kind](a)
+            : PEOPLE.has(kind)
+              ? { rider: kind }
+              : BEASTS.has(kind)
+                ? { mount: kind }
+                : null;
   if (!who) return null;
   const o = (a.eye ??= { seed: a.seed, angle: a.angle });
   glide(o, a.x, a.z, dt, a.angle, a.state === "walk", NIMBLE[kind] ?? 11);

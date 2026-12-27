@@ -265,3 +265,56 @@ def i_vaqueria(P,M):
     for x in(-1.5,-.5,.5,1.5): rod(M['beam'],P,(x,.75,0),(x+rnd.uniform(-.03,.03),.75,1.5),.09,.075,8)
     for z in(.55,1.15): rod(M['beam'],P,(-1.75,.72,z),(1.75,.72,z+.03),.06)
 SPR.update({'cueros':(cueros,H,6.6,4.6,.5),'varal':(varal,H,5.6,3.6,.5),'filon':(filon,0,7,5,.5),'pedregal':(pedregal,H*.6,7.4,5.4,.6),'vega':(vega,H,6.4,4.4,.2)})
+def campana(P,M,x,y,h=1.25):
+    [rod(M['beam'],P,(x+s*.3,y,0),(x+s*.27,y,h),.05,.04) for s in(-1,1)]; rod(M['beam'],P,(x-.42,y,h),(x+.42,y,h+.01),.045); rod(M['iron'],P,(x,y,h),(x,y,h-.1),.02)
+    lathe(M['brass'],P,(x,y,h-.42),[(.17,0),(.15,.05),(.115,.15),(.1,.25),(.06,.31),(.004,.33)],seg=18); rod(M['iron'],P,(x,y,h-.2),(x,y,h-.47),.02,.03); rod(M['rope'],P,(x,y,h-.45),(x+.04,y-.04,h-.85),.01)
+def silla(P,M,x,y,z,r=0):
+    G=sub(P,(x,y,z),r); surf(M['fleece'],G,[[V(.2*sin(a)*1.2,u,.2*cos(a)-.06) for a in[lerp(-1.7,1.7,i/10) for i in range(11)]] for u in(-.24,0,.24)],close=False,thick=.03); surf(M['leather'],G,[[V(.23*sin(a)*1.1,u,.23*cos(a)-.05+.35*u*u) for a in[lerp(-1.1,1.1,i/8) for i in range(9)]] for u in(-.17,0,.17)],close=False,thick=.03)
+def posta(big):
+    # Stage house: a long rancho with a deep gallery, its bell and its flag.
+    def f(P,M):
+        W=2.05 if big else 1.5; wall=M['cal'] if big else M['adobe']; E=mat('apisonado',(.33,.235,.14),1,noise=.35,scale=6,bump=.5); box(wall,P,(0,.5,.75),(2*W,1.35,1.5),bevel=.03); prism(wall,P,-W+.01,W-.01,[(-.17,1.48),(1.17,1.48),(.5,2.1)])
+        gable(P,M,0,.5,W+.2,1.5,.88,1.3,2.18,'thatch',zb=1.38); n=5 if big else 4
+        for i in range(n): x=-W+.05+i*(2*W-.1)/(n-1); rod(M['beam'],P,(x,-.92,0),(x,-.92,1.3),.055,.045); rod(M['beam'],P,(x,-.92,1.08),(x+(.2 if i<n-1 else -.2),-.92,1.3),.028)
+        rod(M['beam'],P,(-W-.15,-.92,1.3),(W+.15,-.92,1.32),.05); box(E,P,(0,-.6,.03),(2*W+.15,.9,.07),bevel=.02)
+        for x,k in([(-1.6,1),(-.75,0),(.2,1),(1.1,0),(1.7,1)] if big else[(-.95,1),(-.1,0),(.9,1)]): door(P,M,x,-.19,.06,.5,1.05,'paint' if big else 'old') if k==0 else window(P,M,x,-.19,.82,.32,.4)
+        box(M['plank'],P,(W*.55,-.45,.32),(.9,.24,.05)); [box(M['plank'],P,(W*.55+s*.36,-.45,.17),(.05,.22,.28)) for s in(-1,1)]
+        rod(M['beam'],P,(-W+.25,-1.2,.62),(-W+1.25,-1.2,.62),.045); [rod(M['beam'],P,(-W+.25+x,-1.2+s*.16,0),(-W+.25+x,-1.2,.62),.03) for x in(.05,.95) for s in(-1,1)]; [silla(P,M,-W+x,-1.2,.62,W90) for x in((.52,1.0) if big else(.75,))]
+        campana(P,M,W+.62,-.75); G=sub(P,(-W-.35,.95,0),0,1.3); flag(G,M,0,0,0,2.5)
+        S=mat('arpillera',(.42,.33,.2),.95,noise=.5,scale=40,bump=.9); [body(S,P,[((W-.1+x,-1.15+y,.14),(.2,.15,.14),(0,0,a))],.03,3) for x,y,a in[(0,0,.2),(.02,.3,-.4)]]
+        if big:
+            box(M['cal'],P,(-1.35,.95,2.0),(.36,.34,1.0),bevel=.02); box(M['tile'],P,(-1.35,.95,2.52),(.46,.44,.06)); body(mat('horno',(.5,.4,.28),.95,noise=.25,scale=5,bump=.3),P,[((W+.75,.55,.28),(.46,.46,.5),(0,0,0))],.04,3); box(M['void'],P,(W+.72,.13,.3),(.24,.09,.26))
+    return f
+def franja(P,M,a,b,n,r):
+    a,b=V(*a),V(*b); [rod(M['team'] if i%2==0 else M['cal'],P,a.lerp(b,i/n),a.lerp(b,(i+1)/n),r,None,10) for i in range(n)]
+def puesto(P,M):
+    # Outpost: stout stakes, a platform, a tent and a barrier over the road. Drawn thick, since it is seen very small.
+    T=mat('huella',(.3,.2,.115),1,noise=.4,scale=6,bump=.6); surf(T,P,[[V(x*(1+.12*sin(y*5)),y,.03) for x in(-.55,-.2,.2,.55)] for y in(-2.5,-1.9,-1.2,-.5,.2)],close=False,thick=.03)
+    n=46
+    for i in range(n):
+        a=2*pi*i/n; d=abs((a-1.5*pi+pi)%(2*pi)-pi)
+        if d<.42: continue
+        x,y=1.95*cos(a),1.35*sin(a); h=rnd.uniform(.92,1.08); rod(M['beam'] if i%3 else M['wood'],P,(x,y,0),(x,y,h),.115,.1); rod(M['cane'],P,(x,y,h),(x,y,h+.2),.1,.01)
+    for z in(.35,.78):
+        pts=[V(2.02*cos(a),1.42*sin(a),z) for a in[1.5*pi+.42+(2*pi-.84)*k/36 for k in range(37)]]; [rod(M['rope'],P,p,q,.03) for p,q in zip(pts,pts[1:])]
+    for s in(-1,1): rod(M['beam'],P,(s*.88,-1.32,0),(s*.88,-1.32,1.3),.13,.12)
+    franja(P,M,(-1.15,-1.5,.72),(1.15,-1.5,.78),7,.075)
+    X,Y,H=-.85,.2,1.75
+    for sx in(-1,1):
+        for sy in(-1,1): rod(M['beam'],P,(X+sx*.52,Y+sy*.45,0),(X+sx*.42,Y+sy*.36,H+1.0),.075,.06)
+        rod(M['beam'],P,(X+sx*.5,Y-.44,.4),(X-sx*.44,Y-.39,H-.1),.045)
+    box(M['plank'],P,(X,Y,H),(1.2,1.05,.09)); [rod(M['beam'],P,(X-.56,Y+s*.46,H+.42),(X+.56,Y+s*.46,H+.42),.045) for s in(-1,1)]; [rod(M['beam'],P,(X+s*.54,Y-.46,H+.42),(X+s*.54,Y+.46,H+.42),.045) for s in(-1,1)]
+    gable(P,M,X,Y,.78,.72,.72,H+.86,H+1.35,'thatch')
+    surf(mat('lona',(.7,.62,.47),.95,noise=.2,scale=5,bump=.3),P,[[V(.95+.02*sin(y*6)+s*(.68*(1-v)),y,1.15*v-.05*sin(v*pi)) for s,v in[(-1,0),(-1,.35),(-1,.7),(0,1),(1,.7),(1,.35),(1,0)]] for y in(-.62,-.2,.25,.7)],close=False,thick=.03); pydata(M['void'],P,[(.45,-.58,0),(1.45,-.58,0),(.95,-.58,.92)],[(0,1,2)])
+    rod(M['cane'],P,(.2,.85,0),(.2,.85,3.35),.05,.035); body(M['brass'],P,[((.2,.85,3.4),(.07,.07,.08),(0,0,0))],.014,1)
+    surf(M['team'],P,[[V(.2+u*1.45,.85+.1*sin(u*7+v)*u-.05*u,3.28-v*.82-.12*u*u+.05*sin(u*7)*u) for u in[i/10 for i in range(11)]] for v in(0,.33,.66,1)],close=False,thick=.012)
+def atalaya(P,M):
+    # The mangrullo as the map shows it: fewer and thicker poles, and a flag that can be told apart.
+    H=2.5
+    for sx in(-1,1):
+        for sy in(-1,1): rod(M['beam'],P,(sx*.78,sy*.7,0),(sx*.5,sy*.45,H+1.05),.1,.08)
+        rod(M['beam'],P,(sx*.74,-.68,.35),(-sx*.56,-.52,H-.25),.06); rod(M['beam'],P,(.72*1,sx*.62,.35),(.54,-sx*.5,H-.25),.05)
+    box(M['plank'],P,(0,0,H),(1.5,1.35,.12)); [rod(M['beam'],P,(-.7,s*.6,H+.5),(.7,s*.6,H+.5),.055) for s in(-1,1)]; [rod(M['beam'],P,(s*.68,-.6,H+.5),(s*.68,.6,H+.5),.055) for s in(-1,1)]
+    gable(P,M,0,0,.98,.92,.92,H+.95,H+1.6,'thatch'); [rod(M['cane'],P,(.95+.16*s,-.95,0),(.62+.16*s,-.72,H),.04) for s in(-1,1)]; [rod(M['cane'],P,(.79-.33*k/7,-.95+.23*k/7,H*k/7+.1),(1.11-.33*k/7,-.95+.23*k/7,H*k/7+.1),.032) for k in range(7)]
+    rod(M['cane'],P,(-.55,.3,H),(-.55,.3,H+2.75),.05,.035); surf(M['team'],P,[[V(-.55+u*1.35,.3+.1*sin(u*7+v)*u,H+2.68-v*.8-.1*u*u+.05*sin(u*7)*u) for u in[i/10 for i in range(11)]] for v in(0,.33,.66,1)],close=False,thick=.012)
+SPR.update({'posta':(posta(False),H,7,5.4,.8),'posta2':(posta(True),H,8.6,5.8,.8),'puesto':(puesto,-.3,6.4,5.6,1.3),'atalaya':(atalaya,.4,6,7,2.2)})

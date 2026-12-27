@@ -3,6 +3,7 @@ import iconSrc from "../art/iconos.webp";
 import { roads, routeOf, stops, trace, whereabouts } from "./caminos.js";
 import { clamp } from "./game.js";
 import { ago, Mist } from "./niebla.js";
+import { mark } from "./senas.js";
 import { livery, EMPIRE, NOBODY } from "./world.js";
 import { dye, sheets, spot, COLS as SHEET } from "./icons.js";
 
@@ -550,44 +551,12 @@ export class Chart {
   stages(s) {
     const { c } = this,
       { innerWidth, innerHeight } = window,
-      r = clamp(s * 0.26, 2.6, 6.5);
+      r = clamp(s * 0.6, 6, 14);
     for (const [x, y, kind, name] of stops) {
       const [a, b] = this.screen(x + 0.5, y + 0.5);
       if (a < -60 || b < -20 || a > innerWidth + 60 || b > innerHeight + 20)
         continue;
-      c.fillStyle = "#d9bd8a";
-      c.strokeStyle = "#2a1d12";
-      c.lineWidth = 1.6;
-      c.beginPath();
-      // A house with its roof, two waves or a gap between two hills.
-      if (kind === 0) {
-        c.moveTo(a - r, b + r * 0.8);
-        c.lineTo(a - r, b - r * 0.2);
-        c.lineTo(a, b - r);
-        c.lineTo(a + r, b - r * 0.2);
-        c.lineTo(a + r, b + r * 0.8);
-        c.closePath();
-        c.fill();
-      } else if (kind === 1) {
-        for (const d of [-0.45, 0.45]) {
-          c.moveTo(a - r * 1.3, b + d * r);
-          c.bezierCurveTo(
-            a - r * 0.4,
-            b + (d - 1) * r,
-            a + r * 0.4,
-            b + (d + 1) * r,
-            a + r * 1.3,
-            b + d * r,
-          );
-        }
-      } else {
-        c.moveTo(a - r * 1.5, b + r * 0.8);
-        c.lineTo(a - r * 0.75, b - r);
-        c.lineTo(a, b + r * 0.8);
-        c.lineTo(a + r * 0.75, b - r);
-        c.lineTo(a + r * 1.5, b + r * 0.8);
-      }
-      c.stroke();
+      mark(c, kind, a, b, r * 2);
       if (s > 19) {
         c.font = "italic 500 12px Unna, serif";
         c.textAlign = "center";
@@ -669,7 +638,7 @@ export class Chart {
         "#d8e0b8",
         0.7,
       );
-      this.rider(x, y, this.me, size * 0.72);
+      this.rider(x, y, this.me, size * 0.8, "chasqui");
     }
     for (const m of this.marches) {
       // Whoever comes from an unknown place is not on the map until seen.
@@ -686,8 +655,8 @@ export class Chart {
         x,
         y,
         m.hostile ? 2 : this.me,
-        chasqui ? size * 0.72 : size,
-        CARTS.has(m.kind) ? "carreta" : "jinete",
+        chasqui ? size * 0.8 : size,
+        chasqui ? "chasqui" : CARTS.has(m.kind) ? "carreta" : "jinete",
       );
     }
     for (const a of this.armies) {
@@ -722,7 +691,7 @@ export class Chart {
     const size = clamp(s * 2, 18, 50);
     this.c.globalAlpha = p.at || p.empty ? 0.6 : 1;
     this.icon(
-      p.kind === 2 ? "cuartel" : "mangrullo",
+      p.kind === 2 ? "puesto" : "atalaya",
       p.faction >= 0 ? p.faction : NOBODY,
       x,
       y,

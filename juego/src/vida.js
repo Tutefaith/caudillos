@@ -83,6 +83,7 @@ const STRIDE = {
   lancero: 1.12,
   fusilero: 1.12,
   jinete: 2.4,
+  chasqui: 2.4,
 };
 const PACE = {
   vaca: 0.45,
@@ -333,7 +334,16 @@ export class Life {
       sum = levels.slice(0, 10).reduce((a, b) => a + b, 0);
     // Doors and corners people go to, some more than others.
     const homes = this.pieces.filter((p) =>
-      ["casa", "teja", "azotea1", "azotea2", "altos", "toldo"].includes(p.name),
+      [
+        "casa",
+        "teja",
+        "azotea1",
+        "azotea2",
+        "altos",
+        "toldo",
+        "posta",
+        "posta2",
+      ].includes(p.name),
     );
     const plaza = (this.plaza = spot(-0.4, 4.6));
     this.yard = [SITES[7][0], SITES[7][1]];
@@ -408,6 +418,33 @@ export class Life {
     herd("vaca", s < 1 ? 5 : 3, cows, s ? 4.4 : 3.4);
     herd("oveja", s < 1 ? 6 : 7, sheep, 3);
     if (birds) herd("nandu", 4 - s, birds, s ? 2.8 : 4);
+    // Fresh horses in the corral of the posta, and a chasqui who leaves at a
+    // gallop and comes back.
+    const post = levels[16] ?? 0;
+    if (post > 1)
+      for (let k = 0; k < (post > 3 ? 3 : 2); k++)
+        this.add("caballo", this.around(spot(-4.2, 11.8), 0.8), {
+          go: "roam",
+          centre: spot(-4.2, 11.8),
+          r: 0.9,
+          free: true,
+          restless: 12,
+        });
+    if (post)
+      this.add("chasqui", spot(-4.4, 9.1), {
+        go: "herd",
+        leg: 1,
+        round: [
+          [-4.4, 9.1],
+          [-13.8, 8.6],
+          [-20.4, 2.5],
+          [-11, 2.5],
+        ].map(([u, v]) => spot(u, v)),
+        team: this.tint,
+        coat: [0.85, 0.82, 0.78],
+        speed: 3.4,
+        restless: 14,
+      });
     // Wild cattle and horses graze where a ranch could stand.
     const open = FIELDS.filter((n) => levels[n]),
       free = FIELDS.filter(
@@ -819,7 +856,7 @@ export class Life {
     if (this.puffs > 0 || !dt) return;
     this.puffs = 0.22;
     const homes = this.pieces.filter((p) =>
-      /azotea1|casa|teja|fogon/.test(p.name),
+      /azotea1|casa|teja|fogon|posta/.test(p.name),
     );
     const p = homes[Math.floor(this.rand() * homes.length)],
       fire = this.pieces.find((q) => q.name === "fogon");
@@ -858,7 +895,7 @@ export class Life {
     // Carts and riders leave a trail; the rest only on bare ground.
     for (const a of this.agents) {
       if (a.state !== "walk") continue;
-      const big = a.kind === "carro" ? 1.4 : a.kind === "jinete" ? 0.6 : 0;
+      const big = a.kind === "carro" ? 1.4 : STRIDE[a.kind] === 2.4 ? 0.6 : 0;
       if (big)
         world.air.dust(
           a.x - Math.sin(a.angle) * big,
