@@ -20,8 +20,8 @@ import { shield } from "./caudillo.js";
 import { Talk } from "./charla.js";
 import { civs, clamp, Game, safe, skills, unitName, wares } from "./game.js";
 import { Chart, provinces, terrains } from "./mapa.js";
-import * as ground from "./plano.js";
 import {
+  COUNTRY,
   FIELDS,
   paths,
   SITES,
@@ -92,7 +92,6 @@ const WORKS = [
 ];
 const inCountry = (n) => FIELDS.includes(n);
 const TALL = [3.6, 1.8, 3.4, 2.4, 2.6, 2.1, 1.9, 2.3, 4.6, 2, 2.2];
-const COUNTRY = ground.COUNTRY ?? [-33, -24, -10, -4];
 const nothing = () => ({
   troops: [0, 0, 0],
   goods: each(() => 0),
@@ -488,7 +487,7 @@ export function realm({
       worked = FIELDS.map((n) => (t.levels[n] ? workOf(n, t.land) : 0));
     village.plan = {
       key: [village.map, grown, worked, t.levels[BARRACKS] > 0].join(),
-      path: paths(t.levels),
+      path: paths(t.levels, 1, t.land),
     };
     village.life = new Life({
       id: t.id,

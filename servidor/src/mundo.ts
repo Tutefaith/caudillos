@@ -208,6 +208,9 @@ const only = (which: number, amount: number) =>
   goods((r) => (r === which ? amount : 0));
 const cost = (building: number, level: number) =>
   goods((r) => rule(1, building, level, r));
+/** How big a settlement looks from outside. The outer works do not count: they
+ * bring goods, and raids would grow past what any town can hold. */
+const bulk = (town: Town) => sum(town.levels.slice(0, 10));
 /** What is built in each place of a settlement. */
 const workOf = (land: number[], place: number) =>
   place < WORKS ? place : YIELDS[land[place - WORKS]];
@@ -2614,7 +2617,7 @@ export class Mundo {
     const luck = Math.random();
     const owner = raiders(border < 0 ? 0 : province(fx, fy));
     const troops = [2, 3, 4].map((k) =>
-      rule(32, sum(town.levels), k, Number(border >= 0), luck)
+      rule(32, bulk(town), k, Number(border >= 0), luck)
     );
     this.sql.exec(
       "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive) VALUES (?,'ataque',0,?,?,?,?,?,0,'[0,0,0,0,0]','',0,?,?)",
@@ -2655,7 +2658,7 @@ export class Mundo {
       const store = town.levels[STORE];
       this.begin({
         kind: "trato",
-        level: rule(33, sum(town.levels)),
+        level: rule(33, bulk(town)),
         owner,
         since: now,
         terms: [
@@ -2765,7 +2768,7 @@ export class Mundo {
   }
 
   private tribute(town: Town) {
-    return goods((r) => rule(35, sum(town.levels), r));
+    return goods((r) => rule(35, bulk(town), r));
   }
 
   private dig(town: Town, now: number) {
@@ -3026,7 +3029,7 @@ export class Mundo {
           owner?.leader.faction ?? -1,
           t.name,
           owner?.user ?? "",
-          sum(t.levels),
+          bulk(t),
           Number(owner !== undefined && owner.shield > now),
         ];
       }),

@@ -50,7 +50,8 @@ export const stages = [
 ];
 const total = (levels) => levels.reduce((a, b) => a + b, 0);
 export const stage = (levels) => {
-  const n = total(levels);
+  // The outer works bring goods, not rank.
+  const n = total(levels.slice(0, 10));
   return n < 10 ? 0 : n < 25 ? 1 : n < 45 ? 2 : n < 70 ? 3 : 4;
 };
 export const souls = (levels) =>
