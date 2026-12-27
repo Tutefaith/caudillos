@@ -97,6 +97,27 @@ function daily(days) {
   </figure>`;
 }
 
+/** Which links bring people, and how many of those stay. */
+function origins(rows) {
+  const help =
+    "Para armar uno, sumá <b>?de=</b> y un nombre al final de la dirección, como <b>caudillos.xyz/?de=x-video</b>. Lleva minúsculas, números y guiones, y empieza a contar solo.";
+  if (!rows.some((r) => r.link))
+    return `<p>Todavía no llegó nadie por un link con nombre. ${help}</p>`;
+  return `${table(
+    ["Link", "Llegaron", "Cuentas", "A la semana"],
+    rows.map((r) => [
+      r.link ? safe(r.link) : "Sin link",
+      r.link ? fmt(r.came) : "–",
+      fmt(r.joined) + (r.link && r.came ? ` · ${share(r.joined, r.came)}` : ""),
+      r.due
+        ? `${fmt(r.stayed)} de ${fmt(r.due)} · ${share(r.stayed, r.due)}`
+        : r.joined
+          ? "faltan días"
+          : "–",
+    ]),
+  )}<p>Llegaron: navegadores que abrieron el link sin tener la sesión abierta. Cuentas: se registraron. A la semana: jugaron siete días después de registrarse, o más tarde. ${help}</p>`;
+}
+
 export function metricsPage(m) {
   const { people: p, world: w } = m,
     days = calendar(m.month, m.today, m.days),
@@ -154,6 +175,8 @@ export function metricsPage(m) {
           : "<p>Todavía nadie dio órdenes.</p>"
       }</section>
     </div>
+    <h3>De dónde llegan</h3>
+    ${origins(m.origins ?? [])}
     <h3>Cómo les anda, últimos 7 días</h3>
     ${
       m.speed.length

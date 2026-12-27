@@ -29,6 +29,38 @@ export async function knock(db: D1Database) {
   await count(db, dayOf(Date.now()), "puerta").run();
 }
 
+const LINK = /^[a-z0-9][a-z0-9-]{0,29}$/;
+/** Anybody can write a label in the address, so there is an end to them. */
+const LINKS = 200;
+const isLink = (value: unknown): value is string =>
+  typeof value === "string" && LINK.test(value);
+
+/** Somebody opened a link with a label for the first time. */
+export async function arrive(db: D1Database, link: unknown) {
+  if (isLink(link)) {
+    await db
+      .prepare(
+        `INSERT INTO arrival (day,link,n) SELECT ?1,?2,1
+         WHERE EXISTS(SELECT 1 FROM arrival WHERE link=?2) OR (SELECT COUNT(DISTINCT link) FROM arrival)<${LINKS}
+         ON CONFLICT(day,link) DO UPDATE SET n=n+1`
+      )
+      .bind(dayOf(Date.now()), link)
+      .run();
+  }
+}
+
+/** Remembers which link a new account came by. */
+export async function credit(db: D1Database, user: string, link: unknown) {
+  if (isLink(link)) {
+    await db
+      .prepare(
+        "INSERT OR IGNORE INTO origin (user_id,link) SELECT ?1,?2 WHERE EXISTS(SELECT 1 FROM arrival WHERE link=?2)"
+      )
+      .bind(user, link)
+      .run();
+  }
+}
+
 /** Writes at most once a minute, unless there is an order to count. */
 export async function touch(
   db: D1Database,
@@ -149,6 +181,41 @@ const returned = (db: D1Database, last: number, today: string) =>
     )
     .bind(today);
 
+interface Origin {
+  came: number;
+  due: number;
+  joined: number;
+  link: string;
+  stayed: number;
+}
+/** Accounts by the link they came by, since links are counted. An empty label
+ * is everyone else. Who stays has played a week after arriving, or later. */
+const settled = (db: D1Database, today: string) =>
+  db
+    .prepare(
+      `SELECT COALESCE(o.link,'') AS link, COUNT(*) AS joined,
+         SUM(date(u.born,'+7 days')<?1) AS due,
+         SUM(date(u.born,'+7 days')<?1 AND EXISTS(
+           SELECT 1 FROM visit WHERE user_id=u.id AND day>=date(u.born,'+7 days')
+         )) AS stayed
+       FROM (SELECT id, ${CREATED} AS born FROM "user" WHERE username IS NOT NULL) u
+       LEFT JOIN origin o ON o.user_id=u.id
+       WHERE u.born>=(SELECT MIN(day) FROM arrival) GROUP BY 1`
+    )
+    .bind(today);
+function origins(
+  came: Pick<Origin, "came" | "link">[],
+  stayed: Omit<Origin, "came">[]
+): Origin[] {
+  const known = new Map(stayed.map((s) => [s.link, s]));
+  const blank = { due: 0, joined: 0, stayed: 0 };
+  const rest = known.get("");
+  return [
+    ...came.map((c) => ({ ...blank, ...known.get(c.link), ...c })),
+    ...(rest ? [{ ...rest, came: 0 }] : []),
+  ];
+}
+
 interface Sample {
   cap: number;
   fps: number;
@@ -211,59 +278,75 @@ export async function metrics(env: Bindings) {
   const today = dayOf(now);
   const month = daysAgo(now, 29);
   const week = daysAgo(now, 6);
-  const [people, reach, days, born, back1, back7, latest, tallies, paces, bad] =
-    await db.batch<Record<string, never>>([
-      db
-        .prepare(
-          `SELECT COUNT(*) AS accounts, COALESCE(SUM(${CREATED}=?),0) AS today, COUNT(p.caudillo) AS leaders
+  const [
+    people,
+    reach,
+    days,
+    born,
+    back1,
+    back7,
+    latest,
+    tallies,
+    paces,
+    bad,
+    came,
+    stayed,
+  ] = await db.batch<Record<string, never>>([
+    db
+      .prepare(
+        `SELECT COUNT(*) AS accounts, COALESCE(SUM(${CREATED}=?),0) AS today, COUNT(p.caudillo) AS leaders
            FROM "user" u LEFT JOIN player p ON p.user_id=u.id WHERE u.username IS NOT NULL`
-        )
-        .bind(today),
-      db
-        .prepare(
-          `SELECT COUNT(DISTINCT CASE WHEN last>?1 THEN user_id END) AS online,
+      )
+      .bind(today),
+    db
+      .prepare(
+        `SELECT COUNT(DISTINCT CASE WHEN last>?1 THEN user_id END) AS online,
              COUNT(DISTINCT CASE WHEN day=?2 THEN user_id END) AS day,
              COUNT(DISTINCT CASE WHEN day>=?3 THEN user_id END) AS week,
              COUNT(DISTINCT user_id) AS month,
              (SELECT MIN(day) FROM visit) AS since
            FROM visit WHERE day>=?4`
-        )
-        .bind(now - 3 * MINUTE, today, week, month),
-      db
-        .prepare(
-          `SELECT v.day, COUNT(*) AS active, SUM(v.day=${CREATED}) AS fresh, SUM(v.minutes) AS minutes, SUM(v.orders>0) AS played, SUM(v.mobile) AS mobile
+      )
+      .bind(now - 3 * MINUTE, today, week, month),
+    db
+      .prepare(
+        `SELECT v.day, COUNT(*) AS active, SUM(v.day=${CREATED}) AS fresh, SUM(v.minutes) AS minutes, SUM(v.orders>0) AS played, SUM(v.mobile) AS mobile
            FROM visit v JOIN "user" u ON u.id=v.user_id WHERE v.day>=? GROUP BY v.day ORDER BY v.day`
-        )
-        .bind(month),
-      db
-        .prepare(
-          `SELECT ${CREATED} AS day, COUNT(*) AS n FROM "user" WHERE username IS NOT NULL AND ${CREATED}>=? GROUP BY 1`
-        )
-        .bind(month),
-      returned(db, 1, today),
-      returned(db, 7, today),
-      db
-        .prepare(
-          `SELECT u.name, MAX(v.last) AS last, SUM(v.minutes) AS minutes, COUNT(*) AS days, SUM(v.orders) AS orders
+      )
+      .bind(month),
+    db
+      .prepare(
+        `SELECT ${CREATED} AS day, COUNT(*) AS n FROM "user" WHERE username IS NOT NULL AND ${CREATED}>=? GROUP BY 1`
+      )
+      .bind(month),
+    returned(db, 1, today),
+    returned(db, 7, today),
+    db
+      .prepare(
+        `SELECT u.name, MAX(v.last) AS last, SUM(v.minutes) AS minutes, COUNT(*) AS days, SUM(v.orders) AS orders
            FROM visit v JOIN "user" u ON u.id=v.user_id WHERE v.day>=? GROUP BY v.user_id ORDER BY last DESC LIMIT 12`
-        )
-        .bind(week),
-      db
-        .prepare(
-          "SELECT what, SUM(n) AS n FROM tally WHERE day>=? GROUP BY what ORDER BY n DESC"
-        )
-        .bind(week),
-      db
-        .prepare(
-          "SELECT scene,mobile,gpu,seconds,fps,low,cap,work,ping FROM pace WHERE day>=? ORDER BY rowid DESC LIMIT 4000"
-        )
-        .bind(week),
-      db
-        .prepare(
-          "SELECT text, SUM(n) AS n, MAX(last) AS last FROM fault WHERE day>=? GROUP BY text ORDER BY last DESC LIMIT 8"
-        )
-        .bind(week),
-    ]);
+      )
+      .bind(week),
+    db
+      .prepare(
+        "SELECT what, SUM(n) AS n FROM tally WHERE day>=? GROUP BY what ORDER BY n DESC"
+      )
+      .bind(week),
+    db
+      .prepare(
+        "SELECT scene,mobile,gpu,seconds,fps,low,cap,work,ping FROM pace WHERE day>=? ORDER BY rowid DESC LIMIT 4000"
+      )
+      .bind(week),
+    db
+      .prepare(
+        "SELECT text, SUM(n) AS n, MAX(last) AS last FROM fault WHERE day>=? GROUP BY text ORDER BY last DESC LIMIT 8"
+      )
+      .bind(week),
+    db.prepare(
+      "SELECT link, SUM(n) AS came FROM arrival GROUP BY link ORDER BY came DESC, link LIMIT 40"
+    ),
+    settled(db, today),
+  ]);
   const samples = paces.results as unknown as Sample[];
   return {
     now,
@@ -281,6 +364,10 @@ export async function metrics(env: Bindings) {
       .sort((a, b) => b.slow - a.slow)
       .slice(0, 5),
     errors: bad.results,
+    origins: origins(
+      came.results as unknown as Origin[],
+      stayed.results as unknown as Origin[]
+    ),
     world: await world<object>(env, "censo", { since: week }),
   };
 }

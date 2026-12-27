@@ -253,3 +253,98 @@ test("Only the owner sees the numbers of the game", async (t) => {
   }
   assert.equal(await rulers(), 0);
 });
+
+test("Each link says who came, who joined and who stays", async (t) => {
+  const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
+  const call = async (action, body, cookie = "", expected = 200) => {
+    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+      body: JSON.stringify(body),
+      headers: { "content-type": "application/json", cookie, origin },
+      method: "POST",
+    });
+    const data = await res.json();
+    assert.equal(res.status, expected, `${action} ${data.error ?? ""}`);
+    return { ...data, cookie: res.headers.get("set-cookie")?.split(";")[0] };
+  };
+  // Counting happens after the answer.
+  const until = async (query, n) => {
+    let seen;
+    for (let k = 0; k < 50 && seen !== n; k++) {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      seen = (await db.prepare(query).first()).n;
+    }
+    assert.equal(seen, n, query);
+  };
+  const password = randomBytes(18).toString("hex");
+  const join = async (name, from) => {
+    const { cookie } = await call("register", { from, name, password });
+    return { cookie, name };
+  };
+  const total = "SELECT COALESCE(SUM(n),0) AS n FROM arrival";
+
+  const owner = await join("owner");
+  await db.exec(
+    `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE username='owner'`
+  );
+  const origins = async () =>
+    (await call("metricas", { name: "owner" }, owner.cookie)).origins;
+  assert.deepEqual(await origins(), []);
+
+  for (const from of ["x-video", "x-video", "reddit", "x-video"]) {
+    await call("session", { from });
+  }
+  await until(total, 4);
+  // What is not a label counts as a visit and nothing else.
+  for (const from of ["<b>", "X", "", 7, null, { a: 1 }, "a".repeat(31)]) {
+    await call("session", { from });
+  }
+  await until("SELECT n FROM tally WHERE what='puerta'", 11);
+  await until(total, 4);
+  // Who is already in does not arrive.
+  await call("session", { from: "x-video" }, owner.cookie);
+
+  const stays = await join("stays", "x-video");
+  await join("leaves", "x-video");
+  await join("invents", "nunca-visto");
+  await until("SELECT COUNT(*) AS n FROM origin", 2);
+
+  const id = async (name) =>
+    (
+      await db
+        .prepare(`SELECT id FROM "user" WHERE username=?`)
+        .bind(name)
+        .first()
+    ).id;
+  const born = Date.now() - 9 * DAY;
+  await db.exec(`UPDATE arrival SET day='${dayOf(born)}' WHERE link='reddit'`);
+  for (const name of ["stays", "leaves"]) {
+    await db
+      .prepare(`UPDATE "user" SET "createdAt"=? WHERE username=?`)
+      .bind(new Date(born).toISOString(), name)
+      .run();
+  }
+  const visit = db.prepare(
+    "INSERT INTO visit (day,user_id,first,last,minutes,orders,mobile) VALUES (?,?,1,1,5,1,0)"
+  );
+  // Six days later is still the first week.
+  await visit.bind(dayOf(born + 6 * DAY), await id("leaves")).run();
+  await visit.bind(dayOf(born + 7 * DAY), await id("stays")).run();
+  assert.deepEqual(await origins(), [
+    { came: 3, due: 2, joined: 2, link: "x-video", stayed: 1 },
+    { came: 1, due: 0, joined: 0, link: "reddit", stayed: 0 },
+    { came: 0, due: 0, joined: 2, link: "", stayed: 0 },
+  ]);
+
+  // The label leaves with the account.
+  await call("delete", { name: "stays", password }, stays.cookie);
+  await until("SELECT COUNT(*) AS n FROM origin", 1);
+
+  // Nobody can fill the panel with invented links.
+  await db.exec(
+    "WITH RECURSIVE k(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM k WHERE n<200) INSERT INTO arrival SELECT '2026-01-01','lleno-'||n,1 FROM k"
+  );
+  await call("session", { from: "otro-mas" });
+  await call("session", { from: "reddit" });
+  await until("SELECT SUM(n) AS n FROM arrival WHERE link='reddit'", 2);
+  await until("SELECT COUNT(*) AS n FROM arrival WHERE link='otro-mas'", 0);
+});

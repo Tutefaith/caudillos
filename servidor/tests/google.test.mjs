@@ -139,7 +139,17 @@ test("Google opens new accounts and the ones from before", async (t) => {
   await veteran.call("register", old);
   await one.call("nombre", { name: "VETERANA" }, 409);
   assert.equal((await one.call("session")).naming, true);
-  const named = await one.call("nombre", { name: "Nueva_1" });
+  // The link they came by outlives the trip to Google.
+  const visitor = browser(mf);
+  await visitor.call("session", { from: "x-video" });
+  for (let n = 0; n < 50 && !(await count("arrival")); n++) {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  const named = await one.call("nombre", { from: "x-video", name: "Nueva_1" });
+  for (let n = 0; n < 50 && !(await count("origin")); n++) {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  assert.equal(await count("origin WHERE link='x-video'"), 1);
   assert.deepEqual(
     [named.user, named.google, named.password],
     ["Nueva_1", true, false]

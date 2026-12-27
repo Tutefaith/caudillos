@@ -12,6 +12,8 @@ import engine from "../../reglas/engine.wasm?url&inline";
 import { chat, chatRoom } from "./charla";
 import { christen, googleOptions, hasGoogle, join } from "./google";
 import {
+  arrive,
+  credit,
   isStaff,
   knock,
   metrics,
@@ -89,6 +91,8 @@ interface Command {
   caudilloRevision?: number;
   code?: string;
   days?: number;
+  /** The label of the link somebody came by. */
+  from?: string;
   message?: number;
   name: string;
   order?: Record<string, unknown>;
@@ -312,7 +316,8 @@ async function enter(
   env: Bindings,
   action: string,
   input: Command,
-  headers: Headers
+  headers: Headers,
+  ctx: ExecutionContext
 ) {
   if (action === "google") {
     return goToGoogle(env, input, headers, null);
@@ -394,6 +399,9 @@ async function enter(
       )
       .bind(user.id, digest(recoveryCode))
       .run();
+  }
+  if (action === "register") {
+    credited(env, user.id, input, ctx);
   }
   return reply(
     { ...(await profile(env, user)), recoveryCode },
@@ -560,6 +568,14 @@ async function playKnown(
   }
 }
 
+/** Nor does knowing which link brought a new account. */
+const credited = (
+  env: Bindings,
+  id: string,
+  { from }: Command,
+  ctx: ExecutionContext
+) => ctx.waitUntil(credit(env.DOMINIOS_DB, id, from).catch(() => undefined));
+
 /** Counting visits never delays nor breaks the game. */
 function visited(
   env: Bindings,
@@ -722,7 +738,8 @@ async function newcomer(
   action: string,
   input: Command,
   headers: Headers,
-  id: string
+  id: string,
+  ctx: ExecutionContext
 ) {
   const db = env.DOMINIOS_DB;
   if (action === "session") {
@@ -732,9 +749,11 @@ async function newcomer(
     return leaveAccount(env, auth, action, input, headers, id);
   }
   if (action === "nombre") {
-    return (await christen(db, id, input.name))
-      ? reply(await profile(env, { id, name: input.name }))
-      : error("Ese nombre ya está en uso. Probá con otro.", 409);
+    if (!(await christen(db, id, input.name))) {
+      return error("Ese nombre ya está en uso. Probá con otro.", 409);
+    }
+    credited(env, id, input, ctx);
+    return reply(await profile(env, { id, name: input.name }));
   }
   if (action !== "unir") {
     return error("Elegí tu nombre de jugador para seguir.", 409);
@@ -777,7 +796,7 @@ async function authenticated(
   }
   const { user } = session;
   if (!user.username) {
-    return newcomer(env, auth, action, input, headers, user.id);
+    return newcomer(env, auth, action, input, headers, user.id, ctx);
   }
   if (action !== "session" && user.name !== input.name) {
     return error("La cuenta ha cambiado. Recarga la página.", 409);
@@ -969,10 +988,10 @@ const DOORS = new Map([
 ]);
 
 /** Counts a visit without a session, unless somebody insists too much. */
-async function welcome(env: Bindings, headers: Headers) {
+async function welcome(env: Bindings, headers: Headers, from: unknown) {
   const key = `puerta:${headers.get("cf-connecting-ip") ?? "local"}`;
   if ((await env.DOMINIOS_LIMIT.limit({ key })).success) {
-    await knock(env.DOMINIOS_DB);
+    await Promise.all([knock(env.DOMINIOS_DB), arrive(env.DOMINIOS_DB, from)]);
   }
 }
 
@@ -1018,7 +1037,8 @@ export async function accounts(
     action === "session" &&
     !headers.get("cookie")?.includes("dominios.session_token=")
   ) {
-    ctx.waitUntil(welcome(env, headers).catch(() => undefined));
+    const from = (await bodyOf(request, true))?.from;
+    ctx.waitUntil(welcome(env, headers, from).catch(() => undefined));
     return reply({ google: hasGoogle(env), user: null });
   }
   const key = `ip:${headers.get("cf-connecting-ip") ?? "local"}`;
@@ -1036,7 +1056,7 @@ export async function accounts(
   }
   try {
     return ENTRY.has(action)
-      ? await enter(env, action, body, headers)
+      ? await enter(env, action, body, headers, ctx)
       : await insider(env, action, body, headers, ctx);
   } catch (e) {
     if (isAPIError(e)) {

@@ -8,6 +8,7 @@ import {
 } from "lucide";
 import { civs, maps } from "./game.js";
 import { meter } from "./medidor.js";
+import { arrive, origin, settle } from "./origen.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -128,6 +129,7 @@ export function playerAccounts({
         nameless = !!result.naming;
       }
       setPlayer(result);
+      if (player) settle();
     }
     return result;
   }
@@ -208,6 +210,7 @@ export function playerAccounts({
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.currentTarget));
       run(async () => {
+        if (!old) body.from = origin();
         await request(old ? "unir" : "nombre", body);
         nameless = false;
         lobby();
@@ -260,6 +263,7 @@ export function playerAccounts({
         name: remove ? player.user : fields.get("name"),
         password,
       };
+      if (register) body.from = origin();
       if (recover) body.code = fields.get("code").trim().toLowerCase();
       run(async () => {
         const result = await request(action, body);
@@ -382,7 +386,7 @@ export function playerAccounts({
     async init() {
       const news = returned();
       try {
-        await request("session");
+        await request("session", { from: arrive() || undefined });
         if (player) lobby();
         else form();
         if (news) (player ? notice : message)(news);

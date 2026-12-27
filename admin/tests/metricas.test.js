@@ -26,6 +26,7 @@ const blank = {
   speed: [],
   machines: [],
   errors: [],
+  origins: [],
   world: {
     annals: [],
     factions: [],
@@ -56,6 +57,24 @@ test("La escala llega siempre a un número redondo", () => {
     [0, 3, 5, 9, 11, 37, 41, 100, 1001].map(ceiling),
     [4, 4, 6, 10, 20, 40, 60, 100, 2000],
   );
+});
+
+test("Cada link muestra cuántos llegan, se registran y siguen", () => {
+  assert.ok(metricsPage(blank).includes("Todavía no llegó nadie por un link"));
+  const page = metricsPage({
+    ...blank,
+    origins: [
+      { link: "x-video", came: 40, joined: 10, due: 8, stayed: 2 },
+      { link: "reddit", came: 3, joined: 1, due: 0, stayed: 0 },
+      { link: "<b>", came: 1, joined: 0, due: 0, stayed: 0 },
+      { link: "", came: 0, joined: 5, due: 5, stayed: 1 },
+    ],
+  });
+  assert.ok(page.includes("<td>10 · 25 %</td><td>2 de 8 · 25 %</td>"));
+  assert.ok(page.includes("<td>faltan días</td>"));
+  assert.ok(page.includes("<td>Sin link</td><td>–</td><td>5</td>"));
+  assert.ok(page.includes("<td>&lt;b&gt;</td>"));
+  assert.ok(!/NaN|undefined/.test(page));
 });
 
 test("Las métricas se entienden sin datos y no dejan pasar HTML ajeno", () => {

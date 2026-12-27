@@ -139,7 +139,8 @@ En la pantalla de preparación elegí el mapa, tocá **Jugar contra otra persona
 ## Métricas y panel dev
 
 - **Panel dev** (F2, o el menú para quien administra): cuadros por segundo, tirones, costo del procesador y de la placa, resolución, memoria, red, sala y equipo, con un botón que copia el informe. Solo mide la placa mientras está abierto.
-- **Métricas** (en `/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe): en línea, activos por día, semana y mes, regreso, tiempo de juego, qué hacen, facciones, batallas, rendimiento por tipo de equipo y errores.
+- **Métricas** (en `/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe): en línea, activos por día, semana y mes, regreso, tiempo de juego, qué hacen, facciones, batallas, rendimiento por tipo de equipo, errores y de dónde llegan.
+- **Links con origen**: `caudillos.xyz/?de=x-video` cuenta cuántos llegaron, cuántos se registraron y cuántos siguen jugando a la semana. El nombre lleva minúsculas, números y guiones, y no hay que crearlo antes. El navegador lo recuerda 30 días y vale el último link.
 
 Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudflare Web Analytics cuenta las visitas a la página, también sin cookies; se activa y se mira en el panel de Cloudflare. Las visitas están atadas a la cuenta y se borran con ella. Las muestras de rendimiento y los errores no dicen de quién son y se guardan 90 días. El día se cuenta en hora argentina.
 
