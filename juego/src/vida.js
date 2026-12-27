@@ -7,11 +7,13 @@ import {
   beside,
   face,
   FIELDS,
+  FIRST_LAND,
   paths,
   pieces,
   SITES,
   spot,
   stage,
+  workOf,
 } from "./plano.js";
 import { land } from "./shore.js";
 
@@ -98,10 +100,49 @@ const TROOP = { idle: 0, walk: 1, act: 9 };
  * goes through a door. They cover less ground too, but not by as much. */
 export const BODY = 0.6;
 const GAIT = 0.74;
+// What each kind of work sounds like, and where its carts load.
+const NOISE = { 1: "campo", 2: "sierra", 3: "pico", 4: "cincel", 10: "campo" };
+const LOADING = {
+  1: [1.2, 1.9],
+  2: [0.3, 3.6],
+  3: [2.2, 2],
+  4: [-0.4, 1.6],
+  10: [1, 2.9],
+};
+// The ore mill is smaller than its picture, like everything in the country.
+const MILL = 0.75;
+
+// A heap of [cost, cell], the cheapest first.
+function push(heap, item) {
+  let n = heap.length;
+  while (n) {
+    const up = (n - 1) >> 1;
+    if (heap[up][0] <= item[0]) break;
+    heap[n] = heap[up];
+    n = up;
+  }
+  heap[n] = item;
+}
+function pull(heap) {
+  const top = heap[0],
+    item = heap.pop();
+  for (let n = 0; heap.length;) {
+    let next = 2 * n + 1;
+    if (next + 1 < heap.length && heap[next + 1][0] < heap[next][0]) next++;
+    if (next >= heap.length || heap[next][0] >= item[0]) {
+      heap[n] = item;
+      break;
+    }
+    heap[n] = heap[next];
+    n = next;
+  }
+  return top;
+}
 
 export class Life {
-  constructor({ map, levels, lots, troops, hero, civ, tint, solid, busy, id }) {
-    this.lots = lots; // the land of the settlement
+  constructor(o) {
+    const { map, levels, troops, hero, civ, tint, solid, busy, id } = o;
+    this.lots = o.lots ?? FIRST_LAND; // the land of the settlement
     this.map = map;
     this.levels = levels;
     this.stage = stage(levels);
@@ -110,12 +151,24 @@ export class Life {
     this.civ = civ;
     this.clock = 0;
     this.agents = [];
-    this.pieces = pieces(map, levels, id, lots);
+    this.busy = busy;
+    this.pieces = pieces(map, levels, id, this.lots).filter(
+      // Whoever builds clears the ground first.
+      (p) =>
+        !busy.includes(p.wild) ||
+        Math.hypot(p.x - SITES[p.wild][0], p.z - SITES[p.wild][1]) > 2.9,
+    );
     this.sources = [];
+    this.saws = [];
+    this.mills = [];
     // Open ground without trees: free sites, the yard and where animals graze.
-    this.clearings = SITES.map(([x, z]) => [x, z, 2.6]);
+    this.clearings = SITES.map(([x, z], n) => [
+      x,
+      z,
+      FIELDS.includes(n) ? 3.6 : 2.6,
+    ]);
     this.clearings.push([...spot(-11.5, 4.6), 3.6]);
-    this.path = paths(levels);
+    this.path = paths(levels, 1, this.lots);
     this.solid = [...solid, ...this.pieces];
     this.pave();
     this.settle();
@@ -181,18 +234,16 @@ export class Life {
     if (a < 0 || b < 0) return [];
     const best = new Float32Array(WIDE * DEEP).fill(1e9),
       back = new Int32Array(WIDE * DEEP).fill(-1),
+      done = new Uint8Array(WIDE * DEEP),
       open = [[0, a]],
       bx = b % WIDE,
       bz = Math.floor(b / WIDE);
     best[a] = 0;
     while (open.length) {
-      let low = 0;
-      for (let n = 1; n < open.length; n++)
-        if (open[n][0] < open[low][0]) low = n;
-      const [, c] = open[low];
-      open[low] = open[open.length - 1];
-      open.pop();
+      const c = pull(open)[1];
       if (c === b) break;
+      if (done[c]) continue;
+      done[c] = 1;
       const ci = c % WIDE,
         cj = Math.floor(c / WIDE);
       for (let dj = -1; dj <= 1; dj++)
@@ -214,7 +265,7 @@ export class Life {
           if (g < best[n]) {
             best[n] = g;
             back[n] = c;
-            open.push([g + Math.hypot(i - bx, j - bz), n]);
+            push(open, [g + Math.hypot(i - bx, j - bz), n]);
           }
         }
     }
@@ -279,7 +330,7 @@ export class Life {
   }
   settle() {
     const { stage: s, levels } = this,
-      sum = levels.reduce((a, b) => a + b, 0);
+      sum = levels.slice(0, 10).reduce((a, b) => a + b, 0);
     // Doors and corners people go to, some more than others.
     const homes = this.pieces.filter((p) =>
       ["casa", "teja", "azotea1", "azotea2", "altos", "toldo"].includes(p.name),
@@ -351,14 +402,23 @@ export class Life {
     herd("perro", 2 + s, plaza, 9, { restless: 4 });
     const [horses, cows, sheep, birds] = [
       [spot(-9.6, -6.6), spot(-12.6, 7.4), spot(5.4, -7.6), spot(-17, 0)],
-      [spot(-15, -8), spot(-18.5, 7), spot(7.5, -9), [-31, 2]],
-    ][s] ?? [spot(-20.5, -8.5), spot(-24.5, 3), [-33, 1]];
+      [spot(-15, -8), spot(-18.5, 7), spot(7.5, -9), [-29.6, 1.4]],
+    ][s] ?? [spot(-20.5, -8.5), spot(-24.5, 3), [-29.6, 1]];
     herd("caballo", 3, horses, s ? 4.4 : 3);
     herd("vaca", s < 1 ? 5 : 3, cows, s ? 4.4 : 3.4);
     herd("oveja", s < 1 ? 6 : 7, sheep, 3);
-    if (birds) herd("nandu", 4 - s, birds, 4);
+    if (birds) herd("nandu", 4 - s, birds, s ? 2.8 : 4);
+    // Wild cattle and horses graze where a ranch could stand.
+    const open = FIELDS.filter((n) => levels[n]),
+      free = FIELDS.filter(
+        (n) =>
+          !levels[n] && !this.busy.includes(n) && workOf(n, this.lots) === 10,
+      );
+    for (const n of free) {
+      herd("vaca", free.length > 4 ? 2 : 4, beside(n, 0, 0.8), 2.9);
+      herd("caballo", free.length > 4 ? 1 : 2, beside(n, 0.4, -0.6), 2.9);
+    }
     // Carts between the works and the store.
-    const open = FIELDS.filter((n) => levels[n]);
     if (open.length)
       for (let n = 0; n < 1 + (sum > 14) + (sum > 40) + (sum > 70); n++)
         this.add("carro", spot(-3.6, -8 + n * 5), {
@@ -370,119 +430,175 @@ export class Life {
         });
   }
   works() {
-    const crew = (n, u, v, angle, o) =>
-      land(this.map, ...beside(n, u, v), 0.3) &&
-      this.add("peon", beside(n, u, v), {
+    const open = FIELDS.filter((n) => this.levels[n]),
+      kinds = open.map((n) => workOf(n, this.lots));
+    for (const [i, n] of open.entries()) {
+      const kind = kinds[i],
+        level = this.levels[n];
+      this.sources.push({
+        kind: NOISE[kind],
+        x: SITES[n][0],
+        z: SITES[n][1],
+        // Several works of a kind are not several times as loud.
+        gain:
+          (0.5 + level / 20) /
+          Math.sqrt(kinds.filter((k) => NOISE[k] === NOISE[kind]).length),
+      });
+      // With the country full, each work shows fewer hands.
+      this.few = open.length > 6;
+      this[{ 1: "farm", 2: "wood", 3: "mine", 4: "quarry", 10: "ranch" }[kind]](
+        n,
+        level,
+      );
+    }
+  }
+  /** Somebody who works at (u, v) facing (tu, tv), both from the centre. */
+  crew(n, u, v, tu, tv, extra) {
+    const [x, z] = beside(n, u, v),
+      [a, b] = beside(n, tu, tv);
+    // The first of each work is always there.
+    if (extra && this.few && this.rand() > 0.35) return;
+    if (land(this.map, x, z, 0.3))
+      this.add("peon", [x, z], {
         go: "work",
-        angle,
+        angle: Math.atan2(a - x, b - z),
         state: "act",
         rate: 0.8 + this.rand() * 0.25,
-        ...o,
       });
-    const [, farm, mill, mine, quarry] = this.levels;
-    const near = (n, kind, gain) => {
-      if (this.levels[n])
-        this.sources.push({
-          kind,
-          x: SITES[n][0],
-          z: SITES[n][1],
-          gain: gain * (0.5 + this.levels[n] / 20),
-        });
-    };
-    near(1, "campo", 1);
-    near(2, "sierra", 1);
-    near(3, "pico", 1);
-    near(4, "cincel", 1);
-    if (farm) {
-      crew(1, 0.3, 2.9, -2.4);
-      if (farm > 1) crew(1, 3.2, 3.6, 2.8);
-      if (farm > 4) crew(1, -4, 3, 2.2);
-      if (farm > 6) crew(1, -5.2, 3, -2.6);
-      if (farm > 2)
-        this.add("arado", beside(1, -3, 5.4), {
-          go: "plough",
-          lane: 0,
-          coat: HIDES.vaca[4],
-          speed: 0.5,
-        });
-      this.add("mujer", beside(1, 2.2, -0.6), {
+  }
+  farm(n, level) {
+    this.crew(n, 1.5, 1.5, 2.4, 1.1);
+    if (level > 2) this.crew(n, -3.2, 2.9, -2.4, 2.9, true);
+    if (level > 4) this.crew(n, -0.2, 0.9, -1, 0.2, true);
+    if (level > 2)
+      this.add("arado", beside(n, -1.4, 2.3), {
+        go: "plough",
+        field: n,
+        lane: 0,
+        coat: HIDES.vaca[4],
+        speed: 0.5,
+      });
+    if (!this.few || n % 2)
+      this.add("mujer", beside(n, 1.4, -0.4), {
         go: "roam",
-        centre: beside(1, 2.2, -0.2),
-        r: 1.6,
+        centre: beside(n, 1.4, -0.2),
+        r: 1,
       });
-      const pen = beside(1, -2.4, -5);
-      if (farm > 3)
-        for (let n = 0; n < 2 + farm / 3; n++)
-          this.add("vaca", this.around(pen, 1.5), {
-            go: "roam",
-            centre: pen,
-            r: 1.5,
-            free: true,
-          });
-      for (let n = 0; n < 4; n++)
-        this.add("gallina", this.around(beside(1, 3.6, -0.2), 1.2), {
-          go: "roam",
-          centre: beside(1, 3.6, -0.2),
-          r: 1.4,
-          free: true,
-        });
-    }
-    if (mill) {
-      this.saws = [beside(2, 0, 0)];
-      if (mill > 7) this.saws.push(beside(2, -0.6, 3.6));
-      crew(2, -3.4, -3.2, 3.6);
-      if (mill > 3) crew(2, 2.4, -3.7, 2.9);
-      if (mill > 6) crew(2, -1, -4.3, 3.4);
-    }
-    if (mine) {
-      crew(3, 2, 0.7, 2.6);
-      if (mine > 1) crew(3, -2.1, 0.5, 3.6);
-      if (mine > 5) crew(3, 3.2, 1.2, 2.9);
-      if (mine > 7) crew(3, 6, 1, 3.1);
-      if (mine > 2) {
-        this.mill = beside(3, -1.4, 5);
-        this.pieces.push({
-          name: "tahona",
-          x: this.mill[0],
-          z: this.mill[1],
-          scale: 1,
-          r: 2.6,
-        });
-        this.mule = this.add("caballo", this.mill, {
+    for (let k = 0; k < (this.few ? 1 : 3); k++)
+      this.add("gallina", this.around(beside(n, 2.3, -0.5), 0.8), {
+        go: "roam",
+        centre: beside(n, 2.3, -0.5),
+        r: 0.9,
+        free: true,
+      });
+  }
+  wood(n, level) {
+    this.saws.push(beside(n, 0, 0.2));
+    if (level > 7) this.saws.push(beside(n, -0.3, 3.1));
+    this.crew(n, -3, -2.6, -3.6, -3);
+    if (level > 3) this.crew(n, 2, -3.3, 1.4, -3.7, true);
+    if (level > 6) this.crew(n, -0.7, -3.4, -1.2, -3.9, true);
+  }
+  mine(n, level) {
+    this.crew(n, -1.5, -0.4, -1.6, -1.6);
+    if (level > 1) this.crew(n, 1.5, -0.6, 1.4, -1.6, true);
+    if (level > 5) this.crew(n, -1.6, 0.8, -2.2, 1, true);
+    if (level > 7) this.crew(n, 2.9, -1.4, 2.8, -2.4, true);
+    if (level > 2) {
+      const [x, z] = beside(n, -2.3, 3);
+      this.pieces.push({ name: "tahona", x, z, scale: MILL, r: 2.6 * MILL });
+      this.mills.push(
+        this.add("caballo", [x, z], {
           go: "tread",
-          turn: 0,
+          mill: [x, z],
+          turn: this.rand() * 6.28,
           scale: 0.82,
           coat: [0.5, 0.36, 0.26],
-        });
-      }
-      this.add("peon", beside(3, 0.6, 1.8), {
-        go: "carry",
-        a: beside(3, 0.7, 0.9),
-        b: beside(3, -1.4, 2),
-      });
+        }),
+      );
     }
-    if (quarry) {
-      crew(4, -1.2, 0.9, 3.4);
-      if (quarry > 1) crew(4, 0.5, 0.8, 2.8);
-      if (quarry > 4) crew(4, 1.6, 0.6, 3.3);
-      if (quarry > 6) crew(4, -4.8, 2, 3.2);
-      this.add("peon", beside(4, -1.6, 1.8), {
+    if (!this.few || n % 2)
+      this.add("peon", beside(n, 0.4, 1), {
         go: "carry",
-        a: beside(4, -0.6, 1.4),
-        b: beside(4, -2.4, 3.2),
+        a: beside(n, 0.5, 0.4),
+        b: beside(n, -1.4, 1.3),
       });
-    }
+  }
+  quarry(n, level) {
+    this.crew(n, -0.9, 0, -0.9, -1.2);
+    if (level > 1) this.crew(n, 0.3, 0.1, 0.3, -1.2, true);
+    if (level > 4) this.crew(n, -1.4, 1.6, -2.1, 1.4, true);
+    if (level > 6) this.crew(n, -3.2, -1.8, -3.3, -2.7, true);
+    if (!this.few || n % 2)
+      this.add("peon", beside(n, -0.8, 0.9), {
+        go: "carry",
+        a: beside(n, -0.4, 0.6),
+        b: beside(n, 0.2, 2.3),
+      });
+  }
+  ranch(n, level) {
+    const pen = beside(n, -1.8, -1.2),
+      grass = beside(n, -1.4, 4.5),
+      many = this.few ? 0.4 : 1;
+    for (let k = 0; k < Math.round((2 + level / 3) * many); k++)
+      this.add("vaca", this.around(pen, 1.2), {
+        go: "roam",
+        centre: pen,
+        r: 1.2,
+        free: true,
+      });
+    for (let k = 0; k < Math.round((1 + level / 4) * many); k++)
+      this.add("vaca", this.around(grass, 1.6), {
+        go: "roam",
+        centre: grass,
+        r: 1.9,
+        free: true,
+      });
+    if (level > 4 && !this.few)
+      this.add("caballo", beside(n, 0.9, -3.4), {
+        go: "roam",
+        centre: beside(n, 0.7, -3.3),
+        r: 0.6,
+        free: true,
+      });
+    // Riders go round the herd, in the clothes of any neighbour.
+    for (let k = 0; k < (this.few ? n % 2 : level > 5 ? 2 : 1); k++)
+      this.add("jinete", beside(n, 0.6, 0.9 + k), {
+        go: "herd",
+        leg: k * 2,
+        round: [
+          [0.7, 0.9],
+          [-0.6, 4.5],
+          [-3.8, 2.4],
+          [-4.4, -1.6],
+          [-3.6, 2],
+          [2.6, 4.6],
+        ].map(([u, v]) => beside(n, u, v)),
+        coat: this.pick(HIDES.caballo),
+        speed: 1.2,
+        restless: 5,
+      });
+    // Somebody scrapes the hides and somebody else brings them.
+    this.crew(n, 1.5, 2.4, 1.7, 1.6);
+    if (level > 2 && !this.few)
+      this.add("peon", beside(n, 0.7, 0.4), {
+        go: "carry",
+        a: beside(n, 0.6, -0.3),
+        b: beside(n, 1.1, 1.2),
+      });
   }
   /** Men at work on whatever is being built. */
   scaffold(n) {
     const [x, z] = SITES[n];
     if (!this.levels[n]) this.pieces.push({ name: "obra", x, z, scale: 0.9 });
+    // Next to the walls of a house, or to the heap of a work that starts.
+    const near = this.levels[n] && !FIELDS.includes(n) ? 1 : 0.62;
     for (const [dx, dz, angle] of [
       [-1.9, 1.7, 2.4],
       [1.5, 2.2, 3.6],
       [-0.4, 2.7, 3.1],
     ])
-      this.add("peon", [x + dx, z + dz], {
+      this.add("peon", [x + dx * near, z + dz * near], {
         go: "work",
         angle,
         state: "act",
@@ -641,7 +757,7 @@ export class Life {
       a,
       a.leg % 2
         ? spot(2.4 - (a.leg % 3), -2.7)
-        : beside(field, field === 1 ? 2 : -1, field === 1 ? 4.4 : 5.6),
+        : beside(field, ...LOADING[workOf(field, this.lots)]),
     );
     if (a.way.length) a.leg++;
     a.wait = 6 + this.rand() * 5;
@@ -653,17 +769,24 @@ export class Life {
     a.wait = 1.2 + this.rand() * 2;
   }
   tread(a, dt) {
-    a.turn = (a.turn + dt * 0.36) % 6.2832;
-    a.x = this.mill[0] + Math.cos(a.turn) * 2.05;
-    a.z = this.mill[1] + Math.sin(a.turn) * 2.05;
+    a.turn = (a.turn + dt * 0.42) % 6.2832;
+    const reach = 2.05 * MILL;
+    a.x = a.mill[0] + Math.cos(a.turn) * reach;
+    a.z = a.mill[1] + Math.sin(a.turn) * reach;
     a.angle = Math.atan2(-Math.sin(a.turn), Math.cos(a.turn));
-    a.step = (a.step + (dt * 0.74) / a.scale / STRIDE.caballo) % 1;
+    a.step = (a.step + (dt * 0.42 * reach) / a.scale / STRIDE.caballo) % 1;
     a.state = "walk";
   }
   plough(a, dt) {
-    const lane = 4.5 + (a.lane % 4) * 0.75,
+    const lane = 1.8 + (a.lane % 4) * 0.5,
       east = a.lane % 2 === 0;
-    if (this.walk(a, dt, beside(1, east ? 0 : -4.4, lane))) a.lane++;
+    if (this.walk(a, dt, beside(a.field, east ? 0.1 : -2.9, lane))) a.lane++;
+  }
+  herd(a, dt) {
+    if (a.way.length) return void this.follow(a, dt);
+    if (this.rest(a, dt)) return;
+    this.head(a, a.round[a.leg % a.round.length]);
+    if (a.way.length) a.leg++;
   }
   work(a, dt) {
     a.step = (a.step + dt * a.rate) % 1;
@@ -775,8 +898,8 @@ export class Life {
       const f = extra.pueblo[p.name] ?? atlas.campo[p.name];
       if (p.name === "surcos") flat(f, p);
       else if (p.name === "corral") {
-        put(extra.pueblo.corral_a, p.x, p.z, 1, p.z - 2.6);
-        put(extra.pueblo.corral_b, p.x, p.z, 1, p.z + 1.4);
+        put(extra.pueblo.corral_a, p.x, p.z, p.scale, p.z - 2.6 * p.scale);
+        put(extra.pueblo.corral_b, p.x, p.z, p.scale, p.z + 1.4 * p.scale);
       } else {
         p.team ??= this.pick(CLOTH);
         p.coat ??= this.pick(CLOTH);
@@ -784,34 +907,32 @@ export class Life {
         put(f, p.x, p.z, p.scale, p.z - low, p.team, p.coat, p.name);
       }
     }
-    if (this.saws)
-      for (const [n, [x, z]] of this.saws.entries())
-        put(
-          extra.pueblo["sierra" + (Math.floor(this.clock * 7 + n * 2) % 6)],
-          x,
-          z,
-          0.66, // two men are part of the picture
-          z,
-          CLOTH[n + 1],
-        );
-    if (this.mill) {
-      const [x, z] = this.mill,
-        { turn } = this.mule,
+    for (const [n, [x, z]] of this.saws.entries())
+      put(
+        extra.pueblo["sierra" + (Math.floor(this.clock * 7 + n * 2) % 6)],
+        x,
+        z,
+        0.66, // two men are part of the picture
+        z,
+        CLOTH[(n + 1) % CLOTH.length],
+      );
+    for (const { mill, turn } of this.mills) {
+      const [x, z] = mill,
         [sx, sz] = [Math.cos(turn), Math.sin(turn)];
       put(
         extra.pueblo[
           "muela" + (((Math.round((-turn / Math.PI) * 8) % 16) + 16) % 16)
         ],
-        x + sx * 0.55,
-        z + sz * 0.55,
-        1,
+        x + sx * 0.55 * MILL,
+        z + sz * 0.55 * MILL,
+        MILL,
         z + 0.02 + sz * 0.5,
       );
       pole(
         z + 0.03 + Math.max(0, sz) * 1.6,
-        [x, 1.2, z],
-        [x + sx * 2.05, 0.6, z + sz * 2.05],
-        0.055,
+        [x, 1.2 * MILL, z],
+        [x + sx * 2.05 * MILL, 0.5, z + sz * 2.05 * MILL],
+        0.045,
         [0.24, 0.16, 0.1],
       );
     }

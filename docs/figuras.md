@@ -55,3 +55,7 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 - La vista liviana usa siempre el nivel `_1` y un mapa de sombras más chico.
 - `carreta.glb` y `arado.glb` los hace [juego/tools/carreta.mjs](../juego/tools/carreta.mjs). Son un esqueleto más: el eje de las ruedas gira con `walk`, y los bueyes caminan aparte.
 - Para probar sin los modelos de verdad: `node tools/figuras-prueba.mjs <carpeta vacía>` desde `juego/` arma muñecos que cumplen este contrato.
+
+## Quién trabaja en el campo
+
+`vida.js` reparte a la gente por lugar y por tipo de obra: `workOf(lugar, tierra)` de [plano.js](../juego/src/plano.js) dice qué se trabaja en cada uno de los diez lugares. Con más de seis lugares trabajados, cada uno muestra menos manos, para que el campo lleno cueste casi lo mismo que antes. Los arrieros de la vaquería son la figura `jinete` con ropa de vecino (`go: "herd"`), no hay un modelo aparte.
