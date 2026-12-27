@@ -401,6 +401,9 @@ async function truce(t) {
   assert.equal(state.threats.length, 0, "Nobody raids on the first day");
   assert.equal(last(state, "malon"), undefined);
   assert.equal(last(state, "agravio"), undefined);
-  // Time may have calmed them a little, but nobody has offended them.
-  assert.ok(people(state, RANQUELES).value >= rule(95, RANQUELES, LITORAL));
+  // A visit from their rivals may cost a point, but the town is no offence.
+  assert.ok(
+    people(state, RANQUELES).value >
+      rule(95, RANQUELES, LITORAL) + rule(97, 6) / 2
+  );
 }

@@ -7,6 +7,26 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-27-5",
+    title: "Los pueblos originarios",
+    items: [
+      {
+        title: "Quince naciones en su tierra",
+        text: "Cada una tiene su territorio, sus aliadas y sus rivales. Con obsequios, trueques y tratados se hace la paz. En sus toldos no se saquea ni se conquista.",
+        video: AT + "2026-12-27-5-pueblos.mp4",
+        poster: AT + "2026-12-27-5-pueblos.jpg",
+        alt: "Se toca la tierra de los ranqueles en el mapa y se abre su ficha, con su historia, cómo están con vos y lo que podés acordar.",
+      },
+      {
+        title: "Los malones se ven venir",
+        text: "Salen de los toldos y cruzan el mapa. Los avistan tus mangrullos, tus puestos y tus aliados. Si se llevan algo, perseguilos. Hay tres días de tregua para empezar.",
+        video: AT + "2026-12-27-5-malon.mp4",
+        poster: AT + "2026-12-27-5-malon.jpg",
+        alt: "Un malón ranquel sale de los toldos y avanza por el mapa hacia un pueblo. Otro vuelve con lo que se llevó.",
+      },
+    ],
+  },
+  {
     id: "2026-12-27-4",
     title: "Niebla, caminos y chasquis",
     items: [
