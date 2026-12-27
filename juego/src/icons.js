@@ -27,6 +27,8 @@ const NAMES = [
   "galpon",
   "pulperia",
   "carreta",
+  "cueros",
+  "vaqueria",
 ];
 export const COLS = 6,
   ROWS = 4;

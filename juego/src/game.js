@@ -89,6 +89,8 @@ export function unitName(kind, faction) {
   return names[kind];
 }
 export const resources = ["Alimento", "Madera", "Oro", "Piedra"];
+/** What the settlements of the world keep. A battle has no use for hides. */
+export const wares = [...resources, "Cueros"];
 export const clamp = (n, a, b) => Math.max(a, Math.min(n, b));
 export function random(seed) {
   return () => {
@@ -141,7 +143,7 @@ export class Game {
   static village(module, { map, civ, hero, troops, levels }) {
     const setup = new Array(24).fill(0);
     setup.splice(0, 7, map, civ, 0, hero ? 1 : 0, ...troops);
-    setup.splice(14, 10, ...levels);
+    setup.splice(14, 10, ...levels.slice(0, 10));
     return new Game(module, civ, map, (civ + 1) % 5, 0, {
       call: "village",
       setup,

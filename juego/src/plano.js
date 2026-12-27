@@ -24,8 +24,20 @@ export const SITES = [
   [-24.71, 17.1],
   [-7.52, 15.13],
   [-9.06, 24.71],
+  // Six more out in the country. What each one is depends on the land.
+  [-4.5, -27],
+  [-3.5, -16],
+  [-34, -27],
+  [-35, -14.5],
+  [-22, -28],
+  [-5, -6.5],
 ];
-export const FIELDS = [1, 2, 3, 4]; // the ones out in the country
+/** Building that stands on a place: the first ten are always the same. */
+const LANDS = [1, 2, 3, 4, 10];
+export const FIRST_LAND = [0, 1, 2, 3, 4, 4];
+export const workOf = (n, land = FIRST_LAND) =>
+  n < 10 ? n : LANDS[land[n - 10]];
+export const FIELDS = [1, 2, 3, 4, 10, 11, 12, 13, 14, 15]; // out in the country
 
 export const stages = [
   "Asentamiento",
@@ -211,7 +223,7 @@ const GIRTH = {
 };
 
 /** Everything that stands in the settlement besides the ten buildings. */
-export function pieces(map, levels, seed = 1) {
+export function pieces(map, levels, seed = 1, lots = FIRST_LAND) {
   const s = stage(levels),
     list = [];
   const add = (name, [x, z], scale = 1, girth = GIRTH[name] ?? 1.3) => {
@@ -269,7 +281,8 @@ export function pieces(map, levels, seed = 1) {
     ])
       add("farol", at(u, v), 0.95);
   for (const n of FIELDS)
-    for (const [name, u, v, first, scale = 1] of WORKSHOPS[n])
+    for (const [name, u, v, first, scale = 1] of WORKSHOPS[workOf(n, lots)] ??
+      [])
       if (levels[n] >= first) {
         const [x, z] = SITES[n];
         add(

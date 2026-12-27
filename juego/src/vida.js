@@ -100,7 +100,8 @@ export const BODY = 0.6;
 const GAIT = 0.74;
 
 export class Life {
-  constructor({ map, levels, troops, hero, civ, tint, solid, busy, id }) {
+  constructor({ map, levels, lots, troops, hero, civ, tint, solid, busy, id }) {
+    this.lots = lots; // the land of the settlement
     this.map = map;
     this.levels = levels;
     this.stage = stage(levels);
@@ -109,7 +110,7 @@ export class Life {
     this.civ = civ;
     this.clock = 0;
     this.agents = [];
-    this.pieces = pieces(map, levels, id);
+    this.pieces = pieces(map, levels, id, lots);
     this.sources = [];
     // Open ground without trees: free sites, the yard and where animals graze.
     this.clearings = SITES.map(([x, z]) => [x, z, 2.6]);

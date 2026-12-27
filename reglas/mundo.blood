@@ -1,7 +1,8 @@
 /// The persistent world: what things cost, how long they take and what the land
 /// holds. The server and the browser read these same rules, so neither can
 /// disagree with the other. Buildings: 0 comandancia, 1 chacra, 2 aserradero,
-/// 3 mina, 4 cantera, 5 galpón, 6 casas, 7 cuartel, 8 mangrullo, 9 pulpería.
+/// 3 mina, 4 cantera, 5 galpón, 6 casas, 7 cuartel, 8 mangrullo, 9 mercado,
+/// 10 vaquería. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
 /// Troops: 2 lancer, 3 rifleman, 4 rider, 5 settlers' cart.
 namespace dominios
 
@@ -10,22 +11,23 @@ const CITIES: u64 = 36
 const PROVINCES: u64 = 26
 /// From this province on, the land is the Empire's. No caudillo settles there.
 const EMPIRE: u64 = 24
-const COST: [f64; 40] = [
-    120.0,160.0,60.0,120.0,
-    40.0,90.0,30.0,40.0,
-    60.0,40.0,30.0,50.0,
-    80.0,100.0,20.0,60.0,
-    60.0,90.0,40.0,20.0,
-    40.0,120.0,30.0,80.0,
-    60.0,100.0,20.0,40.0,
-    120.0,130.0,80.0,100.0,
-    50.0,140.0,60.0,130.0,
-    90.0,110.0,90.0,60.0
+const COST: [f64; 55] = [
+    120.0,160.0,60.0,120.0,0.0,
+    40.0,90.0,30.0,40.0,0.0,
+    60.0,40.0,30.0,50.0,0.0,
+    80.0,100.0,20.0,60.0,0.0,
+    60.0,90.0,40.0,20.0,0.0,
+    40.0,120.0,30.0,80.0,0.0,
+    60.0,100.0,20.0,40.0,0.0,
+    120.0,130.0,80.0,100.0,40.0,
+    50.0,140.0,60.0,130.0,0.0,
+    90.0,110.0,90.0,60.0,30.0,
+    50.0,100.0,30.0,30.0,0.0
 ]
 /// Seconds that the first level takes.
-const WORK: [f64; 10] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0]
+const WORK: [f64; 11] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0]
 /// Comandancia level that each building asks for.
-const NEEDS: [f64; 10] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,3.0]
+const NEEDS: [f64; 11] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0]
 
 fn power(b: f64, n: f64) -> f64 {
     let v: f64 = 1.0
@@ -36,7 +38,7 @@ fn power(b: f64, n: f64) -> f64 {
 fn tidy(v: f64, step: f64) -> f64 { std.f64.floor(v/step+0.5)*step }
 
 /// Price of raising building b to a level, in resource r.
-fn works(b: u64, level: f64, r: u64) -> f64 { tidy(COST[b*4+r]*power(1.58,level-1.0),5.0) }
+fn works(b: u64, level: f64, r: u64) -> f64 { tidy(COST[b*5+r]*power(1.58,level-1.0),5.0) }
 fn span(b: u64, level: f64, home: f64) -> f64 {
     std.f64.floor(WORK[b]*power(1.86,level-1.0)*(1.0-0.04*std.num.max(0.0,home-1.0)))
 }
@@ -54,6 +56,8 @@ fn hidden(level: f64) -> f64 { tidy(120.0*power(1.34,level),10.0) }
 fn housing(houses: f64, home: f64) -> f64 { 6.0+10.0*houses+4.0*home }
 fn ration(k: f64) -> f64 { if k == 4.0 { 4.0 } else if k == 5.0 { 6.0 } else { 2.0 } }
 fn recruit(k: f64, r: u64, civ: f64) -> f64 {
+    // Saddles, and the hides that cover a cart.
+    if r == 4 { return if k == 4.0 { 60.0 } else if k == 5.0 { 200.0 } else { 0.0 } }
     if k == 5.0 { return 800.0 }
     price(k,r,civ)*2.0
 }
@@ -135,6 +139,86 @@ fn scene(x: f64, y: f64) -> f64 {
     1.0
 }
 
+/// The land. Every settlement has one place for each of the four basic works
+/// and six more that depend on where it stands. Kinds: 0 chacra, 1 aserradero,
+/// 2 mina, 3 cantera, 4 vaquería. First towns always get the same six.
+const LOTS: u64 = 6
+const FIRST_LAND: [f64; 6] = [0.0,1.0,2.0,3.0,4.0,4.0]
+/// What pampa, woodland, sierra and river bank are good for.
+const SOIL: [f64; 20] = [
+    0.38,0.06,0.05,0.08,0.43,
+    0.18,0.46,0.06,0.08,0.22,
+    0.07,0.08,0.44,0.36,0.05,
+    0.46,0.20,0.03,0.11,0.20
+]
+fn omens(x: f64, y: f64, n: u64) -> u64 { dice(dice(dice(y.to_u64()*1543+x.to_u64()*389+n*7919+41))) }
+/// Weight of a kind on a cell: its own ground and the ground around it, so
+/// that a town at the foot of the sierra already finds metal.
+fn soil(x: f64, y: f64, k: u64) -> f64 {
+    let all: f64 = 0.0
+    let seen: f64 = 0.0
+    for j in 0..5u64 {
+        for i in 0..5u64 {
+            let t = tract(x+i.to_f64()-2.0,y+j.to_f64()-2.0)
+            if t > 0 {
+                let near: f64 = if i == 2 && j == 2 { 8.0 } else { 1.0 }
+                all += near*SOIL[(t/32)*5+k]
+                seen += near
+            }
+        }
+    }
+    if seen > 0.0 { all/seen } else { 0.0 }
+}
+/// Some lands are full of a single thing: its kind plus one, or 0.
+fn bonanza(x: f64, y: f64) -> f64 {
+    if !vacant(x,y) { return 0.0 }
+    if (omens(x,y,9)/65536)%1000 >= 25 { return 0.0 }
+    let roll = ((omens(x,y,10)/65536)%1000).to_f64()/1000.0
+    let t = tract(x,y)/32
+    let sum: f64 = 0.0
+    for k in 0..5u64 {
+        sum += SOIL[t*5+k]
+        if roll < sum { return k.to_f64()+1.0 }
+    }
+    5.0
+}
+/// Chance, 0 to 1, that each of the six places turns out to be of a kind.
+fn promise(x: f64, y: f64, kind: f64) -> f64 {
+    if !(kind >= 0.0 && kind < 5.0) || tract(x,y) == 0 { return 0.0 }
+    let all: f64 = 0.0
+    let own: f64 = 0.0
+    for k in 0..5u64 {
+        // No two cells are the same.
+        let v = soil(x,y,k)*(0.55+0.9*((omens(x,y,k)/65536)%1000).to_f64()/1000.0)
+        all += v
+        if k.to_f64() == kind { own = v }
+    }
+    let share = own/all
+    let rich = bonanza(x,y)
+    if rich == 0.0 { return share }
+    share*0.18+(if rich-1.0 == kind { 0.82 } else { 0.0 })
+}
+/// Kind that a roll from 0 to 1 finds on a cell.
+fn prospect(x: f64, y: f64, roll: f64) -> f64 {
+    let sum: f64 = 0.0
+    for k in 0..5u64 {
+        sum += promise(x,y,k.to_f64())
+        if roll < sum { return k.to_f64() }
+    }
+    4.0
+}
+/// The old cities live off what made them famous.
+fn heritage(n: f64, slot: u64) -> f64 {
+    let gift = GIFT[n.to_u64()-1]
+    if gift > 3.0 { return FIRST_LAND[slot] }
+    if slot < 4 { gift } else if slot == 4 { if gift == 0.0 { 1.0 } else { 0.0 } } else { 4.0 }
+}
+/// Cells that the offers of a mercado reach. Friends hear of them further off.
+fn renown(level: f64, friend: f64) -> f64 {
+    if level < 3.0 { return 0.0 }
+    (10.0+2.0*level)*(if friend > 0.0 { 2.0 } else { 1.0 })
+}
+
 /// Events. A raid measures itself against the settlement it is after: `size` is
 /// the sum of its ten levels. Those who come from the frontier ride.
 fn horde(size: f64) -> f64 { 2.0+size*0.25+size*size/300.0 }
@@ -152,7 +236,7 @@ fn tribute(size: f64, r: u64) -> f64 {
     tidy(horde(size)*each,10.0)
 }
 /// What a beaten raid of n leaves behind: its cattle and some silver.
-fn spoils(n: f64, r: u64) -> f64 { tidy(n*(if r == 0 { 12.0 } else if r == 2 { 5.0 } else { 0.0 }),10.0) }
+fn spoils(n: f64, r: u64) -> f64 { tidy(n*(if r == 0 { 12.0 } else if r == 2 { 5.0 } else if r == 4 { 4.0 } else { 0.0 }),10.0) }
 /// Smugglers ask for a quarter of a storehouse and pay better than any shop.
 fn deal(store: f64, side: f64) -> f64 {
     let asked = tidy(storage(store)*0.25,50.0)
@@ -265,14 +349,14 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
 
 @export("rule")
 pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
-    if op == 1 { return if a < 10.0 && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%4) } else { -1.0 } }
-    if op == 2 { return if a < 10.0 && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
+    if op == 1 { return if a < 11.0 && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
+    if op == 2 { return if a < 11.0 && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
     if op == 3 { return harvest(a,b,c,d,e) }
     if op == 4 { return storage(a) }
     if op == 5 { return hidden(a) }
     if op == 6 { return housing(a,b) }
     if op == 7 { return ration(a) }
-    if op == 8 { return recruit(a,b.to_u64()%4,c) }
+    if op == 8 { return recruit(a,b.to_u64()%5,c) }
     if op == 9 { return drill(a,b) }
     if op == 10 { return rank(a) }
     if op == 11 { return burden(a) }
@@ -283,8 +367,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 16 { return outlaws(a,b) }
     if op == 17 { return plunder(a) }
     if op == 18 { return scene(a,b) }
-    if op == 19 { return if a < 10.0 { NEEDS[a.to_u64()] } else { 99.0 } }
-    // What a pulpería hands over for each unit, and what its carts can move.
+    if op == 19 { return if a < 11.0 { NEEDS[a.to_u64()] } else { 99.0 } }
+    // What a mercado hands over for each unit, and what its carts can move.
     if op == 20 { return 0.5+0.03*a }
     if op == 21 { return 600.0*a }
     if op == 22 { return if a >= 1.0 && a <= CITIES.to_f64() { (if b == 0.0 { CITY_X[a.to_u64()-1] } else { CITY_Y[a.to_u64()-1] }).to_f64() } else { -1.0 } }
@@ -301,14 +385,24 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 32 { return raid(a,b,c,d) }
     if op == 33 { return escort(a) }
     if op == 34 { return deal(a,b) }
-    if op == 35 { return tribute(a,b.to_u64()%4) }
-    if op == 36 { return spoils(a,b.to_u64()%4) }
+    if op == 35 { return tribute(a,b.to_u64()%5) }
+    if op == 36 { return spoils(a,b.to_u64()%5) }
     if op == 37 { return drought(a) }
-    if op == 38 { return wells(a,b.to_u64()%4) }
+    if op == 38 { return wells(a,b.to_u64()%5) }
     if op == 39 { return omen(a,b) }
     if op == 40 { return if a < 6.0 { SPANS[a.to_u64()] } else { 0.0 } }
     if op == 41 { return frontier(a,b) }
     if op == 42 { return hideout(a,b,c,d,e) }
+    if op == 43 { return promise(a,b,c) }
+    if op == 44 { return prospect(a,b,c) }
+    if op == 45 { return if a >= 0.0 && a < LOTS.to_f64() { FIRST_LAND[a.to_u64()] } else { -1.0 } }
+    if op == 46 { return if a >= 1.0 && a <= CITIES.to_f64() && b >= 0.0 && b < LOTS.to_f64() { heritage(a,b.to_u64()) } else { -1.0 } }
+    if op == 47 { return bonanza(a,b) }
+    // Meat that a vaquería gives besides the hides, as a share of them.
+    if op == 48 { return 0.3 }
+    if op == 49 { return renown(a,b) }
+    // The most that one side of a deal may give for each unit of the other.
+    if op == 50 { return 2.0 }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }
@@ -328,6 +422,45 @@ test "Growth costs more every level and the cities stand in their provinces" {
     }
     assert tract(-1.0,0.0) == 0
     assert tract(400.0,0.0) == 0
+}
+
+test "The land promises what its ground can give" {
+    let found: f64 = 0.0
+    let free: f64 = 0.0
+    let shares = Vec.filled<f64>(20,0.0)
+    let cells = Vec.filled<f64>(4,0.0)
+    for y in 0..ROWS {
+        for x in 0..COLS {
+            let a = x.to_f64()
+            let b = y.to_f64()
+            // One of every few is enough to know them all.
+            if (x+y*3)%7 == 0 && vacant(a,b) {
+                free += 1.0
+                let rich = bonanza(a,b)
+                let sum: f64 = 0.0
+                let t = tract(a,b)/32
+                cells[t] += 1.0
+                for k in 0..5u64 {
+                    let share = promise(a,b,k.to_f64())
+                    assert share >= 0.0
+                    sum += share
+                    shares[t*5+k] += share
+                }
+                assert sum > 0.999 && sum < 1.001
+                if rich > 0.0 { found += 1.0; assert promise(a,b,rich-1.0) > 0.8 }
+            }
+        }
+    }
+    assert found > free*0.01 && found < free*0.05
+    // Cattle and wheat on the pampa, metal and stone in the sierra.
+    assert shares[4]+shares[0] > 0.7*cells[0]
+    assert shares[6] > shares[5] && shares[6] > shares[9]
+    assert shares[12]+shares[13] > 0.6*cells[2]
+    assert shares[15] > shares[16]
+    let x = CITY_X[0].to_f64()-3.0
+    let y = CITY_Y[0].to_f64()
+    assert prospect(x,y,0.0) == 0.0 && prospect(x,y,1.0) == 4.0
+    assert renown(2.0,1.0) == 0.0 && renown(3.0,1.0) > renown(3.0,0.0)
 }
 
 test "Luck decides an even battle and never a hopeless one" {
