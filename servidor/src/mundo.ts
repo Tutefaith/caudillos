@@ -43,6 +43,19 @@ import {
   WAYS,
   within,
 } from "./peaje";
+import {
+  BOND,
+  type Camp,
+  cutOff,
+  FAITH,
+  NATIONS,
+  nationOf,
+  Peoples,
+  raidName,
+  sighted,
+  type Watcher,
+  warriors,
+} from "./pueblos";
 
 // The shared world. One object keeps every settlement, march and battle, and
 // wakes up only when something is due. All amounts come from the Blood rules.
@@ -71,6 +84,7 @@ const RAID = 1;
 const DROUGHT = 3;
 /** Spans of rule 40. */
 const [WARNING, STAY, DRY, REST, WHIM, FIRST] = [0, 1, 2, 3, 4, 5];
+/** Raids that set out before the nations had their camps on the map. */
 const CHACO = 30;
 const CITIES = 36;
 const EMPIRE = 24;
@@ -184,6 +198,7 @@ type Errand =
   | "comercio"
   | "fundar"
   | "mangrullo"
+  | "persecucion"
   | "puesto"
   | "refuerzo"
   | "venta"
@@ -215,10 +230,14 @@ interface March {
     route?: Route;
     /** Outposts it is going around. */
     shun?: [number, number][];
+    /** The march that a party of riders is after. */
+    prey?: number;
     /** Faction of its owner. */
     side?: number;
     /** How much of the way, from 0 to 10.000, was already told. */
     told?: number;
+    /** From which town warriors are taking the cattle away. */
+    victim?: number;
     /** What was paid on the way, to tell it at the end. */
     tolls?: { loot: Goods; place: string; user: string }[];
     /** Where a chasqui is telling them to go, and when he reaches them. */
@@ -267,6 +286,8 @@ interface Battle {
   /** What they carried, and where they were going if this was on their way. */
   trip: {
     loot?: Goods;
+    /** Warriors who were caught on their way home, with what they took. */
+    prey?: { camp: number; loot: Goods; troops: Army; victim?: number };
     onward?: Pick<March, "kind" | "name" | "play" | "trip" | "x" | "y">;
   };
   troops: Army;
@@ -349,6 +370,10 @@ const raiders = (from: number) => `~m${from}`;
 const smugglers = (level: number) => `~c${level}`;
 const outsider = (id: string | null) => (id?.startsWith("~") ? id : undefined);
 function alias(id: string | null) {
+  const warriorsOf = nationOf(id);
+  if (warriorsOf) {
+    return raidName(warriorsOf.nation);
+  }
   if (id === raiders(CHACO)) {
     return "Malón del Chaco";
   }
@@ -409,6 +434,7 @@ CREATE INDEX IF NOT EXISTS happening_owner ON happening (owner);
 CREATE INDEX IF NOT EXISTS happening_town ON happening (town);
 CREATE INDEX IF NOT EXISTS happening_land ON happening (province);
 CREATE INDEX IF NOT EXISTS happening_kind ON happening (kind);
+${BOND}
 CREATE TABLE IF NOT EXISTS ${MARK} (at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
 `;
@@ -542,6 +568,7 @@ export class Mundo {
   private readonly omens: number[];
   private readonly calm: boolean;
   private readonly env: Bindings;
+  private readonly peoples: Peoples;
   /** The old world and the new one know each other. The rest are alone. */
   private readonly role: "new" | "old" | null;
   /** The new one has everything, or the old one gave it. */
@@ -559,6 +586,13 @@ export class Mundo {
     this.calm = env.DOMINIOS_SUERTE === "calma";
     this.omens = [...(env.DOMINIOS_SUERTE ?? "")].map(Number).filter(Boolean);
     this.sql.exec(SCHEMA);
+    this.peoples = new Peoples({
+      haste: this.haste,
+      rows: (query, ...values) => this.rows(query, ...values),
+      write: (query, ...values) => {
+        this.sql.exec(query, ...values);
+      },
+    });
     ctx.storage.transactionSync(() => this.modernize());
     const { DOMINIOS_MUNDO: worlds } = env;
     const isNamed = (name: string) =>
@@ -1326,6 +1360,12 @@ export class Mundo {
       case "pozos":
         this.dig(mine(), now);
         break;
+      case "pueblo":
+        this.treat(player, mine(), order, now);
+        break;
+      case "perseguir":
+        this.pursue(player, mine(), order, now);
+        break;
       case "chasquis":
         this.hire(mine(), order, now);
         break;
@@ -1635,7 +1675,7 @@ export class Mundo {
     back?: { lasts: number; mail?: boolean; route: Route }
   ) {
     const side = this.player(march.owner)?.leader.faction;
-    const { paid, pass } = march.trip ?? {};
+    const { paid, pass, prey } = march.trip ?? {};
     const { cost, route } = back
       ? { cost: 0, route: back.route }
       : travel(
@@ -1668,6 +1708,7 @@ export class Mundo {
         pace: Math.round((pace * 1000) / this.haste),
         paid,
         pass,
+        prey,
         route,
         side,
       })
@@ -1802,6 +1843,7 @@ export class Mundo {
       ...this.postsOf(id)
         .filter((p) => sum(p.troops))
         .map((p): Eye => [p.x, p.y, rule(53, p.kind)]),
+      ...this.peoples.eyes(id, Date.now()),
     ];
   }
 
@@ -1909,7 +1951,11 @@ export class Mundo {
       ...Object.keys(news.towns),
       ...news.gone,
     ];
-    if (!cells.length) {
+    const camps = this.peoples.camps(now).filter(({ x, y }) => {
+      const share = near(x, y);
+      return share > told && share <= so;
+    });
+    if (!(cells.length || camps.length)) {
       return;
     }
     // Whatever was seen within a few minutes travels in the same saddlebag.
@@ -1935,6 +1981,22 @@ export class Mundo {
         towns: only(news.towns),
       });
       march.trip = { ...march.trip, told: last };
+    }
+    if (camps.length) {
+      const last = Math.max(...camps.map(({ x, y }) => near(x, y)));
+      this.dispatch(march, mind, {
+        camps: Object.fromEntries(
+          camps.map(({ id, x, y }) => [id, { at: pass(near(x, y)), x, y }])
+        ),
+        gone: [],
+        left: pass(last),
+        posts: {},
+        towns: {},
+      });
+      march.trip = {
+        ...march.trip,
+        told: Math.max(last, march.trip.told ?? -1),
+      };
     }
     this.sql.exec(
       "UPDATE march SET trip=? WHERE id=?",
@@ -2094,6 +2156,7 @@ export class Mundo {
       armies: [...this.marches().values()].flatMap((m) =>
         this.column(m, id, eyes, lookouts, now)
       ),
+      camps: this.camping(eyes, mind, now),
       cleared: cleared.filter(([x, y]) => sees(eyes, x, y)),
       dry,
       posts: [
@@ -2114,6 +2177,27 @@ export class Mundo {
         ),
       ],
     };
+  }
+
+  /** The camps in sight, and the others where they were the last time: camp,
+   * nation, column, row, whether it stays there and when it was seen. */
+  private camping(eyes: Eye[], mind: Memory, now: number) {
+    return this.peoples.camps(now).flatMap(({ id, nation, settled, x, y }) => {
+      const live = sees(eyes, x, y);
+      const seen = live ? { at: 0, x, y } : mind.camps?.[id];
+      return seen
+        ? [
+            [
+              id,
+              nation,
+              Number(seen.x.toFixed(2)),
+              Number(seen.y.toFixed(2)),
+              Number(settled),
+              seen.at,
+            ],
+          ]
+        : [];
+    });
   }
 
   /** Somebody else on the move, if they can be seen right now: only where they
@@ -2623,6 +2707,7 @@ export class Mundo {
     if (ruin) {
       this.dropPost(ruin, now);
     }
+    this.trespass(player, march, "post", now);
     const [post] = this.rows<Post>(
       "INSERT INTO post (owner,kind,x,y,name,town,troops,food,at,due,warned,refill,rules) VALUES (?,?,?,?,?,?,?,?,?,?,0,0,?) RETURNING *",
       player.id,
@@ -3765,16 +3850,16 @@ export class Mundo {
       this.deliver(march, target, now);
       return;
     }
-    if (outsider(march.owner) && target?.owner) {
-      this.besiege(march, target, now);
-    }
     if (!player) {
+      this.storm(march, target, now);
       return;
     }
     this.account(march, now);
     const post = target ? undefined : this.postAt(march.x, march.y);
     if (march.kind === "chasqui") {
       this.dismount(player, march, now);
+    } else if (march.kind === "persecucion") {
+      this.intercept(player, march, now);
     } else if (POST_KINDS.includes(march.kind)) {
       this.raise(player, march, now);
     } else if (
@@ -3798,6 +3883,13 @@ export class Mundo {
       this.turnBack(player, march, now);
     } else {
       this.goHome(player, march, march.troops, march.loot, now);
+    }
+  }
+
+  /** A raid gets to a town. Those who go home with the cattle just leave. */
+  private storm(march: March, target: Town | undefined, now: number) {
+    if (outsider(march.owner) && march.kind === "ataque" && target?.owner) {
+      this.besiege(march, target, now);
     }
   }
 
@@ -3871,6 +3963,7 @@ export class Mundo {
     ) {
       const { land } = this.found(player.id, march.name, march.x, march.y, now);
       this.report(player.id, now, { kind: "fundar", land, place: march.name });
+      this.trespass(player, march, "town", now);
       return;
     }
     this.report(player.id, now, { kind: "ocupado", place: march.name });
@@ -4007,18 +4100,20 @@ export class Mundo {
     march: March,
     target: Town | undefined,
     now: number,
-    onward?: Battle["trip"]["onward"]
+    onward?: Battle["trip"]["onward"],
+    caught?: March
   ) {
-    const post = target ? undefined : this.postAt(march.x, march.y);
+    const post = target || caught ? undefined : this.postAt(march.x, march.y);
     const foe = this.player((target ?? post)?.owner ?? null);
-    const [cart] = target
-      ? []
-      : this.rows<Happening>(
-          "SELECT * FROM happening WHERE kind='trato' AND owner=? AND x=? AND y=?",
-          march.owner,
-          march.x,
-          march.y
-        );
+    const [cart] =
+      target || caught
+        ? []
+        : this.rows<Happening>(
+            "SELECT * FROM happening WHERE kind='trato' AND owner=? AND x=? AND y=?",
+            march.owner,
+            march.x,
+            march.y
+          );
     if (cart) {
       // Nobody trades with whoever sent soldiers.
       this.sql.exec("DELETE FROM happening WHERE id=?", cart.id);
@@ -4033,7 +4128,8 @@ export class Mundo {
       march.y,
       JSON.stringify(march.troops),
       march.hero,
-      cart ? smugglers(cart.level) : ((target ?? post)?.owner ?? null),
+      caught?.owner ??
+        (cart ? smugglers(cart.level) : ((target ?? post)?.owner ?? null)),
       march.play,
       Number(foe !== undefined && march.foeplay > 0),
       // Without anyone who wants to lead it, luck decides on the spot.
@@ -4042,6 +4138,12 @@ export class Mundo {
       JSON.stringify({
         loot: sum(march.loot) ? march.loot : undefined,
         onward,
+        prey: caught && {
+          camp: nationOf(caught.owner)?.camp ?? 0,
+          loot: caught.loot,
+          troops: caught.troops,
+          victim: caught.trip.victim,
+        },
       })
     );
   }
@@ -4134,6 +4236,8 @@ export class Mundo {
       battle.foe = post.troops;
       battle.foeowner = post.owner;
       this.ration({ ...this.feed({ ...post }, now), troops: [0, 0, 0] });
+    } else if (battle.trip.prey) {
+      battle.foe = battle.trip.prey.troops.slice(0, 3) as Troops;
     } else {
       const level = this.outlaws(battle);
       battle.foe = [2, 3, 4].map((k) => rule(16, level, k)) as Troops;
@@ -4271,12 +4375,14 @@ export class Mundo {
     if (town) {
       this.afterDefence(battle, town, outcome, conquered, now);
     }
+    this.takeHome(battle, town, outcome, loot, now);
     const common = {
       ...this.tale(battle, outcome),
       conquered,
       foeName: this.player(battle.foeowner)?.user ?? place,
       loot,
       name: attacker?.user ?? alias(battle.owner),
+      nation: (nationOf(battle.owner) ?? nationOf(battle.foeowner))?.nation,
       place,
       post: post?.kind,
     };
@@ -4340,6 +4446,9 @@ export class Mundo {
     outcome: Outcome
   ): Goods {
     const post = this.garrisonOf(battle);
+    if (battle.trip.prey) {
+      return battle.trip.prey.loot;
+    }
     if (!(town || post)) {
       const v = rule(17, this.outlaws(battle));
       return goods(() => v);
@@ -4656,7 +4765,7 @@ export class Mundo {
     // Whatever cannot happen now leaves its turn to the smugglers.
     if (
       !(
-        (omen === RAID && this.raid(town, now)) ||
+        (omen === RAID && this.raid(player, town, now)) ||
         (omen === DROUGHT && this.parch(town, now))
       )
     ) {
@@ -4664,42 +4773,406 @@ export class Mundo {
     }
   }
 
-  private raid(town: Town, now: number) {
+  private raid(player: Player, town: Town, now: number) {
     if (this.heading(town.x, town.y).some((m) => outsider(m.owner))) {
       return false;
     }
+    if (rule(41, town.x, town.y) >= 0) {
+      const camp = this.peoples.muster(this.whoIs(player), town, now);
+      if (camp === "peace") {
+        return this.receiveGuests(player, town, now);
+      }
+      if (camp) {
+        this.sally(town, camp, now);
+        return true;
+      }
+    }
     const cols = rule(23, 0);
-    const border = rule(41, town.x, town.y);
-    const cell =
-      border < 0 ? rule(42, town.x, town.y, 8, 14, Math.random()) : border;
+    const cell = rule(42, town.x, town.y, 8, 14, Math.random());
     if (cell < 0) {
       return false;
     }
     const [fx, fy] = [cell % cols, Math.floor(cell / cols)];
-    const luck = Math.random();
-    const owner = raiders(border < 0 ? 0 : province(fx, fy));
-    const troops = [2, 3, 4].map((k) =>
-      rule(32, bulk(town), k, Number(border >= 0), luck)
-    );
-    const [{ id }] = this.rows<{ id: number }>(
-      "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive) VALUES (?,'ataque',0,?,?,?,?,?,0,'[0,0,0,0,0]','',0,?,?) RETURNING id",
-      owner,
-      town.x,
-      town.y,
+    this.threaten(town, now, {
+      arrive: now + this.spell(WARNING),
+      depart: now,
+      frontier: 0,
       fx,
       fy,
-      JSON.stringify([...troops, 0]),
-      now,
-      now + this.spell(WARNING)
+      owner: raiders(0),
+      trip: {},
+    });
+    return true;
+  }
+
+  /** Warriors of a nation leave their camp and follow the old trails. */
+  private sally(town: Town, camp: Camp, now: number) {
+    const { route, ...when } = this.peoples.sally(
+      camp,
+      town,
+      this.spell(WARNING),
+      now
     );
-    this.track(id);
+    this.threaten(town, now, {
+      ...when,
+      frontier: 1,
+      owner: warriors(camp.nation, camp.id),
+      trip: { route },
+    });
+  }
+
+  private threaten(
+    town: Town,
+    now: number,
+    raid: Pick<March, "arrive" | "depart" | "fx" | "fy" | "owner" | "trip"> & {
+      frontier: number;
+    }
+  ) {
+    const luck = Math.random();
+    const troops = [2, 3, 4].map((k) =>
+      rule(32, bulk(town), k, raid.frontier, luck)
+    );
+    this.roam(raid.owner, [...troops, 0] as Army, {
+      ...raid,
+      kind: "ataque",
+      loot: nothing(),
+      x: town.x,
+      y: town.y,
+    });
     this.note("evento:malon", now);
     this.report(town.owner ?? "", now, {
       kind: "malon",
-      name: alias(owner),
+      name: alias(raid.owner),
+      nation: nationOf(raid.owner)?.nation,
+      place: town.name,
+    });
+  }
+
+  /** Puts somebody without an account on the road. */
+  private roam(
+    owner: string,
+    troops: Army,
+    march: Pick<
+      March,
+      "arrive" | "depart" | "fx" | "fy" | "kind" | "loot" | "trip" | "x" | "y"
+    >
+  ) {
+    const [{ id }] = this.rows<{ id: number }>(
+      "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES (?,?,0,?,?,?,?,?,0,?,'',0,?,?,?) RETURNING id",
+      owner,
+      march.kind,
+      march.x,
+      march.y,
+      march.fx,
+      march.fy,
+      JSON.stringify(troops),
+      JSON.stringify(march.loot),
+      march.depart,
+      march.arrive,
+      JSON.stringify(march.trip)
+    );
+    this.track(id);
+  }
+
+  // The nations -----------------------------------------------------------------
+
+  private whoIs({ id, leader }: Player) {
+    return { faction: leader.faction, id };
+  }
+
+  /** Some people of a nation with no quarrel come to the plaza to trade. */
+  private receiveGuests(player: Player, town: Town, now: number) {
+    const camp = this.peoples.visitor(this.whoIs(player), town, now);
+    if (!camp) {
+      return false;
+    }
+    const { nation } = camp;
+    const gift = only(rule(94, nation, 1), rule(104, bulk(town)));
+    this.settle(town, now);
+    this.stow(town, gift);
+    this.peoples.visited(this.whoIs(player), nation, now);
+    // They also tell where they are camping.
+    this.meetCamps(player.id, [camp], now);
+    this.note("evento:visita", now);
+    this.report(player.id, now, {
+      kind: "visita",
+      loot: gift,
+      nation,
       place: town.name,
     });
     return true;
+  }
+
+  private meetCamps(id: string, camps: Camp[], now: number) {
+    const mind = this.mind(id, now);
+    const fresh = camps.filter(
+      (c) => now - (mind.camps?.[c.id]?.at ?? 0) > HOUR / this.haste
+    );
+    if (fresh.length) {
+      mind.camps = {
+        ...mind.camps,
+        ...Object.fromEntries(
+          fresh.map(({ id: camp, x, y }) => [camp, { at: now, x, y }])
+        ),
+      };
+      this.keepInMind(id, mind);
+    }
+  }
+
+  private trespass(
+    player: Player,
+    { name, x, y }: March,
+    kind: "post" | "town",
+    now: number
+  ) {
+    const harm = this.peoples.trespass(this.whoIs(player), { x, y }, kind, now);
+    if (harm) {
+      this.note(harm.broken ? "pueblo:roto" : "pueblo:tierra", now);
+      this.report(player.id, now, { ...harm, kind: "agravio", place: name });
+    }
+  }
+
+  /** Gifts, treaties, barters and calls for help. */
+  private treat(
+    player: Player,
+    town: Town,
+    order: Record<string, unknown>,
+    now: number
+  ) {
+    const { nation, que } = order;
+    if (!(natural(nation, NATIONS) && nation)) {
+      return refuse("Elegí con qué pueblo hablar.");
+    }
+    const who = this.whoIs(player);
+    const mind = this.mind(player.id, now);
+    if (!this.peoples.contact(nation, this.townsOf(player.id), mind, now)) {
+      refuse("Ningún mensajero tuyo sabe dónde acampan.");
+    }
+    const bond = this.peoples.bond(player.id, who.faction, nation, now);
+    const size = bulk(town);
+    const trusts = (which: keyof typeof FAITH, text: string) =>
+      bond.value >= rule(108, FAITH[which]) || refuse(text);
+    if (que === "obsequio") {
+      if (bond.gift > now) {
+        refuse("Ya recibieron un obsequio tuyo hace poco.");
+      }
+      this.pay(
+        town,
+        goods((r) => rule(101, size, r))
+      );
+      this.peoples.given(who, nation, now);
+    } else if (que === "tratado") {
+      trusts(
+        "treaty",
+        "No quieren parlamentar con vos. Empezá por un obsequio."
+      );
+      if (bond.until - now > this.peoples.term("renew")) {
+        refuse("El tratado sigue en pie. Renovalo cuando esté por vencer.");
+      }
+      this.pay(
+        town,
+        goods((r) => rule(102, size, bond.value, r))
+      );
+      this.peoples.agreed(who, nation, now);
+      this.callOff(player, nation, now);
+    } else if (que === "trueque") {
+      trusts("swap", "No quieren comerciar con vos.");
+      if (bond.swap > now) {
+        refuse("Ya hicieron trueque hace poco. Esperá a que vuelvan.");
+      }
+      this.pay(town, only(rule(94, nation, 2), rule(103, size, bond.value, 0)));
+      this.stow(
+        town,
+        only(rule(94, nation, 1), rule(103, size, bond.value, 1))
+      );
+      this.peoples.bartered(who, nation, now);
+    } else if (que === "lanzas") {
+      if (bond.until <= now) {
+        refuse("Primero hace falta un tratado.");
+      }
+      trusts("spears", "Todavía no confían tanto en vos.");
+      if (bond.spears > now) {
+        refuse("Ya te mandaron lanzas hace poco.");
+      }
+      const riders = rule(105, size, 0);
+      this.pay(town, only(0, rule(105, size, 1)));
+      town.troops = add(town.troops, [0, 0, riders, 0]);
+      this.store(town);
+      this.peoples.called(who, nation, now);
+    } else {
+      return refuse("Orden desconocida.");
+    }
+    this.note(`pueblo:${que}`, now);
+  }
+
+  /** A treaty also turns back the warriors who were already on their way. */
+  private callOff(player: Player, nation: number, now: number) {
+    for (const { x, y } of this.townsOf(player.id)) {
+      for (const march of this.heading(x, y)) {
+        if (
+          march.kind === "ataque" &&
+          nationOf(march.owner)?.nation === nation
+        ) {
+          this.untrack(march.id);
+          this.report(player.id, now, {
+            kind: "pacto",
+            name: alias(march.owner),
+            nation,
+            place: this.townAt(x, y)?.name,
+          });
+        }
+      }
+    }
+  }
+
+  /** Warriors who won go home with the cattle, or go on if they were caught
+   * and got away. */
+  private takeHome(
+    battle: Battle,
+    town: Town | undefined,
+    outcome: Outcome,
+    loot: Goods,
+    now: number
+  ) {
+    const { prey } = battle.trip;
+    const owner = prey ? battle.foeowner : battle.owner;
+    const won = prey ? !outcome.won : outcome.won;
+    const people = nationOf(owner);
+    const troops = [...(prey ? outcome.foe : outcome.left), 0] as Army;
+    if (!(people && owner && won && sum(troops))) {
+      return;
+    }
+    const { arrive, route, x, y } = this.peoples.homeward(
+      people.camp,
+      battle,
+      now
+    );
+    this.roam(owner, troops, {
+      arrive,
+      depart: now,
+      fx: battle.x,
+      fy: battle.y,
+      kind: "vuelta",
+      loot: prey?.loot ?? loot,
+      trip: { route, victim: prey?.victim ?? town?.id },
+      x,
+      y,
+    });
+  }
+
+  /** The ones who are taking away what somebody had. */
+  private robbers(towns: Town[], now: number) {
+    const own = new Set(towns.map((t) => t.id));
+    return [...this.marches().values()].filter(
+      ({ arrive, kind, owner, trip: { victim } }) =>
+        kind === "vuelta" &&
+        victim !== undefined &&
+        own.has(victim) &&
+        arrive > now &&
+        nationOf(owner)
+    );
+  }
+
+  /** Riders go after them, to where they can still cut them off. */
+  private pursue(
+    player: Player,
+    town: Town,
+    order: Record<string, unknown>,
+    now: number
+  ) {
+    const prey = this.robbers(this.townsOf(player.id), now).find(
+      (m) => m.id === order.march
+    );
+    if (!prey) {
+      return refuse("Ya no hay rastro de ellos.");
+    }
+    const troops = this.muster(player, town, order, now);
+    const hero = order.hero === true;
+    const pace = (this.pace(player, troops, hero) * 1000) / this.haste;
+    const spot = cutOff(prey, town, pace, now);
+    if (!spot) {
+      return refuse("No los alcanzan antes de que lleguen a sus toldos.");
+    }
+    town.troops = town.troops.map((n, i) => n - troops[i]) as Army;
+    this.store(town);
+    if (hero) {
+      this.storeHero({ ...player, home: 0 });
+    }
+    this.depart(
+      {
+        fx: town.x,
+        fy: town.y,
+        hero: Number(hero),
+        kind: "persecucion",
+        loot: nothing(),
+        name: alias(prey.owner),
+        origin: town.id,
+        owner: player.id,
+        play: Number(order.play === true),
+        trip: { prey: prey.id },
+        troops,
+        x: spot.x,
+        y: spot.y,
+      },
+      // They wait for them there if they get there first.
+      ((spot.t - now) * this.haste) / (spot.cost * 1000),
+      now
+    );
+  }
+
+  private intercept(player: Player, march: March, now: number) {
+    const prey = this.marches().get(march.trip.prey ?? 0);
+    if (!prey || prey.kind !== "vuelta" || prey.arrive <= now) {
+      this.report(player.id, now, { kind: "vacio", x: march.x, y: march.y });
+      this.goHome(player, march, march.troops, march.loot, now);
+      return;
+    }
+    this.untrack(prey.id);
+    const nation = nationOf(prey.owner)?.nation;
+    if (nation) {
+      this.peoples.chased(this.whoIs(player), nation, now);
+    }
+    this.note("pueblo:persecucion", now);
+    this.besiege(march, undefined, now, undefined, prey);
+  }
+
+  /** Everybody who may have seen warriors on their way to a town. */
+  private watchers(id: string, towns: Town[], now: number) {
+    const near = rule(53, 3);
+    return [
+      ...towns.map(
+        ({ levels, name, x, y }): Watcher => ({
+          counts: levels[TOWER] > 0,
+          far: rule(53, 0, levels[TOWER]),
+          kind: "pueblo",
+          name,
+          x,
+          y,
+        })
+      ),
+      ...this.postsOf(id)
+        .filter((p) => sum(p.troops))
+        .map(
+          ({ kind, name, x, y }): Watcher => ({
+            counts: kind === LOOKOUT,
+            far: rule(53, kind),
+            kind: kind === LOOKOUT ? "mangrullo" : "puesto",
+            name,
+            x,
+            y,
+          })
+        ),
+      ...this.peoples.watchers(id, now),
+      ...this.marchesOf(id).map((march) => ({
+        counts: false,
+        far: near,
+        kind: "marcha" as const,
+        march,
+        name: march.kind,
+        x: march.x,
+        y: march.y,
+      })),
+    ];
   }
 
   /** They know what is missing in a town, and what there is too much of. */
@@ -4823,9 +5296,15 @@ export class Mundo {
     }
     this.pay(town, this.tribute(town));
     this.untrack(march.id);
+    const people = nationOf(march.owner)?.nation;
+    const player = this.player(id);
+    if (people && player) {
+      this.peoples.paidOff(this.whoIs(player), people, now);
+    }
     this.report(id, now, {
       kind: "pacto",
       name: alias(march.owner),
+      nation: people,
       place: town.name,
     });
   }
@@ -4921,6 +5400,7 @@ export class Mundo {
     this.sql.exec("DELETE FROM report WHERE owner=?", id);
     this.news.delete(id);
     this.sql.exec("DELETE FROM fate WHERE owner=?", id);
+    this.peoples.forget(id);
     this.sql.exec("DELETE FROM happening WHERE owner=?", id);
     this.sql.exec("DELETE FROM player WHERE id=?", id);
     this.stalls = undefined;
@@ -4999,6 +5479,14 @@ export class Mundo {
       this.recount(march, now);
     }
     const posts = this.postsOf(id);
+    if (player) {
+      const eyes = this.eyes(id, towns);
+      this.meetCamps(
+        id,
+        this.peoples.camps(now).filter(({ x, y }) => sees(eyes, x, y)),
+        now
+      );
+    }
     const { label, knows } = this.gazetteer(player, towns, now);
     const soon = (a: March, b: March) => a.arrive - b.arrive;
     const marches = this.marchesOf(id)
@@ -5015,13 +5503,28 @@ export class Mundo {
         },
       }));
     // Where they come from is only told to whoever knows the place.
-    const approach = (m: March) => {
-      const open = outsider(m.owner) || knows(m.fx, m.fy);
+    let watching: Watcher[] | undefined;
+    // About warriors, only what somebody saw. That they are coming, and who
+    // they are, is heard by everyone.
+    const spotted = (m: March) => {
+      if (!nationOf(m.owner)) {
+        return;
+      }
+      watching ??= this.watchers(id, towns, now);
+      return sighted(m, watching, now) ?? null;
+    };
+    const approach = (m: March, seen = spotted(m)) => {
+      const open =
+        seen === undefined
+          ? outsider(m.owner) || knows(m.fx, m.fy)
+          : seen !== null;
       return {
         arrive: m.arrive,
         // How long it takes would tell how far it comes from.
         depart: open ? m.depart : 0,
         from: label(m.fx, m.fy),
+        nation: nationOf(m.owner)?.nation,
+        seen,
         fx: open ? m.fx : m.x,
         fy: open ? m.fy : m.y,
         id: m.id,
@@ -5065,7 +5568,10 @@ export class Mundo {
         // Only those without a caudillo can be bought off.
         price: outsider(m.owner) ? this.tribute(town) : null,
         // A watchtower lets you count them on the road.
-        size: town.levels[TOWER] ? sum(m.troops) + m.hero : null,
+        size:
+          town.levels[TOWER] || seen.seen?.counts
+            ? sum(m.troops) + m.hero
+            : null,
         user: this.player(m.owner)?.user ?? alias(m.owner),
       }));
     const incoming = visitors
@@ -5124,6 +5630,24 @@ export class Mundo {
       offers: this.offers(player, towns, knows),
       posts: posts.map((p) => this.outlook(p, now)),
       prisa: this.haste,
+      pueblos: player
+        ? this.peoples.view(this.whoIs(player), towns, this.mind(id, now), now)
+        : [],
+      robos: this.robbers(towns, now).map((m) => ({
+        arrive: m.arrive,
+        depart: m.depart,
+        fx: m.fx,
+        fy: m.fy,
+        id: m.id,
+        loot: m.loot,
+        nation: nationOf(m.owner)?.nation,
+        route: m.trip.route,
+        size: sum(m.troops),
+        town: m.trip.victim,
+        user: alias(m.owner),
+        x: m.x,
+        y: m.y,
+      })),
       reach: this.reach(id),
       reports: this.told(id),
       // Chasquis on their way home with news, and how many are left.

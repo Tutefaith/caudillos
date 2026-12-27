@@ -35,6 +35,8 @@ export interface Seen<T> {
 }
 /** Things seen at some moment, by cell. */
 export interface Sightings {
+  /** Where each camp of the nations was, and when. */
+  camps?: Record<string, { at: number; x: number; y: number }>;
   posts: Record<string, Seen<Watch>>;
   towns: Record<string, Seen<Place>>;
 }
@@ -105,6 +107,14 @@ export function learn<T>(
   return true;
 }
 
+function learnCamps(mind: Memory, camps: Sightings["camps"] = {}) {
+  for (const [id, seen] of Object.entries(camps)) {
+    if (!((mind.camps?.[id]?.at ?? 0) >= seen.at)) {
+      mind.camps = { ...mind.camps, [id]: seen };
+    }
+  }
+}
+
 /** Whatever has already got home becomes what is known. */
 export function hear(mind: Memory, now: number) {
   const due = mind.news.filter(
@@ -114,7 +124,8 @@ export function hear(mind: Memory, now: number) {
     return false;
   }
   mind.news = mind.news.filter((n) => !due.includes(n));
-  for (const { gone, left, posts, towns } of due) {
+  for (const { camps, gone, left, posts, towns } of due) {
+    learnCamps(mind, camps);
     for (const cell of gone) {
       for (const known of [mind.posts, mind.towns]) {
         if (known[cell]?.at < left) {
