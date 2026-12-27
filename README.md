@@ -141,7 +141,7 @@ En la pantalla de preparación elegí el mapa, tocá **Jugar contra otra persona
 - **Panel dev** (F2, o el menú para quien administra): cuadros por segundo, tirones, costo del procesador y de la placa, resolución, memoria, red, sala y equipo, con un botón que copia el informe. Solo mide la placa mientras está abierto.
 - **Métricas** (en `/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe): en línea, activos por día, semana y mes, regreso, tiempo de juego, qué hacen, facciones, batallas, rendimiento por tipo de equipo y errores.
 
-Todo queda en la base del juego, sin servicios de terceros ni cookies nuevas. Las visitas están atadas a la cuenta y se borran con ella. Las muestras de rendimiento y los errores no dicen de quién son y se guardan 90 días. El día se cuenta en hora argentina.
+Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudflare Web Analytics cuenta las visitas a la página, también sin cookies; se activa y se mira en el panel de Cloudflare. Las visitas están atadas a la cuenta y se borran con ella. Las muestras de rendimiento y los errores no dicen de quién son y se guardan 90 días. El día se cuenta en hora argentina.
 
 Para sumar a alguien: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
 
