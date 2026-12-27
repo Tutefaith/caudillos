@@ -9,6 +9,7 @@ import {
 import { civs, maps } from "./game.js";
 import { meter } from "./medidor.js";
 import { arrive, origin, settle } from "./origen.js";
+import { forgets, plays, seen } from "./puerta.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -130,6 +131,7 @@ export function playerAccounts({
       }
       setPlayer(result);
       if (player) settle();
+      if (player || nameless) plays();
     }
     return result;
   }
@@ -268,6 +270,7 @@ export function playerAccounts({
       run(async () => {
         const result = await request(action, body);
         if (remove) {
+          forgets();
           location.reload();
           notice("Cuenta eliminada");
           return;
@@ -384,11 +387,15 @@ export function playerAccounts({
   setPlayer(null);
   return {
     async init() {
-      const news = returned();
+      const news = returned(),
+        // The button of the landing goes straight to a new account.
+        fresh = location.hash === "#cuenta";
+      if (fresh)
+        history.replaceState(null, "", location.pathname + location.search);
       try {
-        await request("session", { from: arrive() || undefined });
+        await request("session", { from: arrive() || undefined, seen: seen() });
         if (player) lobby();
-        else form();
+        else form(fresh ? "register" : "login");
         if (news) (player ? notice : message)(news);
       } catch (err) {
         form();

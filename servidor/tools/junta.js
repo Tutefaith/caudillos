@@ -5,7 +5,9 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 const at = (path) => new URL(`../${path}`, import.meta.url);
 rmSync(at("public"), { recursive: true, force: true });
 mkdirSync(at("public"), { recursive: true });
-cpSync(at("../juego/dist/index.html"), at("public/index.html"));
+// The first thing anybody sees tells about the game, which is a step further.
+cpSync(at("../juego/dist/portada"), at("public"), { recursive: true });
+cpSync(at("../juego/dist/index.html"), at("public/jugar.html"));
 cpSync(at("../admin/dist/index.html"), at("public/panel.html"));
 cpSync(at("../juego/dist/assets"), at("public/assets"), { recursive: true });
 // Their names change with what they hold, so nobody downloads them twice.
@@ -16,6 +18,12 @@ writeFileSync(
 cpSync(at("../juego/public/caudillos"), at("public/caudillos"), {
   recursive: true,
 });
-for (const file of ["favicon.ico", "manifest.webmanifest", "privacidad.html"]) {
+for (const file of [
+  "favicon.ico",
+  "manifest.webmanifest",
+  "privacidad.html",
+  "robots.txt",
+  "sitemap.xml",
+]) {
   cpSync(at(`../juego/public/${file}`), at(`public/${file}`));
 }

@@ -4,13 +4,16 @@ import { Miniflare } from "miniflare";
 
 export const origin = "https://caudillos.xyz";
 
-/** The compiled worker, with everything production gives it. */
+/** The compiled worker, with everything production gives it. `more` is for
+ * whoever also needs the pages, a port or a world that is kept, and `empty` is
+ * false when the tables are already there. */
 export async function site(
   t,
   bindings = {},
   turns = 150,
   outside = undefined,
-  more = {}
+  more = {},
+  empty = true
 ) {
   const assets = await readdir("dist/ssr/assets");
   const mf = new Miniflare({
@@ -48,7 +51,7 @@ export async function site(
   });
   t.after(() => mf.dispose());
   const db = await mf.getD1Database("DOMINIOS_DB");
-  for (const file of (await readdir("migrations")).sort()) {
+  for (const file of empty ? (await readdir("migrations")).sort() : []) {
     const sql = await readFile(`migrations/${file}`, "utf8");
     await db.exec(sql.replaceAll("\n", " ").replaceAll(";", ";\n").trim());
   }

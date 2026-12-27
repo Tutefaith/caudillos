@@ -193,6 +193,28 @@ gh workflow run caudillos.yml -R ataschz/me
 
 **Para anunciar una novedad:** agregá la actualización al principio de `UPDATES` en [juego/src/novedades.js](juego/src/novedades.js), con la fecha como `id`, y dejá los videos y sus imágenes en [juego/public/caudillos/novedades](juego/public/caudillos/novedades). Cada video va en mp4 H.264 de 960×540, sin sonido, de 4 a 8 segundos y hasta 900 KB; la imagen, en JPEG de hasta 60 KB. Una prueba lo comprueba. El sitio no sirve archivos por partes, algo que Safari exige para los videos, así que el juego los baja enteros y los reproduce desde la memoria.
 
+### La portada
+
+Quien llega por primera vez a caudillos.xyz ve la portada, que cuenta de qué se trata, y no el ingreso. Está en [juego/portada](juego/portada): HTML y CSS, sin el motor ni los dibujos del juego, y se lee también sin JavaScript.
+
+| Dirección | Qué muestra |
+| --- | --- |
+| `/` | La portada a quien es nuevo. El juego a quien ya jugó en ese navegador (cookie `caudillos-juega`), a quien trae una invitación (`?sala=`) y a quien vuelve de Google (`?google=`) |
+| `/jugar` | Siempre el juego. Con `#cuenta` abre directo **Crear cuenta** |
+| `/portada` | Siempre la portada, para verla con la sesión abierta |
+| `/novedades` | Todos los cambios, por fecha |
+
+Elige el servidor, en [worker.ts](servidor/src/worker.ts), así que quien juega no ve pasar la portada. Un `?de=` se cuenta una sola vez: lo cuenta la página a la que llega.
+
+- **Novedades:** salen de [juego/src/novedades.js](juego/src/novedades.js), la misma lista que muestra el juego. Lo anterior a esa lista está en [juego/portada/historia.js](juego/portada/historia.js).
+- **Lo que todavía no salió** se escribe en la portada entre `<!--si nombre-->` y `<!--fin-->`, y se prende en `LIVE`, en [juego/portada/vite.config.js](juego/portada/vite.config.js).
+- **Capturas:** [juego/tools/capturas.mjs](juego/tools/capturas.mjs) las saca de una copia local del juego, con jugadores inventados. Necesita ffmpeg, Chromium y puppeteer-core.
+
+```sh
+bun run build
+PUPPETEER=<carpeta con puppeteer-core> CHROME=<chromium> node juego/tools/capturas.mjs campo mapa
+```
+
 Todas las noches el mundo deja una copia en la tabla `backup` de la base, y se guardan las últimas siete.
 
 **Discord:** [discord/plan.js](discord/plan.js) dice qué canales, roles, textos y filtros tiene el servidor, y [discord/armar.js](discord/armar.js) agrega lo que falte. Lee el token del bot de la variable `DISCORD_BOT_TOKEN`, se puede repetir y nunca borra nada.
@@ -229,3 +251,9 @@ node discord/armar.js --aplicar
 - [juego/tests/mundo.test.js](juego/tests/mundo.test.js) comprueba el mapa, los costos y las batallas del mundo.
 - [juego/tests/plano.test.js](juego/tests/plano.test.js) comprueba que el plano coincida con Blood y que nadie camine sobre el agua.
 - [Avisos de terceros](THIRD_PARTY_NOTICES.txt).
+
+## Licencia
+
+- **Código:** [AGPL-3.0](LICENSE). Podés usarlo, estudiarlo y modificarlo. Si abrís al público un servidor con tu versión, tenés que ofrecer su código a quienes lo usan.
+- **Arte, textos, nombre y logo:** reservados. [Qué se puede hacer con ellos](LICENSE-ARTE.md).
+- **Lo de terceros:** conserva su licencia, en [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

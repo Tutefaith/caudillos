@@ -336,6 +336,12 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
     );
     lay(way);
     if (n < 0) {
+      // The list opens at what is happening now.
+      const now = bed.querySelector("[aria-current]"),
+        list = now?.closest(".indice");
+      if (list)
+        list.scrollTop =
+          now.offsetTop - list.clientHeight + now.offsetHeight * 4;
       hush();
       clock = null;
       playing = false;

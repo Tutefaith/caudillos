@@ -102,6 +102,8 @@ interface Command {
   pulse?: Pulse;
   revision?: number;
   save?: Snapshot;
+  /** The landing has counted this visit already. */
+  seen?: boolean;
 }
 interface Snapshot {
   ai: { aiTime: number; raid: number; round: number };
@@ -987,11 +989,15 @@ const DOORS = new Map([
   ["duelo", enterRoom],
 ]);
 
-/** Counts a visit without a session, unless somebody insists too much. */
-async function welcome(env: Bindings, headers: Headers, from: unknown) {
+/** Counts a visit without a session, unless somebody insists too much. The
+ * landing counts it, and then the game that opens from there says so. */
+async function welcome(env: Bindings, headers: Headers, said: Command | null) {
   const key = `puerta:${headers.get("cf-connecting-ip") ?? "local"}`;
   if ((await env.DOMINIOS_LIMIT.limit({ key })).success) {
-    await Promise.all([knock(env.DOMINIOS_DB), arrive(env.DOMINIOS_DB, from)]);
+    await Promise.all([
+      said?.seen === true ? undefined : knock(env.DOMINIOS_DB),
+      arrive(env.DOMINIOS_DB, said?.from),
+    ]);
   }
 }
 
@@ -1037,8 +1043,8 @@ export async function accounts(
     action === "session" &&
     !headers.get("cookie")?.includes("dominios.session_token=")
   ) {
-    const from = (await bodyOf(request, true))?.from;
-    ctx.waitUntil(welcome(env, headers, from).catch(() => undefined));
+    const said = await bodyOf(request, true);
+    ctx.waitUntil(welcome(env, headers, said).catch(() => undefined));
     return reply({ google: hasGoogle(env), user: null });
   }
   const key = `ip:${headers.get("cf-connecting-ip") ?? "local"}`;

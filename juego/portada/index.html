@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Whoever has played in this browser and lost the mark that the server
+         reads goes to the game before anything is painted. -->
+    <script>
+      if (location.pathname === "/")
+        try {
+          var kept = "juega novedades sonido ahorro escala".split(" ");
+          for (var i = 0; i < kept.length && !window.leaving; i++)
+            window.leaving = localStorage.getItem("caudillos-" + kept[i]);
+          if (window.leaving) {
+            document.documentElement.className = "leaving";
+            document.cookie =
+              "caudillos-juega=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure";
+            location.replace("/jugar" + location.search + location.hash);
+          }
+        } catch (e) {}
+    </script>
+    <title>
+      Caudillos, estrategia online en las guerras civiles argentinas
+    </title>
+    <meta
+      name="description"
+      content="Fundá tu pueblo, juntá tropa y disputá el Río de la Plata en un mapa que comparten todos. Gratis y en el navegador, en la compu o el teléfono."
+    />
+    <link rel="canonical" href="https://caudillos.xyz/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Caudillos" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:title" content="Caudillos" />
+    <meta
+      property="og:description"
+      content="Fundá tu pueblo, juntá tropa y disputá el Río de la Plata. Se juega en el navegador."
+    />
+    <meta property="og:url" content="https://caudillos.xyz/" />
+    <meta
+      property="og:image"
+      content="https://caudillos.xyz/caudillos/tarjeta.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Caudillos: un caudillo de sombrero y poncho rojo, y tres jinetes con lanzas al galope."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#d8a24a" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/caudillos/logo-48.png" />
+    <link rel="apple-touch-icon" href="/caudillos/logo-180.png" />
+    <link rel="stylesheet" href="./portada.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Caudillos",
+        "url": "https://caudillos.xyz/",
+        "image": "https://caudillos.xyz/caudillos/tarjeta.png",
+        "description": "Juego de estrategia online ambientado en las guerras civiles argentinas.",
+        "inLanguage": "es-AR",
+        "genre": "Estrategia",
+        "gamePlatform": "Navegador web",
+        "applicationCategory": "Game",
+        "operatingSystem": "Navegador con WebGL 2",
+        "playMode": "MultiPlayer",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "ARS"
+        }
+      }
+    </script>
+    <script type="module" src="./portada.js"></script>
+  </head>
+  <body>
+    <svg class="escudos" width="0" height="0" aria-hidden="true">
+      <symbol id="estrella" viewBox="-24 -26 48 48">
+        <path d="M0-21 5-8H19L8 1l4 15L0 7l-12 9 4-15-11-9h14z" />
+      </symbol>
+      <symbol id="sol" viewBox="-24 -26 48 48">
+        <circle cy="-2" r="8" />
+        <path
+          id="rayo"
+          d="M-2-12 0-20l2 8zM-2 8l2 8 2-8zM-10 0l-8-2 8-2zM10 0l8-2-8-2z"
+        />
+        <use href="#rayo" transform="rotate(30 0 -2)" />
+        <use href="#rayo" transform="rotate(60 0 -2)" />
+      </symbol>
+      <symbol id="condor" viewBox="-24 -24 48 48">
+        <path
+          d="M0-7l2-5 6 1-4 3v3l18-9-4 8 3-1-8 7-8 1 4 9-9 5-9-5 4-9-8-1-8-7 3 1-4-8z"
+        />
+      </symbol>
+      <symbol id="lanzas" viewBox="-24 -28 48 48">
+        <path transform="rotate(38)" d="M0-24l4 13-3-1v31h-2v-31l-3 1z" />
+        <path transform="rotate(-38)" d="M0-24l4 13-3-1v31h-2v-31l-3 1z" />
+      </symbol>
+    </svg>
+
+    <header class="cartel">
+      <nav aria-label="Principal">
+        <a href="#como">Cómo se juega</a>
+        <a href="#facciones">Facciones</a>
+        <a href="/novedades">Novedades</a>
+        <a href="https://discord.gg/rmhdMX7Fsk" rel="noopener">Discord</a>
+      </nav>
+      <div class="retrato">
+        <foto
+          nombre="caudillo"
+          anchos="640,1024"
+          tam="(max-width: 760px) 100vw, 60vh"
+          alt="Un caudillo de sombrero ancho, bigote y poncho rojo, dibujado en tinta."
+          primera
+        ></foto>
+      </div>
+      <div class="lema">
+        <h1>Caudillos</h1>
+        <p>
+          Estrategia online en las guerras civiles argentinas. Fundás un pueblo,
+          juntás tropa y peleás por el Río de la Plata en un mapa que comparten
+          todos.
+        </p>
+        <div class="entrar">
+          <a class="boton" href="/jugar#cuenta">Crear cuenta y jugar</a>
+          <a href="/jugar">Ya tengo cuenta</a>
+        </div>
+        <small>
+          Gratis, en el navegador, sin instalar nada y sin dar tu correo. Está
+          en alpha.
+        </small>
+      </div>
+      <div class="horizonte" aria-hidden="true">
+        <i class="luna"></i>
+        <svg class="loma" viewBox="0 0 600 84" preserveAspectRatio="none">
+          <path d="M0 84V10Q90 18 210 11T400 14 600 8v76z" />
+        </svg>
+        <div class="galope"><i></i></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="pueblo" id="como">
+        <div class="texto dos">
+          <h2>Llegás con ocho soldados y un terreno pelado</h2>
+          <div>
+            <p>
+              Elegís provincia y fundás tu pueblo. Levantás la comandancia, las
+              casas, el cuartel, la pulpería. Las obras y la tropa llevan su
+              tiempo y los recursos entran por hora, estés o no.
+            </p>
+            <p>
+              Con cada etapa llegan vecinos, calles, capilla, faroles. Lo que
+              ves acá es el juego, no un video de presentación.
+            </p>
+          </div>
+        </div>
+        <pelicula
+          nombre="vivo"
+          tam="100vw"
+          alt="Un pueblo visto desde arriba: techos de teja, la iglesia, la tropa formada, vecinos y carretas que van y vienen."
+        ></pelicula>
+        <ol class="etapas">
+          <li>
+            <foto
+              nombre="etapa-1"
+              anchos="480,960"
+              tam="(max-width: 760px) 78vw, 33vw"
+              alt="Toldos, un fogón y una comandancia chica en medio del pasto."
+            ></foto>
+            <b>Asentamiento</b>
+          </li>
+          <li>
+            <foto
+              nombre="etapa-2"
+              anchos="480,960"
+              tam="(max-width: 760px) 78vw, 33vw"
+              alt="El mismo lugar con calles, ranchos y casas de teja."
+            ></foto>
+            <b>Villa</b>
+          </li>
+          <li>
+            <foto
+              nombre="etapa-3"
+              anchos="480,960"
+              tam="(max-width: 760px) 78vw, 33vw"
+              alt="El mismo lugar lleno de casas, con una iglesia grande y la plaza."
+            ></foto>
+            <b>Metrópoli</b>
+          </li>
+        </ol>
+      </section>
+
+      <section class="campo">
+        <foto
+          nombre="campo"
+          anchos="720,1280,1920"
+          tam="(max-width: 900px) 100vw, 66vw"
+          alt="Las afueras del pueblo: la cantera y la mina, con gente trabajando, y una carreta de bueyes que baja por el camino."
+        ></foto>
+        <div class="texto">
+          <h2>De las afueras sale todo</h2>
+          <p>
+            Chacra, aserradero, mina y cantera, cada una con su gente. De ahí
+            vienen el alimento, la madera, el oro y la piedra para seguir
+            construyendo. El galpón guarda y esconde una parte, por si te
+            saquean.
+          </p>
+        </div>
+      </section>
+
+      <!--si tierras-->
+      <section class="tierras">
+        <div class="texto dos">
+          <h2>Cada tierra da lo suyo</h2>
+          <div>
+            <p>
+              La pampa da ganado, el monte da madera, la sierra da metal. Tu
+              primer pueblo tiene un poco de todo. Al fundar los siguientes ves
+              qué chance hay de encontrar cada cosa.
+            </p>
+            <p>
+              Para eso está el mercado: mandás carretas entre tus pueblos y
+              negociás con los vecinos y con los de tu facción. Los cueros de la
+              vaquería pagan monturas y carretas.
+            </p>
+          </div>
+        </div>
+      </section>
+      <!--fin-->
+
+      <section class="mapa">
+        <foto
+          nombre="mapa"
+          anchos="720,1280,1920"
+          tam="100vw"
+          alt="El mapa del juego: el Río de la Plata, Entre Ríos y la Banda Oriental, con ciudades, pueblos y campamentos de bandoleros."
+        ></foto>
+        <div class="texto">
+          <h2>El mapa es uno solo y sigue sin vos</h2>
+          <p>
+            El Virreinato del Río de la Plata, Chile y el sur del Imperio del
+            Brasil. Los ejércitos marchan de verdad: antes de mandarlos ves
+            cuánto tardan, y si te arrepentís de un ataque lo cancelás en
+            camino.
+          </p>
+          <p>
+            Hay bandoleros para saquear, pueblos de otros jugadores y 36
+            ciudades históricas, de Potosí a Montevideo. Quien toma una ciudad
+            suma recursos y voluntarios, y le da una ventaja a toda su facción.
+          </p>
+          <p>
+            Los primeros tres días nadie puede atacarte, salvo que empieces vos.
+            Después te pueden saquear, pero nunca sacarte el pueblo que
+            fundaste.
+          </p>
+        </div>
+      </section>
+
+      <section class="batalla">
+        <pelicula
+          nombre="batalla"
+          tam="100vw"
+          alt="Lanceros, fusileros y jinetes cargan contra un campamento de bandoleros entre el humo de los disparos."
+        ></pelicula>
+        <div class="texto dos">
+          <h2>La batalla la dirigís vos, o se la dejás al teniente</h2>
+          <div>
+            <p>
+              Cuando un ejército llega hay dos horas para entrar. Los que caen,
+              caen de verdad, y el parte cuenta quiénes volvieron y qué se
+              trajeron.
+            </p>
+            <dl class="quien">
+              <dt>Están los dos</dt>
+              <dd>Uno contra otro, en tiempo real.</dd>
+              <dt>Está uno solo</dt>
+              <dd>También en vivo, y la IA maneja al ausente.</dd>
+              <dt>No hay nadie</dt>
+              <dd>Deciden la fuerza de cada bando y algo de suerte.</dd>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="bando">
+        <div class="hoja">
+          <h2>Una vez por día, más o menos, pasa algo</h2>
+          <div class="avisos">
+            <article>
+              <h3>Viene un malón</h3>
+              <p>
+                Avisa ocho horas antes. Parlamentás con raciones y plata,
+                dirigís la defensa o se la dejás al teniente. Si lo rechazás,
+                deja animales y plata.
+              </p>
+            </article>
+            <article>
+              <h3>Acampan contrabandistas</h3>
+              <p>
+                Por doce horas ofrecen lo que te falta a mejor precio que la
+                pulpería. Aceptás, les decomisás la carga o los dejás seguir.
+              </p>
+            </article>
+            <article>
+              <h3>No llueve</h3>
+              <p>
+                Un día entero, toda la provincia cosecha la mitad. Si cavás
+                pozos, tu chacra baja solo un 15 %.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="quien-sos">
+        <div class="texto dos">
+          <h2>Ponele cara a tu caudillo</h2>
+          <p>
+            Nombre y apellido, uno de ocho retratos, un escudo, una habilidad y
+            la historia que le quieras escribir. Después elegís bando.
+          </p>
+        </div>
+        <div class="galeria">
+          <foto
+            nombre="retratos"
+            anchos="960,1920"
+            tam="(max-width: 760px) 200vw, 100vw"
+            alt="Los ocho retratos para elegir, en litografía: gauchos, militares, mujeres de poncho y de ciudad."
+          ></foto>
+        </div>
+        <ul class="facciones" id="facciones" aria-label="Las cinco facciones">
+          <li class="rojo">
+            <svg><use href="#sol" /></svg>
+            <h3>Federales bonaerenses</h3>
+            <p>Con Juan Manuel de Rosas</p>
+            <strong>50 % más de alimento</strong>
+          </li>
+          <li class="ocre">
+            <svg><use href="#condor" /></svg>
+            <h3>Federales del Litoral</h3>
+            <p>Con Estanislao López</p>
+            <strong>Marchan un 15 % más rápido y sacan más madera</strong>
+          </li>
+          <li class="negro">
+            <svg><use href="#lanzas" /></svg>
+            <h3>Federales del Interior</h3>
+            <p>Con Facundo Quiroga</p>
+            <strong>Lanceros más baratos y 20 % más de oro</strong>
+          </li>
+          <li class="celeste">
+            <svg><use href="#estrella" /></svg>
+            <h3>Unitarios porteños</h3>
+            <p>Con Juan Lavalle</p>
+            <strong>La caballería pega un 35 % más</strong>
+          </li>
+          <li class="verde">
+            <svg><use href="#sol" /></svg>
+            <h3>Liga del Interior</h3>
+            <p>Con José María Paz</p>
+            <strong>Los fusileros pegan un 35 % más</strong>
+          </li>
+        </ul>
+      </section>
+
+      <section class="telefono">
+        <div class="texto">
+          <h2>En la compu o en el colectivo</h2>
+          <p>
+            Es el mismo juego y la misma cuenta. Entrás desde el teléfono,
+            mandás una obra y seguís con tu día. Si el equipo no da más, hay
+            gráficos livianos y mínimos.
+          </p>
+          <h3>Y se conversa</h3>
+          <p>
+            Hay una charla para todo el mundo, otra solo para tu facción y
+            mensajes privados. Con una arroba llamás a alguien, y cada mensaje
+            puede abrir su propio hilo.
+          </p>
+        </div>
+        <div class="pantallas">
+          <foto
+            nombre="celular-pueblo"
+            anchos="390,780"
+            tam="(max-width: 760px) 58vw, 280px"
+            alt="El pueblo en un teléfono."
+          ></foto>
+          <foto
+            nombre="celular-mapa"
+            anchos="390,780"
+            tam="(max-width: 760px) 58vw, 280px"
+            alt="El mapa en un teléfono."
+          ></foto>
+          <foto
+            nombre="celular-charla"
+            anchos="390,780"
+            tam="(max-width: 760px) 58vw, 280px"
+            alt="La charla del mundo en un teléfono, con mensajes de varias facciones."
+          ></foto>
+        </div>
+      </section>
+
+      <section class="ultimo">
+        <div class="texto">
+          <h2>Lo último que cambió</h2>
+          <!--poner ultimo-->
+          <p>
+            <a href="/novedades">Todas las novedades, desde el primer día</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="discord">
+        <div class="texto dos">
+          <h2>Lo estamos haciendo con quienes lo juegan</h2>
+          <div>
+            <p>
+              Es una alpha: hay cosas por ajustar y todavía no hay temporadas ni
+              alianzas formales. En el Discord avisás un error, proponés ideas,
+              votás qué sigue y encontrás gente de tu facción o rival para un
+              duelo.
+            </p>
+            <a class="boton" href="https://discord.gg/rmhdMX7Fsk" rel="noopener"
+              >Sumarme al Discord</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="cierre">
+      <p class="grito">Tu pueblo todavía no tiene nombre</p>
+      <div class="entrar">
+        <a class="boton" href="/jugar#cuenta">Crear cuenta y jugar</a>
+        <a href="/jugar">Ya tengo cuenta</a>
+      </div>
+      <nav aria-label="Pie">
+        <a href="/novedades">Novedades</a>
+        <a href="https://discord.gg/rmhdMX7Fsk" rel="noopener">Discord</a>
+        <a href="https://github.com/ataschz/caudillos" rel="noopener">Código</a>
+        <a href="/privacidad">Política de privacidad</a>
+      </nav>
+    </footer>
+  </body>
+</html>

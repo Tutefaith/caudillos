@@ -64,7 +64,7 @@ El epílogo termina el día que Alfonsín asume. No juzga presidencias ni nombra
 
 ## Los textos
 
-Reglas: narrador rioplatense y sobrio; de 90 a 130 palabras por capítulo; números en palabras, para que la voz los diga bien; las citas, sólo documentadas; lo que es leyenda, dicho como leyenda. Las cosas van con su nombre: esclavitud, leva, degüello, los pueblos indígenas por su nombre y lo que costó la guerra en el Paraguay.
+Reglas: narrador rioplatense y sobrio; de 90 a 130 palabras por capítulo; números en palabras, para que la voz los diga bien; las citas, sólo documentadas; lo que es leyenda, dicho como leyenda. Las cosas van con su nombre: esclavitud, leva, degüello, y lo que costó la guerra en el Paraguay. Los pueblos indígenas van con el nombre que se da cada uno, más el de la época cuando hace falta para ubicarse, igual que en `docs/pueblos.md`, que es donde se discuten sus fuentes. Si un dato aparece en los dos documentos, tienen que decir lo mismo.
 
 ### Fuentes
 
@@ -122,6 +122,7 @@ Para cada capítulo se leyó el artículo de Wikipedia en español del hecho y s
 - **Mitre y los tres meses.** Es una frase atribuida.
 - **Caballos en la Pirámide de Mayo.** Tradición. **Aceite hirviendo en 1807.** Leyenda.
 - **El coche de Yrigoyen.** Que la multitud desenganchó los caballos está en varias fuentes; no coinciden en qué tramo.
+- **Qué era un malón.** Reclamo por raciones, represalia, guerra o negocio, según el caso. El libro nombra esas causas y cuenta también lo que hacían las tropas en las tolderías.
 - **Campaña del Desierto.** Dice que muchos historiadores y los descendientes la llaman genocidio, sin esconder que hay discusión.
 
 ## Las láminas
@@ -138,6 +139,7 @@ node juego/tools/papel.mjs              # la mesa y el papel del libro
 - Las fotos argentinas del siglo XX están en dominio público por la ley 11.723: pasaron más de veinticinco años desde que se tomaron y veinte desde que se publicaron.
 - Hay siete con licencia Creative Commons, porque son fotos recientes de lugares y objetos. Las láminas que salen de ellas conservan esa misma licencia y están marcadas como modificadas.
 - No hay fotos de personas vivas.
+- Las licencias de arte y textos del juego están en [LICENSE-ARTE.md](../LICENSE-ARTE.md). Estas obras no entran ahí: cada una conserva la suya, y las siete con Creative Commons están también en [THIRD_PARTY_NOTICES.txt](../THIRD_PARTY_NOTICES.txt).
 
 ## La voz
 
@@ -165,18 +167,18 @@ Modelo: `eleven_multilingual_v2`, el más parejo en textos largos. Los modelos `
 
 Ninguno está hecho. Todos son chicos, duran lo que dura su capítulo, valen para todos por igual y usan cosas que el juego ya tiene.
 
-| Capítulo                                      | Efecto                                                                                              | Con qué se hace        |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------- |
-| La revolución sale al camino                  | Las ciudades históricas del norte tienen un 20 % más de guarnición                                  | Guarnición de ciudades |
-| El Éxodo Jujeño                               | En el norte, lo que un saqueo se lleva baja a la mitad                                              | Botín                  |
-| San Lorenzo y la Asamblea · La Triple Alianza | Leva: los cuarteles entrenan un 15 % más rápido y la tropa come un 10 % más                         | Tiempos y consumo      |
-| El cruce de los Andes                         | Las marchas en Cuyo y Chile tardan un 15 % menos                                                    | Tiempo de marcha       |
-| Cepeda y el año veinte                        | Conquistar una ciudad histórica da el doble de voluntarios                                          | Premio de ciudades     |
-| El bloqueo francés · Obligado                 | La pulpería cobra un 20 % más y pasan el doble de contrabandistas                                   | Pulpería y evento      |
-| Rosas y la Mazorca                            | Los mangrullos ven más lejos: hay informantes en todos lados                                        | Niebla                 |
-| La Constitución                               | Tres días sin comisión en el mercado entre jugadores                                                | Mercado                |
-| La frontera                                   | Los malones avisan antes, vienen más grandes y dejan más si los rechazás o parlamentás              | Evento                 |
-| La Campaña del Desierto                       | Ninguna ventaja por atacar indígenas. Los malones se terminan y se abre lugar para fundar en el sur | Evento y mapa          |
+| Capítulo                                      | Efecto                                                                                                          | Con qué se hace          |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| La revolución sale al camino                  | Las ciudades históricas del norte tienen un 20 % más de guarnición                                              | Guarnición de ciudades   |
+| El Éxodo Jujeño                               | En el norte, lo que un saqueo se lleva baja a la mitad                                                          | Botín                    |
+| San Lorenzo y la Asamblea · La Triple Alianza | Leva: los cuarteles entrenan un 15 % más rápido y la tropa come un 10 % más                                     | Tiempos y consumo        |
+| El cruce de los Andes                         | Las marchas en Cuyo y Chile tardan un 15 % menos                                                                | Tiempo de marcha         |
+| Cepeda y el año veinte                        | Conquistar una ciudad histórica da el doble de voluntarios                                                      | Premio de ciudades       |
+| El bloqueo francés · Obligado                 | La pulpería cobra un 20 % más y pasan el doble de contrabandistas                                               | Pulpería y evento        |
+| Rosas y la Mazorca                            | Los mangrullos ven más lejos: hay informantes en todos lados                                                    | Niebla                   |
+| La Constitución                               | Tres días sin comisión en el mercado entre jugadores                                                            | Mercado                  |
+| La frontera                                   | Los malones avisan antes, vienen más grandes y dejan más si los rechazás o parlamentás                          | Evento                   |
+| La Campaña del Desierto                       | Se avisa en el mapa que el ejército avanza y los parlamentos se cortan. Nadie gana nada por atacar una toldería | Mapa y `docs/pueblos.md` |
 
 Convendría empezar por el bloqueo y la leva: se notan, se entienden solos y son dos números.
 

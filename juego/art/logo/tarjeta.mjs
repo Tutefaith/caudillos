@@ -1,5 +1,7 @@
 // Draws the card that is shown with the links of the game, with the gallop of
 // the real figures: node tarjeta.mjs <out.html>, then a 1200×630 capture.
+// With `node tarjeta.mjs --galope` it draws instead the pictures of the gallop,
+// one under another, for the first screen of the landing.
 import { writeFileSync } from "node:fs";
 import { load, pose, skin, turn } from "../figuras/raster.mjs";
 
@@ -59,6 +61,26 @@ const riders = [
   [0.62, 915, 543, 72],
   [0.32, 1106, 535, 66],
 ];
+if (process.argv[2] === "--galope") {
+  const { default: sharp } = await import("sharp");
+  const [many, x, y, w, h, zoom] = [8, 636, 292, 556, 268, 1.45];
+  const pictures = Array.from(
+    { length: many },
+    (_, i) =>
+      `<svg y="${i * h}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${riders
+        .map(([at, ...rest]) => horseman((at + i / many) % 1, ...rest))
+        .join("")}</svg>`,
+  );
+  await sharp(
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w * zoom}" height="${h * many * zoom}" viewBox="0 0 ${w} ${h * many}">${pictures.join("")}</svg>`,
+    ),
+    { unlimited: true },
+  )
+    .webp({ quality: 60, alphaQuality: 70, effort: 6 })
+    .toFile(new URL("../../portada/img/galope.webp", here).pathname);
+  process.exit();
+}
 const font = new URL(
   "../../node_modules/@fontsource/unna/files/unna-latin-700-normal.woff2",
   here,

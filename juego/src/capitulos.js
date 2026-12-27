@@ -32,7 +32,7 @@ export const CAPITULOS = [
         obra: "lastarria-mapa",
         luz: 1.24,
         texto:
-          "En mil setecientos setenta y seis, ese rey la hizo capital de un virreinato enorme. Le tocaban el Paraguay, la Banda Oriental, el Tucumán, Cuyo y el Alto Perú, con la plata de Potosí, que sacaban indígenas obligados a trabajar por turnos.",
+          "En mil setecientos setenta y seis, ese rey la hizo capital de un virreinato enorme. Le tocaban el Paraguay, la Banda Oriental, el Tucumán, Cuyo y el Alto Perú, con la plata de Potosí, que sacaban quechuas y aymaras obligados a trabajar por turnos.",
       },
       {
         obra: "bacle-tortas",
@@ -163,7 +163,7 @@ export const CAPITULOS = [
       {
         obra: "bacle-morenos",
         texto:
-          "Ese mismo verano, en Buenos Aires, una Asamblea declaró libres a los hijos que nacieran de madres esclavas, y terminó con los tributos y el trabajo forzado de los indígenas. La esclavitud quedó en pie. A muchos hombres, la libertad se la ofrecieron a cambio de ir a la guerra.",
+          "Ese mismo verano, en Buenos Aires, una Asamblea declaró libres a los hijos que nacieran de madres esclavas, y confirmó el fin de los tributos y del trabajo forzado de los indígenas. La esclavitud quedó en pie. A muchos hombres les ofrecieron la libertad a cambio de ir a la guerra.",
       },
     ],
   },
@@ -733,17 +733,17 @@ export const CAPITULOS = [
         obra: "morel-cacique",
         recorte: [0.14, 0.12, 0.72, 0.7],
         texto:
-          "Al sur y al oeste había otro mundo, y tenía dueños. Desde Salinas Grandes, el cacique Calfucurá, mapuche, condujo durante décadas una gran alianza de pueblos. Se carteaba con los gobiernos, firmaba tratados, recibía raciones. Cuando no le cumplían, salía el malón.",
+          "Al sur y al oeste había otro mundo, y tenía dueños. Desde Salinas Grandes, el cacique Calfucurá, mapuche, condujo durante décadas una gran alianza de pueblos. Se carteaba con los gobiernos, firmaba tratados, recibía raciones. Cuando no le cumplían, salía el malón. Otras veces era guerra, o negocio.",
       },
       {
         obra: "valle-malon",
         texto:
-          "Los malones arreaban miles de vacas y se llevaban cautivos. Las tropas entraban en las tolderías, y también mataban, quemaban y se llevaban gente. En marzo de mil ochocientos setenta y dos, Calfucurá perdió en San Carlos. Del lado del ejército peleaban los lanceros de Catriel y de Coliqueo.",
+          "Los malones arreaban miles de vacas y se llevaban cautivos. Las tropas entraban en las tolderías: mataban, quemaban y se llevaban gente. En marzo de mil ochocientos setenta y dos, Calfucurá perdió en San Carlos. Con el ejército peleaban los lanceros de Catriel y Coliqueo.",
       },
       {
         obra: "palliere-pulperia",
         texto:
-          "A los fortines mandaban gauchos levantados en la pulpería, por vagos o por votar mal. Pasaban años ahí, casi siempre sin cobrar. Ese mismo año José Hernández lo contó en verso, en un folleto barato: «El gaucho Martín Fierro».",
+          "A los fortines mandaban gauchos levantados en la pulpería, por vagos o por votar mal. Pasaban años, casi siempre sin cobrar. Ese año José Hernández lo contó en verso, en un folleto barato: «El gaucho Martín Fierro».",
       },
     ],
   },
@@ -758,17 +758,17 @@ export const CAPITULOS = [
       {
         obra: "blanes-rio-negro",
         texto:
-          "La llamaron Campaña del Desierto, y ahí vivía gente: mapuches, ranqueles, pehuenches, tehuelches. La expedición se pagó vendiendo esa tierra por adelantado. El veinticinco de mayo de mil ochocientos setenta y nueve, Julio Argentino Roca formó sus tropas en Choele Choel.",
+          "La llamaron Campaña del Desierto, y ahí vivía gente: mapuches, pehuenches, rankülches o ranqueles, günün a küna o tehuelches. La expedición se pagó vendiendo esa tierra por adelantado. El veinticinco de mayo de mil ochocientos setenta y nueve, Julio Argentino Roca formó sus tropas en Choele Choel.",
       },
       {
         obra: "pozzo-campania",
         texto:
-          "Los números son del propio ministerio: más de mil trescientos hombres de lanza muertos, y más de diez mil prisioneros que eran mujeres, chicos y viejos. A muchos los encerraron en la isla Martín García. Separaron a las familias, y las repartieron como sirvientes y peones.",
+          "Los números son del ministerio: más de mil trescientos hombres de lanza muertos, y más de diez mil prisioneros, mujeres, chicos y viejos. A muchos los encerraron en la isla Martín García. Separaron a las familias para repartirlas como sirvientes y peones.",
       },
       {
         obra: "pincen",
         texto:
-          "Epumer y Pincén cayeron presos. Baigorrita murió peleando. Namuncurá resistió cinco años más; Sayhueque, casi seis. Inacayal murió en el Museo de La Plata, donde lo tenían para estudiarlo. Muchos historiadores, y los descendientes, lo llaman genocidio. La tierra quedó en pocas manos.",
+          "Epumer y Pincén cayeron presos. Baigorrita murió peleando. Namuncurá resistió cinco años; Sayhueque, casi seis. Inacayal murió en el Museo de La Plata, donde lo estudiaban. Los descendientes y muchos historiadores lo llaman genocidio. La tierra quedó en pocas manos.",
       },
     ],
   },

@@ -4,8 +4,12 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/worker.ts",
-  // The Worker looks at these first, to send www to the plain address.
-  "assets": { "binding": "ASSETS", "run_worker_first": ["/", "/panel"] },
+  // The Worker looks at these first, to send www to the plain address and to
+  // choose between the game and the page that tells about it.
+  "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/jugar", "/novedades", "/panel", "/portada"]
+  },
   "routes": [
     { "pattern": "caudillos.xyz", "custom_domain": true },
     { "pattern": "www.caudillos.xyz", "custom_domain": true }
