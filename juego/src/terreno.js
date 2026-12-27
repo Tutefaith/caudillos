@@ -460,7 +460,11 @@ export class Ground {
     // Milliseconds for new blocks in this frame: few while the map moves.
     const still = this.from?.[0] === ox && this.from[1] === oy;
     this.from = [ox, oy];
-    let left = still ? 40 : 9;
+    // A slow screen shows few frames, so each of them has to bring more.
+    const now = performance.now(),
+      gap = this.whole === false ? now - this.last : 0;
+    this.last = now;
+    let left = still ? Math.min(400, Math.max(40, gap / 2)) : 9;
     let whole = true;
     for (const layer of [this.before, this.now]) {
       if (!layer) continue;
