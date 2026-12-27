@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { prepare } from "../src/charla.ts";
 import { listen, origin, site } from "./site.mjs";
 
-test("Players talk, choose whom to hear and the staff keeps order", async (t) => {
+/** A site with a way to register people and to open their chat. */
+async function town(t) {
   const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
   const call = async (action, body, who, expected = 200) => {
     const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
@@ -52,10 +55,17 @@ test("Players talk, choose whom to hear and the staff keeps order", async (t) =>
     await call("caudillo", { caudillo, caudilloRevision: 0 }, who);
     return who;
   };
-  const heard = (text) => (m) => m.t === "mensaje" && m.message.text === text;
-  const said = (hello, room) =>
-    hello.rooms.find((r) => r.room === room)?.messages.map((m) => m.text);
+  return { call, db, door, enter, join, mf };
+}
+const heard = (text) => (m) => m.t === "mensaje" && m.message.text === text;
+const answered = (text) => (m) =>
+  m.t === "respuesta" && m.message.text === text;
+const warned = (text) => (m) => m.t === "aviso" && m.text.includes(text);
+const said = (hello, room) =>
+  hello.rooms.find((r) => r.room === room)?.messages.map((m) => m.text);
 
+test("Players talk, choose whom to hear and the staff keeps order", async (t) => {
+  const { call, db, door, enter, join, mf } = await town(t);
   assert.equal((await door(undefined)).status, 401);
   const people = await Promise.all([
     join("Rosario", 1),
@@ -174,4 +184,331 @@ test("Players talk, choose whom to hear and the staff keeps order", async (t) =>
   };
   assert.ok((await night(29)) > 0);
   assert.equal(await night(31), 0);
+});
+
+/** Two from one faction and one from another, all of them connected. */
+async function meeting(t) {
+  const site = await town(t);
+  const who = await Promise.all([
+    site.join("Rosario", 1),
+    site.join("Benicio", 1),
+    site.join("Lautaro", 3),
+  ]);
+  const [ro, be, la] = await Promise.all(who.map(site.enter));
+  // Whatever was sent before this has already arrived.
+  const settled = async (seat) => {
+    seat.send({
+      t: "escuchar",
+      who: seat.hello.user === "Benicio" ? "Rosario" : "Benicio",
+    });
+    return await seat.next((m) => m.t === "hola");
+  };
+  return { ...site, be, la, ro, settled, who };
+}
+
+test("Messages gather reactions and answers", async (t) => {
+  const { be, call, db, la, ro, settled, who } = await meeting(t);
+  ro.send({ t: "decir", room: "mundo", text: "Cambio madera por plata" });
+  const { id } = (await la.next(heard("Cambio madera por plata"))).message;
+
+  // One tap adds it for everybody, the same one takes it away.
+  const changed = (m) => m.t === "reaccion";
+  la.send({ t: "reaccionar", id, kind: "mate", on: true });
+  la.send({ t: "reaccionar", id, kind: "mate", on: true });
+  assert.deepEqual(await ro.next(changed), {
+    id,
+    kind: "mate",
+    on: true,
+    t: "reaccion",
+    user: "Lautaro",
+  });
+  be.send({ t: "reaccionar", id, kind: "cualquiera", on: true });
+  be.send({ t: "reaccionar", id, kind: "mate", on: true });
+  assert.equal((await ro.next(changed)).user, "Benicio");
+  be.send({ t: "reaccionar", id, kind: "risa", on: true });
+  be.send({ t: "reaccionar", id, kind: "risa", on: false });
+  await ro.next((m) => m.t === "reaccion" && !m.on);
+  const [mate, ...others] = (await settled(la)).rooms[0].messages[0].reactions;
+  assert.deepEqual(others, []);
+  assert.deepEqual([mate.kind, mate.mine, mate.n], ["mate", true, 2]);
+  assert.deepEqual(mate.who.sort(), ["Benicio", "Lautaro"]);
+
+  // Answers live in the thread: the room only counts them.
+  la.send({ t: "decir", room: "mundo", text: "¿Cuánta?", thread: id });
+  const answer = await ro.next(answered("¿Cuánta?"));
+  assert.equal(answer.message.thread, id);
+  assert.equal(answer.root.text, "Cambio madera por plata", "it is theirs");
+  assert.equal((await be.next(answered("¿Cuánta?"))).root, undefined);
+  be.send({ t: "decir", text: "A mí me sobra", thread: id });
+  await ro.next(answered("A mí me sobra"));
+  const late = await settled(ro);
+  assert.deepEqual(said(late, "mundo"), ["Cambio madera por plata"]);
+  const { answers } = late.rooms[0].messages[0];
+  assert.equal(answers.n, 2);
+  assert.equal(answers.last.text, "A mí me sobra");
+  assert.deepEqual(
+    late.threads.map((o) => [o.id, o.unread]),
+    [[id, 2]]
+  );
+  ro.send({ t: "visto", thread: id, id: answers.last.id });
+  assert.equal((await settled(ro)).threads[0].unread, 0);
+
+  // It opens whole, also from one of its answers, and is one level deep.
+  ro.send({ t: "abrir", id: answer.message.id });
+  const open = await ro.next((m) => m.t === "hilo");
+  assert.equal(open.root.id, id);
+  assert.deepEqual(
+    open.messages.map((m) => m.text),
+    ["¿Cuánta?", "A mí me sobra"]
+  );
+  ro.send({ t: "decir", text: "Otro nivel", thread: answer.message.id });
+  await ro.next(warned("no se puede responder"));
+
+  // Muting hides the answers and the reactions of that person too.
+  ro.send({ t: "silenciar", who: "Benicio" });
+  const calm = (await ro.next((m) => m.t === "hola")).rooms[0].messages[0];
+  assert.equal(calm.answers.n, 1);
+  assert.deepEqual(calm.reactions[0].who, ["Lautaro"]);
+  be.send({ t: "decir", text: "¿Me leés?", thread: id });
+  await la.next(answered("¿Me leés?"));
+  ro.send({ t: "abrir", id });
+  assert.equal((await ro.next((m) => m.t === "hilo")).messages.length, 1);
+
+  // Faction threads stay in the faction, and letters have none.
+  ro.send({ t: "decir", room: "faccion", text: "Junten caballos" });
+  const own = (await be.next(heard("Junten caballos"))).message.id;
+  la.send({ t: "decir", text: "Los escucho", thread: own });
+  await la.next(warned("ya no está"));
+  la.send({ t: "abrir", id: own });
+  await la.next(warned("ya no está"));
+  la.send({ t: "reaccionar", id: own, kind: "risa", on: true });
+  assert.equal(
+    (await la.next((m) => m.t === "reaccion" && m.id === own)).on,
+    false
+  );
+  la.send({ t: "decir", room: "@Rosario", text: "En privado" });
+  const letter = (await ro.next(heard("En privado"))).message.id;
+  ro.send({ t: "decir", text: "Hilo", thread: letter });
+  await ro.next(warned("no se puede responder"));
+
+  // Reports of an answer show how the thread began.
+  la.send({ t: "denunciar", id: answers.last.id, why: "spam" });
+  await la.next(warned("Gracias"));
+  await db
+    .prepare(`INSERT INTO staff SELECT id FROM "user" WHERE username='lautaro'`)
+    .run();
+  const { reports } = await call("denuncias", {}, who[2]);
+  assert.equal(reports[0].thread, id);
+  assert.deepEqual(
+    reports[0].before.map((m) => m.text),
+    ["Cambio madera por plata", "¿Cuánta?"]
+  );
+  await call("resolver", { act: "borrar", message: answers.last.id }, who[2]);
+  assert.equal((await be.next((m) => m.t === "borrado")).thread, id);
+
+  // Too many taps are refused and the page learns how it stayed.
+  for (let n = 0; n < 12; n++) {
+    be.send({ t: "reaccionar", id, kind: "espadas", on: n % 2 === 0 });
+  }
+  await be.next(warned("muy rápido"));
+
+  // A thread leaves with the message that began it.
+  await call("delete", { password: who[0].password }, who[0]);
+  const left = await settled(la);
+  assert.deepEqual(said(left, "mundo"), []);
+  assert.deepEqual(left.threads, []);
+  la.send({ t: "abrir", id: answers.last.id });
+  await la.next(warned("ya no está"));
+});
+
+test("An @ calls one person, unless they would rather not", async (t) => {
+  const { be, la, ro, settled } = await meeting(t);
+  ro.send({
+    t: "decir",
+    room: "mundo",
+    text: "Che @lautaro, mirá. Y @Nadie, y ana@Benicio",
+  });
+  const { message } = await la.next((m) => m.t === "mensaje");
+  assert.deepEqual(message.names, ["Lautaro"]);
+  const hello = await settled(la);
+  assert.deepEqual(
+    hello.mentions.map((m) => m.id),
+    [message.id]
+  );
+  assert.equal(hello.mentionsSeen, 0);
+  la.send({ t: "visto", room: "menciones", id: message.id });
+  assert.equal((await settled(la)).mentionsSeen, message.id);
+
+  // In the faction only its people can be called.
+  ro.send({ t: "decir", room: "faccion", text: "@Benicio y @Lautaro" });
+  assert.deepEqual(
+    (await be.next((m) => m.message?.room === "faccion")).message.names,
+    ["Benicio"]
+  );
+
+  // Names to complete come from people connected now, and a few letters.
+  const ask = async (seat, text) => {
+    seat.send({ t: "nombres", room: "mundo", text });
+    return (await seat.next((m) => m.t === "nombres")).people.map(
+      (p) => p.user
+    );
+  };
+  assert.deepEqual(await ask(ro, "la"), ["Lautaro"]);
+  assert.deepEqual(await ask(ro, "ro"), [], "not oneself");
+  ro.send({ t: "nombres", room: "mundo", text: "" });
+
+  // Muted: said, but it calls nobody, and the author is not told.
+  la.send({ t: "silenciar", who: "Benicio" });
+  await la.next((m) => m.t === "hola");
+  be.send({ t: "decir", room: "mundo", text: "@Lautaro contestame" });
+  await ro.next(heard("@Lautaro contestame"));
+  la.send({ t: "escuchar", who: "Benicio" });
+  assert.equal((await la.next((m) => m.t === "hola")).mentions.length, 1);
+
+  // Turned off: the name stays as plain text and the author learns why.
+  la.send({ t: "ajustar", mentions: false });
+  assert.deepEqual((await la.next((m) => m.t === "ajustes")).settings, {
+    letters: "todos",
+    mentions: false,
+    world: true,
+  });
+  ro.send({ t: "decir", room: "mundo", text: "¿Y ahora, @Lautaro?" });
+  assert.equal(
+    (await be.next(heard("¿Y ahora, @Lautaro?"))).message.names,
+    undefined
+  );
+  await ro.next(warned("Lautaro no recibe menciones"));
+  assert.deepEqual(await ask(ro, "la"), []);
+  assert.equal((await settled(la)).mentions.length, 1);
+});
+
+test("Nobody calls a crowd nor the same person over and over", async (t) => {
+  const { enter, join, la, ro } = await meeting(t);
+  await enter(await join("Clemente", 3));
+  await enter(await join("Gregorio", 2));
+  ro.send({
+    t: "decir",
+    room: "mundo",
+    text: "@Benicio @Lautaro @Clemente @Gregorio",
+  });
+  await ro.next(warned("hasta 3 personas"));
+  for (let n = 0; n < 5; n++) {
+    ro.send({
+      t: "decir",
+      room: "mundo",
+      text: `${n} @Benicio @Lautaro @Clemente`,
+    });
+  }
+  await la.next(heard("3 @Benicio @Lautaro @Clemente"));
+  await ro.next(warned("mucha gente"));
+});
+
+test("Each one decides about the world and their letters", async (t) => {
+  const { be, enter, la, ro, settled, who } = await meeting(t);
+  ro.send({ t: "decir", room: "mundo", text: "Buenas" });
+  const { id } = (await la.next(heard("Buenas"))).message;
+  assert.deepEqual(la.hello.settings, {
+    letters: "todos",
+    mentions: true,
+    world: true,
+  });
+
+  // Out of the world nothing from it arrives, and nothing can be done there.
+  la.send({ t: "ajustar", world: false });
+  const out = await la.next((m) => m.t === "hola");
+  assert.deepEqual(
+    out.rooms.map((r) => r.room),
+    ["faccion"]
+  );
+  assert.equal(out.settings.world, false);
+  la.send({ t: "decir", room: "mundo", text: "¿Se oye?" });
+  await la.next(warned("No estás en Mundo"));
+  for (const order of [
+    { t: "abrir", id },
+    { t: "decir", thread: id, text: "¿Se oye?" },
+    { t: "denunciar", id, why: "spam" },
+  ]) {
+    la.send(order);
+    await la.next(warned("ya no está"));
+  }
+  ro.send({ t: "decir", room: "mundo", text: "@Lautaro, volvé" });
+  await be.next(heard("@Lautaro, volvé"));
+  ro.send({ t: "reaccionar", id, kind: "bien", on: true });
+  ro.send({ t: "decir", room: "@Lautaro", text: "Te hablo por acá" });
+  let world = 0;
+  await la.next((m) => {
+    world += Number(m.message?.room === "mundo" || m.t === "reaccion");
+    return heard("Te hablo por acá")(m);
+  });
+  assert.equal(world, 0);
+  // It is kept with the account, and can be undone.
+  const again = await enter(who[2]);
+  assert.equal(again.hello.settings.world, false);
+  assert.deepEqual(again.hello.mentions, []);
+  la.send({ t: "ajustar", world: true });
+  assert.equal(
+    said(await again.next((m) => m.t === "hola"), "mundo").length,
+    2
+  );
+
+  // Only allies: the same faction and whoever they wrote to.
+  const letter = (from, to, text) =>
+    from.send({ t: "decir", room: `@${to}`, text });
+  be.send({ t: "ajustar", letters: "aliados", world: "no" });
+  assert.deepEqual((await be.next((m) => m.t === "ajustes")).settings, {
+    letters: "aliados",
+    mentions: true,
+    world: true,
+  });
+  letter(la, "Benicio", "¿Quién sos?");
+  await la.next(warned("solo recibe mensajes privados de sus aliados"));
+  letter(ro, "Benicio", "Somos del mismo lado");
+  await be.next(heard("Somos del mismo lado"));
+  letter(be, "Lautaro", "Decime vos");
+  await la.next(heard("Decime vos"));
+  letter(la, "Benicio", "Ahora sí");
+  const heardIt = (await be.next(heard("Ahora sí"))).message.id;
+
+  // Nobody: what was said stays to be read, but it goes no further.
+  be.send({ t: "ajustar", letters: "nadie" });
+  await be.next((m) => m.t === "ajustes");
+  letter(ro, "Benicio", "¿Estás?");
+  await ro.next(warned("prefiere no recibir"));
+  letter(be, "Rosario", "Acá estoy");
+  await be.next(warned("Elegiste que nadie"));
+  la.send({ t: "reaccionar", id: heardIt, kind: "risa", on: true });
+  await la.next(warned("prefiere no recibir"));
+  assert.ok(said(await settled(be), "@Lautaro").includes("Ahora sí"));
+  be.send({ t: "ajustar", letters: "cualquiera" });
+  assert.equal(
+    (await be.next((m) => m.t === "ajustes")).settings.letters,
+    "nadie"
+  );
+});
+
+test("What was said before threads existed is still there", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE person (id TEXT PRIMARY KEY, user TEXT NOT NULL COLLATE NOCASE, name TEXT NOT NULL, faction INTEGER NOT NULL);
+    CREATE TABLE message (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, author TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0);
+    INSERT INTO person VALUES ('a','Rosario','Ana Rosario',1);
+    INSERT INTO message (room,author,text,at) VALUES ('mundo','a','Buen día',1);`);
+  const sql = {
+    exec(query) {
+      if (query.startsWith("PRAGMA")) {
+        return { toArray: () => db.prepare(query).all() };
+      }
+      db.exec(query);
+    },
+  };
+  prepare(sql);
+  prepare(sql);
+  const message = db.prepare("SELECT * FROM message").get();
+  assert.equal(message.text, "Buen día");
+  assert.equal(message.thread, 0);
+  const person = db.prepare("SELECT * FROM person").get();
+  assert.deepEqual(
+    [person.world, person.mentions, person.letters],
+    [1, 1, "todos"]
+  );
 });

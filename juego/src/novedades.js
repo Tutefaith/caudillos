@@ -1,0 +1,282 @@
+// What changed in the game, told inside the game, with a short clip of it.
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide";
+
+const AT = "caudillos/novedades/";
+/** Newest first. The id is the date; a second one the same day ends in -2.
+ * Clips: H.264 mp4 without sound, 960×540, 4 to 8 s, under 900 KB, and the
+ * poster is one of its frames. `alt` says what is seen in it. */
+export const UPDATES = [
+  {
+    id: "2026-12-27",
+    title: "Gente a escala y viajes a la vista",
+    items: [
+      {
+        title: "La gente, a escala",
+        text: "Vecinos, tropa, animales y carretas ahora tienen el tamaño que corresponde al lado de las casas.",
+        video: AT + "2026-12-27-escala.mp4",
+        poster: AT + "2026-12-27-escala.jpg",
+        alt: "La misma plaza antes y ahora: la gente pasa de ser casi tan alta como las casas a verse chica al lado de ellas.",
+      },
+      {
+        title: "Ves el viaje antes de mandar",
+        text: "Tocá un campamento y te dice cuánto se tarda. Si después cambiás de idea, cancelá el ataque y la tropa pega la vuelta.",
+        video: AT + "2026-12-27-viaje.mp4",
+        poster: AT + "2026-12-27-viaje.jpg",
+        alt: "En el mapa se comparan dos campamentos, uno a 19 minutos y otro a 2. Después se cancela un ataque en camino.",
+      },
+      {
+        title: "Tres niveles de gráficos",
+        text: "Se eligen en el menú, según lo que aguante tu equipo. Y si dejás el pueblo quieto 20 segundos, descansa solo.",
+        video: AT + "2026-12-27-graficos.mp4",
+        poster: AT + "2026-12-27-graficos.jpg",
+        alt: "El mismo pueblo a 60, 30 y 10 cuadros por segundo. Al mover el mouse vuelve a 60.",
+      },
+      {
+        title: "Todo responde más rápido",
+        text: "Mudamos el mundo más cerca de quienes juegan. Y al volver a entrar, casi no hay nada que bajar.",
+        video: AT + "2026-12-27-rapido.mp4",
+        poster: AT + "2026-12-27-rapido.jpg",
+        alt: "La respuesta típica desde Buenos Aires bajó de 651 a 382 milisegundos, y lo que se baja al volver, de 4,4 MB a 88 KB.",
+      },
+    ],
+  },
+];
+
+const KEY = "caudillos-novedades";
+const dated = (id) => /^\d{4}-\d\d-\d\d(-\d+)?$/.test(id ?? "");
+/** The last update this browser was shown, or "" if there is none. */
+export function lastSeen(store) {
+  try {
+    const id = store().getItem(KEY);
+    return dated(id) ? id : "";
+  } catch {
+    return "";
+  }
+}
+/** Keeps it, and says whether it was really kept. */
+function keep(store, id) {
+  try {
+    store().setItem(KEY, id);
+    return store().getItem(KEY) === id;
+  } catch {
+    return false;
+  }
+}
+/** The update to open when somebody gets to their province, if any. For whoever
+ * has just arrived nothing is new. A browser that cannot remember would show it
+ * every time, so there it only opens from the menu. */
+export function pending(updates, { veteran, store }) {
+  const [latest] = updates;
+  if (!latest || lastSeen(store) >= latest.id) return null;
+  return keep(store, latest.id) && veteran ? latest : null;
+}
+const MONTHS =
+  "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(
+    " ",
+  );
+export function dateOf(id) {
+  const [, month, day] = id.split("-").map(Number);
+  return `${day} de ${MONTHS[month - 1]}`;
+}
+
+/** The dialog. `modal` paints the frame of every dialog of the game, `leave`
+ * closes this one and `calm` tells whether clips must wait to be asked for. */
+export function newsroom({
+  modal,
+  icon,
+  leave,
+  calm,
+  updates = UPDATES,
+  store = () => localStorage,
+}) {
+  const box = document.querySelector("#dialog");
+  let shown = null,
+    item = 0,
+    before = null,
+    clip = null;
+
+  /** Lets go of the clip on screen and of its download. */
+  function drop() {
+    if (!clip) return;
+    clip.gone.abort();
+    clip.video.pause();
+    clip.video.removeAttribute("src");
+    clip.video.load();
+    if (clip.url) URL.revokeObjectURL(clip.url);
+    clip = null;
+  }
+  function load({ video: source }) {
+    const video = box.querySelector("video"),
+      button = box.querySelector(".clip button");
+    if (!video) return;
+    const mine = (clip = {
+      video,
+      gone: new AbortController(),
+      url: "",
+      wanted: false,
+    });
+    const mark = () => {
+      button.innerHTML = icon(mine.wanted ? Pause : Play, 26);
+      button.setAttribute(
+        "aria-label",
+        mine.wanted ? "Pausar video" : "Reproducir video",
+      );
+      button.classList.toggle("idle", !mine.wanted);
+    };
+    mine.resume = async () => {
+      try {
+        // The site does not serve files in pieces, and without that Safari
+        // plays no video. From memory it does. They are small.
+        if (!mine.url) {
+          if (mine.asked) return;
+          mine.asked = true;
+          const answer = await fetch(source, { signal: mine.gone.signal });
+          if (!answer.ok) throw new Error("Sin video");
+          const data = await answer.blob();
+          if (clip !== mine) return;
+          mine.url = URL.createObjectURL(data);
+          video.src = mine.url;
+        }
+        if (mine.wanted && !document.hidden) await video.play();
+      } catch (err) {
+        mine.asked = false;
+        // Being paused halfway is no failure; the rest leaves the button.
+        if (clip !== mine || err.name === "AbortError") return;
+        mine.wanted = false;
+        mark();
+      }
+    };
+    button.onclick = () => {
+      mine.wanted = !mine.wanted;
+      mark();
+      if (mine.wanted) mine.resume();
+      else video.pause();
+    };
+    video.muted = true;
+    mine.wanted = !calm();
+    mark();
+    if (mine.wanted) mine.resume();
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!clip) return;
+    if (document.hidden) clip.video.pause();
+    else if (clip.wanted) clip.resume();
+  });
+
+  function turn(to) {
+    const { items } = shown;
+    if (to < 0 || to >= items.length) return;
+    drop();
+    item = to;
+    const { title, text, video, poster, alt } = items[item],
+      last = item === items.length - 1;
+    box.querySelector(".clip").hidden = !video;
+    box.querySelector(".clip").innerHTML = video
+      ? `<video muted loop playsinline preload="none" width="960" height="540" poster="${poster ?? ""}" aria-label="${alt}"></video><button type="button"></button>`
+      : "";
+    box.querySelector(".told").innerHTML = `<h2>${title}</h2><p>${text}</p>`;
+    box.querySelectorAll(".dots button").forEach((dot, n) => {
+      if (n === item) dot.setAttribute("aria-current", "true");
+      else dot.removeAttribute("aria-current");
+    });
+    const back = box.querySelector("#news-back"),
+      next = box.querySelector("#news-next");
+    if (item === 0 && document.activeElement === back) next.focus();
+    back.disabled = item === 0;
+    next.innerHTML = last ? "Listo" : "Siguiente" + icon(ChevronRight, 18);
+    if (video) load(items[item]);
+  }
+  function open(update = updates[0]) {
+    if (!update) return;
+    drop();
+    const from = before ?? document.activeElement;
+    keep(store, updates[0].id);
+    const { items } = update,
+      others = updates.filter((u) => u !== update);
+    modal(
+      "Novedades",
+      "news",
+      `<p class="when">${dateOf(update.id)}. ${update.title}.</p>
+      <div class="clip"></div>
+      <div class="told" aria-live="polite"></div>
+      <nav aria-label="Novedades de esta actualización">
+        <button type="button" id="news-back" aria-label="Anterior">${icon(ChevronLeft, 20)}</button>
+        <div class="dots" ${items.length < 2 ? "hidden" : ""}>${items
+          .map(
+            (it, n) =>
+              `<button type="button" aria-label="${n + 1} de ${items.length}: ${it.title}"></button>`,
+          )
+          .join("")}</div>
+        <button type="button" id="news-next" class="primary"></button>
+      </nav>
+      ${
+        others.length
+          ? `<details><summary>Otras actualizaciones</summary><div class="links">${others
+              .map(
+                (u) =>
+                  `<button type="button" data-update="${u.id}">${dateOf(u.id)}: ${u.title}</button>`,
+              )
+              .join("")}</div></details>`
+          : ""
+      }`,
+    );
+    before = from;
+    shown = update;
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", "Novedades");
+    box.tabIndex = -1;
+    if (box.querySelector("#close"))
+      box.querySelector("#close").onclick = leave;
+    box.querySelector("#news-back").onclick = () => turn(item - 1);
+    box.querySelector("#news-back").hidden = items.length < 2;
+    box.querySelector("#news-next").onclick = () =>
+      item === items.length - 1 ? leave() : turn(item + 1);
+    box
+      .querySelectorAll(".dots button")
+      .forEach((dot, n) => (dot.onclick = () => turn(n)));
+    for (const b of box.querySelectorAll("[data-update]"))
+      b.onclick = () => open(updates.find((u) => u.id === b.dataset.update));
+    turn(0);
+    box.querySelector("#news-next").focus({ preventScroll: true });
+  }
+  box.addEventListener("keydown", (e) => {
+    if (!shown || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "ArrowRight") turn(item + 1);
+    else if (e.key === "ArrowLeft") turn(item - 1);
+    else if (e.key === "Tab") {
+      // What is behind cannot be used, so the focus goes round in here.
+      const stops = [...box.querySelectorAll("button, summary")].filter(
+        (b) => !b.disabled && b.checkVisibility(),
+      );
+      const edge = e.shiftKey ? stops[0] : stops.at(-1);
+      if (document.activeElement !== edge && document.activeElement !== box)
+        return;
+      e.preventDefault();
+      (e.shiftKey ? stops.at(-1) : stops[0]).focus();
+    }
+  });
+  box.parentElement.addEventListener("click", (e) => {
+    if (shown && e.target === box.parentElement) leave();
+  });
+
+  return {
+    open,
+    /** Opens by itself, once, if there is something this player has not seen. */
+    greet(veteran) {
+      const update = pending(updates, { veteran, store });
+      if (update) open(update);
+    },
+    /** Another dialog takes the place of this one, or none does. */
+    left() {
+      if (!shown) return;
+      drop();
+      shown = null;
+      box.replaceChildren();
+      for (const name of ["role", "aria-modal", "aria-label", "tabindex"])
+        box.removeAttribute(name);
+      if (before?.isConnected) before.focus({ preventScroll: true });
+      before = null;
+    },
+  };
+}

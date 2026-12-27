@@ -2,7 +2,43 @@
 // person. The server decides who hears what; here it is only kept and shown.
 
 const HISTORY = 80,
-  PING = 50_000;
+  PING = 50_000,
+  FACES = 12;
+
+/** What a reaction can be: how the server calls it, how it looks and reads. */
+export const KINDS = [
+  ["bien", "👍", "Bien"],
+  ["amor", "❤️", "Me encanta"],
+  ["risa", "😂", "Risa"],
+  ["aplauso", "👏", "Aplauso"],
+  ["asombro", "😮", "Asombro"],
+  ["mate", "🧉", "Mate"],
+  ["caballo", "🐎", "A caballo"],
+  ["espadas", "⚔️", "A las armas"],
+];
+
+/** The @ being written just before the cursor, or nothing. */
+export function calling(text, caret) {
+  const found = /(?:^|[^\w@])@(\w{0,20})$/.exec(text.slice(0, caret));
+  return found && { start: caret - found[1].length - 1, text: found[1] };
+}
+
+function count(message, { kind, user, on }, mine) {
+  const all = (message.reactions ??= []);
+  let r = all.find((o) => o.kind === kind);
+  // It may have been drawn already. Beyond the first names only the number is
+  // known, so somebody missing from them can still take theirs away.
+  const had = mine
+    ? Boolean(r?.mine)
+    : Boolean(r && (r.who.includes(user) || (!on && r.n > r.who.length)));
+  if (on === had) return;
+  if (!r) all.push((r = { kind, n: 0, who: [] }));
+  r.n += on ? 1 : -1;
+  r.who = r.who.filter((u) => u !== user);
+  if (on && r.who.length < FACES) r.who.push(user);
+  if (mine) r.mine = on;
+  if (r.n < 1) message.reactions = all.filter((o) => o !== r);
+}
 
 /** The rooms, the messages and the connection. Knows nothing about the page. */
 export class Talk {
@@ -19,6 +55,14 @@ export class Talk {
     this.wanted = false;
     this.tries = 0;
     this.sent = null;
+    // A server without these is older than the page, which then hides them.
+    this.settings = null;
+    this.threads = new Map(); // the ones you take part in
+    this.thread = null; // the one being read
+    this.mentions = [];
+    this.mentionsSeen = 0;
+    this.met = new Set(); // mentions already read where they were said
+    this.names = [];
   }
   open(url) {
     this.url = url;
@@ -78,10 +122,15 @@ export class Talk {
       // A letter not yet written is only known here.
       for (const [id, r] of before)
         if (r.draft && !this.rooms.has(id)) this.rooms.set(id, r);
+      this.settings = m.settings ?? null;
+      this.threads = new Map((m.threads ?? []).map((o) => [o.id, o]));
+      this.mentions = m.mentions ?? [];
+      this.mentionsSeen = m.mentionsSeen ?? 0;
       this.muted = m.muted;
       this.user = m.user;
       this.on = true;
       this.tries = 0;
+      if (this.thread) this.tell({ t: "abrir", id: this.thread.id });
       this.change("all");
     } else if (m.t === "mensaje") {
       const { room, mine, id } = m.message;
@@ -96,26 +145,138 @@ export class Talk {
       r.messages.push(m.message);
       r.messages.splice(0, r.messages.length - HISTORY);
       if (mine) this.sent = null;
+      this.called(m.message);
       this.change("message", m.message);
-    } else if (m.t === "borrado") {
-      for (const r of this.rooms.values())
-        r.messages = r.messages.filter((o) => o.id !== m.id);
+    } else if (m.t === "respuesta") this.answered(m);
+    else if (m.t === "reaccion") {
+      for (const o of this.copies(m.id)) count(o, m, m.user === this.user);
+      this.change("reaction");
+    } else if (m.t === "hilo") {
+      // Another one may have been opened since.
+      const { root, messages } = m,
+        wanted = this.thread?.id;
+      if (root.id !== wanted && !messages.some((o) => o.id === wanted)) return;
+      this.thread = { id: root.id, root, messages };
       this.change("all");
-    } else if (m.t === "aviso") {
+    } else if (m.t === "ajustes") {
+      this.settings = m.settings;
+      this.change("all");
+    } else if (m.t === "nombres") {
+      this.names = m.people;
+      this.change("names");
+    } else if (m.t === "borrado") this.removed(m);
+    else if (m.t === "aviso") {
       const back = this.sent;
       this.sent = null;
+      // The thread that was being opened is not there.
+      if (!back && this.thread && !this.thread.messages) this.thread = null;
       this.warn(m.text, back);
+      this.change("warning");
     }
+  }
+
+  /** The same message may be in a room and at the head of its thread. */
+  copies(id) {
+    const { thread } = this;
+    const all = [...this.rooms.values()].flatMap((r) => r.messages);
+    if (thread?.root) all.push(thread.root, ...(thread.messages ?? []));
+    return new Set(all.filter((o) => o.id === id));
+  }
+  forMe(m) {
+    return !m.mine && Boolean(m.names?.includes(this.user));
+  }
+  called(message) {
+    if (this.forMe(message)) this.mentions.push(message);
+  }
+  answered({ message, root }) {
+    const { id, mine, thread, user, text, at } = message;
+    for (const o of this.copies(thread)) {
+      if (o.answers?.last?.id >= id) return;
+      o.answers = {
+        n: (o.answers?.n ?? 0) + 1,
+        last: { id, user, text, at },
+      };
+    }
+    if (this.thread?.id === thread && this.thread.messages)
+      this.thread.messages.push(message);
+    // The server sends how it began only to those who take part in it.
+    if (root) {
+      const own = this.threads.get(thread) ?? { ...root, unread: 0 };
+      own.last = id;
+      if (!mine && !this.forMe(message)) own.unread++;
+      this.threads.set(thread, own);
+    }
+    this.called(message);
+    if (mine) this.sent = null;
+    this.change("message", message);
+  }
+  removed({ id, thread }) {
+    const others = (o) => o.id !== id;
+    for (const r of this.rooms.values()) r.messages = r.messages.filter(others);
+    for (const o of this.copies(thread))
+      if (o.answers) {
+        if (--o.answers.n < 1) delete o.answers;
+        else if (o.answers.last?.id === id) o.answers.last = null;
+      }
+    if (this.thread?.id === id) this.thread = null;
+    else if (this.thread?.messages)
+      this.thread.messages = this.thread.messages.filter(others);
+    this.threads.delete(id);
+    this.mentions = this.mentions.filter((o) => others(o) && o.thread !== id);
+    this.change("all");
   }
   tell(message) {
     if (!this.on || this.socket?.readyState !== 1) return false;
     this.socket.send(JSON.stringify(message));
     return true;
   }
-  say(room, text) {
-    if (!text.trim() || !this.tell({ t: "decir", room, text })) return false;
-    this.sent = { room, text };
+  say(room, text, thread) {
+    if (!text.trim() || !this.tell({ t: "decir", room, text, thread }))
+      return false;
+    this.sent = { room, text, ...(thread && { thread }) };
     return true;
+  }
+  /** Adds your reaction or takes it away. The page does not wait to show it. */
+  react(id, kind) {
+    const all = this.copies(id),
+      [one] = all;
+    if (!one) return;
+    const on = !one.reactions?.some((r) => r.kind === kind && r.mine);
+    if (!this.tell({ t: "reaccionar", id, kind, on })) return;
+    for (const o of all) count(o, { kind, user: this.user, on }, true);
+    this.change("reaction");
+  }
+  /** Opens the thread of a message, known here or not. */
+  unfold(id) {
+    const [root] = this.copies(id);
+    this.thread = { id, root, messages: null };
+    return this.tell({ t: "abrir", id });
+  }
+  fold() {
+    this.thread = null;
+  }
+  adjust(change) {
+    return this.tell({ t: "ajustar", ...change });
+  }
+  /** Who can be meant by an @: those who wrote here, then who is connected. */
+  meant(room, text) {
+    const start = text.toLowerCase(),
+      found = new Map();
+    const past = [
+      ...(this.rooms.get(room)?.messages ?? []),
+      ...(this.thread?.messages ?? []),
+    ].reverse();
+    for (const { user, name, faction, mine } of [...past, ...this.names])
+      if (
+        !mine &&
+        user !== this.user &&
+        user.toLowerCase().startsWith(start) &&
+        !this.muted.includes(user) &&
+        !found.has(user)
+      )
+        found.set(user, { user, name, faction });
+    const whole = (p) => p.user.toLowerCase() === start;
+    return [...found.values()].sort((a, b) => whole(b) - whole(a)).slice(0, 6);
   }
   /** A new letter, before the first word. */
   write(other) {
@@ -136,11 +297,52 @@ export class Talk {
     if (!r || (!r.seen && room[0] !== "@")) return 0;
     return r.messages.filter((m) => !m.mine && m.id > r.seen).length;
   }
+  readThread() {
+    const { thread } = this,
+      own = this.threads.get(thread?.id),
+      last = thread?.messages?.at(-1)?.id;
+    if (
+      own?.unread &&
+      last &&
+      this.tell({ t: "visto", thread: own.id, id: last })
+    )
+      own.unread = 0;
+  }
+  /** Mentions among these messages have been read. */
+  saw(messages) {
+    for (const m of messages) if (this.forMe(m)) this.met.add(m.id);
+    // The server only keeps up to which one everything was read.
+    let last = this.mentionsSeen;
+    for (const { id } of this.mentions) {
+      if (id > last && !this.met.has(id)) break;
+      last = Math.max(last, id);
+    }
+    if (
+      last > this.mentionsSeen &&
+      this.tell({ t: "visto", room: "menciones", id: last })
+    )
+      this.mentionsSeen = last;
+  }
+  get newMentions() {
+    return this.mentions.filter(
+      (m) => m.id > this.mentionsSeen && !this.met.has(m.id),
+    );
+  }
+  /** What was said to you: your name with @ and answers in your threads. */
+  get yours() {
+    let n = this.newMentions.length;
+    for (const o of this.threads.values()) n += o.unread;
+    return n;
+  }
   /** What deserves a number outside: your people, not the whole world. */
   get waiting() {
-    let n = 0;
-    for (const id of this.rooms.keys())
-      if (id !== "mundo") n += this.unread(id);
+    let n = this.yours;
+    for (const [id, r] of this.rooms)
+      if (id !== "mundo" && this.unread(id))
+        // A mention was already counted.
+        n += r.messages.filter(
+          (m) => !m.mine && m.id > r.seen && !this.forMe(m),
+        ).length;
     return n;
   }
 }

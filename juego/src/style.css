@@ -2242,17 +2242,24 @@ kbd {
   background: var(--tinta);
   pointer-events: auto;
 }
-#talk nav {
+#talk .top {
   display: flex;
   gap: 1px;
   flex: none;
-  overflow-x: auto;
-  scrollbar-width: none;
   /* The pennant hangs over this corner. */
   padding-left: 60px;
   background: var(--hueco);
 }
-#talk nav button {
+#talk nav {
+  display: flex;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#talk .top button {
+  position: relative;
   display: flex;
   align-items: center;
   flex: none;
@@ -2262,25 +2269,60 @@ kbd {
   background: var(--panel);
   color: var(--apagado);
 }
-#talk nav button:hover {
+#talk .top > button {
+  justify-content: center;
+  width: 46px;
+  padding: 0;
+}
+#talk .top button:hover {
   color: var(--hueso);
 }
-#talk nav button:focus-visible {
+#talk .top button:focus-visible {
   outline-offset: -3px;
 }
-#talk nav button[aria-pressed="true"] {
+#talk nav button[aria-current="true"],
+#talk .top > button[aria-pressed="true"] {
   background: var(--tinta);
   color: var(--hueso);
   font-weight: 700;
 }
-#talk nav b {
+#talk .top b,
+#talk .answers i,
+#talk .row .fresh {
   min-width: 18px;
   padding: 0 5px;
   border-radius: 9px;
   background: #d2452f;
   color: #fff;
-  font-size: 12px;
+  font: 700 12px/1.5 var(--texto);
   text-align: center;
+}
+#talk .top > button b {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+}
+#talk .bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 24px 6px 60px;
+  border-bottom: 1px solid var(--linea);
+}
+#talk .bar button {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 34px;
+  padding-right: 8px;
+  color: var(--apagado);
+}
+#talk .bar button:hover {
+  color: var(--hueso);
+}
+#talk .bar h2 {
+  font: 700 15px/1.2 var(--texto);
 }
 #talk .flag {
   flex: none;
@@ -2288,7 +2330,8 @@ kbd {
   width: 9px;
   height: 9px;
 }
-#talk .lines {
+#talk .lines,
+#talk .sheet {
   flex: 1;
   min-height: 0;
   overflow: hidden auto;
@@ -2312,9 +2355,132 @@ kbd {
   width: 100%;
   max-width: 760px;
   padding: 5px 0;
+  position: relative;
 }
-#talk .line:not(.mine) {
+#talk .line.can {
   cursor: pointer;
+}
+/* Your name was called here. */
+#talk .line.named {
+  padding-left: 10px;
+  border-left: 3px solid var(--divisa);
+}
+#talk .line.found {
+  animation: found 1.6s;
+}
+@keyframes found {
+  0%,
+  50% {
+    background: var(--alto);
+  }
+}
+#talk mark {
+  background: none;
+  color: #e9c98a;
+  font-weight: 600;
+}
+#talk mark.me {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: #5a4526;
+  color: #fff;
+}
+#talk .quiet {
+  font-style: italic;
+}
+#talk .quick {
+  display: none;
+}
+@media (hover: hover) {
+  #talk .line:is(:hover, :focus-within) .quick {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    background: var(--panel);
+    border: 1px solid var(--linea);
+    border-radius: 3px;
+  }
+  #talk .quick button {
+    display: flex;
+    padding: 5px 8px;
+    color: var(--apagado);
+  }
+  #talk .quick button:hover {
+    color: var(--hueso);
+  }
+}
+#talk :is(.chips, .answers, .acts) {
+  grid-column: 1/-1;
+}
+#talk .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 0 2px;
+}
+#talk .chips button {
+  min-width: 44px;
+  height: 30px;
+  padding: 0 9px;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: 15px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#talk :is(.chips, .kinds) button[aria-pressed="true"] {
+  background: #4a3a22;
+  border-color: #a98647;
+}
+#talk .chips button:hover {
+  border-color: var(--apagado);
+}
+#talk .answers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  max-width: 100%;
+  min-height: 30px;
+  margin-top: 3px;
+  padding-left: 10px;
+  border-left: 2px solid var(--linea);
+  font-size: 13px;
+  text-align: left;
+}
+#talk .answers b {
+  flex: none;
+  color: #e9c98a;
+}
+#talk .answers:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#talk .answers span {
+  overflow: hidden;
+  color: var(--apagado);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#talk .answers i {
+  flex: none;
+}
+#talk .rule {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  max-width: 760px;
+  margin: 6px 0;
+  color: var(--apagado);
+  font-size: 13px;
+}
+#talk .rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--linea);
 }
 #talk .line p {
   min-width: 0;
@@ -2340,13 +2506,25 @@ kbd {
   color: var(--hueso);
 }
 #talk time {
+  align-self: start;
   padding-top: 2px;
   font-size: 12px;
   color: var(--apagado);
   white-space: nowrap;
 }
+#talk .kinds {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 44px));
+  gap: 5px;
+  width: 100%;
+}
+#talk .acts .kinds button {
+  height: 40px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
 #talk .acts {
-  grid-column: 1/-1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2360,7 +2538,7 @@ kbd {
   width: 100%;
 }
 #talk .acts button,
-#talk .muted p button,
+#talk .muted button,
 #board .write {
   min-height: 34px;
   padding: 4px 12px;
@@ -2373,29 +2551,164 @@ kbd {
   width: 100%;
   margin: 10px 0;
 }
-:is(#talk .acts button, #talk .muted p button, #board .write):hover {
+:is(#talk .acts button, #talk .muted button, #board .write):hover {
   border-color: var(--apagado);
 }
 #talk .muted {
-  max-width: 760px;
-  margin-bottom: 10px;
-  color: var(--apagado);
-  font-size: 13px;
-}
-#talk .muted summary {
-  cursor: pointer;
-}
-#talk .muted p {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: 420px;
   padding: 6px 0;
+}
+#talk .sheet > * {
+  flex: none;
+  width: 100%;
+  max-width: 560px;
+}
+#talk .sheet h3 {
+  margin: 18px 0 6px;
+  font: 700 14px/1.3 var(--texto);
+}
+#talk .sheet > h3:first-child {
+  margin-top: 0;
+}
+#talk .sheet small {
+  display: block;
+  color: var(--apagado);
+}
+#talk .row {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--linea);
+  text-align: left;
+}
+#talk .row:hover {
+  background: var(--panel);
+}
+#talk .row.new {
+  background: var(--panel);
+  box-shadow: inset 3px 0 var(--divisa);
+}
+#talk .row small {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 5px;
+}
+#talk .row small b {
+  color: var(--hueso);
+}
+#talk .row :is(time, .fresh) {
+  margin-left: auto;
+  padding-top: 0;
+}
+#talk .row .fresh {
+  padding: 0 7px;
+}
+#talk .row > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+#talk .sheet label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+#talk .sheet label b {
+  font-weight: 600;
+}
+#talk .switch {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--linea);
+}
+#talk .switch:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+#talk .switch input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 1px solid var(--linea);
+  border-radius: 13px;
+  background: var(--hueco);
+  cursor: inherit;
+}
+#talk .switch input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--apagado);
+  transition: transform 0.12s;
+}
+#talk .switch input:checked {
+  background: #7d6234;
+  border-color: #a98647;
+}
+#talk .switch input:checked::after {
+  background: #fff;
+  transform: translateX(18px);
+}
+#talk fieldset {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+#talk legend {
+  padding: 0 0 2px;
+  font-weight: 700;
+}
+#talk [type="radio"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #c79b52;
+}
+#talk-names {
+  flex: none;
+  max-width: 420px;
+  max-height: 40%;
+  margin: 0 24px;
+  padding: 4px 0;
+  overflow: hidden auto;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+}
+#talk-names li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+#talk-names li:is(:hover, [aria-selected="true"]) {
+  background: var(--alto);
+}
+#talk-names small {
+  overflow: hidden;
+  color: var(--apagado);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 #talk .empty {
   color: var(--apagado);
 }
-#talk .state {
+#talk :is(.state, .closed) {
   flex: none;
   padding: 6px 24px;
   color: var(--apagado);
@@ -2408,7 +2721,16 @@ kbd {
   max-width: 808px;
   padding: 10px 24px 14px;
 }
-#talk input {
+#talk .closed {
+  padding-bottom: 18px;
+}
+#talk .closed button {
+  min-height: 34px;
+  color: var(--hueso);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#talk form input {
   flex: 1;
   min-width: 0;
   height: 42px;
@@ -2584,10 +2906,16 @@ kbd {
     inset: 45px 0 56px;
     padding: 0;
   }
-  #talk nav {
+  #talk .top {
     padding-left: 40px;
   }
-  #talk :is(.lines, form, .state) {
+  #talk .bar {
+    padding-left: 44px;
+  }
+  #talk-names {
+    margin: 0 16px;
+  }
+  #talk :is(.lines, .sheet, form, .state, .closed) {
     padding-left: 16px;
     padding-right: 16px;
   }
@@ -2612,6 +2940,15 @@ kbd {
   #talk {
     inset: 45px 270px 0 0;
     padding-bottom: 53px;
+  }
+  #talk .bar {
+    padding-block: 0;
+  }
+  #talk .lines {
+    padding-block: 6px;
+  }
+  #talk form {
+    padding-block: 6px 10px;
   }
 }
 @media (max-width: 480px) {
@@ -2756,5 +3093,186 @@ body:not(.reign) #taller {
   }
   #taller header {
     min-height: 40px;
+  }
+}
+
+/* What changed in the last update */
+#dialog.news {
+  width: min(620px, 94%);
+  padding: 22px 28px;
+  outline: 0;
+}
+#dialog.news h1 {
+  margin-bottom: 0;
+}
+#dialog.news .when {
+  margin-bottom: 14px;
+  padding-right: 28px;
+  color: var(--apagado);
+}
+.news .clip {
+  position: relative;
+  margin: 0 -28px;
+  aspect-ratio: 16 / 9;
+  background: var(--hueco);
+}
+.news .clip video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The whole picture is the button, and it only shows when it is of use. */
+.news .clip button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+}
+.news .clip button:focus-visible {
+  outline-offset: -4px;
+}
+.news .clip button svg {
+  box-sizing: content-box;
+  padding: 15px;
+  background: #171411d9;
+  border-radius: 3px;
+  opacity: 0;
+}
+.news .clip button.idle svg,
+.news .clip button:focus-visible svg {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .news .clip button:hover svg {
+    opacity: 1;
+  }
+}
+.news .told {
+  min-height: 92px;
+  padding-top: 16px;
+}
+.news .told h2 {
+  margin: 0 0 4px;
+  font: 700 23px/1.15 var(--titulo);
+}
+#dialog.news .told p {
+  margin: 0;
+  font-size: 15px;
+}
+.news nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+#news-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  min-height: 42px;
+  background: var(--alto);
+  border-radius: 3px;
+}
+#news-back:hover {
+  background: #3a332a;
+}
+#news-back:disabled {
+  opacity: 0.4;
+}
+#dialog.news #news-next {
+  width: auto;
+  min-width: 132px;
+  margin: 0 0 0 auto;
+}
+.news .dots {
+  display: flex;
+  min-width: 0;
+}
+.news .dots button {
+  flex: 0 1 28px;
+  min-width: 0;
+  height: 42px;
+  display: grid;
+  place-items: center;
+}
+.news .dots button:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: #6a604f;
+  transform: rotate(45deg);
+}
+.news .dots button:hover:before {
+  background: var(--apagado);
+}
+.news .dots button[aria-current]:before {
+  background: var(--hueso);
+}
+.news details {
+  margin-top: 16px;
+  color: var(--apagado);
+}
+.news summary {
+  padding: 4px 0;
+  cursor: pointer;
+}
+.news details .links {
+  margin-top: 6px;
+}
+@media (max-width: 1160px) {
+  #dialog.news {
+    padding: 20px 18px;
+  }
+  .news .clip {
+    margin: 0 -18px;
+  }
+}
+@media (max-width: 440px) {
+  .news .told {
+    min-height: 109px;
+  }
+  .news nav {
+    gap: 6px;
+  }
+  .news .dots {
+    flex: 1;
+  }
+  #dialog.news #news-next {
+    min-width: 116px;
+    padding: 9px;
+  }
+}
+/* A phone lying down: the clip to one side and the words to the other. */
+@media (max-height: 540px) and (min-width: 621px) {
+  #dialog.news {
+    width: min(840px, 96%);
+    display: grid;
+    grid-template: auto auto 1fr auto auto / minmax(0, 1fr) minmax(312px, 40%);
+    column-gap: 20px;
+    padding: 0 18px 14px 0;
+  }
+  .news .clip {
+    grid-area: 1 / 1 / 6 / 2;
+    align-self: start;
+    margin: 0;
+  }
+  #dialog.news h1 {
+    padding-top: 14px;
+    font-size: 26px;
+  }
+  .news h1,
+  .news .when,
+  .news .told,
+  .news nav,
+  .news details {
+    grid-column: 2;
+  }
+  #dialog.news .when {
+    margin-bottom: 0;
+    padding: 0;
+    font-size: 13px;
   }
 }
