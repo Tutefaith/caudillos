@@ -1740,7 +1740,7 @@ function frame(t) {
   requestAnimationFrame(frame);
   meter.beat(t);
   const quick = rig.busy && world?.ratio === world?.maxRatio;
-  if (last && t - last < battlePace(saving, quick)) return;
+  if (last && t - last < battlePace(saving, quick) && !world?.blank) return;
   const began = performance.now();
   const scene = turn(t);
   if (scene) {

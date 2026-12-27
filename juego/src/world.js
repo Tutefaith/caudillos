@@ -575,6 +575,8 @@ export class World {
     c.width = Math.round(innerWidth * this.ratio);
     c.height = Math.round(innerHeight * this.ratio);
     this.gl.viewport(0, 0, c.width, c.height);
+    // A new size wipes the picture. The next one cannot wait for its turn.
+    this.blank = true;
     this.focus();
   }
   focus() {
@@ -1075,6 +1077,7 @@ export class World {
   }
   draw(selection, hover, dt, alpha = 1) {
     const began = performance.now();
+    this.blank = false;
     this.paint(selection, hover, dt, alpha);
     meter.art = mix(meter.art, performance.now() - began, 0.1);
   }

@@ -1523,7 +1523,7 @@ export function realm({
       }
       if (tab !== "pueblo" || !village) return false;
       const pause = rest();
-      if (t - last < pause) return false;
+      if (t - last < pause && !world.blank) return false;
       const gap = last ? t - last : 0,
         dt = Math.min(0.2, gap / 1000);
       last = t;
