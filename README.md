@@ -10,9 +10,11 @@ Estrategia en línea por navegador, ambientada en las guerras civiles del Río d
 
 Llegás con seis lanceros y dos fusileros, elegís provincia y fundás tu pueblo. Desde ahí todo sigue en el servidor: los recursos entran por hora, las obras y la tropa tardan, y los ejércitos marchan de verdad por el mapa.
 
-- **Pueblo.** Diez lugares para construir, hasta nivel 10, con dos obras a la vez. La comandancia habilita edificios y acelera las obras. El galpón limita cuánto guardás y protege una parte de los saqueos. El mangrullo te dice cuántos vienen.
+- **Pueblo.** Dieciséis lugares para construir, hasta nivel 10, con dos obras a la vez: seis edificios en el pueblo y diez obras en el campo. La comandancia habilita edificios y acelera las obras. El galpón limita cuánto guardás y protege una parte de los saqueos. El mangrullo te dice cuántos vienen.
 - **Se ve crecer.** Empieza como un asentamiento con toldos, fogón y animales sueltos, y pasa a pueblo, villa, ciudad y metrópoli. Con cada etapa llegan más vecinos, calles, casas mejores, capilla o iglesia, mercado y faroles. Los números de habitantes y la gente en la calle son ambientación: la tropa y los recursos se cuentan aparte.
-- **Campo.** La chacra, el aserradero, la mina y la cantera están en las afueras, cada uno con su gente trabajando. Pasás de una zona a la otra con **Pueblo | Campo** o arrastrando.
+- **Campo.** De ahí salen los cinco recursos: alimento, madera, oro, piedra y cueros. Todo pueblo tiene lugar para una chacra, un aserradero, una mina y una cantera, y seis lugares más que dependen de su tierra. La vaquería caza ganado cimarrón y da cueros, que hacen falta para los jinetes y las carretas de colonos. Pasás de una zona a la otra con **Pueblo | Campo** o arrastrando.
+- **Tierras.** El primer pueblo tiene la misma tierra en cualquier provincia: dos lugares para cada cosa. Desde la comandancia en nivel 5 entrenás una carreta de colonos y fundás otro. Antes de mandarla, el mapa muestra qué chance tiene ese lugar de dar cada obra. En las **tierras ricas**, marcadas en el mapa, casi todo sale de una sola cosa.
+- **Mercado.** Cambia un recurso por otro, manda carretas entre tus pueblos y, desde el nivel 3, hace tratos con los vecinos. A los de tu facción les llegás desde el doble de lejos. Podés pedir hasta el doble de lo que das, y lo que nadie acepta vuelve a los dos días.
 - **Mapa.** El Virreinato del Río de la Plata, Chile y el sur del Imperio del Brasil. Hay bandoleros para saquear, 36 ciudades históricas y lugar para miles de pueblos. No se puede fundar en tierras del Imperio.
 - **Ciudades históricas.** Tienen guarnición y se conquistan. Le dan recursos y voluntarios a quien las tiene, y una ventaja a toda su facción.
 - **Pueblos.** Se saquean, pero nadie te puede quitar uno. Los primeros tres días nadie puede atacarte, salvo que ataques vos a otra persona. No se puede atacar a alguien de la misma facción.
@@ -171,10 +173,18 @@ En la pantalla de preparación elegí el mapa, tocá **Jugar contra otra persona
 ## Métricas y panel dev
 
 - **Panel dev** (F2, o el menú para quien administra): cuadros por segundo, tirones, costo del procesador y de la placa, resolución, memoria, red, sala y equipo, con un botón que copia el informe. Solo mide la placa mientras está abierto.
-- **Métricas** (en `/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe): en línea, activos por día, semana y mes, regreso, tiempo de juego, qué hacen, facciones, batallas, rendimiento por tipo de equipo, errores y de dónde llegan.
+- **Panel** (en `/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe):
+  - **Ahora**: quiénes están en línea, dónde y desde cuándo, con la curva de las últimas 24 horas y el pico del día. En línea es haber dado señales en los últimos 3 minutos.
+  - **Cómo viene**: activos, nuevos, tiempo de juego y regreso al día siguiente, a los 3 y a los 7 días.
+  - **Nuevos**: hasta qué paso llegan los que se registran y dónde se pierden más.
+  - **Jugadores**: los más activos por período, los que dejaron de venir y la ficha de cada uno, con lo que construyó.
+  - **País**: pueblos en el mapa, facciones, batallas y quién las gana, producción y gasto, obras, órdenes y charla.
+  - **Links** y **Cómo anda**: de dónde llegan, errores, respuesta del servidor, fluidez y nivel de gráficos.
 - **Links con origen**: `caudillos.xyz/?de=x-video` cuenta cuántos llegaron, cuántos se registraron y cuántos siguen jugando a la semana. El nombre lleva minúsculas, números y guiones, y no hay que crearlo antes. El navegador lo recuerda 30 días y vale el último link.
 
-Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudflare Web Analytics cuenta las visitas a la página, también sin cookies; se activa y se mira en el panel de Cloudflare. Las visitas están atadas a la cuenta y se borran con ella. Las muestras de rendimiento y los errores no dicen de quién son y se guardan 90 días. El día se cuenta en hora argentina.
+Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudflare Web Analytics cuenta las visitas a la página, también sin cookies; se activa y se mira en el panel de Cloudflare. Las visitas están atadas a la cuenta y se borran con ella. Las muestras de rendimiento, los errores y la cuenta de conectados cada 5 minutos no dicen de quién son y se guardan 90 días. La pantalla en la que está cada uno vive solo en la memoria del mundo. El día se cuenta en hora argentina.
+
+Quien administra y las cuentas de prueba no suman en ningún número; una cuenta se aparta desde su ficha. Cada comparación espera a que el período anterior se haya contado entero. El panel pregunta quién está en línea cada 20 segundos y el resto cada 5 minutos, y nada mientras está escondido. Los nombres de los bienes, las obras y las órdenes están en [admin/src/nombres.js](admin/src/nombres.js); el contorno del mapa se rehace con `node admin/tools/pais.mjs`.
 
 Para sumar a alguien: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
 

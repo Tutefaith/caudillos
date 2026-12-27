@@ -117,6 +117,9 @@ export class Chart {
         if (cell) this.pick(...cell);
       }
     };
+    // The board opens under the finger, and the click that browsers send after a
+    // touch would press whatever is there by then.
+    canvas.ontouchend = (e) => e.cancelable && e.preventDefault();
     canvas.onwheel = (e) => {
       e.preventDefault();
       this.zoom(Math.exp(-e.deltaY * 0.0014), e.clientX, e.clientY);

@@ -1755,7 +1755,7 @@ function tell(least) {
   const sample = meter.harvest(least);
   if (!sample) return;
   told = now;
-  accounts.pulse(sample);
+  accounts.pulse({ ...sample, graphics: saving });
 }
 addEventListener("error", (e) => meter.fault(e.error ?? e.message));
 addEventListener("unhandledrejection", (e) => meter.fault(e.reason));

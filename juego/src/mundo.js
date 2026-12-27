@@ -412,6 +412,7 @@ export function realm({
     const fresh = await accounts.world({
       ...order,
       mapa: wantsMap || !countryAt,
+      en: tab,
     });
     const first = !state;
     if (!first) announce(state, fresh);
@@ -759,6 +760,10 @@ export function realm({
         (inCountry(n) ? 1.5 : 0),
     ]).sort((a, b) => a[1] - b[1])[0];
     look(near[1] < 3 ? { site: near[0] } : null);
+  });
+  // As in the map: no click after the touch, or it presses the board.
+  field.addEventListener("touchend", (e) => {
+    if (!root.hidden && e.cancelable) e.preventDefault();
   });
   field.addEventListener("wheel", (e) => {
     if (root.hidden) return;
