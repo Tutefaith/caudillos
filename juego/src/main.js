@@ -28,6 +28,7 @@ import {
   X,
   ChevronsUp,
   MousePointerClick,
+  MessagesSquare,
   Move,
   Gauge,
   Activity,
@@ -35,7 +36,7 @@ import {
 } from "lucide";
 
 import { play, say, setMood, setVolume, toggle, wanted } from "./sonido.js";
-import { playerAccounts } from "./accounts.js";
+import { DISCORD, playerAccounts } from "./accounts.js";
 import { producer, intent, productionPanel } from "./orders.js";
 import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
@@ -1261,6 +1262,7 @@ const preferences = () => `<div class="scale-control">
    <small>${GRAPHICS[saving][1]}.</small>
  </div>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
+ <button id="discord">${icon(MessagesSquare)}Sumate al Discord</button>
  ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Abrir el panel del juego</button>` : ""}
  <div class="switches" role="group" aria-label="Sonido">${[
    ["musica", "Música"],
@@ -1309,6 +1311,7 @@ function bindPreferences(back) {
       back();
     };
   $("#guide").onclick = guide;
+  $("#discord").onclick = () => open(DISCORD, "_blank", "noopener");
   if ($("#workshop"))
     $("#workshop").onclick = () => {
       panel.toggle();
