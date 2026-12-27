@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { Game, rulebook } from "../src/game.js";
 import {
+  aside,
   course,
   HOMES,
   isRaid,
@@ -88,4 +89,12 @@ test("Saber qué bando es un malón no toca la memoria de la batalla", () => {
   match.warriors = 1;
   assert.equal(match.warriors, 1);
   assert.deepEqual(match.w, before);
+});
+
+test("The name of a nation is not written over that of a province", () => {
+  const signed = [[100, 200, 300, 30]];
+  assert.deepEqual(aside(signed, [400, 200], [60, 20]), [400, 200]);
+  assert.deepEqual(aside(signed, [200, 260], [60, 20]), [200, 260]);
+  assert.deepEqual(aside(signed, [200, 195], [60, 20]), [200, 175]);
+  assert.deepEqual(aside(signed, [200, 205], [60, 20]), [200, 225]);
 });

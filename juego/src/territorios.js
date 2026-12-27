@@ -2,7 +2,7 @@
 // for its canvas, its rules and where each cell falls on the screen.
 import { clamp } from "./game.js";
 import { ago } from "./niebla.js";
-import { HOMES, NATIONS, territories, WITHIN } from "./naciones.js";
+import { aside, HOMES, NATIONS, territories, WITHIN } from "./naciones.js";
 import { NOBODY } from "./world.js";
 
 const known = new WeakMap();
@@ -56,9 +56,13 @@ function homes(chart, s) {
     c.globalAlpha = alpha;
     c.lineWidth = 3;
     c.strokeStyle = "#e3cfa6";
-    c.strokeText(text, ...chart.screen(x, y));
+    const [a, b] = aside(chart.signed, chart.screen(x, y), [
+      c.measureText(text).width / 2,
+      size,
+    ]);
+    c.strokeText(text, a, b);
     c.fillStyle = "#54290f";
-    c.fillText(text, ...chart.screen(x, y));
+    c.fillText(text, a, b);
   };
   for (const { id, x, y } of lands(chart))
     write(NATIONS[id].name, x, y, clamp(s * 2.3, 12, 26), 0.72);

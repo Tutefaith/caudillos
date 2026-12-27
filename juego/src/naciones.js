@@ -244,3 +244,15 @@ export function sighting(threat, town, now) {
     ? `${who} ${since}, a las puertas de ${safe(town.name)}.`
     : `${who} ${since}, ${far} leguas al ${course(town, seen)} de ${safe(town.name)}.`;
 }
+/** Moves a name up or down, whichever is nearer, until it is clear of the
+ * names of the provinces: [left, middle, right, height] of each one. */
+export function aside(signed, [x, y], [half, size]) {
+  let top = y;
+  for (const [left, middle, right, height] of signed) {
+    const room = (height + size) * 0.5;
+    if (x + half < left || x - half > right || Math.abs(top - middle) >= room)
+      continue;
+    top = middle + (top > middle ? room : -room);
+  }
+  return [x, top];
+}

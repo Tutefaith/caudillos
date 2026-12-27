@@ -593,6 +593,8 @@ export class Chart {
     const { c } = this;
     c.textAlign = "center";
     c.textBaseline = "middle";
+    // Where each one is written, for the nations to step aside.
+    this.signed = [];
     if (s < 5.5) return;
     const size = clamp(s * 2.1, 12, 40);
     c.save();
@@ -617,6 +619,8 @@ export class Chart {
         c.strokeText(text.toUpperCase(), at[0], top);
         c.fillStyle = "#2a1a0ea6";
         c.fillText(text.toUpperCase(), at[0], top);
+        const half = c.measureText(text.toUpperCase()).width / 2;
+        this.signed.push([at[0] - half, top, at[0] + half, size]);
       });
     });
     c.restore();
