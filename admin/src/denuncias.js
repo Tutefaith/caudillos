@@ -25,7 +25,7 @@ export function reportsPage(list) {
     .map(
       (
         r,
-      ) => `<article data-message="${r.message}"><small>${ROOMS[r.room]}, ${when(r.at)}. ${people(r.n)}: ${safe(r.why).split(",").join(", ")}.${r.hidden ? " Ya no se ve." : ""}</small>
+      ) => `<article data-message="${r.message}"><small>${ROOMS[r.room]}${r.thread ? ", en un hilo" : ""}, ${when(r.at)}. ${people(r.n)}: ${safe(r.why).split(",").join(", ")}.${r.hidden ? " Ya no se ve." : ""}</small>
       ${r.before.length ? `<div class="before">${r.before.map((m) => `<p><b>${safe(m.user)}</b> ${safe(m.text)}</p>`).join("")}</div>` : ""}
       <p class="said"><b>${safe(r.user ?? "Cuenta borrada")}</b> ${safe(r.text)}</p>
       ${r.record || r.until ? `<small>${[r.record ? `Ya le borraste ${r.record} ${r.record === 1 ? "mensaje" : "mensajes"}.` : "", r.until ? "Ahora no puede escribir." : ""].join(" ")}</small>` : ""}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Talk } from "../src/charla.js";
+import { calling, Talk } from "../src/charla.js";
 
 const message = (id, room, extra = {}) => ({
   id,
@@ -91,4 +91,162 @@ test("Lo que el servidor rechaza vuelve, y la línea se rehace", (t) => {
   assert.equal(lines.length, 3);
   talk.wake();
   assert.equal(lines.length, 4);
+});
+
+const full = (rooms, extra = {}) => ({
+  ...hello(rooms),
+  settings: { letters: "todos", mentions: true, world: true },
+  threads: [],
+  mentions: [],
+  mentionsSeen: 0,
+  ...extra,
+});
+
+test("Las reacciones se ven enseguida y no se cuentan dos veces", (t) => {
+  const { talk, lines } = start(t);
+  const [line] = lines;
+  const own = message(5, "mundo");
+  line.hear(full([{ room: "mundo", messages: [own], seen: 5 }]));
+  const [m] = talk.rooms.get("mundo").messages;
+  talk.react(5, "mate");
+  assert.deepEqual(line.sent.at(-1), {
+    t: "reaccionar",
+    id: 5,
+    kind: "mate",
+    on: true,
+  });
+  const news = { t: "reaccion", id: 5, kind: "mate" };
+  line.hear({ ...news, user: "Ana", on: true });
+  line.hear({ ...news, user: "Lautaro", on: true });
+  assert.deepEqual(m.reactions, [
+    { kind: "mate", n: 2, who: ["Ana", "Lautaro"], mine: true },
+  ]);
+  // The same tap takes it away, and a refusal gives it back.
+  talk.react(5, "mate");
+  assert.equal(line.sent.at(-1).on, false);
+  assert.equal(m.reactions[0].n, 1);
+  line.hear({ ...news, user: "Ana", on: true });
+  assert.equal(m.reactions[0].n, 2);
+  for (const user of ["Ana", "Lautaro"])
+    line.hear({ ...news, user, on: false });
+  assert.deepEqual(m.reactions, []);
+  // Of many people only the first names arrive.
+  m.reactions = [{ kind: "risa", n: 3, who: ["Lautaro"] }];
+  line.hear({ ...news, kind: "risa", user: "Clemente", on: false });
+  assert.equal(m.reactions[0].n, 2);
+});
+
+test("Un hilo se abre aparte y avisa a quien participa", (t) => {
+  const { talk, lines, warnings } = start(t);
+  const [line] = lines;
+  const root = message(5, "mundo", { user: "Ana", mine: true });
+  line.hear(full([{ room: "mundo", messages: [root], seen: 5 }]));
+  const reply = (id, extra) =>
+    message(id, "mundo", { thread: 5, user: "Benicio", ...extra });
+  line.hear({ t: "respuesta", message: reply(6), root });
+  line.hear({ t: "respuesta", message: reply(7) });
+  const { messages } = talk.rooms.get("mundo");
+  assert.equal(messages.length, 1, "la conversación no se llena de respuestas");
+  assert.equal(messages[0].answers.n, 2);
+  assert.equal(messages[0].answers.last.text, "Texto 7");
+  assert.equal(talk.waiting, 1, "el servidor dice cuáles son tuyas");
+  talk.unfold(5);
+  assert.deepEqual(line.sent.at(-1), { t: "abrir", id: 5 });
+  line.hear({ t: "hilo", root, messages: [reply(6), reply(7)] });
+  talk.readThread();
+  assert.deepEqual(line.sent.at(-1), { t: "visto", thread: 5, id: 7 });
+  assert.equal(talk.waiting, 0);
+  // What is said while it is open goes there, and what is refused comes back.
+  assert.ok(talk.say("mundo", "Trato hecho", 5));
+  assert.equal(line.sent.at(-1).thread, 5);
+  line.hear({ t: "aviso", text: "Esperá." });
+  assert.deepEqual(warnings.at(-1)[1], {
+    room: "mundo",
+    text: "Trato hecho",
+    thread: 5,
+  });
+  line.hear({ t: "respuesta", message: reply(8, { user: "Ana", mine: true }) });
+  assert.equal(talk.thread.messages.length, 3);
+  line.hear({ t: "borrado", id: 8, thread: 5 });
+  assert.equal(talk.thread.messages.length, 2);
+  assert.equal(talk.copies(5).values().next().value.answers.n, 2);
+  // Without the message that began it there is no thread.
+  line.hear({ t: "borrado", id: 5 });
+  assert.equal(talk.thread, null);
+  assert.equal(talk.threads.size, 0);
+  talk.unfold(99);
+  line.hear({ t: "aviso", text: "Ese mensaje ya no está." });
+  assert.equal(talk.thread, null);
+});
+
+test("Una mención cuenta una sola vez y se apaga al leerla", (t) => {
+  const { talk, lines } = start(t);
+  const [line] = lines;
+  const old = message(3, "mundo", { names: ["Ana"] });
+  line.hear(
+    full(
+      [
+        { room: "mundo", messages: [], seen: 1 },
+        { room: "faccion", messages: [], seen: 1 },
+      ],
+      { mentions: [old], mentionsSeen: 3 },
+    ),
+  );
+  assert.equal(talk.waiting, 0);
+  const first = message(6, "mundo", { names: ["Ana"] }),
+    second = message(7, "faccion", { names: ["Benicio", "Ana"] });
+  line.hear({ t: "mensaje", message: first });
+  line.hear({ t: "mensaje", message: second });
+  line.hear({
+    t: "mensaje",
+    message: message(8, "mundo", { names: ["Bruno"] }),
+  });
+  assert.equal(talk.yours, 2);
+  assert.equal(talk.waiting, 2, "la de la facción no suma dos veces");
+  // Reading only the last one does not mark the one before.
+  talk.saw([second]);
+  assert.equal(talk.yours, 1);
+  assert.equal(talk.mentionsSeen, 3);
+  talk.saw([first]);
+  assert.deepEqual(line.sent.at(-1), { t: "visto", room: "menciones", id: 7 });
+  assert.equal(talk.yours, 0);
+});
+
+test("El @ propone a quien escribió y a quien está conectado", (t) => {
+  assert.deepEqual(calling("Che @lau", 8), { start: 4, text: "lau" });
+  assert.deepEqual(calling("@", 1), { start: 0, text: "" });
+  assert.equal(calling("ana@lau", 7), null, "un correo no llama a nadie");
+  assert.equal(calling("Che @lau vení", 13), null);
+  const { talk, lines } = start(t);
+  const messages = [
+    message(1, "mundo", { user: "Lautaro" }),
+    message(2, "mundo", { user: "Laura" }),
+    message(3, "mundo", { user: "Lara", mine: true }),
+    message(4, "mundo", { user: "Lazaro" }),
+  ];
+  lines[0].hear({
+    ...full([{ room: "mundo", messages, seen: 4 }]),
+    muted: ["Lazaro"],
+  });
+  lines[0].hear({
+    t: "nombres",
+    people: [
+      { user: "Lautaro", name: "", faction: 1 },
+      { user: "Ladislao", name: "", faction: 2 },
+    ],
+  });
+  assert.deepEqual(
+    talk.meant("mundo", "LA").map((p) => p.user),
+    ["Laura", "Lautaro", "Ladislao"],
+  );
+});
+
+test("Con un servidor anterior la charla sigue como estaba", (t) => {
+  const { talk, lines } = start(t);
+  lines[0].hear(hello([{ room: "mundo", messages: [], seen: 1 }]));
+  assert.equal(talk.settings, null);
+  lines[0].hear({ t: "mensaje", message: message(2, "mundo") });
+  assert.equal(talk.unread("mundo"), 1);
+  lines[0].hear({ t: "ajustes", settings: { letters: "nadie" } });
+  assert.equal(talk.settings.letters, "nadie");
 });
