@@ -200,7 +200,7 @@ export function playerAccounts({
       <p>${old ? "Entrá una vez con tu contraseña. Desde ahí, tu cuenta y tus pueblos también se abren con Google." : "Es el nombre que van a ver los demás jugadores. No se puede cambiar después."}</p>
       <form id="player-form">
        ${NAME}
-       ${old ? '<label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="15" maxlength="128" required></label>' : ""}
+       ${old ? '<label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>' : ""}
        <button class="primary" type="submit">${old ? "Vincular y entrar" : "Empezar"}</button>
       </form>
       <div class="links"><button id="other-way">Volver</button></div>`,
@@ -239,7 +239,7 @@ export function playerAccounts({
        ${remove ? "" : NAME}
        ${recover ? '<label>Código de recuperación<input name="code" autocomplete="off" required maxlength="45" spellcheck="false" autocapitalize="off"></label>' : ""}
        ${keyless ? '<label>Escribí tu nombre de jugador para confirmar<input name="sure" autocomplete="off" required maxlength="20" autocapitalize="off" spellcheck="false"></label>' : ""}
-       <label${keyless ? " hidden" : ""}>${recover ? "Nueva contraseña" : "Contraseña"}<input name="password" type="password" autocomplete="${register || recover ? "new-password" : "current-password"}" minlength="15" maxlength="128" ${keyless ? "disabled" : "required"} placeholder="Mínimo 15 caracteres"></label>
+       <label${keyless ? " hidden" : ""}>${recover ? "Nueva contraseña" : "Contraseña"}<input name="password" type="password" autocomplete="${register || recover ? "new-password" : "current-password"}" minlength="8" maxlength="128" ${keyless ? "disabled" : "required"} placeholder="Mínimo 8 caracteres"></label>
        ${register || recover ? '<label>Repetir contraseña<input name="confirm" type="password" autocomplete="new-password" required maxlength="128"></label>' : ""}
        <button class="${remove ? "danger" : "primary"}" type="submit">${title}</button>
       </form>

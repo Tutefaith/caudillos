@@ -110,9 +110,7 @@ interface Snapshot {
 }
 function validPassword(value: unknown): value is string {
   return (
-    typeof value === "string" &&
-    value.trim().length >= 15 &&
-    value.length <= 128
+    typeof value === "string" && value.trim().length >= 8 && value.length <= 128
   );
 }
 function inRange(n: number, max: number) {
@@ -248,7 +246,7 @@ function makeAuth(env: Bindings, reset: (token: string, id: string) => void) {
     onAPIError: { errorURL: FAILED },
     emailAndPassword: {
       enabled: true,
-      minPasswordLength: 15,
+      minPasswordLength: 8,
       maxPasswordLength: 128,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: ({ token, user }) => {
@@ -324,7 +322,7 @@ async function enter(
   }
   const { name, password } = input;
   if (!validPassword(password)) {
-    return error("Usa una contraseña de 15 a 128 caracteres.");
+    return error("Usá una contraseña de 8 a 128 caracteres.");
   }
   const normalized = name.toLowerCase();
   const attempt = await env.DOMINIOS_LIMIT.limit({
@@ -761,7 +759,7 @@ async function newcomer(
   const username = input.name.toLowerCase();
   const { password } = input;
   if (!validPassword(password)) {
-    return error("Usa una contraseña de 15 a 128 caracteres.");
+    return error("Usá una contraseña de 8 a 128 caracteres.");
   }
   const attempt = await env.DOMINIOS_LIMIT.limit({
     key: `account:${username}`,

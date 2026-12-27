@@ -106,7 +106,7 @@ El destino es independiente para cada edificio. Las unidades que ya salieron con
 
 ## Cuenta y partida en la nube
 
-En [caudillos.xyz](https://caudillos.xyz) elegí **Crear cuenta** o iniciá sesión. Usá un nombre de 3 a 20 caracteres y una contraseña de 15 a 128 caracteres. No hace falta correo electrónico.
+En [caudillos.xyz](https://caudillos.xyz) elegí **Crear cuenta** o iniciá sesión. Usá un nombre de 3 a 20 caracteres y una contraseña de 8 a 128 caracteres. No hace falta correo electrónico.
 
 Guardá el código de recuperación en un gestor de contraseñas. Se muestra una sola vez. Si te olvidás la contraseña, elegí **Olvidé mi contraseña** e ingresá el nombre y el código. Al recuperar el acceso se cierran las sesiones anteriores y recibís un código nuevo.
 
