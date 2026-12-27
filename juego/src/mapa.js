@@ -35,6 +35,8 @@ export const provinces = [
 ];
 provinces[30] = "Gran Chaco";
 provinces[31] = "Tierra Adentro";
+const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
+const RICH = 11; // from this close the rich lands are marked
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
 
 /** The viceroyalty, painted once and drawn again only when something moves. */
@@ -66,6 +68,7 @@ export class Chart {
     this.towns = [];
     this.marches = [];
     this.deals = [];
+    this.rich = [];
     this.dry = new Set();
     this.cleared = new Set();
     this.pointers = new Map();
@@ -157,6 +160,12 @@ export class Chart {
     if (scale) this.scale = clamp(Math.max(scale, this.scale), this.least, 40);
     this.redraw();
   }
+  /** Close enough to see the rich lands. */
+  closer() {
+    if (this.scale > RICH) return;
+    this.scale = RICH + 3;
+    this.redraw();
+  }
   /** The place somebody meant: a landmark close to the finger, or the cell. */
   near(px, py) {
     const [x, y] = this.at(px, py);
@@ -166,6 +175,7 @@ export class Chart {
       ...this.towns.map((t) => [t.x, t.y, t.city ? 0.7 : 0.85]),
       ...this.deals.map((d) => [d.x, d.y, 0.8]),
       ...(this.scale > 9 ? this.bands : []).map(([a, b]) => [a, b, 1.3]),
+      ...(this.scale > RICH ? this.rich : []).map(([a, b]) => [a, b, 1.3]),
     ];
     for (const [a, b, weight] of marks) {
       const d = Math.hypot(a + 0.5 - x, b + 0.5 - y) * weight;
@@ -307,6 +317,7 @@ export class Chart {
       c.fillRect(x, y, w, h);
     }
     this.names(s);
+    if (s > RICH) this.wealth(s);
     if (s > 9) this.outlaws(s);
     if (this.chosen) {
       const [x, y] = this.screen(...this.chosen);
@@ -372,6 +383,24 @@ export class Chart {
       });
     c.globalAlpha = 1;
   }
+  /** Free lands that give almost only one thing, with a token of what it is. */
+  wealth(s) {
+    const { c } = this,
+      size = clamp(s * 1.25, 17, 32);
+    for (const [x, y, kind] of this.rich) {
+      const [a, b] = this.screen(x + 0.5, y + 0.5);
+      if (a < -20 || b < -20 || a > innerWidth + 20 || b > innerHeight + 20)
+        continue;
+      c.beginPath();
+      c.arc(a, b, size / 2, 0, 7);
+      c.fillStyle = "#171411d8";
+      c.fill();
+      c.strokeStyle = "#e8b45c";
+      c.lineWidth = 1.5;
+      c.stroke();
+      this.icon(GOODS[kind], this.me, a, b + size * 0.1, size * 0.84);
+    }
+  }
   outlaws(s) {
     const { c } = this,
       size = clamp(s * 2, 20, 46);
@@ -421,7 +450,9 @@ export class Chart {
         c.stroke();
       }
       c.setLineDash([]);
-      const kind = { comercio: "carreta", fundar: "carreta" }[m.kind];
+      const kind = { comercio: "carreta", venta: "carreta", fundar: "carreta" }[
+        m.kind
+      ];
       this.icon(
         kind ?? "jinete",
         m.hostile ? 2 : this.me,

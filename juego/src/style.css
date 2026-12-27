@@ -1591,6 +1591,37 @@ kbd {
   color: var(--hueso);
 }
 
+/* Marks the lands that give almost only one thing */
+#riches {
+  position: absolute;
+  top: 56px;
+  left: 66px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px 0 11px;
+  background: #171411e0;
+  box-shadow: 0 1px 6px #0006;
+  color: var(--apagado);
+}
+#riches:before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--apagado);
+  border-radius: 50%;
+}
+#riches:hover,
+#riches[aria-pressed="true"] {
+  color: var(--hueso);
+}
+#riches[aria-pressed="true"]:before {
+  border-color: #e8b45c;
+  background: #e8b45c;
+  box-shadow: inset 0 0 0 2px #171411;
+}
+
 /* The board */
 #board {
   position: absolute;
@@ -1673,6 +1704,8 @@ kbd {
   font-size: 13px;
 }
 .step span {
+  flex-shrink: 0;
+  max-width: 55%;
   color: var(--apagado);
 }
 .step b {
@@ -1869,6 +1902,9 @@ kbd {
   gap: 22px;
   margin-bottom: 10px;
 }
+.swapped .tile {
+  width: 28px;
+}
 .swapped small {
   margin-bottom: 3px;
 }
@@ -2006,6 +2042,124 @@ kbd {
 }
 .swap .go {
   grid-column: 1/-1;
+}
+.swap.haggle {
+  grid-template-columns: auto minmax(0, 2fr) minmax(0, 3fr);
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linea);
+}
+.haggle > :is(h3, p) {
+  grid-column: 1/-1;
+  margin: 0 !important;
+}
+.haggle .wide {
+  grid-column: 2/-1;
+}
+/* What to do at the market */
+.counter > [role="group"] {
+  display: flex;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--linea);
+}
+.counter > [role="group"] button {
+  flex: 1;
+  min-height: 38px;
+  color: var(--apagado);
+}
+.counter > [role="group"] button:hover {
+  color: var(--hueso);
+}
+.counter > [role="group"] [aria-pressed="true"] {
+  color: var(--hueso);
+  font-weight: 700;
+  box-shadow: inset 0 -2px var(--divisa);
+}
+.counter > [role="group"] b {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #e8b45c;
+  color: var(--tinta);
+  font-size: 12px;
+}
+.counter .offer {
+  margin: 0 0 16px;
+  padding: 0 0 14px;
+  border-top: 0;
+  border-bottom: 1px solid var(--linea);
+}
+.counter .offer .swapped {
+  margin: 10px 0 6px;
+}
+.counter .offer small {
+  display: block;
+}
+.counter .offer .price {
+  margin: 0;
+}
+.counter + .step {
+  margin-top: 18px;
+}
+.counter > h3 {
+  margin-top: 18px;
+}
+.pledge small {
+  display: block;
+}
+.pledge .quiet {
+  margin: 0;
+  padding: 8px 0;
+}
+/* What a free land could give, and what a town has of it */
+.odds ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.odds li {
+  display: grid;
+  grid-template-columns: 26px 84px 1fr 42px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 13px;
+}
+.odds li > i:not(.tile) {
+  height: 8px;
+  background: var(--hueco);
+}
+.odds li > i > i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: #e8b45c;
+}
+.odds li b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ground {
+  display: flex;
+  justify-content: space-between;
+}
+.ground button {
+  display: grid;
+  justify-items: center;
+  min-width: 44px;
+  padding: 2px 0;
+  color: var(--apagado);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ground button:hover {
+  background: var(--alto);
+}
+.ground .tile {
+  width: 38px;
+}
+.ground b {
+  color: var(--hueso);
 }
 
 /* Reports */
@@ -2366,6 +2520,11 @@ kbd {
     height: 32px;
     padding: 0 12px;
   }
+  #riches {
+    top: 88px;
+    left: 46px;
+    height: 32px;
+  }
   #places span {
     display: grid;
     padding: 0 10px;
@@ -2472,6 +2631,27 @@ kbd {
   }
   #tally b {
     font-size: 14px;
+  }
+  /* Five goods and the troops: each number goes under its picture. */
+  #r-stock > div {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    min-width: 0;
+    padding: 0 0 3px;
+  }
+  #r-stock > div .tile {
+    width: 21px;
+  }
+  #r-stock > div svg {
+    display: block;
+    width: 16px;
+    height: 21px;
+  }
+  #r-stock b {
+    font-size: 12px;
+    letter-spacing: -0.2px;
   }
   #r-stock small {
     display: none;
