@@ -98,7 +98,7 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
       <p class="folio">${p + 1} de ${paginas.length}</p>`,
     );
   }
-  const years = (c) => c.epoca.replace(/^\d+ de \p{L}+ de /u, "");
+  const years = (c) => c.epoca.replace(/^.* de (?=\d{4}$)/, "");
   /** What comes next has no name, only how long it will take. */
   function soon() {
     const { day, begun: n, rule, pace } = era();
@@ -160,6 +160,13 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
     // The text can go on without it.
     img.onerror = () => el.classList.add("vacia");
   }
+  /** The list opens at what is happening now, also on the leaf that turns. */
+  function aim() {
+    for (const now of root.querySelectorAll("[aria-current]")) {
+      const list = now.closest(".indice");
+      list.scrollTop = now.offsetTop - list.clientHeight + now.offsetHeight * 4;
+    }
+  }
   /** Turns the leaf: `way` is 1 forward, -1 back and 0 to put it down at once. */
   function lay(way) {
     const [left, right] = spread(),
@@ -172,6 +179,7 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
       leaf.className = "paso";
       bed.replaceChildren(left, right);
       soak(left);
+      aim();
     };
     if (!way || calm() || old.length < 2) return settle();
     const still = (el) => {
@@ -336,12 +344,7 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
     );
     lay(way);
     if (n < 0) {
-      // The list opens at what is happening now.
-      const now = bed.querySelector("[aria-current]"),
-        list = now?.closest(".indice");
-      if (list)
-        list.scrollTop =
-          now.offsetTop - list.clientHeight + now.offsetHeight * 4;
+      aim();
       hush();
       clock = null;
       playing = false;

@@ -171,3 +171,8 @@ test("A new chapter opens by itself once", () => {
   junk().setItem("caudillos-cronica", '{"shown":"9","read":7}');
   assert.deepEqual(memory(junk), { shown: 0, read: [] });
 });
+
+test("The list has room for the years of each chapter", () => {
+  for (const { epoca } of CAPITULOS)
+    assert.ok(epoca.replace(/^.* de (?=\d{4}$)/, "").length <= 11, epoca);
+});
