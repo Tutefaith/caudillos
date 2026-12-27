@@ -565,7 +565,13 @@ export function realm({
       grown = growth(t.levels),
       worked = FIELDS.map((n) => (t.levels[n] ? workOf(n, t.land) : 0));
     village.plan = {
-      key: [village.map, grown, worked, t.levels[BARRACKS] > 0].join(),
+      key: [
+        village.map,
+        grown,
+        worked,
+        t.levels[BARRACKS] > 0,
+        t.levels[POSTA] > 0,
+      ].join(),
       path: paths(t.levels, 1, t.land),
     };
     village.life = new Life({

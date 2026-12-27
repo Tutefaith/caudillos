@@ -193,7 +193,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND) {
       d = Math.min(d, segment(x, z, a, b, c, e) - w);
     for (const [a, b, r] of yards)
       d = Math.min(d, Math.hypot(x - a, z - b) - r);
-    if (levels[POSTA]) d = Math.min(d, box(u + 5.6, v - 10.9, 2.8, 1.8));
+    if (levels[POSTA]) d = Math.min(d, box(u + 5.8, v - 11.6, 3.2, 2.2));
     return d * 1.05;
   };
 }
@@ -367,10 +367,11 @@ export function pieces(map, levels, seed = 1, lots = FIRST_LAND) {
     else add("toldo", at(-6.8, 5.6), 1, 1.2);
   }
   if (levels[POSTA]) {
-    add(levels[POSTA] > 5 ? "posta2" : "posta", at(-6.8, 11.2), 0.9);
-    add("palenque", at(-5, 9.6), 0.9);
-    if (levels[POSTA] > 1) add("corral", at(-4.2, 11.8), 0.55);
-    if (levels[POSTA] > 4) add("cobertizo", at(-7, 13.6), 0.7);
+    const grown = levels[POSTA] > 5;
+    add(grown ? "posta2" : "posta", at(grown ? -7.6 : -7.3, 11.2), 0.8);
+    add("palenque", at(-7, 13.3), 0.8);
+    if (levels[POSTA] > 1) add("corral", at(-3.7, 12.1), 0.55);
+    if (levels[POSTA] > 4) add("parva", at(-5.1, 14.5), 0.5);
   }
   // Houses get better with the place: huts, tiled roofs, flat roofs, storeys.
   const kinds = [

@@ -83,7 +83,6 @@ const STRIDE = {
   lancero: 1.12,
   fusilero: 1.12,
   jinete: 2.4,
-  chasqui: 2.4,
 };
 const PACE = {
   vaca: 0.45,
@@ -169,6 +168,7 @@ export class Life {
       FIELDS.includes(n) ? 3.6 : 2.6,
     ]);
     this.clearings.push([...spot(-11.5, 4.6), 3.6]);
+    if (levels[16]) this.clearings.push([...spot(-6, 13.5), 4]);
     this.path = paths(levels, 1, this.lots);
     this.solid = [...solid, ...this.pieces];
     this.pave();
@@ -423,19 +423,19 @@ export class Life {
     const post = levels[16] ?? 0;
     if (post > 1)
       for (let k = 0; k < (post > 3 ? 3 : 2); k++)
-        this.add("caballo", this.around(spot(-4.2, 11.8), 0.8), {
+        this.add("caballo", this.around(spot(-3.7, 12.1), 0.8), {
           go: "roam",
-          centre: spot(-4.2, 11.8),
+          centre: spot(-3.7, 12.1),
           r: 0.9,
           free: true,
           restless: 12,
         });
     if (post)
-      this.add("chasqui", spot(-4.4, 9.1), {
-        go: "herd",
+      this.add("jinete", spot(-5, 14.2), {
+        go: "mail",
         leg: 1,
         round: [
-          [-4.4, 9.1],
+          [-5, 14.2],
           [-13.8, 8.6],
           [-20.4, 2.5],
           [-11, 2.5],
@@ -825,6 +825,9 @@ export class Life {
     this.head(a, a.round[a.leg % a.round.length]);
     if (a.way.length) a.leg++;
   }
+  mail(a, dt) {
+    this.herd(a, dt);
+  }
   work(a, dt) {
     a.step = (a.step + dt * a.rate) % 1;
   }
@@ -895,7 +898,7 @@ export class Life {
     // Carts and riders leave a trail; the rest only on bare ground.
     for (const a of this.agents) {
       if (a.state !== "walk") continue;
-      const big = a.kind === "carro" ? 1.4 : STRIDE[a.kind] === 2.4 ? 0.6 : 0;
+      const big = a.kind === "carro" ? 1.4 : a.kind === "jinete" ? 0.6 : 0;
       if (big)
         world.air.dust(
           a.x - Math.sin(a.angle) * big,
@@ -938,7 +941,7 @@ export class Life {
         put(extra.pueblo.corral_a, p.x, p.z, p.scale, p.z - 2.6 * p.scale);
         put(extra.pueblo.corral_b, p.x, p.z, p.scale, p.z + 1.4 * p.scale);
       } else {
-        p.team ??= this.pick(CLOTH);
+        p.team ??= /^posta/.test(p.name) ? this.tint : this.pick(CLOTH);
         p.coat ??= this.pick(CLOTH);
         const low = /granja|huerta|maiz/.test(p.name) ? 1.3 : 0;
         put(f, p.x, p.z, p.scale, p.z - low, p.team, p.coat, p.name);

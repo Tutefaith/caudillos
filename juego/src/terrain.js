@@ -147,7 +147,16 @@ export function scenery(game) {
     if (props.some((p) => Math.hypot(p.x - x, p.z - z) < 2.1)) continue;
     if (map === 2 && r() < 0.45)
       add(pick(["cerro1", "cerro2", "cerro3"]), x, z, 0.8 + r() * 0.5);
-    else add(pick(trees), x, z, 0.85 + r() * 0.45);
+    else {
+      // Only bushes below the posta, or the wood would hide its front.
+      const low = game.life?.levels[16] && Math.hypot(x + 15.5, z - 33) < 7.5;
+      add(
+        pick(low ? ["mata1", "mata2", "mata3"] : trees),
+        x,
+        z,
+        0.85 + r() * 0.45,
+      );
+    }
   }
   // Rock walls of the sierra follow the impassable cells.
   if (map === 2)

@@ -551,7 +551,7 @@ export class Chart {
   stages(s) {
     const { c } = this,
       { innerWidth, innerHeight } = window,
-      r = clamp(s * 0.6, 6, 14);
+      r = clamp(s * 0.67, 6, 14);
     for (const [x, y, kind, name] of stops) {
       const [a, b] = this.screen(x + 0.5, y + 0.5);
       if (a < -60 || b < -20 || a > innerWidth + 60 || b > innerHeight + 20)
