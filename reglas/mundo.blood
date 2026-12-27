@@ -425,6 +425,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 56 { return posts(a,b) }
     if op == 57 { return WATCH }
     if op == 58 { return if road(a,b) { 1.0 } else { 0.0 } }
+    if op >= 90 && op < 120 { return nations(op,a,b,c,d) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }

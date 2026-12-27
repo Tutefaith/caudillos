@@ -1,0 +1,343 @@
+/// The indigenous nations: their lands, where they camp, how they stand with
+/// each faction and with one another, and what a treaty is worth. The reasons
+/// for every number are in docs/pueblos.md, with their sources.
+///
+/// 1 ranqueles, 2 Salinas Grandes, 3 pampas, 4 pehuenches, 5 mapuche of the
+/// Araucanía, 6 manzaneros, 7 tehuelches, 8 moqoit, 9 qom, 10 abipones,
+/// 11 wichí, 12 pilagá, 13 ava guaraní, 14 charrúas, 15 kaingang.
+///
+/// No rule in here lets anybody take a camp or its land. There is nothing to
+/// win by going after the people who live in one.
+namespace dominios
+
+const NATIONS: f64 = 15.0
+/// Corners of the territory of each nation: longitude and latitude.
+const BORDER: [f64; 196] = [
+    -67.2,-34.4,-63.6,-34.2,-62.9,-35.1,-63.6,-36.6,-65.0,-37.4,-67.0,-37.2,
+    -62.9,-35.1,-61.6,-35.9,-61.3,-37.2,-62.2,-38.2,-64.2,-38.3,-65.0,-37.4,
+    -63.6,-36.6,-61.2,-36.3,-60.2,-36.0,-59.4,-36.6,-58.4,-37.5,-58.7,-38.6,
+    -61.2,-39.0,-62.2,-38.2,-61.3,-37.2,-70.4,-34.9,-68.8,-34.9,-68.4,-36.2,
+    -68.9,-37.6,-70.2,-38.3,-71.1,-37.9,-71.1,-36.3,-73.8,-37.5,-72.4,-37.5,
+    -71.2,-37.9,-71.3,-39.4,-73.5,-39.5,-71.2,-38.2,-70.2,-38.3,-69.0,-39.0,
+    -69.4,-40.3,-70.6,-41.5,-71.9,-41.5,-71.6,-39.4,-69.0,-39.0,-66.0,-38.7,
+    -63.9,-38.6,-62.2,-39.0,-62.2,-41.5,-70.6,-41.5,-69.4,-40.3,-61.6,-27.4,
+    -60.4,-28.2,-59.9,-29.1,-59.8,-30.2,-61.6,-30.3,-62.2,-29.0,-59.9,-29.1,
+    -59.2,-28.6,-59.0,-27.4,-58.4,-26.8,-58.0,-25.6,-60.2,-24.9,-61.6,-25.9,
+    -61.6,-27.4,-60.4,-28.2,-61.6,-31.2,-60.95,-31.2,-60.95,-31.9,-61.6,-31.9,
+    -64.0,-22.6,-62.6,-22.0,-61.1,-23.0,-60.2,-23.9,-60.2,-24.9,-61.6,-25.9,
+    -63.4,-25.2,-64.0,-23.6,-61.1,-23.0,-59.4,-23.5,-58.4,-24.8,-58.0,-25.6,
+    -60.2,-24.9,-60.2,-23.9,-64.2,-18.6,-62.8,-18.6,-62.6,-21.0,-63.3,-22.1,
+    -64.2,-22.2,-64.4,-20.2,-57.6,-30.2,-55.6,-30.9,-55.0,-32.2,-56.2,-32.7,
+    -57.9,-32.4,-57.9,-31.3,-53.4,-24.9,-51.3,-24.9,-50.9,-26.9,-52.0,-28.1,
+    -53.8,-27.4,-53.6,-26.2
+]
+
+/// Where the corners of each one start, counted in pairs.
+const CORNER: [f64; 16] = [
+    0.0,6.0,13.0,21.0,28.0,33.0,40.0,47.0,53.0,62.0,66.0,74.0,80.0,86.0,92.0,98.0
+]
+
+/// Nation, then longitude and latitude in summer and in winter. Those who do not
+/// move have the same place twice.
+const CAMP: [f64; 145] = [
+    1.0,-65.1,-35.95,-65.4,-36.7,
+    1.0,-64.7,-36.45,-65.5,-37.0,
+    1.0,-64.8,-34.9,-65.0,-35.5,
+    2.0,-63.0,-37.2,-63.8,-37.6,
+    2.0,-62.4,-36.95,-62.6,-36.3,
+    3.0,-60.2,-36.55,-60.6,-37.1,
+    3.0,-61.3,-37.9,-60.2,-38.2,
+    4.0,-70.1,-35.6,-69.0,-35.5,
+    4.0,-70.6,-36.9,-69.6,-37.4,
+    5.0,-73.0,-38.0,-73.0,-38.0,
+    5.0,-72.2,-38.2,-72.2,-38.2,
+    5.0,-72.7,-38.8,-72.7,-38.8,
+    6.0,-70.9,-40.3,-70.2,-39.8,
+    7.0,-67.5,-41.2,-65.2,-40.1,
+    7.0,-65.7,-39.3,-64.2,-39.7,
+    8.0,-60.6,-29.4,-61.2,-28.9,
+    8.0,-61.4,-28.2,-60.9,-28.8,
+    9.0,-59.4,-26.2,-59.9,-26.9,
+    9.0,-60.9,-26.4,-60.3,-27.4,
+    9.0,-59.3,-27.8,-59.7,-28.6,
+    10.0,-61.1,-31.5,-61.1,-31.5,
+    11.0,-62.9,-23.9,-62.4,-24.4,
+    11.0,-61.9,-23.8,-61.7,-23.1,
+    12.0,-60.0,-24.0,-59.4,-24.6,
+    13.0,-63.8,-20.4,-63.8,-20.4,
+    13.0,-63.3,-19.3,-63.3,-19.3,
+    14.0,-56.9,-30.8,-56.0,-32.0,
+    15.0,-52.0,-26.5,-52.0,-26.5,
+    15.0,-51.9,-25.4,-51.9,-25.4
+]
+const CAMPS: f64 = 29.0
+/// For each nation: temper (2 its warriors come to the towns that have no
+/// agreement with it, 1 only if somebody made war on it, 0 never), what it
+/// gives in a barter, what it asks for, and how it lives (0 toldos of hides,
+/// 1 huts of the Chaco, 2 houses of the Guaraní, 3 rukas, 4 round houses of the plateau).
+const NATURE: [f64; 60] = [
+    2.0,4.0,0.0,0.0,
+    2.0,4.0,0.0,0.0,
+    1.0,4.0,0.0,0.0,
+    1.0,4.0,0.0,0.0,
+    1.0,4.0,2.0,3.0,
+    0.0,0.0,2.0,0.0,
+    0.0,4.0,0.0,0.0,
+    2.0,4.0,0.0,1.0,
+    2.0,4.0,0.0,1.0,
+    1.0,4.0,0.0,1.0,
+    0.0,1.0,0.0,1.0,
+    0.0,1.0,0.0,1.0,
+    1.0,0.0,2.0,2.0,
+    1.0,4.0,0.0,0.0,
+    1.0,1.0,3.0,4.0
+]
+/// How each nation starts with each faction, from -100 to 100: Unitarios
+/// porteños, Liga del Interior, and Federales of Buenos Aires, of the Litoral
+/// and of the Interior.
+const START: [f64; 75] = [
+    15.0,10.0,-30.0,-15.0,-15.0,
+    -15.0,-5.0,20.0,0.0,0.0,
+    -25.0,-10.0,45.0,10.0,0.0,
+    0.0,0.0,0.0,0.0,20.0,
+    0.0,0.0,0.0,0.0,0.0,
+    0.0,0.0,0.0,0.0,0.0,
+    0.0,0.0,5.0,0.0,0.0,
+    0.0,0.0,0.0,15.0,0.0,
+    0.0,0.0,0.0,-5.0,0.0,
+    -5.0,-5.0,0.0,40.0,0.0,
+    0.0,0.0,0.0,0.0,0.0,
+    0.0,0.0,0.0,0.0,0.0,
+    5.0,5.0,0.0,0.0,0.0,
+    -5.0,0.0,0.0,10.0,0.0,
+    0.0,0.0,0.0,0.0,0.0
+]
+/// Two nations and what there is between them, from -100 to 100.
+const TIES: [f64; 45] = [
+    2.0,5.0,50.0, 1.0,2.0,30.0, 1.0,5.0,40.0,
+    1.0,3.0,-30.0, 2.0,3.0,10.0, 1.0,4.0,-30.0,
+    4.0,6.0,-15.0, 6.0,7.0,40.0, 2.0,6.0,15.0,
+    3.0,7.0,30.0, 8.0,9.0,20.0, 8.0,10.0,-10.0,
+    9.0,10.0,-10.0, 9.0,11.0,-15.0, 9.0,13.0,-10.0
+]
+
+fn column(lon: f64) -> f64 { (lon+74.6)/0.125 }
+fn line(lat: f64) -> f64 { (-14.2-lat)/0.11 }
+fn known(n: f64) -> bool { n >= 1.0 && n <= NATIONS }
+fn corner(n: f64, i: f64, axis: f64) -> f64 {
+    if !known(n) { return -1.0 }
+    let first = CORNER[n.to_u64()-1]
+    if !(i >= 0.0 && i < CORNER[n.to_u64()]-first) { return -1.0 }
+    let at = ((first+i)*2.0).to_u64()
+    if axis == 0.0 { column(BORDER[at]) } else { line(BORDER[at+1]) }
+}
+/// Whose land a cell is, or 0. Lines are a simplification: these were lands
+/// that people shared, crossed and argued about.
+fn homeland(x: f64, y: f64) -> f64 {
+    if tract(x,y)%32 == 0 { return 0.0 }
+    let u = -74.6+(x+0.5)*0.125
+    let v = -14.2-(y+0.5)*0.11
+    for n in 0..15u64 {
+        let first = CORNER[n].to_u64()
+        let last = CORNER[n+1].to_u64()
+        let hit = false
+        let j = last-1
+        for i in first..last {
+            let ax = BORDER[i*2]
+            let ay = BORDER[i*2+1]
+            let bx = BORDER[j*2]
+            let by = BORDER[j*2+1]
+            if (ay > v) != (by > v) && u < (bx-ax)*(v-ay)/(by-ay)+ax { hit = !hit }
+            j = i
+        }
+        if hit { return n.to_f64()+1.0 }
+    }
+    0.0
+}
+
+/// Nomads spend five days at their summer camp, one on the trail, five at the
+/// winter one and one on the way back. Each camp keeps its own days.
+const YEAR: f64 = 288.0
+const STAY: f64 = 120.0
+const MOVE: f64 = 24.0
+/// How far from the summer camp they are at an hour of the world, 0 to 1.
+fn trail(c: f64, hour: f64) -> f64 {
+    let t = hour+c*61.0
+    let h = t-std.f64.floor(t/YEAR)*YEAR
+    if h < STAY { 0.0 }
+    else if h < STAY+MOVE { (h-STAY)/MOVE }
+    else if h < STAY*2.0+MOVE { 1.0 }
+    else { 1.0-(h-STAY*2.0-MOVE)/MOVE }
+}
+fn camp(c: f64, what: f64) -> f64 {
+    if !(c >= 0.0 && c < CAMPS) { return -1.0 }
+    let at = c.to_u64()*5
+    if what == 0.0 { CAMP[at] }
+    else if what == 1.0 { std.f64.floor(column(CAMP[at+1])) }
+    else if what == 2.0 { std.f64.floor(line(CAMP[at+2])) }
+    else if what == 3.0 { std.f64.floor(column(CAMP[at+3])) }
+    else if what == 4.0 { std.f64.floor(line(CAMP[at+4])) }
+    else { if CAMP[at+1] == CAMP[at+3] && CAMP[at+2] == CAMP[at+4] { 1.0 } else { 0.0 } }
+}
+/// Column or row of a camp at an hour. It needs no clock of its own: whoever
+/// knows the time knows where everybody is.
+fn stands(c: f64, hour: f64, axis: f64) -> f64 {
+    if !(c >= 0.0 && c < CAMPS) { return -1.0 }
+    let from = camp(c,1.0+axis)
+    from+(camp(c,3.0+axis)-from)*trail(c,hour)
+}
+
+fn nature(n: f64, what: f64) -> f64 {
+    if known(n) && what >= 0.0 && what < 4.0 { NATURE[((n-1.0)*4.0+what).to_u64()] } else { -1.0 }
+}
+fn beginning(n: f64, faction: f64) -> f64 {
+    if known(n) && faction >= 0.0 && faction < 5.0 { START[((n-1.0)*5.0+faction).to_u64()] } else { 0.0 }
+}
+fn tie(a: f64, b: f64) -> f64 {
+    for i in 0..15u64 {
+        if (TIES[i*3] == a && TIES[i*3+1] == b) || (TIES[i*3] == b && TIES[i*3+1] == a) { return TIES[i*3+2] }
+    }
+    0.0
+}
+fn bounded(v: f64) -> f64 { std.num.max(-100.0,std.num.min(100.0,v)) }
+/// 0 war, 1 distrust, 2 neither, 3 friendship, 4 alliance.
+fn stance(v: f64) -> f64 {
+    if v <= -50.0 { 0.0 } else if v <= -10.0 { 1.0 } else if v < 25.0 { 2.0 } else if v < 60.0 { 3.0 } else { 4.0 }
+}
+/// What is done to a nation: 0 a gift, 1 a treaty, 2 a treaty renewed in time,
+/// 3 a barter, 4 rations that turn a raid around, 5 a visit received, 6 a town
+/// on its land, 7 a post on its land, 8 riders sent after its warriors, 9 a
+/// treaty broken. Nothing counts for defending a town.
+const DEED: [f64; 10] = [8.0,12.0,8.0,3.0,5.0,3.0,-20.0,-8.0,-4.0,-35.0]
+/// A nation hears what was done to another one, and minds a third part of it
+/// if they are close, or is glad of it if they are not.
+fn ripple(delta: f64, a: f64, b: f64) -> f64 {
+    let v = delta*tie(a,b)/150.0
+    if v >= 0.0 { std.f64.floor(v+0.5) } else { 0.0-std.f64.floor(0.5-v) }
+}
+/// Time heals and cools: one point nearer to the beginning every 12 hours.
+const FADE: f64 = 12.0
+fn settle_down(value: f64, base: f64, hours: f64) -> f64 {
+    let step = std.f64.floor(std.num.max(0.0,hours)/FADE)
+    if value > base { std.num.max(base,value-step) } else { std.num.min(base,value+step) }
+}
+/// How ready a nation is to send warriors, 0 to 1. With a treaty, never.
+fn will(n: f64, value: f64, treaty: f64) -> f64 {
+    if treaty > 0.0 { return 0.0 }
+    let temper = nature(n,0.0)
+    if temper == 2.0 { return std.num.max(0.0,std.num.min(1.0,1.0-value/25.0)) }
+    if temper == 1.0 { return std.num.max(0.0,std.num.min(1.0,(0.0-value-40.0)/40.0)) }
+    0.0
+}
+/// Price of a gift and of the rations of a treaty, for a settlement whose
+/// levels add up to `size`. Whoever is trusted pays less.
+fn gift(size: f64, r: u64) -> f64 {
+    tidy((20.0+horde(size)*4.0)*(if r == 0 { 1.0 } else if r == 2 { 0.5 } else { 0.0 }),10.0)
+}
+fn rations(size: f64, value: f64, r: u64) -> f64 { tidy(tribute(size,r)*(1.5-value/200.0),10.0) }
+/// A barter: what they ask for, side 0, and what they give, side 1.
+fn swap(size: f64, value: f64, side: f64) -> f64 {
+    let asked = tidy(80.0+size*6.0,10.0)
+    if side == 0.0 { asked } else { tidy(asked*(0.8+bounded(value)/250.0),10.0) }
+}
+/// What whoever comes to visit in peace leaves in the plaza.
+fn present(size: f64) -> f64 { tidy(30.0+size*2.0,10.0) }
+/// Riders that an ally sends when asked, and the food they are owed.
+fn allies(size: f64) -> f64 { std.num.min(8.0,2.0+std.f64.floor(size/12.0)) }
+/// Hours: 0 warriors gathering, 1 the least they ride, 2 the least that the
+/// way back takes with the cattle, 3 a treaty, 4 between two gifts, 5 between
+/// two barters, 6 between two calls for riders, 7 how early a treaty is renewed.
+const TERMS: [f64; 8] = [2.0,6.0,5.0,120.0,12.0,24.0,72.0,36.0]
+/// Cells: 0 how far from a camp its warriors go, 1 from how far one can send
+/// for a nation, 2 what an ally tells about around its camps, 3 how far away
+/// somebody comes to visit.
+const REACH: [f64; 4] = [60.0,40.0,10.0,45.0]
+/// The least a nation has to think of somebody: 0 to agree on a treaty, 1 to
+/// barter, 2 to tell what it sees, 3 to send riders.
+const TRUST: [f64; 4] = [-45.0,-25.0,25.0,50.0]
+/// Seconds per cell of road: 0 warriors on their way, 1 with the cattle.
+const PACE: [f64; 2] = [95.0,240.0]
+
+fn nations(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
+    if op == 90 { return homeland(a,b) }
+    if op == 91 { return if a == 0.0 { NATIONS } else { CAMPS } }
+    if op == 92 { return camp(a,b) }
+    if op == 93 { return stands(a,b,c) }
+    if op == 94 { return nature(a,b) }
+    if op == 95 { return beginning(a,b) }
+    if op == 96 { return tie(a,b) }
+    if op == 97 { return if a >= 0.0 && a < 10.0 { DEED[a.to_u64()] } else { 0.0 } }
+    if op == 98 { return ripple(a,b,c) }
+    if op == 99 { return stance(a) }
+    if op == 100 { return will(a,b,c) }
+    if op == 101 { return gift(a,b.to_u64()%5) }
+    if op == 102 { return rations(a,b,c.to_u64()%5) }
+    if op == 103 { return swap(a,b,c) }
+    if op == 104 { return present(a) }
+    if op == 105 { return if b == 0.0 { allies(a) } else { allies(a)*25.0 } }
+    if op == 106 { return if a >= 0.0 && a < 8.0 { TERMS[a.to_u64()] } else { 0.0 } }
+    if op == 107 { return if a >= 0.0 && a < 4.0 { REACH[a.to_u64()] } else { 0.0 } }
+    if op == 108 { return if a >= 0.0 && a < 4.0 { TRUST[a.to_u64()] } else { 0.0 } }
+    if op == 109 { return settle_down(a,b,c) }
+    if op == 110 { return corner(a,b,c) }
+    if op == 111 { return if a == 0.0 { PACE[0] } else { PACE[1] } }
+    if op == 112 { return trail(a,b) }
+    0.0
+}
+
+test "Every nation has its land and camps in it" {
+    let seen = Vec.filled<f64>(16,0.0)
+    for c in 0..29u64 {
+        let n = camp(c.to_f64(),0.0)
+        assert known(n)
+        seen[n.to_u64()] += 1.0
+        assert homeland(camp(c.to_f64(),1.0),camp(c.to_f64(),2.0)) == n
+        assert homeland(camp(c.to_f64(),3.0),camp(c.to_f64(),4.0)) == n
+        // Never on top of a city.
+        assert city(camp(c.to_f64(),1.0),camp(c.to_f64(),2.0)) == 0.0
+        assert city(camp(c.to_f64(),3.0),camp(c.to_f64(),4.0)) == 0.0
+    }
+    for n in 1..16u64 { assert seen[n] > 0.0 }
+    for n in 0..CITIES { assert homeland(CITY_X[n].to_f64(),CITY_Y[n].to_f64()) == 0.0 }
+    assert homeland(-1.0,0.0) == 0.0
+    assert corner(1.0,0.0,0.0) > 0.0 && corner(1.0,6.0,0.0) == -1.0
+}
+
+test "Camps follow the season and never jump" {
+    for c in 0..29u64 {
+        for h in 0..600u64 {
+            let x = stands(c.to_f64(),h.to_f64(),0.0)
+            let next = stands(c.to_f64(),h.to_f64()+1.0,0.0)
+            assert std.f64.abs(x-next) < 1.0
+        }
+        assert std.f64.abs(stands(c.to_f64(),7.0,1.0)-stands(c.to_f64(),7.0+YEAR,1.0)) < 0.0001
+    }
+}
+
+test "A treaty is kept, friends stay home and the peaceful never raid" {
+    for n in 1..16u64 {
+        let k = n.to_f64()
+        assert will(k,-100.0,1.0) == 0.0
+        assert will(k,25.0,0.0) == 0.0
+        if nature(k,0.0) == 2.0 { assert will(k,0.0,0.0) == 1.0 } else { assert will(k,-40.0,0.0) == 0.0 }
+        if nature(k,0.0) == 0.0 { assert will(k,-100.0,0.0) == 0.0 }
+        for f in 0..5u64 { assert std.f64.abs(beginning(k,f.to_f64())) <= 45.0 }
+    }
+    // Cheaper than turning back two raids, dearer than turning back one.
+    for size in 1..100u64 {
+        let s = size.to_f64()
+        assert rations(s,0.0,0) >= tribute(s,0) && rations(s,0.0,0) < tribute(s,0)*2.0
+        assert rations(s,60.0,0) <= rations(s,0.0,0)
+        // Nobody gets rich by going to and fro.
+        assert swap(s,0.0,1.0) < swap(s,0.0,0.0)
+    }
+}
+
+test "What is done to one is heard by the others, and time softens it" {
+    assert tie(2.0,5.0) == tie(5.0,2.0) && tie(1.0,12.0) == 0.0
+    assert ripple(-20.0,2.0,5.0) < 0.0 && ripple(-20.0,1.0,3.0) > 0.0 && ripple(-20.0,1.0,12.0) == 0.0
+    assert settle_down(-50.0,0.0,24.0) == -48.0
+    assert settle_down(10.0,15.0,6000.0) == 15.0
+    assert settle_down(40.0,15.0,5.0) == 40.0
+    assert stance(-60.0) == 0.0 && stance(0.0) == 2.0 && stance(80.0) == 4.0
+}
