@@ -10,7 +10,7 @@ import {
   scenery,
   chartCanvas,
 } from "./terrain.js";
-import { fallen, march, neighbour, soldier } from "./elenco.js";
+import { fallen, march, neighbour, soldier, TROOPER } from "./elenco.js";
 import { Figures, SHADE, UNITS } from "./figuras.js";
 import { sway, swayVS, swayFS } from "./viento.js";
 import { GRAIN, grain, groundVS, groundFS } from "./suelo.js";
@@ -646,7 +646,7 @@ export class World {
     const d = Math.hypot(tx - x, tz - z) || 1,
       ux = (tx - x) / d,
       uz = (tz - z) / d;
-    const y = k === 3 ? 1.32 : k === 8 ? 3.4 : 1.5,
+    const y = k === 3 ? 1.32 * TROOPER : k === 8 ? 3.4 : 1.5,
       m = k === 3 ? 1.25 : k === 8 ? 0.7 : 2.1;
     const ax = x + ux * m,
       az = z + uz * m;
@@ -885,7 +885,7 @@ export class World {
           k,
           r: w[i + 6],
           team: w[i + 1],
-          h: HEIGHT[k],
+          h: HEIGHT[k] * (k <= 4 ? TROOPER : 1),
           x,
           z,
           step: hash(id),
@@ -999,7 +999,7 @@ export class World {
       o.x,
       o.y,
       o.z,
-      o.leader ? 1.1 : 1,
+      TROOPER * (o.leader ? 1.1 : 1),
       livery[o.civ].tint,
       alpha,
       o.leader ? GREY : o.coat,
@@ -1143,7 +1143,7 @@ export class World {
         this.ring(
           o.x,
           o.z,
-          o.k <= 4 ? (o.k === 4 ? 0.82 : 0.56) : o.r * 1.14,
+          o.k <= 4 ? (o.k === 4 ? 0.68 : 0.46) : o.r * 1.14,
           o.team === 2 ? neutral : o.team === game.me ? bone : rival,
           o.ring === 2 ? 0.95 : 0.55,
         );

@@ -94,6 +94,10 @@ const PACE = {
   jinete: 1.7,
 };
 const TROOP = { idle: 0, walk: 1, act: 9 };
+/** Size of people, animals and carts next to the buildings: a grown person
+ * goes through a door. They cover less ground too, but not by as much. */
+export const BODY = 0.6;
+const GAIT = 0.74;
 
 export class Life {
   constructor({ map, levels, troops, hero, civ, tint, solid, busy, id }) {
@@ -259,13 +263,16 @@ export class Life {
       state: "idle",
       wait: this.rand() * 5,
       way: [],
-      speed: (PACE[kind] ?? 0.95) * (0.88 + this.rand() * 0.24),
+      speed: PACE[kind] ?? 0.95,
       scale: 1,
       team: this.pick(CLOTH),
       coat: this.pick(HIDES[kind] ?? CLOTH),
       seed: this.rand(),
       ...o,
     };
+    if (!o.speed) agent.speed *= 0.88 + this.rand() * 0.24;
+    agent.speed *= GAIT;
+    agent.scale *= BODY;
     this.agents.push(agent);
     return agent;
   }
@@ -312,6 +319,7 @@ export class Life {
               : "vecino";
       this.add(kind, this.pick(this.errands), {
         go: "errand",
+        child,
         scale: child ? 0.66 : 0.96 + this.rand() * 0.08,
         speed: child ? 1.5 : 0.75 + this.rand() * 0.35,
         restless: child ? 1.5 : 7,
@@ -522,8 +530,7 @@ export class Life {
     const left = [...before];
     for (const a of this.agents) {
       const n = left.findIndex(
-        (b) =>
-          b.kind === a.kind && b.go === a.go && b.scale < 0.8 === a.scale < 0.8,
+        (b) => b.kind === a.kind && b.go === a.go && b.child === a.child,
       );
       if (n < 0) continue;
       const { x, z, angle, step, team, coat } = left.splice(n, 1)[0];
@@ -667,10 +674,10 @@ export class Life {
       home = Math.max(0, Math.min(1, (t - 21) / 4)),
       s = (out - home) * 2.4 - 1.2;
     const to = spot(
-      a.home[0] + s + (a.row * 0.95 - 0.6) * -1,
-      a.home[1] - 1.1 + a.col * 0.72,
+      a.home[0] + s + (a.row * 0.68 - 0.6) * -1,
+      a.home[1] - 0.8 + a.col * 0.5,
     );
-    a.speed = 1.1;
+    a.speed = 0.85;
     if (this.walk(a, dt, to)) {
       a.state = "idle";
       const face = 0.3,
@@ -782,7 +789,7 @@ export class Life {
           extra.pueblo["sierra" + (Math.floor(this.clock * 7 + n * 2) % 6)],
           x,
           z,
-          1,
+          0.66, // two men are part of the picture
           z,
           CLOTH[n + 1],
         );
@@ -802,7 +809,7 @@ export class Life {
       pole(
         z + 0.03 + Math.max(0, sz) * 1.6,
         [x, 1.2, z],
-        [x + sx * 2.05, 0.98, z + sz * 2.05],
+        [x + sx * 2.05, 0.6, z + sz * 2.05],
         0.055,
         [0.24, 0.16, 0.1],
       );

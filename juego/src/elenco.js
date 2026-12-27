@@ -8,6 +8,9 @@ const TROOP = [
   { rider: "fusilero" },
   { rider: "jinete", mount: "caballo" },
 ];
+/** Soldiers on a battlefield are a little larger than life, to tell them
+ * apart, but no longer taller than the doors. */
+export const TROOPER = 0.8;
 const LEADER = { rider: "caudillo", mount: "caballo" };
 const PEOPLE = new Set(
   "peon lancero fusilero vecino paisano mujer cura".split(" "),
@@ -115,7 +118,7 @@ const dressed = (o, tint) => ({
   team: tint,
   coat: o.leader ? [1.22, 1.2, 1.16] : o.coat,
   cloth: linen(o.seed),
-  scale: o.leader ? 1.06 : 1,
+  scale: TROOPER * (o.leader ? 1.06 : 1),
 });
 
 /** Somebody of a settlement: a neighbour, a soldier or an animal. */
