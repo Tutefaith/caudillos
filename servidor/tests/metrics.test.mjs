@@ -85,6 +85,11 @@ test("Only the owner sees the numbers of the game", async (t) => {
 
   await call("session", {});
   await until("SELECT n FROM tally WHERE what='puerta'", (r) => r?.n === 1);
+  // The game that opens from the landing is still the same visit.
+  await call("session", { from: "portada", seen: true });
+  await until("SELECT n FROM arrival WHERE link='portada'", (r) => r?.n === 1);
+  await until("SELECT n FROM tally WHERE what='puerta'", (r) => r?.n === 1);
+  await db.exec("DELETE FROM arrival");
 
   const owner = await join("owner");
   const guest = await join("guest", PHONE);
