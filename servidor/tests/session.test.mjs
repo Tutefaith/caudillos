@@ -71,7 +71,7 @@ test("The world trusts a checked session until its owner leaves", async (t) => {
   await ana.look();
   const worlds = await mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
   const copy = await worlds
-    .get(worlds.idFromName("virreinato-1"))
+    .get(worlds.idFromName("virreinato-2"))
     .fetch("https://mundo/respaldo", { body: "{}", method: "POST" });
   assert.match(await copy.text(), RENAMED);
 

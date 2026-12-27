@@ -7,7 +7,7 @@ const PEOPLE = 80;
 test("Looking at a full world costs the same as at an empty one", async (t) => {
   const { mf } = await site(t);
   const worlds = await mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
-  const world = worlds.get(worlds.idFromName("virreinato-1"));
+  const world = worlds.get(worlds.idFromName("virreinato-2"));
   const ask = async (action, body = {}) => {
     const res = await world.fetch(`https://mundo/${action}`, {
       body: JSON.stringify(body),

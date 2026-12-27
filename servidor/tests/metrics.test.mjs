@@ -238,7 +238,7 @@ test("Only the owner sees the numbers of the game", async (t) => {
   const worlds = await mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
   const rulers = async () => {
     const res = await worlds
-      .get(worlds.idFromName("virreinato-1"))
+      .get(worlds.idFromName("virreinato-2"))
       .fetch("https://mundo/caudillos", { body: "{}", method: "POST" });
     return (await res.json()).ids.length;
   };

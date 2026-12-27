@@ -33,6 +33,8 @@ export interface Bindings {
   DOMINIOS_PRISA?: string;
   DOMINIOS_SALA: DurableObjectNamespace;
   DOMINIOS_SUERTE?: string;
+  /** Tests make the move of the world fail when everything is loaded. */
+  DOMINIOS_TROPIEZO?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
 }
