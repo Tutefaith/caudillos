@@ -1,6 +1,9 @@
 import mapSrc from "../art/mapa.webp";
 import iconSrc from "../art/iconos.webp";
+import { roads, routeOf, stops, trace, whereabouts } from "./caminos.js";
 import { clamp } from "./game.js";
+import { ago, Mist } from "./niebla.js";
+import { mark } from "./senas.js";
 import { livery, EMPIRE, NOBODY } from "./world.js";
 import { dye, sheets, spot, COLS as SHEET } from "./icons.js";
 
@@ -37,7 +40,22 @@ provinces[30] = "Gran Chaco";
 provinces[31] = "Tierra Adentro";
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 const RICH = 11; // from this close the rich lands are marked
+const GRID = 12; // and from this one the cells
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
+
+const CARTS = new Set(["comercio", "venta", "fundar", "abasto", "puesto"]);
+/** The turns of a route, without the shares of time. */
+const turns = (route) => {
+  const points = [];
+  for (let n = 0; n < route.length; n += 3)
+    points.push([route[n], route[n + 1]]);
+  return points;
+};
+/** Somebody seen on the move keeps going until their next turn. */
+export const drift = ({ x, y, vx, vy, since, until }, now) => {
+  const minutes = Math.max(0, Math.min(now, until) - since) / 60_000;
+  return [x + vx * minutes, y + vy * minutes];
+};
 
 /** The viceroyalty, painted once and drawn again only when something moves. */
 export class Chart {
@@ -71,7 +89,15 @@ export class Chart {
     this.rich = [];
     this.dry = new Set();
     this.cleared = new Set();
+    this.posts = [];
+    this.armies = [];
+    this.rides = [];
+    this.ring = null; // what would be seen or stopped from a place
+    this.preview = null; // the way of whoever is about to be sent
     this.pointers = new Map();
+    this.mist = new Mist(this.cols, this.rows);
+    this.paths = new Path2D();
+    for (const cells of roads) trace(this.paths, cells);
     this.tint = document.createElement("canvas");
     this.tint.width = this.cols;
     this.tint.height = this.rows;
@@ -136,6 +162,8 @@ export class Chart {
   }
   /** Free part of the screen, between the bars and the board. */
   get box() {
+    // Asking the window for its size is slow, and a drawing asks a lot.
+    if (this.held) return this.held;
     const { right, bottom, top } = this.inset;
     return [innerWidth - right, innerHeight - bottom - top, top];
   }
@@ -176,6 +204,7 @@ export class Chart {
       reach = Math.max(0.75, 19 / this.scale);
     const marks = [
       ...this.towns.map((t) => [t.x, t.y, t.city ? 0.7 : 0.85]),
+      ...this.posts.map((p) => [p.x, p.y, 0.85]),
       ...this.deals.map((d) => [d.x, d.y, 0.8]),
       ...(this.scale > 9 ? this.bands : []).map(([a, b]) => [a, b, 1.3]),
       ...(this.scale > RICH ? this.rich : []).map(([a, b]) => [a, b, 1.3]),
@@ -194,11 +223,25 @@ export class Chart {
       best[1] < this.rows;
     return inside ? best : null;
   }
-  update({ towns, cleared, marches, me, province = 0, deals = [], dry = [] }) {
+  update({
+    towns,
+    cleared,
+    marches,
+    me,
+    province = 0,
+    deals = [],
+    dry = [],
+    posts = [],
+    armies = [],
+    rides = [],
+    sight = null,
+  }) {
     this.deals = deals;
     this.dry = new Set(dry.map(([p]) => p));
     this.towns = towns;
     this.marches = marches;
+    Object.assign(this, { posts, armies, rides, sight });
+    if (sight) this.mist.lift(sight);
     this.me = me;
     this.province = province;
     this.cleared = new Set(cleared.map(([x, y]) => x + y * this.cols));
@@ -282,6 +325,8 @@ export class Chart {
   draw() {
     const { c, canvas, map } = this;
     if (!map) return;
+    this.held = null;
+    this.held = this.box;
     const ratio = Math.min(devicePixelRatio || 1, 2);
     const [W, H] = [innerWidth, innerHeight];
     if (canvas.width !== Math.round(W * ratio)) canvas.width = W * ratio;
@@ -293,7 +338,9 @@ export class Chart {
     const s = this.scale,
       [ox, oy] = this.screen(0, 0);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    c.fillStyle = "#263740";
+    // Out there the sea is under the same mist.
+    const sea = this.sight ? "#2a3439" : "#263740";
+    c.fillStyle = sea;
     c.fillRect(0, 0, W, H);
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = "high";
@@ -305,6 +352,12 @@ export class Chart {
     c.globalAlpha = 0.5;
     c.drawImage(this.tint, ox, oy, ...size);
     c.globalAlpha = 1;
+    this.ways(s, ox, oy);
+    if (this.sight) {
+      c.imageSmoothingQuality = "medium";
+      c.drawImage(this.mist.canvas, ox, oy, ...size);
+    }
+    if (s > GRID) this.grid(s);
     // The painting melts into the sea around it.
     const fade = Math.min(60, 7 * s);
     for (const [x, y, w, h, dx, dy] of [
@@ -314,12 +367,13 @@ export class Chart {
       [ox, oy + size[1], size[0], -fade, 0, -1],
     ]) {
       const g = c.createLinearGradient(x, y, x + dx * fade, y + dy * fade);
-      g.addColorStop(0, "#263740");
-      g.addColorStop(1, "#26374000");
+      g.addColorStop(0, sea);
+      g.addColorStop(1, `${sea}00`);
       c.fillStyle = g;
       c.fillRect(x, y, w, h);
     }
     this.names(s);
+    if (s > 7) this.stages(s);
     if (s > RICH) this.wealth(s);
     if (s > 9) this.outlaws(s);
     if (this.chosen) {
@@ -328,13 +382,34 @@ export class Chart {
       c.lineWidth = 2;
       c.strokeRect(x + 1, y + 1, s - 2, s - 2);
     }
+    if (this.ring) {
+      const { x, y, far, square } = this.ring,
+        [a, b] = this.screen(x + 0.5, y + 0.5);
+      c.beginPath();
+      if (square)
+        c.rect(
+          a - (far + 0.5) * s,
+          b - (far + 0.5) * s,
+          (far * 2 + 1) * s,
+          (far * 2 + 1) * s,
+        );
+      else c.arc(a, b, (far + 0.5) * s, 0, 7);
+      c.fillStyle = "#f3d68c1c";
+      c.fill();
+      c.strokeStyle = "#f3d68c";
+      c.lineWidth = 1.5;
+      c.setLineDash([5, 5]);
+      c.stroke();
+      c.setLineDash([]);
+    }
     for (const d of this.deals) {
       const [x, y] = this.screen(d.x + 0.5, d.y + 0.5);
       this.icon("carreta", NOBODY, x, y, clamp(s * 2, 24, 46));
       if (s > 9) this.plate("Contrabandistas", x, y + clamp(s, 12, 22), {});
     }
-    this.roads(s);
     this.labels = [];
+    if (this.preview) this.way(this.preview, s);
+    this.columns(s);
     for (const p of this.dry) {
       const [x, y] = this.screen(...this.centres[p]);
       this.labels.push({
@@ -346,11 +421,13 @@ export class Chart {
         look: { bar: "#e0a13c" },
       });
     }
+    for (const p of this.posts) this.lookout(p, s);
     for (const t of [...this.towns].sort(
       (a, b) => a.y - b.y || a.city - b.city,
     ))
       this.settlement(t, s);
     this.plates();
+    this.held = null;
   }
   /** Names give way to more important ones instead of piling up. */
   plates() {
@@ -389,6 +466,7 @@ export class Chart {
   /** Free lands that give almost only one thing, with a token of what it is. */
   wealth(s) {
     const { c } = this,
+      { innerWidth, innerHeight } = window,
       size = clamp(s * 1.25, 17, 32);
     for (const [x, y, kind] of this.rich) {
       const [a, b] = this.screen(x + 0.5, y + 0.5);
@@ -406,6 +484,7 @@ export class Chart {
   }
   outlaws(s) {
     const { c } = this,
+      { innerWidth, innerHeight } = window,
       size = clamp(s * 2, 20, 46);
     for (const [x, y, level] of this.bands) {
       if (this.cleared.has(x + y * this.cols)) continue;
@@ -431,39 +510,209 @@ export class Chart {
         this.plate(String(level), a + size * 0.34, b + size * 0.1, {});
     }
   }
-  roads(s) {
+  /** The roads of the time, as in the maps of the time. */
+  ways(s, ox, oy) {
     const { c } = this,
-      now = this.clock();
-    for (const m of this.marches) {
-      const [x, y] = this.screen(m.fx + 0.5, m.fy + 0.5),
-        [a, b] = this.screen(m.x + 0.5, m.y + 0.5);
-      const u = clamp((now - m.depart) / (m.arrive - m.depart || 1), 0, 1);
-      const css = m.hostile ? "#e0432c" : "#fff3d6";
-      c.lineCap = "round";
-      for (const [color, width] of [
-        ["#140f0daa", 5],
-        [css, 2],
-      ]) {
-        c.strokeStyle = color;
-        c.lineWidth = width;
-        c.setLineDash([2, 8]);
-        c.beginPath();
-        c.moveTo(x, y);
-        c.lineTo(a, b);
-        c.stroke();
+      wide = clamp(0.13 + 0.5 / s, 0.16, 0.6);
+    c.save();
+    c.translate(ox, oy);
+    c.scale(s, s);
+    c.lineCap = c.lineJoin = "round";
+    for (const [color, width] of [
+      ["#3a2a1b8c", wide * 1.9],
+      ["#d9bd8a", wide],
+    ]) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke(this.paths);
+    }
+    c.restore();
+  }
+  /** The cells, that show up as one gets near. */
+  grid(s) {
+    const { c } = this,
+      [x0, y0] = this.at(0, 0).map(Math.floor),
+      [x1, y1] = this.at(innerWidth, innerHeight).map(Math.ceil);
+    c.beginPath();
+    for (let x = Math.max(0, x0); x <= Math.min(this.cols, x1); x++) {
+      const [a] = this.screen(x, 0);
+      c.moveTo(Math.round(a) + 0.5, 0);
+      c.lineTo(Math.round(a) + 0.5, innerHeight);
+    }
+    for (let y = Math.max(0, y0); y <= Math.min(this.rows, y1); y++) {
+      const [, b] = this.screen(0, y);
+      c.moveTo(0, Math.round(b) + 0.5);
+      c.lineTo(innerWidth, Math.round(b) + 0.5);
+    }
+    c.strokeStyle = "#1b1712";
+    c.globalAlpha = clamp((s - GRID) / 12, 0, 1) * 0.2;
+    c.lineWidth = 1;
+    c.stroke();
+    c.globalAlpha = 1;
+  }
+  /** Postas, fords and passes along the roads. */
+  stages(s) {
+    const { c } = this,
+      { innerWidth, innerHeight } = window,
+      r = clamp(s * 0.67, 6, 14);
+    for (const [x, y, kind, name] of stops) {
+      const [a, b] = this.screen(x + 0.5, y + 0.5);
+      if (a < -60 || b < -20 || a > innerWidth + 60 || b > innerHeight + 20)
+        continue;
+      mark(c, kind, a, b, r * 2);
+      if (s > 19) {
+        c.font = "italic 500 12px Unna, serif";
+        c.textAlign = "center";
+        c.textBaseline = "top";
+        c.lineWidth = 3;
+        c.strokeStyle = "#d8c49ecc";
+        c.strokeText(name, a, b + r + 3);
+        c.fillStyle = "#1b1712";
+        c.fillText(name, a, b + r + 3);
       }
-      c.setLineDash([]);
-      const kind = { comercio: "carreta", venta: "carreta", fundar: "carreta" }[
-        m.kind
-      ];
-      this.icon(
-        kind ?? "jinete",
+    }
+  }
+  /** Turns of a route, from one of them on, as a line on the screen. */
+  line(points) {
+    const { c } = this;
+    c.beginPath();
+    points.forEach(([x, y], n) => {
+      const at = this.screen(x + 0.5, y + 0.5);
+      if (!n) c.moveTo(...at);
+      else if (n < points.length - 1) {
+        const [a, b] = this.screen(
+          (x + points[n + 1][0]) / 2 + 0.5,
+          (y + points[n + 1][1]) / 2 + 0.5,
+        );
+        c.quadraticCurveTo(...at, a, b);
+      } else c.lineTo(...at);
+    });
+  }
+  dashes(points, css, alpha = 1) {
+    const { c } = this;
+    c.lineCap = c.lineJoin = "round";
+    c.globalAlpha = alpha;
+    this.line(points);
+    for (const [color, width] of [
+      ["#140f0daa", 5],
+      [css, 2.2],
+    ]) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.setLineDash([2, 7]);
+      c.stroke();
+    }
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+  }
+  /** The way somebody would take, before sending them. */
+  way({ route, note, hostile }, s) {
+    const points = turns(route);
+    if (points.length < 2) return;
+    this.line(points);
+    const { c } = this;
+    c.lineCap = c.lineJoin = "round";
+    c.strokeStyle = "#140f0d99";
+    c.lineWidth = 6;
+    c.stroke();
+    c.strokeStyle = hostile ? "#ff8a6b" : "#f3d68c";
+    c.lineWidth = 2.6;
+    c.stroke();
+    if (!note) return;
+    const [x, y] = points[Math.floor(points.length / 2)],
+      [a, b] = this.screen(x + 0.5, y + 0.5);
+    this.labels.push({
+      text: note,
+      x: a,
+      below: b + s * 0.3 + 6,
+      above: b - s * 0.3 - 24,
+      rank: 98,
+      look: { bar: "#f3d68c", bold: true },
+    });
+  }
+  /** Everybody on the move: mine by their route, the rest where they are. */
+  columns(s) {
+    const now = this.clock(),
+      size = clamp(s * 2.2, 26, 48);
+    for (const r of this.rides) {
+      const { x, y, passed } = whereabouts(r, now);
+      this.dashes(
+        [[x, y], ...turns(r.route).slice(passed / 3)],
+        "#d8e0b8",
+        0.7,
+      );
+      this.rider(x, y, this.me, size * 0.8, "chasqui");
+    }
+    for (const m of this.marches) {
+      // Whoever comes from an unknown place is not on the map until seen.
+      if (m.unseen || m.depart > now) continue;
+      const { x, y, passed } = whereabouts(m, now);
+      const ahead = turns(routeOf(m)).slice(passed / 3);
+      const chasqui = m.kind === "chasqui";
+      this.dashes(
+        [[x, y], ...ahead],
+        m.hostile ? "#e0432c" : chasqui ? "#d8e0b8" : "#fff3d6",
+        chasqui ? 0.75 : 1,
+      );
+      this.rider(
+        x,
+        y,
         m.hostile ? 2 : this.me,
-        x + (a - x) * u,
-        y + (b - y) * u,
-        clamp(s * 2.2, 26, 48),
+        chasqui ? size * 0.8 : size,
+        chasqui ? "chasqui" : CARTS.has(m.kind) ? "carreta" : "jinete",
       );
     }
+    for (const a of this.armies) {
+      const [x, y] = drift(a, now);
+      this.rider(
+        x,
+        y,
+        a.faction >= 0 ? a.faction : NOBODY,
+        size,
+        a.cart ? "carreta" : "jinete",
+      );
+      if (s < 9) continue;
+      const [px, py] = this.screen(x + 0.5, y + 0.5);
+      this.labels.push({
+        text: a.size === null ? a.user : `${a.user}: ${a.size}`,
+        x: px,
+        below: py + size * 0.36,
+        above: py - size * 0.6 - 18,
+        rank: 60,
+        look: { bar: a.faction >= 0 ? livery[a.faction].css : "" },
+      });
+    }
+  }
+  rider(x, y, skin, size, icon = "jinete") {
+    this.icon(icon, skin, ...this.screen(x + 0.5, y + 0.5), size);
+  }
+  /** A mangrullo or an outpost. */
+  lookout(p, s) {
+    const [x, y] = this.screen(p.x + 0.5, p.y + 0.5);
+    if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80)
+      return;
+    const size = clamp(s * 2, 18, 50);
+    this.c.globalAlpha = p.at || p.empty ? 0.6 : 1;
+    this.icon(
+      p.kind === 2 ? "puesto" : "atalaya",
+      p.faction >= 0 ? p.faction : NOBODY,
+      x,
+      y,
+      size,
+    );
+    this.c.globalAlpha = 1;
+    if (!(s > 15 || (p.mine && s > 8))) return;
+    this.labels.push({
+      text: p.at ? `${p.name}, ${ago(this.clock() - p.at)}` : p.name,
+      x,
+      below: y + size * 0.33,
+      above: y - size * 0.6 - 14,
+      rank: p.mine ? 90 : 30,
+      look: {
+        bar: p.faction >= 0 ? livery[p.faction].css : "",
+        alpha: p.at ? 0.75 : 1,
+      },
+    });
   }
   settlement(t, s) {
     const [x, y] = this.screen(t.x + 0.5, t.y + 0.5);
@@ -475,13 +724,20 @@ export class Chart {
     const size = t.city
       ? clamp(s * (2 + weight * 0.35), 16 + weight * 2.4, 74)
       : clamp(s * 1.9, 9, 48);
+    // Places out of sight are drawn as they were, and paler.
+    const { c } = this;
+    c.globalAlpha = t.at > 0 ? 0.62 : t.at < 0 ? 0.8 : 1;
     this.icon(t.city ? "comandancia" : "casa", skin, x, y, size);
+    c.globalAlpha = 1;
     const label = t.city
       ? s > 6 || (s > 4 && weight > 1) || weight > 3
       : t.mine || s > 17;
     if (label)
       this.labels.push({
-        text: t.name,
+        text:
+          t.at > 0 && s > 15
+            ? `${t.name}, ${ago(this.clock() - t.at)}`
+            : t.name,
         x,
         below: y + size * 0.33,
         above: y - size * 0.55 - 14,
@@ -489,7 +745,7 @@ export class Chart {
         look: {
           bar: t.faction >= 0 ? livery[t.faction].css : "",
           bold: t.mine,
-          alpha: t.city || t.mine ? 1 : 0.85,
+          alpha: t.at > 0 ? 0.72 : t.city || t.mine ? 1 : 0.85,
         },
       });
   }

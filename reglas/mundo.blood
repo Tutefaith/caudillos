@@ -2,7 +2,7 @@
 /// holds. The server and the browser read these same rules, so neither can
 /// disagree with the other. Buildings: 0 comandancia, 1 chacra, 2 aserradero,
 /// 3 mina, 4 cantera, 5 galpón, 6 casas, 7 cuartel, 8 mangrullo, 9 mercado,
-/// 10 vaquería. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
+/// 10 vaquería, 11 posta. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
 /// Troops: 2 lancer, 3 rifleman, 4 rider, 5 settlers' cart.
 namespace dominios
 
@@ -11,7 +11,7 @@ const CITIES: u64 = 36
 const PROVINCES: u64 = 26
 /// From this province on, the land is the Empire's. No caudillo settles there.
 const EMPIRE: u64 = 24
-const COST: [f64; 55] = [
+const COST: [f64; 60] = [
     120.0,160.0,60.0,120.0,0.0,
     40.0,90.0,30.0,40.0,0.0,
     60.0,40.0,30.0,50.0,0.0,
@@ -22,12 +22,13 @@ const COST: [f64; 55] = [
     120.0,130.0,80.0,100.0,40.0,
     50.0,140.0,60.0,130.0,0.0,
     90.0,110.0,90.0,60.0,30.0,
-    50.0,100.0,30.0,30.0,0.0
+    50.0,100.0,30.0,30.0,0.0,
+    80.0,110.0,30.0,50.0,20.0
 ]
 /// Seconds that the first level takes.
-const WORK: [f64; 11] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0]
+const WORK: [f64; 12] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0,70.0]
 /// Comandancia level that each building asks for.
-const NEEDS: [f64; 11] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0]
+const NEEDS: [f64; 12] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0,1.0]
 
 /// The calendar of a season: ninety real days that go from May 1810 to the end
 /// of 1880. Each chapter of the chronicle has a historic date and a day of the
@@ -116,9 +117,10 @@ fn drill(k: f64, barracks: f64) -> f64 {
 /// Barracks level a troop asks for. The cart asks it of the comandancia.
 fn rank(k: f64) -> f64 { if k == 3.0 { 2.0 } else if k == 4.0 { 4.0 } else if k == 5.0 { 5.0 } else { 1.0 } }
 fn burden(k: f64) -> f64 { if k == 4.0 { 75.0 } else { 45.0 } }
-/// Seconds per cell on the march. A trade cart is kind 0.
+/// Seconds per cell on the march. A trade cart is kind 0 and a chasqui, who
+/// changes horses at every posta, 6.
 fn march_pace(k: f64, civ: f64, guide: f64) -> f64 {
-    let v: f64 = if k == 4.0 { 95.0 } else if k == 5.0 { 180.0 } else if k == 0.0 { 75.0 } else { 150.0 }
+    let v: f64 = if k == 4.0 { 95.0 } else if k == 5.0 { 180.0 } else if k == 0.0 { 75.0 } else if k == 6.0 { 42.0 } else { 150.0 }
     if civ == 3.0 { v /= 1.15 }
     if guide == 3.0 { v /= 1.1 }
     v
@@ -126,7 +128,7 @@ fn march_pace(k: f64, civ: f64, guide: f64) -> f64 {
 
 fn tract(x: f64, y: f64) -> u64 {
     if !(x >= 0.0 && y >= 0.0 && x < COLS.to_f64() && y < ROWS.to_f64()) { return 0 }
-    COUNTRY[y.to_u64()*COLS+x.to_u64()].to_u64()
+    COUNTRY[y.to_u64()*COLS+x.to_u64()].to_u64()%128
 }
 /// Number of the city that stands on a cell, or 0.
 fn city(x: f64, y: f64) -> f64 {
@@ -406,8 +408,8 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
 
 @export("rule")
 pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
-    if op == 1 { return if a < 11.0 && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
-    if op == 2 { return if a < 11.0 && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
+    if op == 1 { return if a < 12.0 && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
+    if op == 2 { return if a < 12.0 && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
     if op == 3 { return harvest(a,b,c,d,e) }
     if op == 4 { return storage(a) }
     if op == 5 { return hidden(a) }
@@ -424,7 +426,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 16 { return outlaws(a,b) }
     if op == 17 { return plunder(a) }
     if op == 18 { return scene(a,b) }
-    if op == 19 { return if a < 11.0 { NEEDS[a.to_u64()] } else { 99.0 } }
+    if op == 19 { return if a < 12.0 { NEEDS[a.to_u64()] } else { 99.0 } }
     // What a mercado hands over for each unit, and what its carts can move.
     if op == 20 { return 0.5+0.03*a }
     if op == 21 { return 600.0*a }
@@ -460,6 +462,17 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 49 { return renown(a,b) }
     // The most that one side of a deal may give for each unit of the other.
     if op == 50 { return 2.0 }
+    if op == 59 { return riders(a,b) }
+    if op == 60 { return tolls(a) }
+    // Ways, sight and what stands on the map: see caminos.blood.
+    if op == 51 { return toil(a,b) }
+    if op == 52 { return halt(a,b) }
+    if op == 53 { return sight(a,b) }
+    if op == 54 { return timber(a,b.to_u64()%5) }
+    if op == 55 { return order_of(a,b) }
+    if op == 56 { return posts(a,b) }
+    if op == 57 { return WATCH }
+    if op == 58 { return if road(a,b) { 1.0 } else { 0.0 } }
     // The calendar: months at day a, chapters begun, when chapter a begins, how
     // long a season is and the historic date of chapter a.
     if op == 70 { return moment(a) }

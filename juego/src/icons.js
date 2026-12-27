@@ -29,9 +29,13 @@ const NAMES = [
   "carreta",
   "cueros",
   "vaqueria",
+  "posta",
+  "chasqui",
+  "puesto",
+  "atalaya",
 ];
 export const COLS = 6,
-  ROWS = 4;
+  ROWS = 5;
 const KINDS = [
   "",
   "peon",

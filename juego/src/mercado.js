@@ -60,6 +60,8 @@ export function taking({ offer, has, carts, space }) {
         : "",
   };
 }
+/** Of some offers only how far they come from is known. */
+const away = (o, town) => (o.x === null ? o.far : distance(o, town));
 /** Offers for a town, those made to it by name first and then the closest. */
 export function within(offers, town) {
   return offers
@@ -67,7 +69,7 @@ export function within(offers, town) {
     .sort(
       (a, b) =>
         (b.to === town.id) - (a.to === town.id) ||
-        distance(a, town) - distance(b, town),
+        away(a, town) - away(b, town),
     );
 }
 /** Offers somebody made to one of my towns by name. */

@@ -1,0 +1,598 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { past, rules, seat, ways } from "./past.mjs";
+
+const NEW = "virreinato-2";
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const rule = await rules();
+const way = await ways();
+const PLENTY = 50_000;
+const SIGHT = rule(53, 0, 0);
+const CLOSE = rule(53, 3);
+const MANGRULLO = 1;
+
+/** A row of cells where people can live, so distances are easy to tell. */
+function row(...distances) {
+  for (let y = 60; y < 180; y++) {
+    for (let x = 40; x < 90; x++) {
+      if (distances.every((d) => rule(24, x + d, y))) {
+        return distances.map((d) => [x + d, y]);
+      }
+    }
+  }
+  return assert.fail("There is no such place");
+}
+
+/** Everything of a town except the works of now, which come later. */
+const town = (id, owner, [x, y], more = {}) => [
+  "town",
+  {
+    at: Date.now(),
+    city: 0,
+    id,
+    levels: [3, 1, 1, 1, 1, 0, 0, 0, 0, 3],
+    name: `Pueblo ${id}`,
+    owner: `persona-${owner}`,
+    res: new Array(5).fill(PLENTY),
+    rest: 0,
+    troops: [40, 20, 10, 0],
+    x,
+    y,
+    ...more,
+  },
+];
+
+async function open(t, { factions, haste, riders = 0, rows }) {
+  const { alive, write } = await past(t, { factions, rows, world: NEW });
+  let world;
+  const wake = async (speed = haste) => {
+    world = await alive({ DOMINIOS_PRISA: String(speed) });
+  };
+  const ask = async (n, order, refused) => {
+    const { data, status } = await world.play(n, order);
+    if (refused) {
+      assert.equal(status, 409, JSON.stringify(order));
+      assert.ok(data.error.includes(refused), data.error);
+    } else {
+      assert.equal(status, 200, `${JSON.stringify(order)} ${data.error}`);
+    }
+    return data;
+  };
+  const look = (n) => ask(n, { mapa: true, op: "estado" });
+  const wait = async (n, what) => {
+    for (const end = Date.now() + 15_000; Date.now() < end; ) {
+      const state = await look(n);
+      if (what(state)) {
+        return state;
+      }
+      await sleep(50);
+    }
+    return assert.fail(`Waited too long for ${what}`);
+  };
+  /** Changes the disk behind everybody's back. */
+  const edit = async (queries, speed) => {
+    await world.close();
+    await write(queries.map((q) => (Array.isArray(q) ? q : [q, []])));
+    await wake(speed);
+  };
+  await wake();
+  await world.play(0, { op: "estado" });
+  if (riders) {
+    const levels = [3, 1, 1, 1, 1, 0, 0, 0, 0, 3, ...new Array(6).fill(0), 3];
+    await edit([
+      [
+        "UPDATE town SET riders=?, levels=? WHERE id=1",
+        [riders, JSON.stringify(levels)],
+      ],
+    ]);
+  }
+  const raw = (...args) => world.ask(...args);
+  return { ask, edit, look, raw, wait };
+}
+
+const at = ({ map }, [x, y]) => map.towns.find((p) => p[1] === x && p[2] === y);
+
+test("What nobody has seen is not in the answer", async (t) => {
+  // The second one is out of sight, but near enough to be remembered.
+  const [a, b, c, lost] = row(0, 14, 45, Math.floor(rule(49, 3, 1)) - 2);
+  const [ax, ay] = a;
+  const { ask, look, raw } = await open(t, {
+    factions: [2, 3, 4, 2],
+    haste: 3000,
+    rows: [
+      town(1, 0, a),
+      town(2, 1, b),
+      town(3, 2, c),
+      town(4, 3, lost),
+      // These left before there were roads, and arrive when they were going to.
+      [
+        "march",
+        {
+          arrive: Date.now() + 3_600_000,
+          depart: Date.now() - 1000,
+          fx: ax,
+          fy: ay,
+          hero: 0,
+          kind: "refuerzo",
+          loot: [0, 0, 0, 0, 0],
+          name: "",
+          origin: 1,
+          owner: "persona-0",
+          play: 0,
+          troops: [1, 0, 0, 0],
+          x: ax,
+          y: ay,
+        },
+      ],
+    ],
+  });
+  const hidden = (state) => {
+    const text = JSON.stringify(state);
+    for (const name of ["Persona2", "Persona3", "Pueblo 3", "Pueblo 4"]) {
+      assert.ok(!text.includes(name), name);
+    }
+    assert.ok(!text.includes(String(c)), "not even the place");
+    assert.ok(!text.includes(String(lost)));
+  };
+  let state = await look(0);
+  hidden(state);
+  assert.equal(at(state, a)[9], 0, "seen now");
+  const old = at(state, b);
+  assert.deepEqual([old[5], old[6]], ["Pueblo 2", "Persona1"]);
+  assert.ok(old[9] > 0 && old[9] <= state.now, "seen some time ago");
+  assert.deepEqual(state.map.sight, [[ax, ay, SIGHT]]);
+  assert.equal(state.map.towns.filter((p) => p[3]).length, 36, "all cities");
+  const [slow] = state.marches;
+  assert.equal(slow.route, undefined);
+  assert.ok(slow.arrive - state.now > 3_500_000);
+
+  // Nothing can be learnt by asking.
+  const attack = {
+    hero: false,
+    kind: "ataque",
+    op: "marchar",
+    play: false,
+    town: 1,
+    troops: [5, 0, 0],
+  };
+  const nobody = "Ahí no ves a nadie";
+  await ask(0, { ...attack, x: c[0], y: c[1] }, nobody);
+  await ask(0, { ...attack, x: c[0] + 1, y: c[1] }, nobody);
+  const send = { op: "enviar", res: [10, 0, 0, 0, 0], town: 1 };
+  const deal = { ask: 1, asked: 100, give: 0, given: 100, op: "ofrecer" };
+  await ask(0, { ...send, to: 3 }, "otro asentamiento tuyo");
+  await ask(0, { ...deal, to: 3, town: 1 }, "otro caudillo");
+  await ask(0, { ...deal, to: 999, town: 1 }, "otro caudillo");
+
+  // A friend offers something from far away: from whom, but not from where.
+  await ask(3, { ...deal, town: 4 });
+  state = await look(0);
+  for (const offer of state.offers) {
+    assert.deepEqual([offer.town, offer.x, offer.y], [0, null, null]);
+    assert.ok(offer.far > 0);
+  }
+
+  hidden({ ...state, offers: [] });
+  assert.equal(state.offers.length, 1);
+
+  // Who has just arrived only knows where the cities are.
+  const { data, status } = await raw("orden", {
+    order: { mapa: true, op: "estado" },
+    seat: { ...seat(9), id: "persona-9" },
+  });
+  assert.equal(status, 200);
+  assert.ok(
+    data.map.towns.every((p) => p[3] > 0 && p[6] === "" && p[9] === -1)
+  );
+  assert.ok(!JSON.stringify(data).includes("Persona0"));
+});
+
+test("Places are remembered as they were when somebody went by", async (t) => {
+  const [a, b, c] = row(0, 30, 33);
+  const { ask, edit, look, wait } = await open(t, {
+    factions: [2, 3, 4],
+    haste: 600,
+    riders: 2,
+    rows: [town(1, 0, a), town(2, 1, b), town(3, 2, [c[0] + 5, c[1]])],
+  });
+  let state = await look(0);
+  assert.equal(at(state, b), undefined);
+  assert.equal(state.riders, 2);
+
+  // A chasqui goes, looks and tells when he is back.
+  const go = { op: "chasqui", town: 1, x: b[0], y: b[1] };
+  await ask(0, { ...go, x: a[0], y: a[1] }, "nada que ver");
+  await ask(0, { ...go, x: a[0] + rule(59, 5) + 1 }, "demasiado lejos");
+  state = await ask(0, go);
+  assert.equal(state.riders, 1);
+  await ask(0, go, "Ya hay un chasqui");
+  const [ride] = state.marches;
+  assert.equal(ride.kind, "chasqui");
+  assert.deepEqual(ride.route.slice(0, 3), [...a, 0]);
+  assert.deepEqual(ride.route.slice(-3), [...a, 10_000]);
+  const { cost } = way(a, b);
+  assert.equal(
+    ride.arrive - ride.depart,
+    2 * Math.round((cost * rule(12, 6, 2, 1) * 1000) / 600)
+  );
+  const middle = (ride.arrive + ride.depart) / 2;
+  await sleep(middle - state.now + 100);
+  assert.equal(at(await look(0), b), undefined, "he is still on his way");
+  state = await wait(0, (s) => !s.marches.length);
+  const seen = at(state, b);
+  assert.deepEqual(seen.slice(3, 7), [0, 3, "Pueblo 2", "Persona1"]);
+  assert.ok(Math.abs(seen[9] - middle) < 400, "when he was there");
+  assert.equal(state.riders, 2);
+
+  // It falls, and nobody goes to tell.
+  await edit([
+    "UPDATE town SET owner='persona-2', name='Otro nombre' WHERE id=2",
+  ]);
+  const later = await look(0);
+  assert.deepEqual(at(later, b), seen);
+  assert.ok(!JSON.stringify(later).includes("Otro nombre"));
+
+  // The mail goes again and again, until told to stop.
+  await ask(0, { ...go, correo: true });
+  state = await wait(0, (s) => at(s, b)[6] === "Persona2");
+  assert.equal(at(state, b)[5], "Otro nombre");
+  const [next] = state.marches;
+  assert.equal(next.mail, true);
+  assert.ok(next.depart > state.now, "he rests before going again");
+  state = await ask(0, { march: next.id, op: "volver" });
+  assert.deepEqual(state.marches, []);
+  // Halfway back is as far as it was.
+  state = await ask(0, go);
+  await sleep(300);
+  state = await ask(0, { march: state.marches[0].id, op: "volver" });
+  assert.equal(state.marches.length, 1);
+  assert.ok(state.marches[0].arrive - state.now < 2000);
+  await wait(0, (s) => !s.marches.length);
+
+  // An empty cell is not remembered as a town.
+  await edit(["DELETE FROM town WHERE id=2"]);
+  assert.equal(at(await look(0), b)[5], "Otro nombre");
+  await ask(0, go);
+  state = await wait(0, (s) => !s.marches.length);
+  assert.equal(at(state, b), undefined);
+});
+
+test("News of an army come with a chasqui or with the army", async (t) => {
+  const [a, b, c] = row(0, 25, 50);
+  const lone = [b[0], b[1] + 1];
+  const { ask, edit, look, wait } = await open(t, {
+    factions: [2, 3, 2],
+    haste: 1500,
+    riders: 1,
+    rows: [town(1, 0, a), town(2, 0, c), town(3, 1, lone)],
+  });
+  await edit(["DELETE FROM known"]);
+  assert.ok(Math.hypot(lone[0] - b[0], lone[1] - b[1]) <= CLOSE);
+  const march = {
+    hero: false,
+    kind: "refuerzo",
+    op: "marchar",
+    play: false,
+    town: 1,
+    troops: [5, 0, 0],
+    x: c[0],
+    y: c[1],
+  };
+  let state = await ask(0, march);
+  const { arrive } = state.marches[0];
+  assert.equal(at(await look(0), lone), undefined);
+  state = await wait(0, (s) => s.rides.length);
+  assert.equal(at(state, lone), undefined, "somebody is riding with it");
+  assert.equal(state.riders, 0);
+  state = await wait(0, (s) => at(s, lone));
+  assert.ok(state.now < arrive, "before the army");
+  assert.equal(state.riders, 1);
+  assert.deepEqual(state.rides, []);
+  await wait(0, (s) => !s.marches.length);
+
+  // Without chasquis they tell it themselves.
+  await edit(["DELETE FROM known", "UPDATE town SET riders=0"]);
+  state = await ask(0, march);
+  const second = state.marches[0].arrive;
+  state = await wait(0, (s) => at(s, lone));
+  assert.ok(state.now >= second);
+  assert.ok(at(state, lone)[9] < second, "but it was before");
+});
+
+test("A mangrullo sees while its people eat", async (t) => {
+  const [a, b] = row(0, 20);
+  // Any place with nobody and no bandits will do.
+  const post = [4, 5, 6, 7, 8]
+    .map((n) => [b[0], b[1] + n])
+    .find((cell) => rule(13, ...cell) % 32 && !rule(15, ...cell));
+  const { ask, edit, look, wait } = await open(t, {
+    factions: [2, 3],
+    haste: 3000,
+    rows: [town(1, 0, a), town(2, 1, b, { troops: [200, 100, 50, 0] })],
+  });
+  await edit(["DELETE FROM known"]);
+  const order = {
+    food: 200,
+    kind: "mangrullo",
+    name: "Del Sauce",
+    op: "levantar",
+    town: 1,
+    troops: [2, 0, 0],
+    x: post[0],
+    y: post[1],
+  };
+  await ask(0, { ...order, kind: "castillo" }, "No sabemos");
+  await ask(0, { ...order, troops: [1, 0, 0] }, "entre 2 y");
+  await ask(0, { ...order, troops: [20, 0, 0] }, "soldados");
+  await ask(0, { ...order, food: 1 }, "víveres para un día");
+  await ask(0, { ...order, x: a[0], y: a[1] }, "Ahí no hay lugar");
+  let state = await ask(0, order);
+  const [out] = state.marches;
+  assert.equal(out.kind, "mangrullo");
+  assert.deepEqual(state.limits.mangrullo, [1, 1]);
+  assert.equal(state.towns[0].troops[0], 38);
+  assert.equal(
+    state.towns[0].carts,
+    rule(21, 3) - 200 - rule(54, MANGRULLO, 1) - rule(54, MANGRULLO, 0)
+  );
+  await ask(0, { ...order, x: post[0] + 2 }, "No podés mantener otro");
+  assert.equal(at(await look(0), b), undefined);
+  state = await wait(0, (s) => s.posts.length);
+  assert.equal(state.reports[0].kind, "levantado");
+  const [tower] = state.posts;
+  assert.deepEqual(
+    [tower.name, tower.troops, tower.busy, tower.town],
+    ["Del Sauce", [2, 0, 0], false, 1]
+  );
+  // Live, and with a wide view.
+  assert.equal(at(state, b)[9], 0);
+  assert.ok(
+    state.map.sight.some(
+      ([x, y, r]) => x === post[0] && y === post[1] && r === rule(53, MANGRULLO)
+    )
+  );
+  await edit(["UPDATE town SET name='Con otro nombre' WHERE id=2"]);
+  assert.equal(at(await look(0), b)[5], "Con otro nombre");
+
+  // More provisions, once and every time.
+  await ask(0, { food: 100, op: "abastecer", post: 99, town: 1 }, "no es tuyo");
+  state = await ask(0, {
+    food: 150,
+    op: "abastecer",
+    post: tower.id,
+    repetir: true,
+    town: 1,
+  });
+  assert.equal(state.posts[0].refill, 150);
+  assert.equal(state.marches[0].kind, "abasto");
+  const { food } = state.posts[0];
+  state = await wait(0, (s) => !s.marches.length);
+  assert.ok(state.posts[0].food > food + 100);
+  // When they are about to run short somebody leaves on their own.
+  await edit([
+    ["UPDATE post SET food=5, at=?, due=?, warned=0", [Date.now(), Date.now()]],
+  ]);
+  state = await wait(0, (s) => s.posts[0].food > 100);
+  assert.ok(!state.reports.some((r) => r.kind === "escasez"));
+
+  // Without anything to eat they go home and the tower is left alone.
+  await edit([
+    [
+      "UPDATE post SET food=2, at=?, due=?, warned=0, refill=0",
+      [Date.now(), Date.now()],
+    ],
+  ]);
+  state = await wait(0, (s) => s.reports.some((r) => r.kind === "abandono"));
+  assert.ok(state.reports.some((r) => r.kind === "escasez"));
+  assert.deepEqual(state.posts[0].troops, [0, 0, 0]);
+  const blind = at(state, b);
+  assert.ok(blind[9] > 0, "only remembered from now on");
+  state = await wait(0, (s) => !s.marches.length);
+  assert.equal(state.towns[0].troops[0], 40);
+
+  // It costs nothing to go back to a tower that is still standing.
+  const wood = state.towns[0].res[1];
+  state = await ask(0, order);
+  assert.ok(wood - state.towns[0].res[1] < 50);
+  state = await wait(0, (s) => s.posts[0]?.troops[0] === 2);
+
+  // It can be seen, attacked and burnt.
+  await edit([
+    [
+      "UPDATE town SET levels=? WHERE id=2",
+      [JSON.stringify([3, 1, 1, 1, 1, 0, 0, 3, 0, 3, ...new Array(7).fill(0)])],
+    ],
+  ]);
+  state = await look(1);
+  const target = state.map.posts.find((p) => p[2] === post[0]);
+  assert.deepEqual(target.slice(1, 8), [
+    MANGRULLO,
+    ...post,
+    2,
+    "Del Sauce",
+    "Persona0",
+    0,
+  ]);
+  await ask(1, {
+    hero: false,
+    kind: "ataque",
+    op: "marchar",
+    play: false,
+    town: 2,
+    troops: [60, 30, 0],
+    x: post[0],
+    y: post[1],
+  });
+  state = await look(0);
+  assert.equal(state.alarms.length, 1);
+  assert.deepEqual(
+    [state.alarms[0].place, state.alarms[0].user],
+    ["Del Sauce", "Persona1"]
+  );
+  await wait(1, (s) =>
+    s.reports.some((r) => r.kind === "batalla" && r.post === MANGRULLO && r.won)
+  );
+  state = await look(0);
+  assert.deepEqual(state.posts, []);
+  const [told] = state.reports;
+  assert.deepEqual(
+    [told.kind, told.side, told.won, told.place, told.post],
+    ["batalla", 1, false, "Del Sauce", MANGRULLO]
+  );
+
+  // And taken down.
+  state = await ask(0, order);
+  state = await wait(0, (s) => s.posts.length);
+  state = await ask(0, { op: "desarmar", post: state.posts[0].id });
+  assert.deepEqual(state.posts, []);
+  assert.equal(state.marches[0].kind, "vuelta");
+});
+
+test("Settlers find out on arrival, and threats do not tell where they come from", async (t) => {
+  const [a, b] = row(0, 28);
+  const { ask, edit, look, wait } = await open(t, {
+    factions: [2, 3],
+    haste: 3000,
+    rows: [
+      town(1, 0, a, { troops: [40, 20, 10, 1] }),
+      town(2, 1, b, { troops: [200, 100, 50, 0] }),
+    ],
+  });
+  await edit(["DELETE FROM known"]);
+  const go = { kind: "fundar", name: "Nuevo", op: "marchar", town: 1 };
+  let state = await ask(0, { ...go, x: b[0], y: b[1] });
+  assert.equal(state.marches[0].kind, "fundar");
+  state = await wait(0, (s) => s.reports.some((r) => r.kind === "ocupado"));
+  assert.equal(state.towns.length, 1);
+  state = await wait(0, (s) => !s.marches.length);
+  assert.equal(state.towns[0].troops[3], 1, "nothing is lost");
+  // They saw who was there.
+  assert.equal(at(state, b)[6], "Persona1");
+  await ask(0, { ...go, x: b[0], y: b[1] }, "Ahí no se puede fundar");
+
+  await edit(["DELETE FROM known"]);
+  const [ax, ay] = a;
+  await edit([
+    [
+      "INSERT INTO known (owner,data) VALUES ('persona-1',?)",
+      [
+        JSON.stringify({
+          news: [],
+          posts: {},
+          towns: {
+            [`${ax},${ay}`]: {
+              at: Date.now(),
+              what: [1, ax, ay, 0, 2, "Pueblo 1", "Persona0", 12, 0],
+            },
+          },
+        }),
+      ],
+    ],
+  ]);
+  await ask(1, {
+    hero: false,
+    kind: "ataque",
+    op: "marchar",
+    play: false,
+    town: 2,
+    troops: [5, 0, 0],
+    x: ax,
+    y: ay,
+  });
+  state = await look(0);
+  const [threat] = state.threats;
+  assert.equal(threat.user, "Persona1");
+  assert.equal(threat.unseen, true);
+  assert.deepEqual(
+    [threat.from, threat.fx, threat.fy, threat.depart, threat.route],
+    ["", ax, ay, 0, undefined]
+  );
+  assert.ok(!JSON.stringify(state).includes(String(b)));
+
+  // When they get near they are on the map, and only then.
+  assert.deepEqual(state.map.armies, []);
+  state = await wait(0, (s) => s.map.armies.length);
+  const [army] = state.map.armies;
+  assert.ok(Math.hypot(army[1] - ax, army[2] - ay) <= SIGHT + 0.01);
+  assert.equal(army[7], "Persona1");
+});
+
+test("A chasqui takes new orders to an army", async (t) => {
+  const [a, b, c] = row(0, 24, 25);
+  const other = [c[0], c[1] + 12];
+  const { ask, edit, look, wait } = await open(t, {
+    factions: [2, 3, 4],
+    haste: 1500,
+    riders: 2,
+    rows: [town(1, 0, a), town(2, 1, b), town(3, 2, other)],
+  });
+  const seen = (id, [x, y], who, faction) => [
+    `${x},${y}`,
+    {
+      at: Date.now(),
+      what: [id, x, y, 0, faction, `Pueblo ${id}`, who, 12, 0],
+    },
+  ];
+  const known = {
+    news: [],
+    posts: {},
+    towns: Object.fromEntries([
+      seen(2, b, "Persona1", 3),
+      seen(3, other, "Persona2", 4),
+    ]),
+  };
+  await edit([
+    "DELETE FROM known",
+    [
+      "INSERT INTO known (owner,data) VALUES ('persona-0',?)",
+      [JSON.stringify(known)],
+    ],
+  ]);
+  let state = await ask(0, {
+    hero: false,
+    kind: "ataque",
+    op: "marchar",
+    play: false,
+    town: 1,
+    troops: [20, 0, 0],
+    x: b[0],
+    y: b[1],
+  });
+  const [army] = state.marches;
+  const turn = { march: army.id, op: "desviar", x: other[0], y: other[1] };
+  await ask(1, turn, "ya llegó");
+  await ask(0, { ...turn, x: b[0], y: b[1] }, "Ya van para ahí");
+  await ask(0, { ...turn, x: a[0], y: a[1] + 3 }, "Ahí no");
+  state = await ask(0, turn);
+  assert.equal(state.riders, 1, "somebody rides after them");
+  let sent = state.marches.find((m) => m.id === army.id);
+  assert.deepEqual([sent.x, sent.y], b, "they do not know yet");
+  assert.equal(sent.word.to, "Pueblo 3");
+  assert.ok(sent.word.at > state.now && sent.word.at < army.arrive);
+  await ask(0, turn, "otra orden");
+  state = await wait(0, (s) => !s.marches.find((m) => m.id === army.id)?.word);
+  sent = state.marches.find((m) => m.id === army.id);
+  assert.deepEqual([sent.x, sent.y], other);
+  assert.deepEqual(sent.route.slice(-3), [...other, 10_000]);
+  assert.equal(sent.depart, army.depart);
+  state = await wait(0, (s) => s.reports.some((r) => r.kind === "batalla"));
+  assert.equal(
+    state.reports.find((r) => r.kind === "batalla").place,
+    "Pueblo 3"
+  );
+  assert.equal(at(await look(0), b)[6], "Persona1");
+});
+
+test("Whoever leaves is forgotten by everybody", async (t) => {
+  const [a, b] = row(0, 14);
+  const { look, raw } = await open(t, {
+    factions: [2, 3],
+    haste: 1,
+    rows: [town(1, 0, a), town(2, 1, b)],
+  });
+  assert.equal(at(await look(0), b)[6], "Persona1");
+  assert.equal((await raw("olvidar", { id: "persona-1" })).status, 200);
+  assert.ok(!JSON.stringify(await look(0)).includes("Persona1"));
+  const { data } = await raw("respaldo");
+  assert.ok(!JSON.stringify(data).includes("Persona1"));
+});
