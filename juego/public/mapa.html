@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>De dónde sale el mapa · Caudillos</title>
+    <meta
+      name="description"
+      content="Con qué datos abiertos se pintó el mapa de Caudillos y a quién se los agradecemos."
+    />
+    <link rel="canonical" href="https://caudillos.xyz/mapa" />
+    <link rel="icon" href="/favicon.ico" />
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+        font:
+          16px/1.6 "Helvetica Neue",
+          Arial,
+          sans-serif;
+        color: #ece4d2;
+        background: #171411;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      h1,
+      h2 {
+        font-family: "Times New Roman", serif;
+        line-height: 1.15;
+      }
+      h1 {
+        margin: 24px 0 8px;
+        font-size: 36px;
+      }
+      h2 {
+        margin: 32px 0 8px;
+        font-size: 23px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 6px 0;
+      }
+      a {
+        color: #e8b45c;
+      }
+      small {
+        color: #ada28d;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="/caudillos/logo-48.png" width="48" height="48" alt="" />
+      <a href="/">Volver a Caudillos</a>
+    </header>
+    <main>
+      <h1>De dónde sale el mapa</h1>
+      <p>
+        El relieve, los ríos y el monte de Caudillos son los de verdad. Los
+        pintamos nosotros a partir de datos abiertos y los llevamos a 1829:
+        sacamos ciudades, cultivos y represas, y donde hoy hay campo sembrado
+        pusimos el pasto o el monte que había. Las fronteras de las provincias
+        son una versión del juego, no un documento histórico.
+      </p>
+
+      <h2>Fuentes</h2>
+      <ul>
+        <li>
+          <b>Alturas:</b>
+          <a
+            href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM"
+            >Copernicus DEM GLO-90</a
+          >.
+          <span lang="en"
+            >Produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and ©
+            Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by
+            the European Union and ESA; all rights reserved. The organisations
+            in charge of the Copernicus programme by law or by delegation do not
+            incur any liability for any use of the Copernicus WorldDEM-90.</span
+          >
+        </li>
+        <li>
+          <b>Pastos, montes, bañados y agua:</b>
+          <a href="https://esa-worldcover.org">ESA WorldCover 2021</a>.
+          <span lang="en"
+            >© ESA WorldCover project / Contains modified Copernicus Sentinel
+            data (2021) processed by ESA WorldCover consortium.</span
+          >
+          Licencia
+          <a href="https://creativecommons.org/licenses/by/4.0/deed.es"
+            >CC BY 4.0</a
+          >, con cambios.
+        </li>
+        <li>
+          <b>Regiones naturales:</b>
+          <a href="https://ecoregions.appspot.com">Ecoregions2017</a>, RESOLVE
+          (Dinerstein y otros, 2017). Licencia
+          <a href="https://creativecommons.org/licenses/by/4.0/deed.es"
+            >CC BY 4.0</a
+          >, con cambios.
+        </li>
+        <li>
+          <b>Ríos:</b>
+          <a href="https://www.hydrosheds.org/products/hydrorivers"
+            >HydroRIVERS</a
+          >
+          (Lehner y Grill, 2013).
+          <span lang="en"
+            >This product Caudillos incorporates data from the HydroSHEDS
+            version 1 database which is © World Wildlife Fund, Inc. (2006-2022)
+            and has been used herein under license. WWF has not evaluated the
+            data as altered and incorporated within Caudillos, and therefore
+            gives no warranty regarding its accuracy, completeness, currency or
+            suitability for any particular purpose. Portions of the HydroSHEDS
+            v1 database incorporate data which are the intellectual property
+            rights of © USGS (2006-2008), NASA (2000-2005), ESRI (1992-1998),
+            CIAT (2004-2006), UNEP-WCMC (1993), WWF (2004), Commonwealth of
+            Australia (2007), and Her Royal Majesty and the British Crown and
+            are used under license. The HydroSHEDS v1 database and more
+            information are available at https://www.hydrosheds.org.</span
+          >
+        </li>
+        <li>
+          <b>Represas que sacamos:</b>
+          <a href="https://www.hydrosheds.org/products/hydrolakes"
+            >HydroLAKES</a
+          >
+          (Messager y otros, 2016). Licencia
+          <a href="https://creativecommons.org/licenses/by/4.0/deed.es"
+            >CC BY 4.0</a
+          >, con cambios.
+        </li>
+        <li>
+          <b>Costas y límites de base:</b>
+          <a href="https://www.naturalearthdata.com">Natural Earth</a>, de
+          dominio público.
+        </li>
+      </ul>
+      <p>Ninguna de estas instituciones participa del juego ni lo avala.</p>
+    </main>
+  </body>
+</html>
