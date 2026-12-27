@@ -23,6 +23,31 @@ export function rule(op: number, a = 0, b = 0, c = 0, d = 0, e = 0) {
   return shared.rule(op, a, b, c, d, e);
 }
 
+/** As much as caminos.blood asks for, and where it reads and writes. */
+const WAYS = 290_000;
+const ZONES = 282_720;
+const TRAIL = 282_920;
+const MOST_ZONES = 90;
+let ways = 0;
+/** The easiest way between two cells, going around some outposts if possible.
+ * Every step is the number of a cell and what it cost to get there. */
+export function way(
+  from: [number, number],
+  to: [number, number],
+  around: [number, number][] = []
+): [number, number][] {
+  shared ??= engine();
+  ways ||= shared.memory.grow(Math.ceil((WAYS * 8) / 65_536)) * 65_536;
+  const buffer = new Float64Array(shared.memory.buffer, ways, WAYS);
+  const zones = around.slice(0, MOST_ZONES);
+  buffer.set([zones.length, ...zones.flat()], ZONES);
+  shared.way(ways, WAYS, ...from, ...to);
+  return Array.from({ length: buffer[TRAIL] }, (_, n) => [
+    buffer[TRAIL + 1 + n * 2],
+    buffer[TRAIL + 2 + n * 2],
+  ]);
+}
+
 export type Order = [number, number[], number, number, number, number];
 export type Turn = [number, Order][];
 export type Troops = [number, number, number];

@@ -17,6 +17,18 @@ Llegás con seis lanceros y dos fusileros, elegís provincia y fundás tu pueblo
 - **Ciudades históricas.** Tienen guarnición y se conquistan. Le dan recursos y voluntarios a quien las tiene, y una ventaja a toda su facción.
 - **Pueblos.** Se saquean, pero nadie te puede quitar uno. Los primeros tres días nadie puede atacarte, salvo que ataques vos a otra persona. No se puede atacar a alguien de la misma facción.
 
+### Lo que se sabe y lo que no
+
+El mapa tiene niebla. La geografía, los caminos y las ciudades históricas se ven siempre; los pueblos ajenos, sus puestos y sus ejércitos, solo si alguien tuyo los vio.
+
+- **Lo que tenés a la vista.** Cada pueblo tuyo ve ocho casilleros alrededor, y más con el mangrullo mejorado. Un **mangrullo de campaña** ve catorce. Se levanta en el mapa con madera, gente y comida; si se quedan sin comida, se vuelven. Lo que se ve desde ahí está al día.
+- **Lo que viste una vez.** Una columna o una carreta anota lo que tiene cerca y lo cuenta cuando vuelve, o antes si manda un chasqui. Queda en el mapa apagado y con fecha: «avistado hace 3 días». Si después cambia de dueño, no te enterás hasta que alguien pase de nuevo.
+- **Chasquis.** Se entrenan en la **posta**. Van a mirar un lugar, hacen de correo cada seis horas y alcanzan a un ejército en marcha para cambiarle el rumbo.
+- **Caminos.** Todos van por la ruta que se dibuja antes de mandarlos. Por camino se tarda menos que a campo traviesa, y hay que buscar el vado y el paso de la sierra.
+- **Puestos de avanzada.** Se fundan sobre un camino, con ocho soldados o más. Dejan pasar gratis, cobran peaje o cierran el paso, por separado a carretas y ejércitos, a tu facción, al resto y a quien nombres. Quien manda elige si paga, rodea o pelea. Lo cobrado queda en el puesto hasta que lo mandás a buscar, y se puede saquear.
+
+Las amenazas a tus pueblos se avisan siempre, aunque no sepas de dónde vienen. La tropa que vuelve a casa y los malones no pagan peaje.
+
 ![Los recursos, en el campo](docs/campo.jpg)
 
 ![El mapa](docs/mapa.jpg)
@@ -158,12 +170,12 @@ Para sumar a alguien: `INSERT INTO staff SELECT id FROM "user" WHERE username='n
 
 El repositorio tiene cuatro partes, con una sola instalación:
 
-| Carpeta | Qué hay |
-|---|---|
-| [reglas](reglas) | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor. |
-| [juego](juego) | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte. |
-| [admin](admin) | El panel de quien lleva el juego, en `/panel`: métricas, denuncias de la charla y respaldo del mundo. |
-| [servidor](servidor) | Cuentas, mundo, batallas, charla y métricas en Cloudflare Workers, con D1 y Durable Objects. |
+| Carpeta              | Qué hay                                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------- |
+| [reglas](reglas)     | Todas las reglas, en Blood. Compilan a `reglas/engine.wasm`, que usan igual el juego y el servidor.   |
+| [juego](juego)       | Lo que descargan los jugadores: interfaz, dibujo, sonido y arte.                                      |
+| [admin](admin)       | El panel de quien lleva el juego, en `/panel`: métricas, denuncias de la charla y respaldo del mundo. |
+| [servidor](servidor) | Cuentas, mundo, batallas, charla y métricas en Cloudflare Workers, con D1 y Durable Objects.          |
 
 Se ha probado con [Bun 1.3](https://bun.sh), Node.js 22 y [Blood 0.0.23](https://github.com/anomalyco/blood). El módulo WebAssembly está en el repositorio, así que solo necesitás Blood para modificar las reglas.
 
@@ -229,9 +241,11 @@ node discord/armar.js --aplicar
   - [reglas/rival.blood](reglas/rival.blood): decisiones del rival y órdenes en formación.
   - [reglas/orders.blood](reglas/orders.blood): comprueba que cada orden sea legítima antes de aplicarla. Es la única entrada para las órdenes de una persona.
   - [reglas/mundo.blood](reglas/mundo.blood): reglas del mundo (costos, tiempos, marchas, ciudades) y el cálculo de las batallas sin nadie presente. Las usan igual el servidor y el navegador.
+  - [reglas/caminos.blood](reglas/caminos.blood): caminos, postas, vados y pasos, cuánto cuesta cada terreno, el mejor camino entre dos lugares y los números de la niebla, los mangrullos, los chasquis y los puestos. La traza sale de [juego/tools/caminos.mjs](juego/tools/caminos.mjs).
   - [reglas/country.blood](reglas/country.blood): la tabla del mapa, generada por [juego/tools/mapa.mjs](juego/tools/mapa.mjs) a partir de Natural Earth.
   - [reglas/batalla.blood](reglas/batalla.blood): despliegue de los ejércitos y la IA que manda a la tropa del ausente.
 - El mundo vive en un Durable Object, [mundo.ts](servidor/src/mundo.ts), que sólo se despierta cuando pasa algo. Cada batalla dirigida corre en [otro](servidor/src/batalla.ts), que ejecuta el mismo motor y decide el resultado.
+- El servidor solo manda lo que cada uno sabe: [niebla.ts](servidor/src/niebla.ts) guarda los recuerdos con fecha, [camino.ts](servidor/src/camino.ts) las rutas y [peaje.ts](servidor/src/peaje.ts) lo que pide cada puesto.
 - [juego/src/mundo.js](juego/src/mundo.js) es la interfaz del mundo y [juego/src/mapa.js](juego/src/mapa.js) dibuja el mapa.
 - [juego/src/plano.js](juego/src/plano.js) tiene el trazado de cada etapa y [juego/src/vida.js](juego/src/vida.js) mueve a vecinos, animales, carretas y cuadrillas. Es sólo ambientación y no toca las reglas. [juego/src/sonido.js](juego/src/sonido.js) mezcla música, ambiente y voces según lo que está en pantalla. Las imágenes y los sonidos de los pueblos están en [juego/public/caudillos](juego/public/caudillos) y se bajan recién cuando hacen falta.
 - En un duelo, los dos navegadores ejecutan el mismo motor con las mismas órdenes en los mismos turnos de 100 ms. [juego/src/duel.js](juego/src/duel.js) recibe los turnos. La sala es un Durable Object de Cloudflare que [ordena, guarda y reenvía las órdenes](servidor/src/sala.ts), y cada cinco segundos compara las huellas de ambos motores.

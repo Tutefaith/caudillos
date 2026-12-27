@@ -3096,6 +3096,96 @@ body:not(.reign) #taller {
   }
 }
 
+/* Chasquis, mangrullos and outposts */
+#board .seen {
+  padding: 9px 12px;
+  background: var(--alto);
+  border-left: 3px solid #e8b45c;
+  color: var(--hueso);
+}
+.scout {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linea);
+}
+.counter .scout {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.line small,
+.step small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--apagado);
+}
+.army > label > small {
+  color: var(--apagado);
+  line-height: 1.2;
+}
+.army > label > input[type="text"] {
+  grid-column: 2/-1;
+}
+.army > label > span:first-child {
+  grid-column: 1/3;
+}
+.army > label > span:first-child + input[type="text"] {
+  grid-column: 3/-1;
+}
+details.pass {
+  margin: 6px 0;
+  font-size: 13px;
+}
+details.pass summary {
+  min-height: 32px;
+  padding: 7px 0;
+  color: var(--apagado);
+  cursor: pointer;
+}
+.stance.pass {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
+.rules table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.rules th {
+  padding: 4px 6px 4px 0;
+  font-weight: 500;
+  text-align: left;
+}
+.rules thead th {
+  color: var(--apagado);
+  font-size: 12px;
+}
+.rules td {
+  width: 34%;
+  padding: 4px 0 4px 6px;
+}
+.rules select {
+  width: 100%;
+}
+.rules th .quiet {
+  display: block;
+  margin: 0;
+  padding: 4px 0;
+  font-size: 12px;
+}
+.named {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+}
+.named .quiet {
+  margin: 0;
+}
+
 /* What changed in the last update */
 #dialog.news {
   width: min(620px, 94%);
@@ -3275,4 +3365,20 @@ body:not(.reign) #taller {
     padding: 0;
     font-size: 13px;
   }
+}
+
+/* With something chosen there is little map left on a phone */
+@media (max-width: 860px) and (orientation: portrait) {
+  .boarded #riches {
+    display: none;
+  }
+}
+
+#board .step + h3,
+#board form + h3 {
+  margin-top: 18px;
+}
+#board .goods + button.go,
+#board .goods + form {
+  margin-top: 10px;
 }

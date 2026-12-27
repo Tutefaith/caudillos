@@ -100,6 +100,8 @@ test("Two caudillos trade", async (t) => {
       town(4, 1, [a[0], a[1] + 3], 2),
       // Its store never holds more than 900.
       town(5, 0, [a[0], a[1] - 3], 3, { res: [PLENTY, 0, 0, 0, 0] }),
+      // From here the town of a friend is in sight.
+      town(6, 0, [c[0], c[1] - 3], 0),
     ],
     6000
   );
@@ -141,6 +143,7 @@ test("Two caudillos trade", async (t) => {
     ask: 4,
     asked: 200,
     faction: 2,
+    far: 0,
     give: 1,
     given: 300,
     id: mine.id,
