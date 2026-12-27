@@ -246,8 +246,9 @@ fn present(size: f64) -> f64 { tidy(30.0+size*2.0,10.0) }
 fn allies(size: f64) -> f64 { std.num.min(8.0,2.0+std.f64.floor(size/12.0)) }
 /// Hours: 0 warriors gathering, 1 the least they ride, 2 the least that the
 /// way back takes with the cattle, 3 a treaty, 4 between two gifts, 5 between
-/// two barters, 6 between two calls for riders, 7 how early a treaty is renewed.
-const TERMS: [f64; 8] = [2.0,6.0,5.0,120.0,12.0,24.0,72.0,36.0]
+/// two barters, 6 between two calls for riders, 7 how early a treaty is renewed,
+/// 8 how long nobody raids a world that was going on before there were nations.
+const TERMS: [f64; 9] = [2.0,6.0,5.0,120.0,12.0,24.0,72.0,36.0,72.0]
 /// Cells: 0 how far from a camp its warriors go, 1 from how far one can send
 /// for a nation, 2 what an ally tells about around its camps, 3 how far away
 /// somebody comes to visit.
@@ -275,7 +276,7 @@ fn nations(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
     if op == 103 { return swap(a,b,c) }
     if op == 104 { return present(a) }
     if op == 105 { return if b == 0.0 { allies(a) } else { allies(a)*25.0 } }
-    if op == 106 { return if a >= 0.0 && a < 8.0 { TERMS[a.to_u64()] } else { 0.0 } }
+    if op == 106 { return if a >= 0.0 && a < 9.0 { TERMS[a.to_u64()] } else { 0.0 } }
     if op == 107 { return if a >= 0.0 && a < 4.0 { REACH[a.to_u64()] } else { 0.0 } }
     if op == 108 { return if a >= 0.0 && a < 4.0 { TRUST[a.to_u64()] } else { 0.0 } }
     if op == 109 { return settle_down(a,b,c) }

@@ -1254,7 +1254,7 @@ async function takeField(id, { place, setup, sides, team }) {
   match.place = place;
   match.names = sides.map((s) => s.name);
   match.leaders = sides.map((s) => s.leader);
-  match.raid = sides.findIndex((s) => isRaid(s.name));
+  match.warriors = sides.findIndex((s) => isRaid(s.name));
   sides.forEach((s, n) => {
     if (!s.leader) match.skins[n] = s.empire ? EMPIRE : NOBODY;
   });

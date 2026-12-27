@@ -1852,6 +1852,11 @@ kbd {
 }
 .alarm > div {
   flex: 1;
+  min-width: 0;
+}
+/* The troop needs the whole card, also what is under the picture. */
+.alarm form.army {
+  margin-left: -44px;
 }
 .alarm small {
   display: block;
@@ -3389,6 +3394,11 @@ details.pass summary {
   width: calc(100% + 32px);
   height: auto;
   margin: -16px -16px 12px;
+}
+/* The way out is over the picture. */
+#board:has(.nation) .back {
+  background: #1b1712cc;
+  color: var(--hueso);
 }
 .nation .name {
   color: inherit;

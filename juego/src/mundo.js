@@ -47,6 +47,7 @@ import {
 } from "./mercado.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { isRaid, raid } from "./naciones.js";
+import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
@@ -184,7 +185,7 @@ export function realm({
     here = 0, // settlement on screen
     tab = "pueblo",
     focus = null,
-    draft = {},
+    draft = nothing(),
     country = { towns: [], cleared: [], dry: [], posts: [], armies: [] },
     countryAt = 0,
     timer,
@@ -1604,7 +1605,7 @@ export function realm({
       return send(
         { op: "fundacion", province: draft.province ?? 1, name: draft.name },
         () => {
-          draft = {};
+          draft = nothing();
           switchTo("pueblo");
         },
       );
@@ -1705,7 +1706,7 @@ export function realm({
     if (b.classList.contains("back")) look(null);
     else if (d.nation) {
       const n = Number(d.nation),
-        { x, y } = chart.homelands[n - 1];
+        { x, y } = lands(chart)[n - 1];
       if (tab !== "mapa") switchTo("mapa");
       chart.go(x, y);
       look({ nation: n });

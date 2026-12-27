@@ -6,6 +6,8 @@ import type { Eye, Memory } from "./niebla";
 // what can be agreed with them. Their numbers live in reglas/pueblos.blood.
 
 const HOUR = 3_600_000;
+/** Signs what is about the whole world and not about a caudillo. */
+const WORLD = "~";
 export const BOND =
   "CREATE TABLE IF NOT EXISTS bond (owner TEXT NOT NULL, nation INTEGER NOT NULL, base INTEGER NOT NULL, value INTEGER NOT NULL, at INTEGER NOT NULL, until INTEGER NOT NULL, gift INTEGER NOT NULL, swap INTEGER NOT NULL, spears INTEGER NOT NULL, PRIMARY KEY (owner, nation));";
 
@@ -31,6 +33,7 @@ const TERM = {
   spears: 6,
   swap: 5,
   treaty: 3,
+  truce: 8,
 } as const;
 const REACH = { contact: 1, news: 2, raid: 0, visit: 3 } as const;
 export const FAITH = { news: 2, spears: 3, swap: 1, treaty: 0 } as const;
@@ -163,6 +166,8 @@ export function cutOff(
 export class Peoples {
   private readonly host: Host;
   private readonly known = new Map<string, Map<number, Bond>>();
+  /** When they came into a world that was already going on, or 0. */
+  since = 0;
 
   constructor(host: Host) {
     this.host = host;
@@ -171,6 +176,33 @@ export class Peoples {
   /** Milliseconds of one of the terms, which the rules give in hours. */
   term(which: keyof typeof TERM) {
     return Math.round((rule(106, TERM[which]) * HOUR) / this.host.haste);
+  }
+
+  /** Once for each world. Those who were already playing get some days to learn
+   * who lives next to them. */
+  begin(now: number) {
+    const [mark] = this.host.rows<{ at: number }>(
+      "SELECT at FROM bond WHERE owner=? AND nation=0",
+      WORLD
+    );
+    if (mark) {
+      this.since = mark.at;
+      return;
+    }
+    const [{ n }] = this.host.rows<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM player"
+    );
+    this.since = n ? now : 0;
+    this.host.write(
+      "INSERT INTO bond (owner,nation,base,value,at,until,gift,swap,spears) VALUES (?,0,0,0,?,0,0,0,0)",
+      WORLD,
+      this.since
+    );
+  }
+
+  /** Whether it is too soon for a raid in a world from before. */
+  truce(now: number) {
+    return now < this.since + this.term("truce");
   }
 
   camp(id: number, now: number): Camp {

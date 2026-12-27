@@ -64,6 +64,14 @@ const until = async (play, what, seconds = 25) => {
   }
   return assert.fail(`Waited too long for ${what}`);
 };
+// As if the nations had been in this world from its first day.
+const NO_TRUCE = ["UPDATE bond SET at=0 WHERE owner='~'", []];
+async function settled(alive, write) {
+  const world = await alive();
+  await world.play(0, { op: "estado" });
+  await world.close();
+  await write([NO_TRUCE, ["DELETE FROM fate", []]]);
+}
 const last = (state, kind) => state.reports.find((r) => r.kind === kind);
 const people = (state, id) => state.pueblos.find((p) => p.id === id);
 
@@ -74,6 +82,7 @@ test("The indigenous nations", { concurrency: true }, async (t) => {
     t.test("A raid leaves a camp and goes home with the cattle", raid),
     t.test("A treaty turns raids into visits", visits),
     t.test("What was going on before there were camps", before),
+    t.test("A world from before gets some days of peace", truce),
   ]);
 });
 
@@ -204,6 +213,7 @@ async function raid(t) {
     world: WORLD,
   });
   const HASTE = 3000;
+  await settled(alive, write);
   let world = await alive({
     DOMINIOS_PRISA: String(HASTE),
     DOMINIOS_SUERTE: "1",
@@ -290,6 +300,7 @@ async function visits(t) {
   await world.close();
   const now = Date.now();
   await write([
+    NO_TRUCE,
     ...[RANQUELES, SALINAS].map((nation) => [
       "INSERT INTO bond VALUES ('persona-0',?,0,10,?,?,0,0,0)",
       [nation, now, now + 10 * 60_000],
@@ -347,4 +358,49 @@ async function before(t) {
   assert.equal(last(after, "batalla").raid, true);
   assert.equal(last(after, "batalla").won, true);
   assert.equal(after.robos.length, 0);
+}
+
+async function truce(t) {
+  // Next to the frontier, and settlers on their way to somebody else's land.
+  const now = Date.now();
+  const theirs = place(-65.6, -34.2, (x, y) => rule(90, x, y) === RANQUELES);
+  const { alive } = await past(t, {
+    factions: [LITORAL],
+    rows: [
+      town(1, 0, sanLuis, { levels: [20, 10, 10, 10, 10, 9, 6, 3, 0, 0] }),
+      [
+        "march",
+        {
+          arrive: now + 1500,
+          depart: now - 60_000,
+          fx: sanLuis[0],
+          fy: sanLuis[1],
+          hero: 0,
+          id: 9,
+          kind: "fundar",
+          loot: [0, 0, 0, 0],
+          name: "Los que ya iban",
+          origin: 1,
+          owner: "persona-0",
+          play: 0,
+          troops: [0, 0, 0, 0],
+          x: theirs[0],
+          y: theirs[1],
+        },
+      ],
+    ],
+    world: WORLD,
+  });
+  const { play } = await alive({
+    DOMINIOS_PRISA: "3000",
+    DOMINIOS_SUERTE: "11",
+  });
+  // The turn of the raid is for smugglers, or for somebody in peace.
+  await until(play, (s) => last(s, "trato") ?? last(s, "visita"));
+  const state = await until(play, (s) => last(s, "fundar"));
+  assert.equal(state.threats.length, 0, "Nobody raids on the first day");
+  assert.equal(last(state, "malon"), undefined);
+  assert.equal(last(state, "agravio"), undefined);
+  // Time may have calmed them a little, but nobody has offended them.
+  assert.ok(people(state, RANQUELES).value >= rule(95, RANQUELES, LITORAL));
 }

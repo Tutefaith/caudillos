@@ -220,7 +220,7 @@ export function peoples(on) {
     const t = on.town(),
       from = on.state.towns.find((o) => o.id === m.town),
       open = on.draft.chase === m.id,
-      { kinds } = on.going(t);
+      kinds = open ? on.going(t).kinds : [];
     return `<section class="alarm">${tile("lanza")}<div><h3>${raid(m.user).replace(/^e/, "E")} se lleva lo de ${safe(from?.name ?? "tu pueblo")}</h3>
       <small>${on.plural(m.size, "lanza", "lanzas")}. Con el arreo van despacio: llegan a sus toldos en ${clockTag(m.arrive)}</small>${on.loot(m.loot)}
       ${
@@ -244,7 +244,7 @@ export function peoples(on) {
   }
   function detail(r) {
     if (!NATIONS[r.nation]) return "";
-    const more = `<button class="write" data-nation="${r.nation}">Ver a ${they(r.nation)}</button>`;
+    const more = `<button class="quiet" data-nation="${r.nation}">Ver a ${they(r.nation)}</button>`;
     if (r.kind === "visita")
       return `<p>Dejaron esto y contaron dónde acampan.</p>${on.loot(r.loot)}${more}`;
     if (r.kind === "agravio")

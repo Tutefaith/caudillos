@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { rulebook } from "../src/game.js";
+import { Game, rulebook } from "../src/game.js";
 import {
   course,
   HOMES,
@@ -15,11 +15,10 @@ import {
   WITHIN,
 } from "../src/naciones.js";
 
-const rule = rulebook(
-  new WebAssembly.Module(
-    readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
-  ),
+const engine = new WebAssembly.Module(
+  readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
+const rule = rulebook(engine);
 
 test("Cada nación de las reglas tiene nombre, texto y casa", () => {
   assert.equal(NATIONS.length - 1, rule(91, 0));
@@ -79,4 +78,14 @@ test("Se habla de ellos con su nombre", () => {
   assert.equal(They(2), "La gente de Salinas Grandes");
   assert(isRaid("Malón ranquel") && !isRaid("Bandoleros"));
   assert.equal(raid("Malón de Salinas Grandes"), "el malón de Salinas Grandes");
+});
+
+test("Saber qué bando es un malón no toca la memoria de la batalla", () => {
+  const setup = [1, 3, 0, 0, 9, 5, 8, 0, 0, 0, 9, 0, 16, ...Array(11).fill(0)];
+  const match = Game.battle(engine, setup, 0);
+  const before = match.w.slice();
+  // Both browsers compare their memories: a mark for the drawing stays out.
+  match.warriors = 1;
+  assert.equal(match.warriors, 1);
+  assert.deepEqual(match.w, before);
 });

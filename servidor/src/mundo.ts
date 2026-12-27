@@ -952,6 +952,7 @@ export class Mundo {
       );
     }
     this.lowerFog();
+    this.peoples.begin(Date.now());
   }
 
   /** Before the fog everybody saw the whole country. Each caudillo goes on
@@ -4833,6 +4834,9 @@ export class Mundo {
       return false;
     }
     if (rule(41, town.x, town.y) >= 0) {
+      if (this.peoples.truce(now)) {
+        return this.receiveGuests(player, town, now);
+      }
       const camp = this.peoples.muster(this.whoIs(player), town, now);
       if (camp === "peace") {
         return this.receiveGuests(player, town, now);
@@ -4976,10 +4980,14 @@ export class Mundo {
 
   private trespass(
     player: Player,
-    { name, x, y }: March,
+    { depart, name, x, y }: March,
     kind: "post" | "town",
     now: number
   ) {
+    // Whoever left before could not know that somebody lived there.
+    if (depart < this.peoples.since) {
+      return;
+    }
     const harm = this.peoples.trespass(this.whoIs(player), { x, y }, kind, now);
     if (harm) {
       this.note(harm.broken ? "pueblo:roto" : "pueblo:tierra", now);
