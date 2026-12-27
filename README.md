@@ -10,9 +10,11 @@ Estrategia en línea por navegador, ambientada en las guerras civiles del Río d
 
 Llegás con seis lanceros y dos fusileros, elegís provincia y fundás tu pueblo. Desde ahí todo sigue en el servidor: los recursos entran por hora, las obras y la tropa tardan, y los ejércitos marchan de verdad por el mapa.
 
-- **Pueblo.** Diez lugares para construir, hasta nivel 10, con dos obras a la vez. La comandancia habilita edificios y acelera las obras. El galpón limita cuánto guardás y protege una parte de los saqueos. El mangrullo te dice cuántos vienen.
+- **Pueblo.** Dieciséis lugares para construir, hasta nivel 10, con dos obras a la vez: seis edificios en el pueblo y diez obras en el campo. La comandancia habilita edificios y acelera las obras. El galpón limita cuánto guardás y protege una parte de los saqueos. El mangrullo te dice cuántos vienen.
 - **Se ve crecer.** Empieza como un asentamiento con toldos, fogón y animales sueltos, y pasa a pueblo, villa, ciudad y metrópoli. Con cada etapa llegan más vecinos, calles, casas mejores, capilla o iglesia, mercado y faroles. Los números de habitantes y la gente en la calle son ambientación: la tropa y los recursos se cuentan aparte.
-- **Campo.** La chacra, el aserradero, la mina y la cantera están en las afueras, cada uno con su gente trabajando. Pasás de una zona a la otra con **Pueblo | Campo** o arrastrando.
+- **Campo.** De ahí salen los cinco recursos: alimento, madera, oro, piedra y cueros. Todo pueblo tiene lugar para una chacra, un aserradero, una mina y una cantera, y seis lugares más que dependen de su tierra. La vaquería caza ganado cimarrón y da cueros, que hacen falta para los jinetes y las carretas de colonos. Pasás de una zona a la otra con **Pueblo | Campo** o arrastrando.
+- **Tierras.** El primer pueblo tiene la misma tierra en cualquier provincia: dos lugares para cada cosa. Desde la comandancia en nivel 5 entrenás una carreta de colonos y fundás otro. Antes de mandarla, el mapa muestra qué chance tiene ese lugar de dar cada obra. En las **tierras ricas**, marcadas en el mapa, casi todo sale de una sola cosa.
+- **Mercado.** Cambia un recurso por otro, manda carretas entre tus pueblos y, desde el nivel 3, hace tratos con los vecinos. A los de tu facción les llegás desde el doble de lejos. Podés pedir hasta el doble de lo que das, y lo que nadie acepta vuelve a los dos días.
 - **Mapa.** El Virreinato del Río de la Plata, Chile y el sur del Imperio del Brasil. Hay bandoleros para saquear, 36 ciudades históricas y lugar para miles de pueblos. No se puede fundar en tierras del Imperio.
 - **Ciudades históricas.** Tienen guarnición y se conquistan. Le dan recursos y voluntarios a quien las tiene, y una ventaja a toda su facción.
 - **Pueblos.** Se saquean, pero nadie te puede quitar uno. Los primeros tres días nadie puede atacarte, salvo que ataques vos a otra persona. No se puede atacar a alguien de la misma facción.
@@ -44,7 +46,7 @@ Más o menos una vez por día pasa algo en uno de tus pueblos. Podés ocuparte v
 | Evento              | Qué pasa                                                                                 | Qué podés hacer                                                            |
 | ------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | **Malón**           | Avisa ocho horas antes. Cerca de la frontera viene a caballo; en el resto son bandoleros | Parlamentar con raciones y plata, dirigir la defensa o dejarla al teniente |
-| **Contrabandistas** | Se quedan doce horas y ofrecen lo que te falta a mejor precio que la pulpería            | Aceptar el trato, mandar tropa a decomisar la carga o dejarlos seguir      |
+| **Contrabandistas** | Se quedan doce horas y ofrecen lo que te falta a mejor precio que el mercado             | Aceptar el trato, mandar tropa a decomisar la carga o dejarlos seguir      |
 | **Sequía**          | Toda la provincia cosecha la mitad durante un día. Se ve en el mapa y en el campo        | Cavar pozos: la chacra pasa a rendir el 85 %                               |
 
 Si el malón gana se lleva lo que el galpón no esconde, nunca el pueblo. Si lo rechazás, deja animales y plata. Los primeros tres días solo aparecen contrabandistas, y a quien no entra por diez días no le pasa nada.
@@ -147,10 +149,18 @@ En la pantalla de preparación elegí el mapa, tocá **Jugar contra otra persona
 ## Métricas y panel dev
 
 - **Panel dev** (F2, o el menú para quien administra): cuadros por segundo, tirones, costo del procesador y de la placa, resolución, memoria, red, sala y equipo, con un botón que copia el informe. Solo mide la placa mientras está abierto.
-- **Métricas** (en `/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe): en línea, activos por día, semana y mes, regreso, tiempo de juego, qué hacen, facciones, batallas, rendimiento por tipo de equipo, errores y de dónde llegan.
+- **Panel** (en `/panel`, solo cuentas de la tabla `staff`; a las demás les responde que la página no existe):
+  - **Ahora**: quiénes están en línea, dónde y desde cuándo, con la curva de las últimas 24 horas y el pico del día. En línea es haber dado señales en los últimos 3 minutos.
+  - **Cómo viene**: activos, nuevos, tiempo de juego y regreso al día siguiente, a los 3 y a los 7 días.
+  - **Nuevos**: hasta qué paso llegan los que se registran y dónde se pierden más.
+  - **Jugadores**: los más activos por período, los que dejaron de venir y la ficha de cada uno, con lo que construyó.
+  - **País**: pueblos en el mapa, facciones, batallas y quién las gana, producción y gasto, obras, órdenes y charla.
+  - **Links** y **Cómo anda**: de dónde llegan, errores, respuesta del servidor, fluidez y nivel de gráficos.
 - **Links con origen**: `caudillos.xyz/?de=x-video` cuenta cuántos llegaron, cuántos se registraron y cuántos siguen jugando a la semana. El nombre lleva minúsculas, números y guiones, y no hay que crearlo antes. El navegador lo recuerda 30 días y vale el último link.
 
-Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudflare Web Analytics cuenta las visitas a la página, también sin cookies; se activa y se mira en el panel de Cloudflare. Las visitas están atadas a la cuenta y se borran con ella. Las muestras de rendimiento y los errores no dicen de quién son y se guardan 90 días. El día se cuenta en hora argentina.
+Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudflare Web Analytics cuenta las visitas a la página, también sin cookies; se activa y se mira en el panel de Cloudflare. Las visitas están atadas a la cuenta y se borran con ella. Las muestras de rendimiento, los errores y la cuenta de conectados cada 5 minutos no dicen de quién son y se guardan 90 días. La pantalla en la que está cada uno vive solo en la memoria del mundo. El día se cuenta en hora argentina.
+
+Quien administra y las cuentas de prueba no suman en ningún número; una cuenta se aparta desde su ficha. Cada comparación espera a que el período anterior se haya contado entero. El panel pregunta quién está en línea cada 20 segundos y el resto cada 5 minutos, y nada mientras está escondido. Los nombres de los bienes, las obras y las órdenes están en [admin/src/nombres.js](admin/src/nombres.js); el contorno del mapa se rehace con `node admin/tools/pais.mjs`.
 
 Para sumar a alguien: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
 
@@ -189,6 +199,28 @@ gh workflow run caudillos.yml -R ataschz/me
 
 **Para anunciar una novedad:** agregá la actualización al principio de `UPDATES` en [juego/src/novedades.js](juego/src/novedades.js), con la fecha como `id`, y dejá los videos y sus imágenes en [juego/public/caudillos/novedades](juego/public/caudillos/novedades). Cada video va en mp4 H.264 de 960×540, sin sonido, de 4 a 8 segundos y hasta 900 KB; la imagen, en JPEG de hasta 60 KB. Una prueba lo comprueba. El sitio no sirve archivos por partes, algo que Safari exige para los videos, así que el juego los baja enteros y los reproduce desde la memoria.
 
+### La portada
+
+Quien llega por primera vez a caudillos.xyz ve la portada, que cuenta de qué se trata, y no el ingreso. Está en [juego/portada](juego/portada): HTML y CSS, sin el motor ni los dibujos del juego, y se lee también sin JavaScript.
+
+| Dirección | Qué muestra |
+| --- | --- |
+| `/` | La portada a quien es nuevo. El juego a quien ya jugó en ese navegador (cookie `caudillos-juega`), a quien trae una invitación (`?sala=`) y a quien vuelve de Google (`?google=`) |
+| `/jugar` | Siempre el juego. Con `#cuenta` abre directo **Crear cuenta** |
+| `/portada` | Siempre la portada, para verla con la sesión abierta |
+| `/novedades` | Todos los cambios, por fecha |
+
+Elige el servidor, en [worker.ts](servidor/src/worker.ts), así que quien juega no ve pasar la portada. Un `?de=` se cuenta una sola vez: lo cuenta la página a la que llega.
+
+- **Novedades:** salen de [juego/src/novedades.js](juego/src/novedades.js), la misma lista que muestra el juego. Lo anterior a esa lista está en [juego/portada/historia.js](juego/portada/historia.js).
+- **Lo que todavía no salió** se escribe en la portada entre `<!--si nombre-->` y `<!--fin-->`, y se prende en `LIVE`, en [juego/portada/vite.config.js](juego/portada/vite.config.js).
+- **Capturas:** [juego/tools/capturas.mjs](juego/tools/capturas.mjs) las saca de una copia local del juego, con jugadores inventados. Necesita ffmpeg, Chromium y puppeteer-core.
+
+```sh
+bun run build
+PUPPETEER=<carpeta con puppeteer-core> CHROME=<chromium> node juego/tools/capturas.mjs campo mapa
+```
+
 Todas las noches el mundo deja una copia en la tabla `backup` de la base, y se guardan las últimas siete.
 
 **Discord:** [discord/plan.js](discord/plan.js) dice qué canales, roles, textos y filtros tiene el servidor, y [discord/armar.js](discord/armar.js) agrega lo que falte. Lee el token del bot de la variable `DISCORD_BOT_TOKEN`, se puede repetir y nunca borra nada.
@@ -224,3 +256,9 @@ node discord/armar.js --aplicar
 - [juego/tests/mundo.test.js](juego/tests/mundo.test.js) comprueba el mapa, los costos y las batallas del mundo.
 - [juego/tests/plano.test.js](juego/tests/plano.test.js) comprueba que el plano coincida con Blood y que nadie camine sobre el agua.
 - [Avisos de terceros](THIRD_PARTY_NOTICES.txt).
+
+## Licencia
+
+- **Código:** [AGPL-3.0](LICENSE). Podés usarlo, estudiarlo y modificarlo. Si abrís al público un servidor con tu versión, tenés que ofrecer su código a quienes lo usan.
+- **Arte, textos, nombre y logo:** reservados. [Qué se puede hacer con ellos](LICENSE-ARTE.md).
+- **Lo de terceros:** conserva su licencia, en [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

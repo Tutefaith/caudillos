@@ -19,9 +19,38 @@ const MOVED = new Map([
   ["/dominios/panel", "/panel"],
 ]);
 
+const PLAYS = /(?:^|;\s*)caudillos-juega=1(?:;|$)/;
+/** The same address holds the page that tells about the game and the game. It
+ * is the game for whoever has played in this browser, was invited to a duel or
+ * is back from Google. Safari forgets what a page writes after seven days, so
+ * the mark is written again from here. */
+async function home(request: Request, env: Site, url: URL) {
+  const plays = PLAYS.test(request.headers.get("cookie") ?? "");
+  const asked = url.searchParams.has("sala") || url.searchParams.has("google");
+  const tells =
+    url.pathname === "/portada" ||
+    !(plays || asked || url.pathname === "/jugar");
+  const answer = await env.ASSETS.fetch(`${ORIGIN}/${tells ? "" : "jugar"}`, {
+    headers: [...request.headers],
+  });
+  const told = new Response(answer.body as BodyInit | null, {
+    headers: [...answer.headers] as [string, string][],
+    status: answer.status,
+  });
+  told.headers.append("Vary", "Cookie");
+  if (plays) {
+    told.headers.append(
+      "Set-Cookie",
+      "caudillos-juega=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure"
+    );
+  }
+  return told;
+}
+
 export default {
   fetch(request: Request, env: Site, ctx: ExecutionContext) {
-    const { hostname, origin, pathname, search } = new URL(request.url);
+    const url = new URL(request.url);
+    const { hostname, origin, pathname, search } = url;
     const place = MOVED.get(pathname);
     // Neither www nor plain http may talk to the server.
     if (place || (origin !== ORIGIN && hostname.endsWith("caudillos.xyz"))) {
@@ -29,6 +58,9 @@ export default {
     }
     if (pathname.startsWith("/api/dominios/")) {
       return accounts(request, env, ctx);
+    }
+    if (pathname === "/" || pathname === "/jugar" || pathname === "/portada") {
+      return home(request, env, url);
     }
     return env.ASSETS.fetch(request.url, { headers: [...request.headers] });
   },

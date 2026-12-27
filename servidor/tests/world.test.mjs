@@ -358,6 +358,33 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.equal(won.towns.length, 2);
   // Attacking somebody ends the protection of beginners.
   assert.ok(lost.shield <= lost.now);
+  // The staff learns who won each kind of battle and what each one did.
+  const worlds = await mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
+  const told = await worlds
+    .get(worlds.idFromName("virreinato-2"))
+    .fetch("https://mundo/censo", {
+      body: JSON.stringify({ since: "2020-01-01" }),
+      method: "POST",
+    });
+  const { annals, people } = await told.json();
+  const fights = (kind) =>
+    annals
+      .filter((a) => a.what.startsWith(kind))
+      .map((a) => [a.what.slice(kind.length), a.n]);
+  assert.deepEqual(fights("pelea:"), [
+    ["campo:ataque", 1],
+    ["ciudad:ataque", 1],
+    ["ciudad:defensa", 1],
+  ]);
+  assert.deepEqual(fights("batalla:"), [
+    ["dirigida", 2],
+    ["sola", 1],
+  ]);
+  const [hers, his] = people.map((p) => p.deeds);
+  assert.deepEqual([hers.batalla[0], hers.victoria[0]], [3, 3]);
+  assert.deepEqual([his.batalla[0], his.victoria], [1, undefined]);
+  // What comes in and what is spent is counted for each of the goods.
+  assert.deepEqual([fights("entra:").length, fights("gasta:").length], [5, 5]);
 
   // Turning round halfway takes as long as they had been walking.
   const away = camp(town, 1, 80);

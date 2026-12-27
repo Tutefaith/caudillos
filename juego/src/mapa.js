@@ -101,6 +101,9 @@ export class Chart {
         if (cell) this.pick(...cell);
       }
     };
+    // The board opens under the finger, and the click that browsers send after a
+    // touch would press whatever is there by then.
+    canvas.ontouchend = (e) => e.cancelable && e.preventDefault();
     canvas.onwheel = (e) => {
       e.preventDefault();
       this.zoom(Math.exp(-e.deltaY * 0.0014), e.clientX, e.clientY);
@@ -441,11 +444,12 @@ export class Chart {
       size * 1.16,
     );
   }
-  /** Where the scale goes: the corner by the board. */
+  /** Where the scale goes: the corner by the board, or the one above when the
+   * board comes from below. */
   ruler(s) {
-    const { right, bottom } = this.inset,
+    const { right, bottom, top } = this.inset,
       x = Math.round(innerWidth - right - 8),
-      y = Math.round(innerHeight - bottom - 8);
+      y = right ? Math.round(innerHeight - bottom - 8) : top + 38;
     return [x - rule(s).wide - 16, y - 30, x, y];
   }
   /** How far a finger goes, in leagues. */
@@ -480,7 +484,7 @@ export class Chart {
     const { c } = this;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    if (s < 3.4) return;
+    if (s < 5.5) return;
     const size = clamp(s * 2.1, 12, 40);
     c.save();
     c.font = `700 ${size}px Unna, serif`;

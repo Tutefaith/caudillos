@@ -18,7 +18,11 @@ import {
   knock,
   metrics,
   type Pulse,
+  player,
+  players,
+  present,
   pulse,
+  setApart,
   stumble,
   touch,
 } from "./metricas";
@@ -60,6 +64,10 @@ const PRIVATE = new Set([
   "mundo",
   "pulso",
   "metricas",
+  "enlinea",
+  "jugadores",
+  "jugador",
+  "apartar",
   "respaldo",
   "denuncias",
   "resolver",
@@ -67,7 +75,16 @@ const PRIVATE = new Set([
   "nombre",
   "unir",
 ]);
-const STAFF = new Set(["metricas", "respaldo", "denuncias", "resolver"]);
+const STAFF = new Set([
+  "apartar",
+  "denuncias",
+  "enlinea",
+  "jugador",
+  "jugadores",
+  "metricas",
+  "resolver",
+  "respaldo",
+]);
 const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
@@ -91,6 +108,8 @@ interface Command {
   caudilloRevision?: number;
   code?: string;
   days?: number;
+  /** Count again now, instead of what was counted a moment ago. */
+  fresh?: boolean;
   /** The label of the link somebody came by. */
   from?: string;
   message?: number;
@@ -100,6 +119,10 @@ interface Command {
   pulse?: Pulse;
   revision?: number;
   save?: Snapshot;
+  /** The landing has counted this visit already. */
+  seen?: boolean;
+  /** The player a page of the panel is about. */
+  who?: string;
 }
 interface Snapshot {
   ai: { aiTime: number; raid: number; round: number };
@@ -672,10 +695,15 @@ async function forStaff(
   if (!(await isStaff(env.DOMINIOS_DB, user.id))) {
     return error("Ruta desconocida.", 404);
   }
-  const { act, days, message } = input;
+  const { act, days, message, who } = input;
+  const fresh = input.fresh === true;
   const answers: Record<string, () => Promise<object>> = {
+    apartar: () => setApart(env.DOMINIOS_DB, who, act === "apartar"),
     denuncias: () => chat<object>(env, action, {}),
-    metricas: () => metrics(env),
+    enlinea: () => present(env, fresh),
+    jugador: () => player(env, who),
+    jugadores: () => players(env, fresh),
+    metricas: () => metrics(env, fresh),
     resolver: () => chat<object>(env, action, { act, days, message }),
     respaldo: () => world<object>(env, action, {}),
   };
@@ -985,11 +1013,15 @@ const DOORS = new Map([
   ["duelo", enterRoom],
 ]);
 
-/** Counts a visit without a session, unless somebody insists too much. */
-async function welcome(env: Bindings, headers: Headers, from: unknown) {
+/** Counts a visit without a session, unless somebody insists too much. The
+ * landing counts it, and then the game that opens from there says so. */
+async function welcome(env: Bindings, headers: Headers, said: Command | null) {
   const key = `puerta:${headers.get("cf-connecting-ip") ?? "local"}`;
   if ((await env.DOMINIOS_LIMIT.limit({ key })).success) {
-    await Promise.all([knock(env.DOMINIOS_DB), arrive(env.DOMINIOS_DB, from)]);
+    await Promise.all([
+      said?.seen === true ? undefined : knock(env.DOMINIOS_DB),
+      arrive(env.DOMINIOS_DB, said?.from),
+    ]);
   }
 }
 
@@ -1035,8 +1067,8 @@ export async function accounts(
     action === "session" &&
     !headers.get("cookie")?.includes("dominios.session_token=")
   ) {
-    const from = (await bodyOf(request, true))?.from;
-    ctx.waitUntil(welcome(env, headers, from).catch(() => undefined));
+    const said = await bodyOf(request, true);
+    ctx.waitUntil(welcome(env, headers, said).catch(() => undefined));
     return reply({ google: hasGoogle(env), user: null });
   }
   const key = `ip:${headers.get("cf-connecting-ip") ?? "local"}`;

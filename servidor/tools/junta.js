@@ -5,7 +5,9 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 const at = (path) => new URL(`../${path}`, import.meta.url);
 rmSync(at("public"), { recursive: true, force: true });
 mkdirSync(at("public"), { recursive: true });
-cpSync(at("../juego/dist/index.html"), at("public/index.html"));
+// The first thing anybody sees tells about the game, which is a step further.
+cpSync(at("../juego/dist/portada"), at("public"), { recursive: true });
+cpSync(at("../juego/dist/index.html"), at("public/jugar.html"));
 cpSync(at("../admin/dist/index.html"), at("public/panel.html"));
 cpSync(at("../juego/dist/assets"), at("public/assets"), { recursive: true });
 // Their names, or the folder of the map, change with what they hold, so nobody
@@ -26,6 +28,8 @@ for (const file of [
   "manifest.webmanifest",
   "privacidad.html",
   "mapa.html",
+  "robots.txt",
+  "sitemap.xml",
 ]) {
   cpSync(at(`../juego/public/${file}`), at(`public/${file}`));
 }

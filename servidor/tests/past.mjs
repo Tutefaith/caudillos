@@ -95,7 +95,7 @@ export async function past(t, { factions = [], moved = true, rows, world }) {
       { DOMINIOS_SUERTE: "calma", ...bindings },
       150,
       undefined,
-      folder
+      { durableObjectsPersist: folder }
     );
     const worlds = await now.mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
     const ask = async (action, body = {}, name = world) => {
