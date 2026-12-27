@@ -229,7 +229,7 @@ Pictures of the chronicle in juego/public/caudillos/historia
 Works from Wikimedia Commons, cropped and tinted. All are in the public domain except these
 seven, whose modified versions keep the licence of the original:
 
-guerra-grande-3   Doumic, photograph by the Museo Historico Nacional of Uruguay   CC BY-SA 4.0
+guerra-grande-3   Doumic, published by the Museo Historico Nacional (Argentina) CC BY-SA 4.0
 dictadura-1       Espacio Memoria y Derechos Humanos                              CC BY-SA 3.0
 dictadura-2       Lahi                                                            CC BY-SA 3.0
 dictadura-3       Museo del Bicentenario                                          CC BY-SA 3.0
