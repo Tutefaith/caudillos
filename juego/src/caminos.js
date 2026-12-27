@@ -63,19 +63,6 @@ export const roads = lines.map(([x, y, steps]) => {
   return cells;
 });
 
-/** A line that goes by the middle of the cells without sharp corners. */
-export function trace(path, cells) {
-  const mid = ([x, y]) => [x + 0.5, y + 0.5];
-  path.moveTo(...mid(cells[0]));
-  for (let n = 1; n < cells.length - 1; n++) {
-    const [x, y] = mid(cells[n]),
-      [a, b] = mid(cells[n + 1]);
-    path.quadraticCurveTo(x, y, (x + a) / 2, (y + b) / 2);
-  }
-  path.lineTo(...mid(cells.at(-1)));
-  return path;
-}
-
 export const STOPS = ["Posta", "Vado", "Paso"];
 export { stops };
 export const stopAt = (x, y) => stops.find((s) => s[0] === x && s[1] === y);

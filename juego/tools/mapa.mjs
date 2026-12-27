@@ -1,5 +1,6 @@
-// Draws the campaign map and its table of cells from Natural Earth (public domain).
-//   node tools/mapa.mjs <directory with the geojson files and the two rasters>
+// Writes the table of cells of the world from Natural Earth (public domain). The
+// painting on top of it is made by tools/relieve; see docs/mapa.md.
+//   node tools/mapa.mjs <directory with the geojson files and the shaded relief>
 import sharp from "sharp";
 import { readFileSync, writeFileSync } from "node:fs";
 const dir = process.argv[2],
@@ -10,12 +11,9 @@ const dir = process.argv[2],
   DLON = 0.125,
   DLAT = 0.11,
   PX = 9,
-  BRUSH = 36, // the painting blends woods over four cells
   W = COLS * PX,
   H = ROWS * PX;
 const json = (name) => JSON.parse(readFileSync(`${dir}/${name}.json`)).features;
-const X = (lon) => ((lon - WEST) / DLON) * PX,
-  Y = (lat) => ((NORTH - lat) / DLAT) * PX;
 const rings = ({ type, coordinates: c }) =>
   type === "Polygon" ? [c] : type === "MultiPolygon" ? c : [];
 const boxes = new WeakMap();
@@ -46,12 +44,6 @@ const inside = (polygons, x, y) =>
       }
     return hit;
   });
-const path = (points) =>
-  points
-    .map(
-      ([a, b], i) => (i ? "L" : "M") + X(a).toFixed(1) + " " + Y(b).toFixed(1),
-    )
-    .join("");
 // The old viceroyalty, Chile and the Empire of Brazil, by modern division.
 const PROVINCE = {
   Argentina: {
@@ -122,7 +114,6 @@ const states = json("ne_10m_admin_1_states_provinces")
 const missing = states
   .filter(([p, , , admin]) => !p && admin === "Argentina")
   .map((s) => s[2]);
-const land = json("ne_10m_land").flatMap((f) => rings(f.geometry));
 const near = (points) =>
   points.some(
     ([a, b]) =>
@@ -137,10 +128,6 @@ const rivers = json("ne_10m_rivers_lake_centerlines")
     ).map((line) => ({ line, rank: f.properties.scalerank })),
   )
   .filter((r) => near(r.line));
-const lakes = json("ne_10m_lakes")
-  .filter((f) => f.geometry && f.properties.featurecla !== "Reservoir")
-  .flatMap((f) => rings(f.geometry))
-  .filter((p) => near(p[0]));
 
 // Relief of every cell, from the shaded raster: 60 pixels per degree.
 const crop = (file, ppd) =>
@@ -153,12 +140,6 @@ const crop = (file, ppd) =>
 const relief = await crop(`${dir}/sr/SR_HR.tif`, 60)
   .greyscale()
   .resize(W, H, { kernel: "cubic", fit: "fill" })
-  .raw()
-  .toBuffer();
-const natural = await crop(`${dir}/ne1/NE1_50M_SR_W/NE1_50M_SR_W.tif`, 30)
-  .removeAlpha()
-  .resize(W, H, { kernel: "cubic", fit: "fill" })
-  .blur(9)
   .raw()
   .toBuffer();
 const hash = (n) => {
@@ -318,168 +299,3 @@ const CITY_Y: [u8; ${CITY.length}] = [${cities.map((c) => c[1] + "u8").join(",")
 const counts = {};
 for (const v of cells) counts[v % 32] = (counts[v % 32] ?? 0) + 1;
 console.log("unassigned", missing, "cells", counts, "cities", cities.join(" "));
-
-// Painting: natural colour, shaded relief, woods, water and faint borders.
-const mask = async (body, blur = 0.3) =>
-  sharp(
-    Buffer.from(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="100%" height="100%"/>${body}</svg>`,
-    ),
-  )
-    .blur(blur)
-    .greyscale()
-    .raw()
-    .toBuffer();
-const shape = (polygons, fill = "#fff") =>
-  polygons
-    .filter((p) => near(p[0]) || p[0].length > 5000)
-    .map(
-      (p) =>
-        `<path fill="${fill}" fill-rule="evenodd" d="${p
-          .map(
-            (ring) =>
-              path(
-                ring.filter(
-                  ([a, b], i) =>
-                    i %
-                      (a > WEST - 2 && a < WEST + 31 && b > NORTH - 30
-                        ? 1
-                        : 40) ===
-                    0,
-                ),
-              ) + "Z",
-          )
-          .join("")}"/>`,
-    )
-    .join("");
-const [ground, shore, water, home, owner] = await Promise.all([
-  mask(shape(land) + shape(lakes, "#000")),
-  mask(shape(land) + shape(lakes, "#000"), 14),
-  mask(
-    rivers
-      .map(
-        ({ line, rank }) =>
-          `<path fill="none" stroke="#fff" stroke-linejoin="round" stroke-linecap="round" stroke-opacity="${rank <= 4 ? 1 : 0.8}" stroke-width="${rank <= 3 ? 7 : rank <= 5 ? 4 : rank <= 7 ? 2.4 : 1.5}" d="${path(line)}"/>`,
-      )
-      .join(""),
-    0.6,
-  ),
-  mask(
-    states
-      .filter(([p]) => p)
-      .map(([, p]) => shape(p))
-      .join(""),
-    5,
-  ),
-  sharp(
-    Buffer.from(
-      `<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" width="${W}" height="${H}"><rect width="100%" height="100%"/>${states
-        .map(([, polygons], i) =>
-          shape(polygons, `rgb(${i + 1},${i + 1},${i + 1})`),
-        )
-        .join("")}</svg>`,
-    ),
-  )
-    .removeAlpha()
-    .extractChannel(0)
-    .raw()
-    .toBuffer(),
-]);
-// Dashed line wherever two provinces of the game meet.
-const region = new Uint8Array(W * H),
-  edge = Buffer.alloc(W * H);
-for (let y = 0; y < H; y++)
-  for (let x = 0; x < W; x++) {
-    const state = states[owner[y * W + x] - 1];
-    if (state)
-      region[y * W + x] = frontier(
-        state[0],
-        WEST + (x / PX) * DLON,
-        NORTH - (y / PX) * DLAT,
-      );
-  }
-for (let y = 1; y < H - 1; y++)
-  for (let x = 1; x < W - 1; x++) {
-    const i = y * W + x,
-      a = region[i];
-    if (a && [1, W].some((d) => region[i + d] && region[i + d] !== a))
-      if ((x + y) % 16 < 10 || (x - y + W) % 16 < 3)
-        for (const d of [0, 1, W, W + 1]) edge[i + d] = 255;
-  }
-const border = await sharp(edge, { raw: { width: W, height: H, channels: 1 } })
-  .blur(0.7)
-  .extractChannel(0)
-  .raw()
-  .toBuffer();
-const out = Buffer.alloc(W * H * 3),
-  lerp = (a, b, t) => a + (b - a) * t,
-  unit = (v) => Math.max(0, Math.min(1, v));
-for (let y = 0; y < H; y++)
-  for (let x = 0; x < W; x++) {
-    const i = y * W + x,
-      c = Math.floor(x / BRUSH),
-      r = Math.floor(y / BRUSH);
-    const grain =
-      noise(x * 0.21, y * 0.21) * 0.5 +
-      noise(x * 0.06 + 9, y * 0.06) * 0.8 +
-      noise(x * 0.6, y * 0.6 + 7) * 0.35;
-    const shade = unit((relief[i] - 90) / 130);
-    let col = [natural[i * 3], natural[i * 3 + 1], natural[i * 3 + 2]];
-    // Greener east and drier west than the source, with a little grain.
-    const grey = (col[0] + col[1] + col[2]) / 3;
-    col = [
-      lerp(grey, col[0], 1.05) * 0.5,
-      lerp(grey, col[1], 0.95) * 0.485,
-      lerp(grey, col[2], 1.05) * 0.4,
-    ];
-    let wood = 0,
-      total = 0;
-    const wx = x / BRUSH + (noise(x * 0.02, y * 0.02) - 0.5) * 2.2,
-      wy = y / BRUSH + (noise(x * 0.02 + 30, y * 0.02) - 0.5) * 2.2;
-    for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++) {
-        const a = c + dx,
-          b = r + dy;
-        if (a < 0 || b < 0 || a >= COLS / 4 || b >= ROWS / 4) continue;
-        const k = Math.max(0, 2 - Math.hypot(wx - a - 0.5, wy - b - 0.5));
-        total += k;
-        if (cells[(b * 4 + 2) * COLS + a * 4 + 2] >> 5 === 1) wood += k;
-      }
-    wood = unit((wood / total - 0.42 + (grain - 0.8) * 0.85) * 2.1);
-    const canopy = 0.72 + noise(x * 0.38, y * 0.44) * 0.62;
-    col = [
-      lerp(col[0], 54 * canopy, wood * 0.8),
-      lerp(col[1], 66 * canopy, wood * 0.8),
-      lerp(col[2], 34 * canopy, wood * 0.8),
-    ];
-    const light = lerp(0.42, 1.32, shade) * (0.86 + grain * 0.18);
-    col = col.map((v) => v * light);
-    const river = water[i] / 255;
-    col = [
-      lerp(col[0], 74, river),
-      lerp(col[1], 82, river),
-      lerp(col[2], 74, river),
-    ];
-    const dry = ground[i] / 255,
-      deep = unit(1 - shore[i] / 200);
-    const sea = [
-      lerp(96, 38, deep) + grain * 5,
-      lerp(92, 52, deep) + grain * 5,
-      lerp(74, 58, deep) + grain * 5,
-    ];
-    const own = home[i] / 255,
-      line = (border[i] / 255) * 0.75;
-    for (let k = 0; k < 3; k++) {
-      let v = lerp(sea[k], col[k], dry);
-      const m = (sea[0] + sea[1] + sea[2]) / 3;
-      // Neighbouring countries fall back into shadow.
-      v = lerp(lerp(v, m, 0.45) * lerp(1, 0.5, dry), v, Math.max(own, 1 - dry));
-      out[i * 3 + k] = Math.max(
-        0,
-        Math.min(255, lerp(v, [30, 22, 16][k], line * dry)),
-      );
-    }
-  }
-await sharp(out, { raw: { width: W, height: H, channels: 3 } })
-  .webp({ quality: 74, effort: 6 })
-  .toFile("art/mapa.webp");

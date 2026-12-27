@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-27-3",
+    title: "Un mapa nuevo, con relieve",
+    items: [
+      {
+        title: "El mapa, nítido a cualquier distancia",
+        text: "Los Andes, las sierras, los ríos y las islas del Delta están donde van, hechos con datos reales del terreno. Acercate todo lo que quieras.",
+        video: AT + "2026-12-27-3-mapa.mp4",
+        poster: AT + "2026-12-27-3-mapa.jpg",
+        alt: "El mismo lugar antes y ahora: el mapa borroso pasa a tener ríos, islas y relieve nítidos al acercarse.",
+      },
+    ],
+  },
+  {
     id: "2026-12-27-2",
     title: "Más campo, mercado y un libro de historia",
     items: [

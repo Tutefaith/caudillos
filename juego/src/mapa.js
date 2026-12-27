@@ -1,11 +1,12 @@
-import mapSrc from "../art/mapa.webp";
 import iconSrc from "../art/iconos.webp";
-import { roads, routeOf, stops, trace, whereabouts } from "./caminos.js";
+import { roads, routeOf, stops, whereabouts } from "./caminos.js";
 import { clamp } from "./game.js";
 import { ago, Mist } from "./niebla.js";
 import { mark } from "./senas.js";
 import { livery, EMPIRE, NOBODY } from "./world.js";
 import { dye, sheets, spot, COLS as SHEET } from "./icons.js";
+import { arrange, gather, geography, HAMLETS, looks, rule } from "./rotulos.js";
+import { Ground } from "./terreno.js";
 
 export const provinces = [
   "",
@@ -57,13 +58,14 @@ export const drift = ({ x, y, vx, vy, since, until }, now) => {
   return [x + vx * minutes, y + vy * minutes];
 };
 
-/** The viceroyalty, painted once and drawn again only when something moves. */
+/** The viceroyalty, drawn again only when something moves. */
 export class Chart {
   constructor(canvas, rule, pick) {
     Object.assign(this, { canvas, rule, pick });
     this.c = canvas.getContext("2d");
     [this.cols, this.rows] = [rule(23, 0), rule(23, 1)];
     this.land = [];
+    this.kinds = [];
     this.bands = [];
     const sums = [];
     for (let y = 0; y < this.rows; y++)
@@ -72,6 +74,7 @@ export class Chart {
           p = code % 32,
           level = rule(15, x, y);
         this.land.push(p);
+        this.kinds.push(p ? (code >> 5) % 4 : 0);
         if (level) this.bands.push([x, y, level]);
         const s = (sums[p] ??= [0, 0, 0]);
         s[0] += x + 0.5;
@@ -96,11 +99,18 @@ export class Chart {
     this.preview = null; // the way of whoever is about to be sent
     this.pointers = new Map();
     this.mist = new Mist(this.cols, this.rows);
-    this.paths = new Path2D();
-    for (const cells of roads) trace(this.paths, cells);
     this.tint = document.createElement("canvas");
     this.tint.width = this.cols;
     this.tint.height = this.rows;
+    this.groups = [];
+    this.hamlets = new Map();
+    this.ground = new Ground({
+      cols: this.cols,
+      rows: this.rows,
+      kinds: this.kinds,
+      refresh: () => this.redraw(),
+    });
+    this.ground.lay(roads);
     this.load();
     canvas.onpointerdown = (e) => {
       canvas.setPointerCapture(e.pointerId);
@@ -111,6 +121,7 @@ export class Chart {
     canvas.onpointerup = canvas.onpointercancel = (e) => {
       if (!this.pointers.delete(e.pointerId) || e.type !== "pointerup") return;
       if (this.moved < 7 && e.button === 0) {
+        if (this.enter(e.clientX, e.clientY)) return;
         const cell = this.near(e.clientX, e.clientY);
         if (cell) this.pick(...cell);
       }
@@ -124,12 +135,8 @@ export class Chart {
     };
   }
   async load() {
-    const get = async (src) =>
-      createImageBitmap(await (await fetch(src)).blob());
-    const [map, icons] = await Promise.all([get(mapSrc), get(iconSrc)]);
-    // The painting is only half opaque in weight: keep one copy, no mipmaps.
-    this.map = map;
-    this.icons = icons;
+    const answer = await fetch(iconSrc);
+    this.icons = await createImageBitmap(await answer.blob());
     this.redraw();
   }
   move(e) {
@@ -196,6 +203,17 @@ export class Chart {
     if (this.scale > RICH) return;
     this.scale = RICH + 3;
     this.redraw();
+  }
+  /** A crowd of towns opens when touched. */
+  enter(px, py) {
+    const [x, y] = this.at(px, py),
+      reach = 20 / this.scale;
+    const g = this.groups.find(
+      (g) => Math.hypot(g.x + 0.5 - x, g.y + 0.5 - y) < reach,
+    );
+    if (!g) return false;
+    this.go(g.x, g.y, 15.5);
+    return true;
   }
   /** The place somebody meant: a landmark close to the finger, or the cell. */
   near(px, py) {
@@ -264,6 +282,10 @@ export class Chart {
       img.data[i * 4 + 3] = chosen ? 105 : stripe ? 150 : 92;
     });
     c.putImageData(img, 0, 0);
+    // The ground keeps the colours: it only hears of them when they change.
+    const news = [rulers, province, [...this.dry]].join("/");
+    if (news !== this.news) this.ground.tint(this.tint);
+    this.news = news;
     this.redraw();
   }
   select(cell) {
@@ -323,8 +345,8 @@ export class Chart {
     c.globalAlpha = 1;
   }
   draw() {
-    const { c, canvas, map } = this;
-    if (!map) return;
+    const { c, canvas } = this;
+    if (!this.icons) return;
     this.held = null;
     this.held = this.box;
     const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -337,42 +359,36 @@ export class Chart {
     this.y = clamp(this.y, 0, this.rows);
     const s = this.scale,
       [ox, oy] = this.screen(0, 0);
-    c.setTransform(ratio, 0, 0, ratio, 0, 0);
     // Out there the sea is under the same mist.
-    const sea = this.sight ? "#2a3439" : "#263740";
-    c.fillStyle = sea;
-    c.fillRect(0, 0, W, H);
+    this.ground.sea = this.sight ? "#2a3439" : "#263740";
+    this.ground.draw(c, { ox, oy, s, width: W, height: H, ratio });
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = "high";
     const size = [this.cols * s, this.rows * s];
-    c.drawImage(map, ox, oy, ...size);
-    c.globalCompositeOperation = "multiply";
-    c.drawImage(this.tint, ox, oy, ...size);
-    c.globalCompositeOperation = "source-over";
-    c.globalAlpha = 0.5;
-    c.drawImage(this.tint, ox, oy, ...size);
-    c.globalAlpha = 1;
-    this.ways(s, ox, oy);
     if (this.sight) {
       c.imageSmoothingQuality = "medium";
       c.drawImage(this.mist.canvas, ox, oy, ...size);
+      c.imageSmoothingQuality = "high";
     }
     if (s > GRID) this.grid(s);
     // The painting melts into the sea around it.
     const fade = Math.min(60, 7 * s);
     for (const [x, y, w, h, dx, dy] of [
-      [ox, oy, fade, size[1], 1, 0],
-      [ox + size[0], oy, -fade, size[1], -1, 0],
-      [ox, oy, size[0], fade, 0, 1],
-      [ox, oy + size[1], size[0], -fade, 0, -1],
+      [ox - 1, oy, fade, size[1], 1, 0],
+      [ox + size[0] + 1, oy, -fade, size[1], -1, 0],
+      [ox, oy - 1, size[0], fade, 0, 1],
+      [ox, oy + size[1] + 1, size[0], -fade, 0, -1],
     ]) {
       const g = c.createLinearGradient(x, y, x + dx * fade, y + dy * fade);
-      g.addColorStop(0, sea);
-      g.addColorStop(1, `${sea}00`);
+      g.addColorStop(0, this.ground.sea);
+      g.addColorStop(1, `${this.ground.sea}00`);
       c.fillStyle = g;
       c.fillRect(x, y, w, h);
     }
+    geography(c, s, (x, y) => this.screen(x, y), [W, H]);
     this.names(s);
+    this.notes = [];
     if (s > 7) this.stages(s);
     if (s > RICH) this.wealth(s);
     if (s > 9) this.outlaws(s);
@@ -421,47 +437,182 @@ export class Chart {
         look: { bar: "#e0a13c" },
       });
     }
+    this.solid = [];
+    const { alone, groups } = gather(this.towns, s);
+    this.groups = groups;
+    this.solid.push({ box: this.ruler(s) });
+    groups.forEach((g, n) => this.crowd(g, "group" + n));
     for (const p of this.posts) this.lookout(p, s);
-    for (const t of [...this.towns].sort(
-      (a, b) => a.y - b.y || a.city - b.city,
-    ))
+    for (const t of [...alone].sort((a, b) => a.y - b.y || a.city - b.city))
       this.settlement(t, s);
     this.plates();
+    this.measure(s);
     this.held = null;
+  }
+  /** The name of a stage, where nothing else is written. */
+  note([name, x, y], written) {
+    const { c } = this;
+    c.font = "italic 500 12px Unna, serif";
+    const half = c.measureText(name).width / 2 + 3;
+    if (
+      written.some(
+        ([left, top, right, bottom]) =>
+          x + half > left && x - half < right && y + 13 > top && y < bottom,
+      )
+    )
+      return;
+    c.textAlign = "center";
+    c.textBaseline = "top";
+    c.lineJoin = "round";
+    c.lineWidth = 3;
+    c.strokeStyle = "#d8c49ecc";
+    c.strokeText(name, x, y);
+    c.fillStyle = "#1b1712";
+    c.fillText(name, x, y);
   }
   /** Names give way to more important ones instead of piling up. */
   plates() {
-    const taken = [];
-    this.c.font = "700 13px Archivo, sans-serif";
-    const wide = this.labels.map((l) => this.c.measureText(l.text).width + 14);
-    this.labels
-      .map((l, i) => ({ ...l, w: wide[i] }))
-      .sort((a, b) => b.rank - a.rank)
-      .forEach(({ text, x, below, above, look, w }) => {
-        const free = (top) =>
-          !taken.some(
-            ([a, b, n]) =>
-              Math.abs(a - x) < (n + w) / 2 && Math.abs(b - top) < 21,
-          );
-        const top = [below, above].find(free);
-        if (top === undefined) return;
-        taken.push([x, top, w]);
-        this.plate(text, x, top, look);
-      });
+    const { c } = this;
+    const labels = this.labels.map((l) => {
+      c.font = `${l.look.bold ? 700 : 500} ${l.look.bold ? 13 : 12}px Archivo, sans-serif`;
+      return { ...l, w: c.measureText(l.text).width + 12 };
+    });
+    const placed = arrange(labels, this.solid);
+    const written = [
+      ...this.solid.map(({ box }) => box),
+      ...placed.map(({ x, w, top }) => [x - w / 2, top, x + w / 2, top + 18]),
+    ];
+    for (const n of this.notes) this.note(n, written);
+    for (const { text, x, top, look } of placed) this.plate(text, x, top, look);
+  }
+  /** Several towns, seen from far away: how many and whose, mostly. */
+  crowd({ x, y, count, faction }, of) {
+    const [a, b] = this.screen(x + 0.5, y + 0.5);
+    if (a < -40 || b < -40 || a > innerWidth + 40 || b > innerHeight + 40)
+      return;
+    const size = 21 + Math.min(9, Math.sqrt(count) * 2),
+      half = size / 2;
+    this.hamlet(count > 5 ? 2 : 1, faction >= 0 ? faction : NOBODY, a, b, size);
+    this.solid.push({
+      of,
+      soft: true,
+      box: [a - half, b - half, a + half, b + half * 0.8],
+    });
+    this.labels.push({
+      text: String(count),
+      x: a,
+      below: b + half * 0.7,
+      above: b - half - 17,
+      middle: b - 9,
+      aside: half * 0.9,
+      of,
+      rank: 30 + Math.min(9, count / 5),
+      look: { bar: faction >= 0 ? livery[faction].css : "" },
+    });
+  }
+  /** Houses that stand together, more of them the bigger the place. */
+  hamlet(look, skin, x, y, size) {
+    const key = look + "," + skin,
+      sheet = this.sheet(skin);
+    let made = this.hamlets.get(key);
+    if (made?.sheet !== sheet) {
+      const N = 224,
+        n = sheet.width / SHEET;
+      const canvas = made?.canvas ?? document.createElement("canvas");
+      canvas.width = canvas.height = N;
+      const c = canvas.getContext("2d");
+      c.imageSmoothingQuality = "high";
+      for (const [name, dx, dy, part] of HAMLETS[look]) {
+        const [u, v] = spot(name),
+          m = N * part * 0.86;
+        c.drawImage(
+          sheet,
+          u * n,
+          v * n,
+          n,
+          n,
+          N * (0.5 + dx * 0.86) - m / 2,
+          N * (0.52 + dy * 0.86) - m / 2,
+          m,
+          m,
+        );
+      }
+      this.hamlets.set(key, (made = { sheet, canvas }));
+    }
+    this.c.drawImage(
+      made.canvas,
+      x - size * 0.58,
+      y - size * 0.66,
+      size * 1.16,
+      size * 1.16,
+    );
+  }
+  /** Where the scale goes: the corner by the board, or the one above when the
+   * board comes from below. */
+  ruler(s) {
+    const { right, bottom, top } = this.inset,
+      x = Math.round(innerWidth - right - 8),
+      y = right ? Math.round(innerHeight - bottom - 8) : top + 72;
+    return [x - rule(s).wide - 16, y - 30, x, y];
+  }
+  /** How far a finger goes, in leagues. */
+  measure(s) {
+    const { leagues, wide } = rule(s),
+      { c } = this,
+      [left, top, right, bottom] = this.ruler(s),
+      [x, y] = [left + 8, bottom - 8];
+    c.fillStyle = "#171411b8";
+    c.fillRect(left, top, right - left, bottom - top);
+    c.strokeStyle = "#ece4d2";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(x, y - 5);
+    c.lineTo(x, y);
+    c.lineTo(x + wide, y);
+    c.lineTo(x + wide, y - 5);
+    c.moveTo(x + wide / 2, y - 3);
+    c.lineTo(x + wide / 2, y);
+    c.stroke();
+    c.font = "500 11px Archivo, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "alphabetic";
+    c.fillStyle = "#ece4d2";
+    c.fillText(
+      leagues === 1 ? "1 legua" : `${leagues} leguas`,
+      x + wide / 2,
+      y - 8,
+    );
   }
   names(s) {
     const { c } = this;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.font = `700 ${clamp(s * 3.4, 13, 34)}px Unna, serif`;
-    c.fillStyle = "#1b1712";
-    c.globalAlpha = 0.4;
-    if (s > 3.4)
-      this.centres.forEach(([x, y], p) => {
-        if (!provinces[p]) return;
-        c.fillText(provinces[p], ...this.screen(x, y));
+    if (s < 5.5) return;
+    const size = clamp(s * 2.1, 12, 40);
+    c.save();
+    c.font = `700 ${size}px Unna, serif`;
+    c.letterSpacing = `${size * 0.16}px`;
+    c.lineJoin = "round";
+    c.lineWidth = size * 0.16;
+    // Close by, they would only be a stain under the towns.
+    c.globalAlpha = clamp((30 - s) / 14, 0.3, 1);
+    this.centres.forEach(([x, y], p) => {
+      if (!provinces[p]) return;
+      const at = this.screen(x, y);
+      if (at[0] < -300 || at[0] > innerWidth + 300) return;
+      const lines =
+        provinces[p].length > 13
+          ? provinces[p].split(/ (?=\S+$)/)
+          : [provinces[p]];
+      lines.forEach((text, n) => {
+        const top = at[1] + (n - (lines.length - 1) / 2) * size * 1.02;
+        c.strokeStyle = "#d9c79a59";
+        c.strokeText(text.toUpperCase(), at[0], top);
+        c.fillStyle = "#2a1a0ea6";
+        c.fillText(text.toUpperCase(), at[0], top);
       });
-    c.globalAlpha = 1;
+    });
+    c.restore();
   }
   /** Free lands that give almost only one thing, with a token of what it is. */
   wealth(s) {
@@ -484,8 +635,7 @@ export class Chart {
   }
   outlaws(s) {
     const { c } = this,
-      { innerWidth, innerHeight } = window,
-      size = clamp(s * 2, 20, 46);
+      size = clamp(s * 1.6, 20, 42);
     for (const [x, y, level] of this.bands) {
       if (this.cleared.has(x + y * this.cols)) continue;
       const [a, b] = this.screen(x + 0.5, y + 0.5);
@@ -509,24 +659,6 @@ export class Chart {
       if (s > 23)
         this.plate(String(level), a + size * 0.34, b + size * 0.1, {});
     }
-  }
-  /** The roads of the time, as in the maps of the time. */
-  ways(s, ox, oy) {
-    const { c } = this,
-      wide = clamp(0.13 + 0.5 / s, 0.16, 0.6);
-    c.save();
-    c.translate(ox, oy);
-    c.scale(s, s);
-    c.lineCap = c.lineJoin = "round";
-    for (const [color, width] of [
-      ["#3a2a1b8c", wide * 1.9],
-      ["#d9bd8a", wide],
-    ]) {
-      c.strokeStyle = color;
-      c.lineWidth = width;
-      c.stroke(this.paths);
-    }
-    c.restore();
   }
   /** The cells, that show up as one gets near. */
   grid(s) {
@@ -560,16 +692,7 @@ export class Chart {
       if (a < -60 || b < -20 || a > innerWidth + 60 || b > innerHeight + 20)
         continue;
       mark(c, kind, a, b, r * 2);
-      if (s > 19) {
-        c.font = "italic 500 12px Unna, serif";
-        c.textAlign = "center";
-        c.textBaseline = "top";
-        c.lineWidth = 3;
-        c.strokeStyle = "#d8c49ecc";
-        c.strokeText(name, a, b + r + 3);
-        c.fillStyle = "#1b1712";
-        c.fillText(name, a, b + r + 3);
-      }
+      if (s > 19) this.notes.push([name, a, b + r + 3]);
     }
   }
   /** Turns of a route, from one of them on, as a line on the screen. */
@@ -701,8 +824,14 @@ export class Chart {
       size,
     );
     this.c.globalAlpha = 1;
+    const of = "post" + p.id;
+    this.solid.push({
+      of,
+      box: [x - size * 0.4, y - size * 0.4, x + size * 0.4, y + size * 0.3],
+    });
     if (!(s > 15 || (p.mine && s > 8))) return;
     this.labels.push({
+      of,
       text: p.at ? `${p.name}, ${ago(this.clock() - p.at)}` : p.name,
       x,
       below: y + size * 0.33,
@@ -714,6 +843,20 @@ export class Chart {
       },
     });
   }
+  /** Mine stand on a ring of their colour. */
+  halo(x, y, size, skin) {
+    const { c } = this;
+    c.beginPath();
+    c.ellipse(x, y + size * 0.06, size * 0.56, size * 0.38, 0, 0, 7);
+    c.fillStyle = "#fff3d63d";
+    c.fill();
+    c.strokeStyle = "#140f0d99";
+    c.lineWidth = 4;
+    c.stroke();
+    c.strokeStyle = livery[skin].css;
+    c.lineWidth = 2;
+    c.stroke();
+  }
   settlement(t, s) {
     const [x, y] = this.screen(t.x + 0.5, t.y + 0.5);
     if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80)
@@ -721,17 +864,24 @@ export class Chart {
     const weight = t.city ? this.rule(28, t.city) : 0;
     const empire = this.land[t.x + t.y * this.cols] >= 24;
     const skin = t.faction >= 0 ? t.faction : empire ? EMPIRE : NOBODY;
+    const look = looks(t.size);
     const size = t.city
       ? clamp(s * (2 + weight * 0.35), 16 + weight * 2.4, 74)
-      : clamp(s * 1.9, 9, 48);
+      : clamp(s * (1.75 + look * 0.22), 13 + look * 2, 46 + look * 7);
+    if (t.mine) this.halo(x, y, size, skin);
     // Places out of sight are drawn as they were, and paler.
     const { c } = this;
     c.globalAlpha = t.at > 0 ? 0.62 : t.at < 0 ? 0.8 : 1;
-    this.icon(t.city ? "comandancia" : "casa", skin, x, y, size);
+    if (t.city) this.icon("comandancia", skin, x, y, size);
+    else this.hamlet(look, skin, x, y, size);
     c.globalAlpha = 1;
+    this.solid.push({
+      of: t.id,
+      box: [x - size * 0.4, y - size * 0.4, x + size * 0.4, y + size * 0.3],
+    });
     const label = t.city
       ? s > 6 || (s > 4 && weight > 1) || weight > 3
-      : t.mine || s > 17;
+      : t.mine || s > 15 - look;
     if (label)
       this.labels.push({
         text:
@@ -741,7 +891,11 @@ export class Chart {
         x,
         below: y + size * 0.33,
         above: y - size * 0.55 - 14,
-        rank: t.mine ? 99 : weight,
+        middle: y - 9,
+        aside: size * 0.5,
+        of: t.id,
+        must: t.mine,
+        rank: t.mine ? 99 : t.city ? 40 + weight : 10 + look,
         look: {
           bar: t.faction >= 0 ? livery[t.faction].css : "",
           bold: t.mine,

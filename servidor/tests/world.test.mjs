@@ -172,7 +172,9 @@ test("The world of Caudillos on the compiled worker", async (t) => {
 
   // Newcomers are safe for a while. Checked at once: here it lasts seconds.
   state = await blas.ask({ op: "fundacion", province: 3, name: "Villa Blas" });
-  const t2 = state.towns[0].id;
+  const [{ id: t2, ...villa }] = state.towns;
+  // They may have landed too far from each other to be seen.
+  const apart = Math.hypot(villa.x - town.x, villa.y - town.y);
   await blas.ask(
     {
       op: "marchar",
@@ -182,7 +184,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
       troops: [1, 0, 0],
       hero: false,
     },
-    "protección"
+    apart > 8 ? "no ves a nadie" : "protección"
   );
 
   // Building and training take time and resources.
