@@ -91,6 +91,8 @@ Desde la comandancia podés entrenar peones y ordenar la movilización. La movil
 
 En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Gráficos** elige entre completos, a 60 cuadros por segundo; livianos, a 30 y con menos detalle; y mínimos, a 10 en el pueblo y 20 en batalla, sin humo ni pájaros. Tras 20 segundos sin tocar nada, el pueblo baja a 10 cuadros y vuelve apenas movés el mouse o tocás la pantalla. Si el equipo no alcanza, el juego baja la nitidez y, en último caso, pasa solo a los livianos. Lo que elijas a mano se respeta. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**, y **Volumen** regula todo junto. Todas las preferencias quedan guardadas en este navegador.
 
+Cuando el juego cambia, un aviso muestra las **Novedades** con un video corto de cada una. Se abre solo una vez, al entrar a tu provincia, y no molesta a quien recién se registra. Después queda en el menú. Con los gráficos en mínimos, o si el equipo pide menos movimiento, los videos esperan a que los toques.
+
 ## Producción y destinos
 
 Seleccioná la **comandancia** o el **cuartel**. Cada clic en el retrato de una unidad la añade a la cola. **Mayús + clic** añade hasta cinco si tenés recursos y población disponibles. El primer puesto está en producción. Hacé clic sobre cualquier puesto ocupado para cancelarlo y recuperar su coste.
@@ -178,6 +180,8 @@ bun run reglas
 ```sh
 gh workflow run caudillos.yml -R ataschz/me
 ```
+
+**Para anunciar una novedad:** agregá la actualización al principio de `UPDATES` en [juego/src/novedades.js](juego/src/novedades.js), con la fecha como `id`, y dejá los videos y sus imágenes en [juego/public/caudillos/novedades](juego/public/caudillos/novedades). Cada video va en mp4 H.264 de 960×540, sin sonido, de 4 a 8 segundos y hasta 900 KB; la imagen, en JPEG de hasta 60 KB. Una prueba lo comprueba. El sitio no sirve archivos por partes, algo que Safari exige para los videos, así que el juego los baja enteros y los reproduce desde la memoria.
 
 Todas las noches el mundo deja una copia en la tabla `backup` de la base, y se guardan las últimas siete.
 

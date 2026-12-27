@@ -33,6 +33,7 @@ import {
   Gauge,
   Activity,
   ChartColumn,
+  Megaphone,
 } from "lucide";
 
 import { play, say, setMood, setVolume, toggle, wanted } from "./sonido.js";
@@ -43,6 +44,7 @@ import { realm as openRealm } from "./mundo.js";
 import { meter } from "./medidor.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { workshop } from "./taller.js";
+import { newsroom } from "./novedades.js";
 import { Rig } from "./camara.js";
 import {
   World,
@@ -1067,6 +1069,7 @@ function close() {
   if (!realm.on && (!game || w[2])) return;
   if (mode === "player") $("#dialog").replaceChildren();
   if (mode === "duel" && !room?.began) leaveRoom();
+  news.left();
   ui.inert = false;
   mode = "";
   $("#veil").hidden = true;
@@ -1075,6 +1078,7 @@ function close() {
 }
 function modal(title, id, body) {
   cancel();
+  news.left();
   rig.stop();
   keys.clear();
   tooltip.hidden = true;
@@ -1096,6 +1100,16 @@ function modal(title, id, body) {
   if ($("#close")) $("#close").onclick = close;
   $("#dialog").onscroll = () => (tooltip.hidden = true);
 }
+const news = newsroom({
+  modal,
+  icon,
+  // A match that is over has nothing to go back to but its menu.
+  leave: () => (!realm.on && (!game || w[2]) ? menu() : close()),
+  calm: () =>
+    saving === 2 ||
+    !!navigator.connection?.saveData ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches,
+});
 function snapshot() {
   const { aiTime, raid, round } = game;
   return {
@@ -1180,6 +1194,7 @@ async function home(report = false) {
     return openRoom({ code });
   }
   leaveRoom();
+  news.left();
   game = w = null;
   mode = "";
   ui.inert = false;
@@ -1190,6 +1205,8 @@ async function home(report = false) {
   try {
     await realm.open(report);
     $("#loading").hidden = true;
+    // Whoever comes back from a battle wants its report, not the news.
+    if (!report && !mode) news.greet(realm.leaderLocked);
   } catch (err) {
     console.error(err);
     meter.fault(err);
@@ -1262,6 +1279,7 @@ const preferences = () => `<div class="scale-control">
    <small>${GRAPHICS[saving][1]}.</small>
  </div>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
+ <button id="updates">${icon(Megaphone)}Novedades</button>
  <button id="discord">${icon(MessagesSquare)}Sumate al Discord</button>
  ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Abrir el panel del juego</button>` : ""}
  <div class="switches" role="group" aria-label="Sonido">${[
@@ -1311,6 +1329,7 @@ function bindPreferences(back) {
       back();
     };
   $("#guide").onclick = guide;
+  $("#updates").onclick = () => news.open();
   $("#discord").onclick = () => open(DISCORD, "_blank", "noopener");
   if ($("#workshop"))
     $("#workshop").onclick = () => {
