@@ -480,6 +480,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 72 { return if a >= 0.0 && a < CHAPTERS.to_f64() { STARTS[a.to_u64()] } else { SEASON } }
     if op == 73 { return SEASON }
     if op == 74 { return if a >= 0.0 && a < CHAPTERS.to_f64() { DATES[a.to_u64()] } else { 0.0 } }
+    if op >= 90 && op < 120 { return nations(op,a,b,c,d) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }

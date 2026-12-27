@@ -1,4 +1,5 @@
 import { editLeader, shield } from "./caudillo.js";
+import { isRaid } from "./naciones.js";
 import "@fontsource/unna/latin-700.css";
 import "@fontsource/archivo/latin-500.css";
 import "@fontsource/archivo/latin-700.css";
@@ -1288,6 +1289,7 @@ async function takeField(id, { place, setup, sides, team }) {
   match.place = place;
   match.names = sides.map((s) => s.name);
   match.leaders = sides.map((s) => s.leader);
+  match.warriors = sides.findIndex((s) => isRaid(s.name));
   sides.forEach((s, n) => {
     if (!s.leader) match.skins[n] = s.empire ? EMPIRE : NOBODY;
   });

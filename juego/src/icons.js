@@ -33,9 +33,15 @@ const NAMES = [
   "chasqui",
   "puesto",
   "atalaya",
+  "toldos",
+  "chozas",
+  "ogas",
+  "rukas",
+  "techos",
+  "lanza",
 ];
 export const COLS = 6,
-  ROWS = 5;
+  ROWS = 6;
 const KINDS = [
   "",
   "peon",

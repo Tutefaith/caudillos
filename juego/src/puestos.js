@@ -250,7 +250,7 @@ export function outposts(on) {
           ? `Para a quien pase por el camino, a ${rule(57)} leguas de acá. Vos decidís a quién cobrarle, a quién dejar pasar y a quién no.`
           : `Desde arriba se ve todo lo que pasa a ${rule(53, kind)} leguas a la redonda.`
       } Quedan de guardia de ${least} a ${room} soldados, y comen.</p>
-      ${ruin ? "" : `<label><span>Nombre</span><input name="name" type="text" minlength="2" maxlength="24" required placeholder="${kind === PUESTO ? "Puesto de la Cruz" : "Mangrullo del Sauce"}" value="${safe(draft.name ?? "")}"></label>`}
+      ${ruin ? "" : on.warning(x, y)}${ruin ? "" : `<label><span>Nombre</span><input name="name" type="text" minlength="2" maxlength="24" required placeholder="${kind === PUESTO ? "Puesto de la Cruz" : "Mangrullo del Sauce"}" value="${safe(draft.name ?? "")}"></label>`}
       ${on.muster(t)}
       <label>${tile("alimento")}<span>Víveres</span><input type="number" name="food" min="0" max="${rule(55, kind, 3)}" value="${draft.food}"><small>${wait && `para ${wait}`}</small></label>
       ${on.priceTag(t, price)}

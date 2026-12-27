@@ -893,6 +893,7 @@ export class World {
           seed: hash(id + 7),
           smoke: 0,
         };
+        o.warrior = unit && o.team === this.game.warriors;
         o.civ = o.team < 2 ? skins[o.team] : 0;
         o.coat = coats[Math.floor(o.seed * coats.length)];
         this.objects.set(i, o);

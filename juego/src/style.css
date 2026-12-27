@@ -101,7 +101,7 @@ svg {
   width: 100%;
   aspect-ratio: 1;
   background-repeat: no-repeat;
-  background-size: 600% 500%;
+  background-size: 600% 600%;
 }
 .retrato {
   background-image: var(--retratos);
@@ -1894,6 +1894,11 @@ kbd {
 }
 .alarm > div {
   flex: 1;
+  min-width: 0;
+}
+/* The troop needs the whole card, also what is under the picture. */
+.alarm form.army {
+  margin-left: -44px;
 }
 .alarm small {
   display: block;
@@ -3444,4 +3449,84 @@ details.pass summary {
 #board .goods + button.go,
 #board .goods + form {
   margin-top: 10px;
+}
+
+/* The indigenous nations */
+.nation > img {
+  display: block;
+  width: calc(100% + 32px);
+  height: auto;
+  margin: -16px -16px 12px;
+}
+/* The way out is over the picture. */
+#board:has(.nation) .back {
+  background: #1b1712cc;
+  color: var(--hueso);
+}
+.nation .name {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nation .note {
+  margin-top: 16px;
+  color: var(--apagado);
+  font-size: 12px;
+}
+.stand {
+  border-top: 0;
+}
+.bond {
+  position: relative;
+  height: 6px;
+  margin: 2px 0 10px;
+  background: linear-gradient(90deg, #a5402a, #5b5145 45% 55%, #6d8a4a);
+  border-radius: 3px;
+}
+.bond i {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 14px;
+  margin-left: -2px;
+  background: var(--hueso);
+  border-radius: 2px;
+}
+.stand.war b,
+.folk.war small {
+  color: #ef8a72;
+}
+.stand.wary b,
+.folk.wary small {
+  color: #e8b45c;
+}
+.stand:is(.friend, .ally) b,
+.folk:is(.friend, .ally) small {
+  color: #b5cf8b;
+}
+.line.folk {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+.folk:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.folk .tile {
+  width: 36px;
+}
+.pact {
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--linea);
+}
+.pact h3 {
+  margin-top: 0;
+}
+#board .trespass {
+  color: #e8b45c;
+}
+.within summary {
+  padding: 8px 0;
+  cursor: pointer;
 }

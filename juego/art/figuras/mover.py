@@ -143,6 +143,20 @@ def rider(kind):
     yield 'die', lambda: once(fall(r, dict(r, hips=(-.02, .02, -.04), turn=(-10, -14, 10), spine=(-16, -20, 14), head=(-10, -18, 12), grip=(-.42, .5, .1), left=(.2, .4, .2), clavL=(8, -6)), a=38, b=62, speed=.95, yaw=-62, side=-1, seconds=1.1, k=15), wind=.12, settle=9)
     def cheer(): up = dict(r, hips=(0, .05, .0), turn=(0, 0, 0), spine=(-4, -8, 0), head=(-4, -12, 0), grip=(-.3, 1.0, .08), aim=(10, 74), clavR=(18, 0), poleR=(-1, -.1, -.1)); lo = dict(up, hips=(0, .0, 0), grip=(-.34, .7, .16), aim=(-6, 58), spine=(-2, 2, 0), head=(-2, -2, 0), clavR=(6, 0)); return once(play([(0, carry_), (.3, lo), (.52, up), (.76, lo), (.98, up), (1.6, carry_)], 1.6))
     yield 'cheer', cheer
+def lanza():
+    """Upright at rest and at a walk, couched along the horse at a gallop, driven forward in a charge."""
+    up = seat_(grip=(-.33, .2, .2), aim=(-20, 82), poleR=(-1, -.6, -.4)); low = seat_(grip=(-.34, .3, .02), aim=(-3, 7), poleR=(-.6, -.5, -1), spine=(-6, 4, 0))
+    yield 'idle', lambda: loop(idle('40_10', 60, 108, up, still=.42))
+    yield 'walk', lambda: s.clip(*ride(up, 33, two=1., rock=.8, arm=.5), True, extras={'stride': 1.34}, speed=1.2, wind=.3)
+    yield 'run', lambda: s.clip(*ride(low, 19, rock=1.5, bob=.045, lean=11, phase=-.6, arm=.5), True, extras={'stride': 2.85}, speed=4.2, wind=.2)
+    def attack():
+        wind = dict(low, hips=(0, .02, -.02), turn=(-20, 0, 2), spine=(-20, -4, 2), grip=(-.37, .5, -.2), aim=(-4, -5), clavR=(8, -14), poleR=(-.8, .3, -1)); hit = dict(low, hips=(0, .02, .04), turn=(8, 8, -3), spine=(14, 16, -4), head=(-6, -6, 0), grip=(-.27, .42, .5), aim=(-2, -11), clavR=(4, 16)); return once(play([(0, low), (.2, wind), (.35, hit), (.46, dict(hit, grip=(-.27, .41, .53))), (.75, dict(low, grip=(-.35, .4, -.05))), (1.05, low)], 1.05))
+    yield 'attack', attack
+    def hurt(): q = dict(low, hips=(-.0, .01, -.03), turn=(-6, -10, 6), spine=(-18, -17, 9), head=(-12, -14, 8), grip=(-.36, .42, -.06), aim=(-8, 20), left=(.12, .34, .28), clavL=(8, -6)); return once(play([(0, low), (.1, q), (.21, dict(q, spine=(-8, 8, 5), head=(-6, 12, 4))), (.35, low)], .35))
+    yield 'hurt', hurt
+    yield 'die', lambda: once(fall(low, dict(low, hips=(-.02, .02, -.04), turn=(-10, -14, 10), spine=(-16, -20, 14), head=(-10, -18, 12), grip=(-.42, .46, .0), aim=(-14, 26), left=(.2, .4, .2), clavL=(8, -6)), a=38, b=62, speed=.95, yaw=-62, side=-1, seconds=1.1, k=15), wind=.12, settle=9)
+    def cheer(): hi = dict(up, hips=(0, .05, .0), turn=(0, 0, 0), spine=(-4, -8, 0), head=(-4, -12, 0), grip=(-.32, .92, .08), aim=(-6, 84), clavR=(18, 0), poleR=(-1, -.1, -.1)); lo = dict(hi, hips=(0, .0, 0), grip=(-.35, .62, .14), spine=(-2, 2, 0), head=(-2, -2, 0), clavR=(6, 0)); return once(play([(0, up), (.3, lo), (.52, hi), (.76, lo), (.98, hi), (1.6, up)], 1.6))
+    yield 'cheer', cheer
 def jinete(): yield from rider('jinete')
 def caudillo(): yield from rider('caudillo')
 

@@ -2,7 +2,9 @@ import iconSrc from "../art/iconos.webp";
 import { roads, routeOf, stops, whereabouts } from "./caminos.js";
 import { clamp } from "./game.js";
 import { ago, Mist } from "./niebla.js";
+import { isRaid } from "./naciones.js";
 import { mark } from "./senas.js";
+import { nations } from "./territorios.js";
 import { livery, EMPIRE, NOBODY } from "./world.js";
 import { dye, sheets, spot, COLS as SHEET } from "./icons.js";
 import { arrange, gather, geography, HAMLETS, looks, rule } from "./rotulos.js";
@@ -95,6 +97,7 @@ export class Chart {
     this.posts = [];
     this.armies = [];
     this.rides = [];
+    this.camps = [];
     this.ring = null; // what would be seen or stopped from a place
     this.preview = null; // the way of whoever is about to be sent
     this.pointers = new Map();
@@ -224,6 +227,7 @@ export class Chart {
       ...this.towns.map((t) => [t.x, t.y, t.city ? 0.7 : 0.85]),
       ...this.posts.map((p) => [p.x, p.y, 0.85]),
       ...this.deals.map((d) => [d.x, d.y, 0.8]),
+      ...this.camps.map((p) => [p.x, p.y, 0.9]),
       ...(this.scale > 9 ? this.bands : []).map(([a, b]) => [a, b, 1.3]),
       ...(this.scale > RICH ? this.rich : []).map(([a, b]) => [a, b, 1.3]),
     ];
@@ -252,13 +256,14 @@ export class Chart {
     posts = [],
     armies = [],
     rides = [],
+    camps = [],
     sight = null,
   }) {
     this.deals = deals;
     this.dry = new Set(dry.map(([p]) => p));
     this.towns = towns;
     this.marches = marches;
-    Object.assign(this, { posts, armies, rides, sight });
+    Object.assign(this, { posts, armies, rides, camps, sight });
     if (sight) this.mist.lift(sight);
     this.me = me;
     this.province = province;
@@ -424,6 +429,7 @@ export class Chart {
       if (s > 9) this.plate("Contrabandistas", x, y + clamp(s, 12, 22), {});
     }
     this.labels = [];
+    nations(this, s);
     if (this.preview) this.way(this.preview, s);
     this.columns(s);
     for (const p of this.dry) {
@@ -597,7 +603,8 @@ export class Chart {
     // Close by, they would only be a stain under the towns.
     c.globalAlpha = clamp((30 - s) / 14, 0.3, 1);
     this.centres.forEach(([x, y], p) => {
-      if (!provinces[p]) return;
+      // Beyond the provinces the nations sign with their own name.
+      if (!provinces[p] || p >= 30) return;
       const at = this.screen(x, y);
       if (at[0] < -300 || at[0] > innerWidth + 300) return;
       const lines =
@@ -782,7 +789,13 @@ export class Chart {
         y,
         m.hostile ? 2 : this.me,
         chasqui ? size * 0.8 : size,
-        chasqui ? "chasqui" : CARTS.has(m.kind) ? "carreta" : "jinete",
+        chasqui
+          ? "chasqui"
+          : CARTS.has(m.kind)
+            ? "carreta"
+            : isRaid(m.user)
+              ? "lanza"
+              : "jinete",
       );
     }
     for (const a of this.armies) {

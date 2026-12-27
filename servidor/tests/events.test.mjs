@@ -12,7 +12,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 /** A world with one settlement and a list of what will happen to it. */
-async function settle(t, omens) {
+async function settle(t, omens, province = 23) {
   const { mf } = await site(
     t,
     { DOMINIOS_PRISA: String(HASTE), DOMINIOS_SUERTE: omens },
@@ -69,7 +69,7 @@ async function settle(t, omens) {
 
   const state = await ask({
     op: "fundacion",
-    province: 23,
+    province,
     name: "Los Sauces",
   });
   const leave = () => post("delete", { name, password }, cookie);
@@ -160,7 +160,8 @@ async function trades(t) {
 }
 
 async function raids(t) {
-  const world = await settle(t, "111");
+  // San Luis, next to the land of the ranqueles.
+  const world = await settle(t, "111", 13);
   const { ask, cookie, last, leave, mf, rule, wait } = world;
   let { state } = world;
   const [{ id: town }] = state.towns;
@@ -170,7 +171,10 @@ async function raids(t) {
   let [threat] = state.threats;
   assert.match(threat.user, MALON);
   assert.equal(threat.size, null);
-  assert.ok(threat.arrive - threat.depart === rule(40, 0) * HOUR);
+  assert.ok(
+    threat.arrive - last(state, "malon").at >= Math.floor(rule(40, 0) * HOUR)
+  );
+  assert.ok(threat.nation > 0);
   assert.equal(last(state, "malon").name, threat.user);
   assert.deepEqual(
     threat.price,
@@ -207,7 +211,7 @@ async function raids(t) {
   assert.equal(start.sides[0].name, threat.user);
   assert.equal(start.sides[0].leader, null);
   assert.ok(sum(start.setup.slice(4, 7)) > 0);
-  assert.equal(JSON.stringify(start).includes("~m"), false);
+  assert.equal(JSON.stringify(start).includes("~"), false);
   seat.send({ t: "listo" });
   await seat.next((m) => m.t === "h");
   seat.close();

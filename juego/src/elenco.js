@@ -113,12 +113,34 @@ export function fallen(figures, o, dt, tint, alpha) {
   }
   return figures.add(o, dressed(o, tint), { dt, dead: true, pace: 0 }, alpha);
 }
-const dressed = (o, tint) => ({
+const dressed = (o, tint) =>
+  o.warrior && !o.leader ? warrior(o, tint) : uniform(o, tint);
+const uniform = (o, tint) => ({
   ...(o.leader ? LEADER : TROOP[o.k]),
   team: tint,
   coat: o.leader ? [1.22, 1.2, 1.16] : o.coat,
   cloth: linen(o.seed),
   scale: TROOPER * (o.leader ? 1.06 : 1),
+});
+
+// The warriors of a nation ---------------------------------------------------
+
+// Ponchos of undyed wool and indigo.
+const WOOL = [
+  [0.34, 0.4, 0.58],
+  [0.96, 0.9, 0.78],
+  [0.5, 0.38, 0.3],
+  [0.42, 0.4, 0.4],
+  [0.66, 0.34, 0.26],
+];
+/** Everybody on horseback, with a long lance. */
+const warrior = (o, tint) => ({
+  rider: "lanza",
+  mount: "caballo",
+  team: tint,
+  coat: o.coat,
+  cloth: WOOL[Math.floor(o.seed * 31) % WOOL.length],
+  scale: TROOPER,
 });
 
 /** Somebody of a settlement: a neighbour, a soldier or an animal. */
