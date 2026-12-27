@@ -170,8 +170,25 @@ export function playerAccounts({
       await new Promise((resolve) => setTimeout(resolve, 10000));
       message("Google tarda en responder. Probá de nuevo.");
     });
-  /** The first time with Google. An account from before can be kept. */
-  function naming(old = false) {
+  /** The first time with Google. Whoever played before keeps their account. */
+  function arrival() {
+    show(
+      "¿Ya jugabas a Caudillos?",
+      `
+      <p>Es la primera vez que entrás con este Google. Si ya tenés una cuenta con contraseña, unilas para conservar tu caudillo y tus pueblos.</p>
+      <button id="is-old">Ya tengo una cuenta</button>
+      <button id="is-new">Soy nuevo</button>
+      <div class="links"><button id="give-up">Cancelar</button></div>`,
+    );
+    $("#is-old").onclick = () => naming(true);
+    $("#is-new").onclick = () => naming(false);
+    $("#give-up").onclick = () =>
+      run(async () => {
+        await request("logout", { name: "nadie" });
+        location.reload();
+      });
+  }
+  function naming(old) {
     show(
       old ? "Usar mi cuenta" : "Elegí tu nombre",
       `
@@ -181,15 +198,9 @@ export function playerAccounts({
        ${old ? '<label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="15" maxlength="128" required></label>' : ""}
        <button class="primary" type="submit">${old ? "Vincular y entrar" : "Empezar"}</button>
       </form>
-      <div class="links"><button id="other-way">${old ? "Volver" : "Ya tengo una cuenta"}</button>${old ? "" : '<button id="give-up">Cancelar</button>'}</div>`,
+      <div class="links"><button id="other-way">Volver</button></div>`,
     );
-    $("#other-way").onclick = () => naming(!old);
-    if (!old)
-      $("#give-up").onclick = () =>
-        run(async () => {
-          await request("logout", { name: "nadie" });
-          location.reload();
-        });
+    $("#other-way").onclick = arrival;
     $("#player-form").onsubmit = (e) => {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.currentTarget));
@@ -201,7 +212,7 @@ export function playerAccounts({
     };
   }
   function form(action = "login") {
-    if (nameless) return naming();
+    if (nameless) return arrival();
     const register = action === "register",
       recover = action === "recover",
       remove = action === "delete",
