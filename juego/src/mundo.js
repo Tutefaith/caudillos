@@ -1508,6 +1508,10 @@ export function realm({
       document.body.classList.remove("reign", "boarded");
       document.title = "Caudillos";
     },
+    chatSettings() {
+      switchTo("charla");
+      page.settings();
+    },
     escape() {
       if (focus) look(null);
       else menu();

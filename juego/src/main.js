@@ -34,6 +34,7 @@ import {
   Activity,
   ChartColumn,
   Megaphone,
+  AtSign,
 } from "lucide";
 
 import { play, say, setMood, setVolume, toggle, wanted } from "./sonido.js";
@@ -1280,6 +1281,7 @@ const preferences = () => `<div class="scale-control">
  </div>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
  <button id="updates">${icon(Megaphone)}Novedades</button>
+ ${realm.on && realm.leaderLocked ? `<button id="chat-settings">${icon(AtSign)}Ajustes de la charla</button>` : ""}
  <button id="discord">${icon(MessagesSquare)}Sumate al Discord</button>
  ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Abrir el panel del juego</button>` : ""}
  <div class="switches" role="group" aria-label="Sonido">${[
@@ -1330,6 +1332,11 @@ function bindPreferences(back) {
     };
   $("#guide").onclick = guide;
   $("#updates").onclick = () => news.open();
+  if ($("#chat-settings"))
+    $("#chat-settings").onclick = () => {
+      close();
+      realm.chatSettings();
+    };
   $("#discord").onclick = () => open(DISCORD, "_blank", "noopener");
   if ($("#workshop"))
     $("#workshop").onclick = () => {
