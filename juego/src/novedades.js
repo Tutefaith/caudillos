@@ -8,7 +8,7 @@ const AT = "caudillos/novedades/";
 export const UPDATES = [
   {
     id: "2026-12-27-2",
-    title: "Más campo, tierras distintas y mercado",
+    title: "Más campo, mercado y un libro de historia",
     items: [
       {
         title: "Diez obras en el campo",
@@ -37,6 +37,13 @@ export const UPDATES = [
         video: AT + "2026-12-27-2-charla.mp4",
         poster: AT + "2026-12-27-2-charla.jpg",
         alt: "Se reacciona a un mensaje, llega una respuesta con @, se contesta en el hilo y se abren los ajustes de la charla.",
+      },
+      {
+        title: "La historia, capítulo a capítulo",
+        text: "La partida arranca en mayo de 1810 y llega a 1880 en noventa días. Cada tres días se abre un capítulo. Tocá la fecha para leer la crónica.",
+        video: AT + "2026-12-27-2-libro.mp4",
+        poster: AT + "2026-12-27-2-libro.jpg",
+        alt: "Un libro antiguo abierto en el capítulo de Artigas: el texto aparece de a poco, se da vuelta la página y se ve otra lámina.",
       },
     ],
   },
