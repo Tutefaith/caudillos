@@ -27,6 +27,7 @@ import {
   skills,
   unitName,
 } from "./game.js";
+import { dateOf, dayOf } from "./cronica.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import {
   FIELDS,
@@ -134,6 +135,8 @@ export function realm({
   engine,
   fight,
   menu,
+  chronicle,
+  waiting,
   rig,
   saving,
   idle,
@@ -171,6 +174,7 @@ export function realm({
       <button id="r-leader" data-tip="Tu caudillo"><span class="pennant"></span></button>
       <label id="r-town"><select aria-label="Asentamiento"></select>${icon(ChevronDown, 15)}</label>
       <div id="r-stock">${GOODS.map((g) => `<div>${tile(g)}<span><b></b><small></small></span><i></i></div>`).join("")}<div>${icon(Users, 18)}<span><b></b><small>tropa</small></span></div></div>
+      <button id="r-era" data-tip="La crónica" hidden><span></span></button>
       <button id="r-menu" aria-label="Menú">${icon(Menu, 20)}</button>
     </header>
     <nav id="tabs">${[
@@ -1307,7 +1311,32 @@ export function realm({
       el.dataset.tip = `${resources[r]}\nEntran ${fmt(rate)} por hora${r ? "" : ", ya descontado lo que come la tropa"}\nCapacidad ${fmt(limit)}${v >= limit ? ". Galpón lleno." : rate > 0 ? `, se llena en ${span(((limit - v) / rate) * 3600)}` : ""}`;
     });
   }
+  /** What moment of history this world goes through. */
+  function age() {
+    if (!state?.era || !rule) return;
+    const day = dayOf(state.era, now(), pace());
+    return {
+      begun: rule(71, day),
+      day,
+      pace: pace(),
+      prologue: rule(71, 0),
+      season: rule(71, rule(73) - 1),
+      rule,
+    };
+  }
+  function dated() {
+    const button = root.querySelector("#r-era"),
+      era = age();
+    button.hidden = !era;
+    if (!era) return;
+    const text = dateOf(rule(70, era.day));
+    if (button.textContent !== text) button.firstChild.textContent = text;
+    const fresh = waiting() > 0;
+    button.classList.toggle("nuevo", fresh);
+    button.dataset.tip = fresh ? "Hay un capítulo nuevo" : "La crónica";
+  }
   function ticking() {
+    dated();
     if (!state?.towns.length) return;
     counts();
     for (const el of root.querySelectorAll("[data-until]"))
@@ -1438,6 +1467,7 @@ export function realm({
     if (tab === "mapa") chart.go(town().x, town().y);
   };
   root.querySelector("#r-menu").onclick = menu;
+  root.querySelector("#r-era").onclick = chronicle;
   root.querySelector("#r-leader").onclick = () => {
     switchTo("pueblo");
   };
@@ -1516,16 +1546,19 @@ export function realm({
       if (focus) look(null);
       else menu();
     },
+    get era() {
+      return age();
+    },
     get leaderLocked() {
       return !!state?.towns.length;
     },
-    frame(t) {
+    frame(t, covered) {
       if (!state) return false;
       if (t - second > 1000) {
         second = t;
         ticking();
       }
-      if (tab !== "pueblo" || !village) return false;
+      if (tab !== "pueblo" || !village || covered) return false;
       const pause = rest();
       if (t - last < pause && !world.blank) return false;
       const gap = last ? t - last : 0,

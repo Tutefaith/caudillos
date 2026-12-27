@@ -272,6 +272,64 @@ export function say(what, gain = 0.62, pan = 0, wait = 4000) {
   }
 }
 
+/**
+ * A long voice, such as a chapter read aloud. It goes with the voices of the
+ * menu, at their volume, and all the rest steps back while it talks. `play`
+ * says whether it is heard: before the first tap the browser lets nothing sound.
+ */
+export async function reader(url, signal) {
+  const answer = await fetch(url, { signal });
+  if (!answer.ok) throw Error(answer.status);
+  const data = await answer.arrayBuffer();
+  let buffer,
+    source,
+    volume,
+    from,
+    since,
+    turn = 0;
+  const voice = {
+    get time() {
+      return source ? from + Math.max(0, ctx.currentTime - since) : -1;
+    },
+    async play(at, until) {
+      voice.stop();
+      const mine = turn;
+      if (!ctx) return false;
+      // Right after the first tap it is still waking up.
+      if (ctx.state !== "running")
+        await Promise.race([
+          ctx.resume(),
+          new Promise((r) => setTimeout(r, 400)),
+        ]);
+      if (ctx.state !== "running") return false;
+      buffer ??= await ctx.decodeAudioData(data.slice(0));
+      if (signal?.aborted || mine !== turn) return false;
+      source = ctx.createBufferSource();
+      volume = ctx.createGain();
+      source.buffer = buffer;
+      volume.gain.value = 1.45;
+      source.connect(volume).connect(bus.voces);
+      from = at;
+      since = ctx.currentTime;
+      source.start(since, at, until - at);
+      yieldFor(until - at, 0.22);
+      spoke = performance.now() + (until - at) * 1000;
+      calm.hold(until - at + 6);
+      return true;
+    },
+    stop() {
+      turn++;
+      if (!source) return;
+      source.stop();
+      volume.disconnect();
+      source = null;
+      spoke = 0;
+      yieldFor(0, 1);
+    },
+  };
+  return voice;
+}
+
 // Music -------------------------------------------------------------------------
 /** "campo", "pueblo", "batalla", or nothing. */
 export function setMood(to) {

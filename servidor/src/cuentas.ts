@@ -31,6 +31,8 @@ export interface Bindings {
   DOMINIOS_DB: D1Database;
   DOMINIOS_JUEGO: RateLimit;
   DOMINIOS_LIMIT: RateLimit;
+  /** When the season of a new world begins, if it is not right away. */
+  DOMINIOS_MAYO?: string;
   DOMINIOS_MUNDO: DurableObjectNamespace;
   DOMINIOS_PRISA?: string;
   DOMINIOS_SALA: DurableObjectNamespace;

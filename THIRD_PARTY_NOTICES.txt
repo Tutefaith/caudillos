@@ -221,3 +221,23 @@ research and commercial projects. BVH conversion by Bruce Hahne (cgspeed.com), w
 places no additional restrictions on it.
 
 Fabric, leather and wood scans: Poly Haven (https://polyhaven.com), CC0 1.0 Universal.
+
+---
+
+Pictures of the chronicle in juego/public/caudillos/historia
+
+Works from Wikimedia Commons, cropped and tinted. All are in the public domain except these
+seven, whose modified versions keep the licence of the original:
+
+guerra-grande-3   Doumic, photograph by the Museo Historico Nacional of Uruguay   CC BY-SA 4.0
+dictadura-1       Espacio Memoria y Derechos Humanos                              CC BY-SA 3.0
+dictadura-2       Lahi                                                            CC BY-SA 3.0
+dictadura-3       Museo del Bicentenario                                          CC BY-SA 3.0
+malvinas-2        Tomas Terroba                                                   CC BY-SA 3.0
+volver-a-votar-1  Roberto Fiadone                                                 CC BY-SA 3.0
+volver-a-votar-2  Jacobo Tarrio                                                   CC BY 2.0
+
+Licenses: https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/3.0/
+https://creativecommons.org/licenses/by/2.0/
+The author, title, date, licence and page of every picture are in docs/laminas.md.

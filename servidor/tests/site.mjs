@@ -5,7 +5,13 @@ import { Miniflare } from "miniflare";
 export const origin = "https://caudillos.xyz";
 
 /** The compiled worker, with everything production gives it. */
-export async function site(t, bindings = {}, turns = 150, outside = undefined) {
+export async function site(
+  t,
+  bindings = {},
+  turns = 150,
+  outside = undefined,
+  more = {}
+) {
   const assets = await readdir("dist/ssr/assets");
   const mf = new Miniflare({
     modules: [
@@ -38,6 +44,7 @@ export async function site(t, bindings = {}, turns = 150, outside = undefined) {
       DOMINIOS_AUTH_SECRET: randomBytes(32).toString("base64"),
       ...bindings,
     },
+    ...more,
   });
   t.after(() => mf.dispose());
   const db = await mf.getD1Database("DOMINIOS_DB");

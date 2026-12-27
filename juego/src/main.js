@@ -37,7 +37,15 @@ import {
   AtSign,
 } from "lucide";
 
-import { play, say, setMood, setVolume, toggle, wanted } from "./sonido.js";
+import {
+  play,
+  reader,
+  say,
+  setMood,
+  setVolume,
+  toggle,
+  wanted,
+} from "./sonido.js";
 import { DISCORD, playerAccounts } from "./accounts.js";
 import { producer, intent, productionPanel } from "./orders.js";
 import { Duel, Siege } from "./duel.js";
@@ -45,6 +53,7 @@ import { realm as openRealm } from "./mundo.js";
 import { meter } from "./medidor.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { workshop } from "./taller.js";
+import { chronicle } from "./cronica.js";
 import { newsroom } from "./novedades.js";
 import { Rig } from "./camara.js";
 import {
@@ -1071,6 +1080,7 @@ function close() {
   if (mode === "player") $("#dialog").replaceChildren();
   if (mode === "duel" && !room?.began) leaveRoom();
   news.left();
+  book.left();
   ui.inert = false;
   mode = "";
   $("#veil").hidden = true;
@@ -1080,6 +1090,7 @@ function close() {
 function modal(title, id, body) {
   cancel();
   news.left();
+  book.left();
   rig.stop();
   keys.clear();
   tooltip.hidden = true;
@@ -1110,6 +1121,25 @@ const news = newsroom({
     saving === 2 ||
     !!navigator.connection?.saveData ||
     matchMedia("(prefers-reduced-motion: reduce)").matches,
+});
+const unread = () => notice("No se pudo abrir el libro");
+/** The history of the country, told as the years of the world go by. */
+const book = chronicle({
+  icon,
+  era: () => realm.era,
+  enter() {
+    modal("Crónica", "libro", "");
+    $("#veil").hidden = true;
+  },
+  leave: () => close(),
+  calm: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  sound: {
+    get on() {
+      return wanted.voces;
+    },
+    toggle: () => toggle("voces"),
+    reader,
+  },
 });
 function snapshot() {
   const { aiTime, raid, round } = game;
@@ -1154,6 +1184,8 @@ const realm = openRealm({
   engine: getEngine,
   fight: siege,
   menu: () => menu(),
+  chronicle: () => book.open()?.catch(unread),
+  waiting: () => book.waiting,
   rig,
   saving: () => saving,
   idle: () => performance.now() - touched,
@@ -1196,6 +1228,7 @@ async function home(report = false) {
   }
   leaveRoom();
   news.left();
+  book.left();
   game = w = null;
   mode = "";
   ui.inert = false;
@@ -1208,6 +1241,8 @@ async function home(report = false) {
     $("#loading").hidden = true;
     // Whoever comes back from a battle wants its report, not the news.
     if (!report && !mode) news.greet(realm.leaderLocked);
+    // One thing at a time: with news on screen, the new chapter waits.
+    if (!report && !mode && realm.leaderLocked) book.greet();
   } catch (err) {
     console.error(err);
     meter.fault(err);
@@ -1354,10 +1389,13 @@ function settings() {
     `<button id="resume" class="primary">${icon(Play)}Continuar</button>
     <button id="edit-leader">${icon(UserRoundSearch)}Editar caudillo</button>
     ${accounts.render()}
+    ${realm.era ? `<button id="chronicle">${icon(BookOpen)}Crónica</button>` : ""}
     <button id="practice">${icon(Swords)}Practicar una batalla</button>
     ${preferences()}`,
   );
   $("#resume").onclick = close;
+  if ($("#chronicle"))
+    $("#chronicle").onclick = () => book.index()?.catch(unread);
   $("#edit-leader").onclick = edit;
   $("#practice").onclick = () => configure();
   bindPreferences(settings);
@@ -1786,7 +1824,7 @@ function turn(t) {
   if (realm.on) {
     last = t;
     rig.push(mode ? 0 : dx, mode ? 0 : dz);
-    const drawn = realm.frame(t);
+    const drawn = realm.frame(t, mode === "libro");
     // A nap says nothing about how fast this machine is.
     if (drawn === "siesta") meter.at = 0;
     return drawn === true && "pueblo";
