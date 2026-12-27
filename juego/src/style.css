@@ -803,6 +803,17 @@ kbd {
 #dialog .switches button[aria-pressed="false"] {
   color: var(--apagado);
 }
+.graphics > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.graphics small {
+  display: block;
+  margin: 6px 0 12px;
+  color: var(--apagado);
+}
 #veil:has(.scale-control:focus-within) {
   background: #0e0c0a40;
 }

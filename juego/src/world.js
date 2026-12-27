@@ -1089,10 +1089,10 @@ export class World {
     // Ground marks first, then everything standing, back to front.
     for (const p of this.props)
       if (p.flat) this.sprite(atlas.campo[p.name], p.x, 0, p.z, p.scale, GREY);
-    this.air.step(dt);
+    if (!this.still) this.air.step(dt);
     // Low grass and flowers never hide anybody, so they need no sorting.
     for (const p of this.props) if (p.low && !p.hidden) this.plant(p);
-    this.air.shadows();
+    if (!this.still) this.air.shadows();
     for (const o of this.objects.values())
       if (o.k > 4)
         this.disc(
@@ -1123,7 +1123,7 @@ export class World {
           return item;
         },
       );
-      life.smoke?.(this, dt);
+      if (!this.still) life.smoke?.(this, dt);
     }
     for (const r of [...this.remains]) {
       r.t += dt;
@@ -1266,7 +1266,7 @@ export class World {
         this.smoke(f, f.size + f.grow * Math.sqrt(u), u, f.alpha * fade);
       }
     }
-    this.air.show();
+    if (!this.still) this.air.show();
     if (!this.ready) return;
     const timed = this.clocked();
     figures?.render();

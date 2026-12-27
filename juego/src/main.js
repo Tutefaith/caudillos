@@ -40,6 +40,7 @@ import { producer, intent, productionPanel } from "./orders.js";
 import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
 import { meter } from "./medidor.js";
+import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { workshop } from "./taller.js";
 import { Rig } from "./camara.js";
 import {
@@ -145,21 +146,26 @@ try {
   if (saved >= 70 && saved <= 130) uiScale = saved;
 } catch {}
 applyScale(uiScale, false);
-// 60 frames per second is the ceiling. The saving mode halves it and lowers resolution.
-// Whoever cannot keep up gets it alone, and is tried again a week later. What
-// a person chose is never touched.
-let saving = false,
+// How much to spare: 0 paints everything, 1 half the pictures with less detail
+// and 2 the least that can be played. Whoever cannot keep up goes to 1 alone,
+// and is tried again a week later. What a person chose is never touched.
+let saving = 0,
   chosen = false;
 try {
   const kept = localStorage.getItem("caudillos-ahorro") ?? "";
-  chosen = kept === "0" || kept === "1";
-  saving =
-    kept === "1" || Date.now() - Number(kept.split("auto:")[1]) < 7 * 864e5;
+  ({ level: saving, chosen } = keptLevel(kept, Date.now()));
 } catch {}
+// Nobody has touched anything since then.
+let touched = performance.now();
+for (const what of ["pointermove", "pointerdown", "wheel", "keydown", "focus"])
+  addEventListener(what, () => (touched = performance.now()), {
+    capture: true,
+    passive: true,
+  });
 /** This machine needs the light graphics. */
 function relieve() {
   if (saving || chosen) return;
-  saving = true;
+  saving = 1;
   try {
     localStorage.setItem("caudillos-ahorro", "auto:" + Date.now());
   } catch {}
@@ -174,13 +180,14 @@ function applyPower() {
   if (!world) return;
   rig.attach(world);
   world.beaten = relieve;
-  world.maxRatio = saving ? 1 : Math.min(devicePixelRatio || 1, 1.5);
+  world.maxRatio = [Math.min(devicePixelRatio || 1, 1.5), 1, 0.75][saving];
   world.ratio = Math.min(world.ratio, world.maxRatio);
-  world.prepare(needsDetail(saving), saving).catch(() => {});
+  world.still = saving === 2;
+  world.prepare(needsDetail(saving), saving > 0).catch(() => {});
   world.watch(panel.on);
 }
 async function raise() {
-  world ??= await World.create(field, needsDetail(saving), saving);
+  world ??= await World.create(field, needsDetail(saving), saving > 0);
   applyPower();
   // Without a graphics card there is nothing to try.
   if (world.software) relieve();
@@ -1133,6 +1140,7 @@ const realm = openRealm({
   menu: () => menu(),
   rig,
   saving: () => saving,
+  idle: () => performance.now() - touched,
 });
 // Frames, costs and network, over whatever is on screen. F2 opens it.
 const panel = workshop({
@@ -1244,7 +1252,14 @@ const preferences = () => `<div class="scale-control">
    <input type="range" id="ui-scale" min="70" max="130" step="5">
    <button id="ui-reset" type="button" aria-label="Restablecer tamaño de interfaz">Restablecer</button>
  </div>
- <button id="power" aria-pressed="${saving}">${icon(Gauge)}Gráficos: ${saving ? "livianos, 30 cuadros" : "completos, 60 cuadros"}</button>
+ <div class="graphics">
+   <span>${icon(Gauge, 18)}Gráficos</span>
+   <div class="switches" role="group" aria-label="Gráficos">${GRAPHICS.map(
+     ([label], i) =>
+       `<button data-graphics="${i}" aria-pressed="${saving === i}">${label}</button>`,
+   ).join("")}</div>
+   <small>${GRAPHICS[saving][1]}.</small>
+ </div>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
  ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Abrir el panel del juego</button>` : ""}
  <div class="switches" role="group" aria-label="Sonido">${[
@@ -1278,16 +1293,21 @@ function bindPreferences(back) {
     $("#volume-value").textContent = `${wanted.volumen} %`;
   };
   $("#volume").onchange = () => play();
-  $("#power").onclick = () => {
-    saving = !saving;
-    chosen = true;
-    try {
-      localStorage.setItem("caudillos-ahorro", saving ? "1" : "0");
-    } catch {}
-    applyPower();
-    world.resize();
-    back();
-  };
+  for (const b of document.querySelectorAll("#dialog [data-graphics]"))
+    b.onclick = () => {
+      saving = Number(b.dataset.graphics);
+      chosen = true;
+      try {
+        localStorage.setItem("caudillos-ahorro", String(saving));
+      } catch {}
+      applyPower();
+      // Up again at once: the sharpness only climbs little by little.
+      if (world) {
+        world.ratio = world.maxRatio;
+        world.resize();
+      }
+      back();
+    };
   $("#guide").onclick = guide;
   if ($("#workshop"))
     $("#workshop").onclick = () => {
@@ -1688,7 +1708,7 @@ window.onpointercancel = window.onblur = () => {
 window.onresize = () => {
   if (!world) return;
   world.resize();
-  world.prepare(needsDetail(saving), saving).catch(() => {});
+  world.prepare(needsDetail(saving), saving > 0).catch(() => {});
 };
 document.onvisibilitychange = () => {
   if (document.hidden && game && !mode && !paused) pause();
@@ -1716,11 +1736,8 @@ let last = 0,
 function frame(t) {
   requestAnimationFrame(frame);
   meter.beat(t);
-  // Screens go from 60 to 240 Hz. These limits keep each of them at an even
-  // pace: one picture per beat up to 90 Hz, one every two or three above.
-  // A moving camera takes every beat it can get, if the machine keeps up.
-  const quick = rig.busy && world?.ratio === world?.maxRatio ? 5 : 10.5;
-  if (last && t - last < (saving ? 26 : quick)) return;
+  const quick = rig.busy && world?.ratio === world?.maxRatio;
+  if (last && t - last < battlePace(saving, quick)) return;
   const began = performance.now();
   const scene = turn(t);
   if (scene) {
@@ -1740,7 +1757,10 @@ function turn(t) {
   if (realm.on) {
     last = t;
     rig.push(mode ? 0 : dx, mode ? 0 : dz);
-    return realm.frame(t) && "pueblo";
+    const drawn = realm.frame(t);
+    // A nap says nothing about how fast this machine is.
+    if (drawn === "siesta") meter.at = 0;
+    return drawn === true && "pueblo";
   }
   if (!game) return;
   const link = !w[2] ? game.link : null;
@@ -1803,7 +1823,7 @@ function turn(t) {
             ? "move"
             : "default";
     }
-    world.adapt(gap, t, saving ? 33.4 : 16.7);
+    world.adapt(gap, t, budgetOf(battlePace(saving)));
     world.draw(
       previewIds ?? selected,
       hover,

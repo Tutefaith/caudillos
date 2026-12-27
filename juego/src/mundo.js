@@ -38,6 +38,7 @@ import {
 } from "./plano.js";
 import { meter } from "./medidor.js";
 import { talkPage } from "./rueda.js";
+import { budgetOf, NAPPING, townPace } from "./ritmo.js";
 import { ambience, say, setMood } from "./sonido.js";
 import { Life } from "./vida.js";
 import { livery } from "./world.js";
@@ -135,6 +136,7 @@ export function realm({
   menu,
   rig,
   saving,
+  idle,
 }) {
   let rule,
     module,
@@ -463,15 +465,13 @@ export function realm({
     const chip = root.querySelector("#places span");
     chip.innerHTML = `<b>${stages[grown]}</b> ${plural(souls(t.levels), "habitante", "habitantes")}`;
   }
-  /** A quiet village needs half the pictures. Somebody at it needs them all,
-   * and so do figures that really move. */
-  let awake = 0;
-  const rest = () => {
-    const lively = world.figures?.shown > 0;
-    if (saving()) return 26;
-    if (rig.busy) return 5;
-    return lively || performance.now() - awake < 3000 ? 10.5 : 26;
-  };
+  const rest = () =>
+    townPace({
+      level: saving(),
+      busy: rig.busy,
+      lively: world.figures?.shown > 0,
+      idle: idle(),
+    });
   /** Fits the town or its country between the header and the board. */
   function frame(glide = true) {
     const [right, bottom] = sheet()
@@ -573,7 +573,6 @@ export function realm({
     drag = { x: e.clientX, y: e.clientY, far: 0 };
   });
   field.addEventListener("pointermove", (e) => {
-    awake = performance.now();
     if (root.hidden || rig.move(e) || !drag) return;
     const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
     drag.far = Math.max(drag.far, Math.hypot(dx, dy));
@@ -1537,7 +1536,8 @@ export function realm({
       meter.sim += (performance.now() - began - meter.sim) * 0.1;
       village.events.length = 0;
       if (rig.step(dt)) follow();
-      world.adapt(gap, t, pause < 26 ? 16.7 : 33.4);
+      const nap = pause === NAPPING && saving() < 2;
+      if (!nap) world.adapt(gap, t, budgetOf(pause));
       world.draw([], 0, dt, lag / 0.05);
       place();
       heard += dt;
@@ -1546,7 +1546,7 @@ export function realm({
         ambience(village.life, { x: world.x, z: world.z, reach }, heard);
         heard = 0;
       }
-      return true;
+      return nap ? "siesta" : true;
     },
     /** For the workshop panel. */
     get facts() {

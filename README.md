@@ -89,7 +89,7 @@ Desde la comandancia podés entrenar peones y ordenar la movilización. La movil
 | Acciones de la selección                                | Q, E, R, T, Y                                                                              |
 | Pausa, ayuda y menú                                     | Espacio, F1 y Esc                                                                          |
 
-En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Gráficos** elige entre completos, a 60 cuadros por segundo, y livianos, a 30 y con menos detalle. Si el equipo no alcanza, el juego baja la nitidez y, en último caso, pasa solo a los livianos. Lo que elijas a mano se respeta. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**, y **Volumen** regula todo junto. Todas las preferencias quedan guardadas en este navegador.
+En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Gráficos** elige entre completos, a 60 cuadros por segundo; livianos, a 30 y con menos detalle; y mínimos, a 10 en el pueblo y 20 en batalla, sin humo ni pájaros. Tras 20 segundos sin tocar nada, el pueblo baja a 10 cuadros y vuelve apenas movés el mouse o tocás la pantalla. Si el equipo no alcanza, el juego baja la nitidez y, en último caso, pasa solo a los livianos. Lo que elijas a mano se respeta. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**, y **Volumen** regula todo junto. Todas las preferencias quedan guardadas en este navegador.
 
 ## Producción y destinos
 
