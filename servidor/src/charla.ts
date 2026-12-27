@@ -230,6 +230,8 @@ export class Charla {
       case "/resolver":
         this.settle(body.message, body.act, body.days);
         return Response.json({ reports: this.reports() });
+      case "/cuenta":
+        return Response.json({ days: this.volume(body.now) });
       case "/limpiar":
         this.sweep(body.now);
         return Response.json({});
@@ -239,6 +241,14 @@ export class Charla {
       default:
         return Response.json({}, { status: 404 });
     }
+  }
+
+  /** How much is said each day and by how many. Never what, nor who. */
+  private volume(since: number) {
+    return this.rows<{ day: string; kind: string; n: number; people: number }>(
+      "SELECT date(at/1000,'unixepoch','-3 hours') AS day, substr(room,1,1) AS kind, COUNT(*) AS n, COUNT(DISTINCT author) AS people FROM message WHERE at>=? GROUP BY 1,2",
+      since
+    );
   }
 
   /** What was said does not stay forever. Runs every night. */
