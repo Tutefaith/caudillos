@@ -160,7 +160,10 @@ export function talkPage({ root, talk, day, notice, faction }) {
       return `<div class="line mine"><p><span class="quiet">Un mensaje de alguien que silenciaste.</span></p></div>`;
     const active = m.id === open,
       can = !m.mine || talk.settings,
-      chips = (m.reactions ?? []).filter((r) => face[r.kind]),
+      // Always in the same order, whoever came first.
+      chips = KINDS.flatMap(
+        ([id]) => m.reactions?.find((r) => r.kind === id) ?? [],
+      ),
       { last, n } = m.answers ?? {};
     const own = view ? 0 : (talk.threads.get(m.id)?.unread ?? 0);
     return `<div class="line${m.mine ? " mine" : ""}${active ? " open" : ""}${can ? " can" : ""}${talk.forMe(m) ? " named" : ""}" data-id="${m.id}">

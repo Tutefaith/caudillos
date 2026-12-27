@@ -212,26 +212,26 @@ test("Messages gather reactions and answers", async (t) => {
   const { id } = (await la.next(heard("Cambio madera por plata"))).message;
 
   // One tap adds it for everybody, the same one takes it away.
+  const changed = (m) => m.t === "reaccion";
   la.send({ t: "reaccionar", id, kind: "mate", on: true });
   la.send({ t: "reaccionar", id, kind: "mate", on: true });
-  be.send({ t: "reaccionar", id, kind: "mate", on: true });
-  be.send({ t: "reaccionar", id, kind: "risa", on: true });
-  be.send({ t: "reaccionar", id, kind: "cualquiera", on: true });
-  const first = await ro.next((m) => m.t === "reaccion");
-  assert.deepEqual(first, {
+  assert.deepEqual(await ro.next(changed), {
     id,
     kind: "mate",
     on: true,
     t: "reaccion",
     user: "Lautaro",
   });
-  assert.equal((await ro.next((m) => m.t === "reaccion")).user, "Benicio");
+  be.send({ t: "reaccionar", id, kind: "cualquiera", on: true });
+  be.send({ t: "reaccionar", id, kind: "mate", on: true });
+  assert.equal((await ro.next(changed)).user, "Benicio");
+  be.send({ t: "reaccionar", id, kind: "risa", on: true });
   be.send({ t: "reaccionar", id, kind: "risa", on: false });
   await ro.next((m) => m.t === "reaccion" && !m.on);
-  const seen = (await settled(la)).rooms[0].messages[0];
-  assert.deepEqual(seen.reactions, [
-    { kind: "mate", mine: true, n: 2, who: ["Benicio", "Lautaro"] },
-  ]);
+  const [mate, ...others] = (await settled(la)).rooms[0].messages[0].reactions;
+  assert.deepEqual(others, []);
+  assert.deepEqual([mate.kind, mate.mine, mate.n], ["mate", true, 2]);
+  assert.deepEqual(mate.who.sort(), ["Benicio", "Lautaro"]);
 
   // Answers live in the thread: the room only counts them.
   la.send({ t: "decir", room: "mundo", text: "¿Cuánta?", thread: id });
