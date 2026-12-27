@@ -151,7 +151,16 @@ const SOIL: [f64; 20] = [
     0.07,0.08,0.44,0.36,0.05,
     0.46,0.20,0.03,0.11,0.20
 ]
-fn omens(x: f64, y: f64, n: u64) -> u64 { dice(dice(dice(y.to_u64()*1543+x.to_u64()*389+n*7919+41))) }
+/// Luck of a cell. `dice` alone keeps neighbours in step, so its high half is
+/// multiplied back in: two questions about one cell share nothing.
+fn omens(x: f64, y: f64, n: u64) -> u64 {
+    let v = dice(y.to_u64()*1543+x.to_u64()*389+n*7919+41)
+    for _ in 0..4u64 {
+        let high = v/65536
+        v = dice((v+high*(high+40503))%4294967296)
+    }
+    v
+}
 /// Weight of a kind on a cell: its own ground and the ground around it, so
 /// that a town at the foot of the sierra already finds metal.
 fn soil(x: f64, y: f64, k: u64) -> f64 {
@@ -429,6 +438,8 @@ test "The land promises what its ground can give" {
     let free: f64 = 0.0
     let shares = Vec.filled<f64>(20,0.0)
     let cells = Vec.filled<f64>(4,0.0)
+    let full = Vec.filled<f64>(20,0.0)
+    let pairs: f64 = 0.0
     for y in 0..ROWS {
         for x in 0..COLS {
             let a = x.to_f64()
@@ -447,11 +458,20 @@ test "The land promises what its ground can give" {
                     shares[t*5+k] += share
                 }
                 assert sum > 0.999 && sum < 1.001
-                if rich > 0.0 { found += 1.0; assert promise(a,b,rich-1.0) > 0.8 }
+                if rich > 0.0 {
+                    found += 1.0
+                    full[t*5+rich.to_u64()-1] += 1.0
+                    if bonanza(a+2.0,b-1.0) > 0.0 { pairs += 1.0 }
+                    assert promise(a,b,rich-1.0) > 0.8
+                }
             }
         }
     }
     assert found > free*0.01 && found < free*0.05
+    // The rich ones follow their ground and form no pattern.
+    assert pairs < found*0.2
+    assert full[0]+full[4] > 2.0*(full[1]+full[2]+full[3])
+    assert full[12]+full[13] > 2.0*(full[10]+full[11]+full[14])
     // Cattle and wheat on the pampa, metal and stone in the sierra.
     assert shares[4]+shares[0] > 0.7*cells[0]
     assert shares[6] > shares[5] && shares[6] > shares[9]
