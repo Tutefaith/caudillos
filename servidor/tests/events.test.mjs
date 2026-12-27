@@ -127,7 +127,7 @@ async function trades(t) {
   assert.equal(fight.place, "Contrabandistas");
   assert.equal(fight.side, 0);
   assert.equal(fight.won, true);
-  assert.deepEqual(fight.loot, new Array(4).fill(rule(17, deal.level)));
+  assert.deepEqual(fight.loot, new Array(5).fill(rule(17, deal.level)));
   state = await wait((s) => s.marches.length === 0);
   // Without the caudillo, who may have come back wounded.
   await ask({ ...march, troops: [1, 0, 0], hero: false }, "a quién atacar");
@@ -174,7 +174,7 @@ async function raids(t) {
   assert.equal(last(state, "malon").name, threat.user);
   assert.deepEqual(
     threat.price,
-    [0, 1, 2, 3].map((r) => rule(35, sum(state.towns[0].levels), r))
+    [0, 1, 2, 3, 4].map((r) => rule(35, sum(state.towns[0].levels), r))
   );
   state = await ask({ op: "parlamentar", town, march: threat.id });
   assert.equal(state.threats.length, 0);
