@@ -7,7 +7,7 @@ import { banks, curve, meet, read, surface, through } from "./lineas.js";
 const AT = "caudillos/mapa/1/"; // a new painting takes a new number
 const LEVELS = [8, 16, 32, 64]; // pixels per cell of each set of tiles
 const TILE = 512,
-  BLOCK = 512, // pixels of the screen
+  BLOCK = 256, // pixels of the screen: small, so none of them holds a frame
   REGION = 64, // cells of each file of near lines
   LOADS = 6;
 const NOTHING = new Set(
@@ -321,6 +321,7 @@ export class Ground {
   /** The colours of who rules, as a wash over the relief. */
   wash(c, place) {
     if (!this.colours) return;
+    c.imageSmoothingQuality = "low"; // it is a blur already
     c.globalCompositeOperation = "multiply";
     c.globalAlpha = 0.52;
     c.drawImage(this.colours, ...place);
@@ -392,11 +393,9 @@ export class Ground {
         -(block.y * BLOCK) % 256,
       ]),
     );
-    c.globalCompositeOperation = "overlay";
     c.globalAlpha = Math.min(0.42, 0.14 + density / 150);
     c.fillStyle = p;
     c.fillRect(0, 0, BLOCK, BLOCK);
-    c.globalCompositeOperation = "source-over";
     c.globalAlpha = 1;
   }
   /** Little trees where the land of the game is woodland. */
@@ -555,7 +554,7 @@ export class Ground {
   }
   drop(name) {
     for (const b of this[name]?.blocks.values() ?? [])
-      if (b.canvas && this.spare.length < 24) this.spare.push(b.canvas);
+      if (b.canvas && this.spare.length < 80) this.spare.push(b.canvas);
     this[name] = null;
   }
   forget(layer, most) {
@@ -569,7 +568,7 @@ export class Ground {
   }
 }
 
-/** A square of rough paper with strokes of a dry brush, around middle grey. */
+/** A square of rough paper with strokes of a dry brush. */
 function paper() {
   const N = 256,
     canvas = document.createElement("canvas");
@@ -606,7 +605,9 @@ function paper() {
     blots = field(7, 6);
   for (let n = 0; n < N * N; n++) {
     const v = 128 + fine[n] * 7 + tooth[n] * 13 + strokes[n] * 7 + blots[n] * 9;
-    data.data.set([v + 1, v, v - 2, 255], n * 4);
+    // Light or shadow, more of it the farther from grey.
+    const tone = v > 128 ? 255 : 0;
+    data.data.set([tone, tone, tone, Math.abs(v - 128) * 2], n * 4);
   }
   c.putImageData(data, 0, 0);
   return canvas;
