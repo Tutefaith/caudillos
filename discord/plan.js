@@ -113,7 +113,7 @@ export const TEXTS = {
   bienvenida: `# Caudillos
 Un juego de estrategia online sobre las guerras civiles argentinas. Fundás un pueblo, elegís facción, juntás tropa y disputás un mapa que va del Alto Perú a la Patagonia, con Chile, Paraguay, la Banda Oriental y el sur del Brasil.
 
-El mundo sigue aunque no estés. Se juega en el navegador, en compu o celular.
+El mundo sigue aunque no estés. Se juega en el navegador, en compu o celular: **https://caudillos.xyz**
 
 **Lo estamos haciendo entre todos, a la vista:**
 💡 Proponé y votá en <#ideas>
@@ -138,10 +138,7 @@ Quien no las cumpla puede quedar en silencio o afuera.`,
 • Batallas que podés jugar o dejar en manos de tu tropa
 • Malones, contrabandistas y sequías
 • Personas y animales en 3D
-
-**En camino**
-• Charla dentro del juego
-• Dirección propia para el juego
+• Charla dentro del juego: general, por facción y cartas privadas
 
 **Más adelante**
 • Temporadas de unos tres meses
