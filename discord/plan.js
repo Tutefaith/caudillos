@@ -136,9 +136,11 @@ Quien no las cumpla puede quedar en silencio o afuera.`,
 • Mapa del Virreinato, Chile y el sur del Brasil, con cinco facciones
 • Pueblos con economía que sigue sin vos, y ciudades para conquistar
 • Batallas que podés jugar o dejar en manos de tu tropa
+• Tiempo de viaje a la vista antes de mandar tropa, y ataques que se pueden cancelar en camino
 • Malones, contrabandistas y sequías
 • Personas y animales en 3D
 • Charla dentro del juego: general, por facción y cartas privadas
+• Gráficos livianos y mínimos para equipos flojos
 
 **Más adelante**
 • Temporadas de unos tres meses
