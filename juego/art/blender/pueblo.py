@@ -1,6 +1,6 @@
 # Buildings that appear as a settlement grows, and the work sites out in the country.
 from vida import *
-H=.3; W90=pi/2; NIV=0
+H=.3; W90=pi/2; NIV=0; hypot=math.hypot
 def rosa(): return tex('rosa','white_rough_plaster',.55,(.72,.42,.33),.5,.9)
 def ocre(): return tex('ocre','worn_plaster_wall',.5,(.82,.62,.36),.5,.9)
 def cruz(P,M,x,y,z,s=1): rod(M['iron'],P,(x,y,z),(x,y,z+.42*s),.02*s); rod(M['iron'],P,(x-.12*s,y,z+.29*s),(x+.12*s,y,z+.29*s),.018*s)
@@ -209,3 +209,59 @@ SPR.update({'capilla':(capilla,H,7.6,6.4,1.4),'iglesia':(iglesia,H,13.6,10.4,2),
 'puesto1':(puesto(1),H,6,3.6,.6),'puesto2':(puesto(2),H+.1,6,3.6,.6),'palenque':(palenque,H,4.2,2.8,.3),'corral_a':(corral(False),0,8,5.6,.3),'corral_b':(corral(True),0,8,5.6,.3),'parva':(parva,0,4.6,4,.7),'farol':(farol,0,4.8,3.2,.9),'piramide':(piramide,H,5.4,5.6,1.4),'surcos':(surcos,H,6.8,5.4,0),'huerta':(huerta,H,6.2,4.2,.1),'maiz':(maiz,H,5.8,4.6,.3),
 'bocamina':(bocamina,.1,8.6,7,.8),'mineral':(mineral,0,3,2.4,.1),'frente':(frente,H*.6,8.6,7,.8),'bloques':(bloques,H,3.2,2.6,.2),'cabria':(cabria,.4,5,5,1.1),'troncos':(troncos,H,4.4,3.4,.3),'tablas':(tablas,H-.7,6.4,3.4,.3),'cobertizo':(cobertizo,H,8,5,.8),'ropa':(ropa,H,5.4,3.2,.5)})
 SPR['tahona']=(tahona,0,4.2,3.4,.4); SPR.update({f'muela{i}':(muela(i),0,2,2,.45) for i in range(16)}); SPR.update({f'sierra{i}':(sierra(i),-.25,7.4,5.6,1.3) for i in range(6)})
+# ---------------------------------------------------------------- hides, and the land before anybody works it
+def pelo(name,a,b=None,seam=.52,scale=1.7):
+    """Hair of a cow, of one colour or pied."""
+    if name in MATS: return MATS[name]
+    m=mat(name,a,.85,noise=.3,scale=22,bump=.5)
+    if not b: return m
+    n=m.node_tree.nodes; l=m.node_tree.links; p=n['Principled BSDF']; src=p.inputs['Base Color'].links[0].from_socket; c=n.new('ShaderNodeTexCoord'); t=n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=scale; t.inputs['Detail'].default_value=3; l.new(c.outputs['Object'],t.inputs['Vector'])
+    r=n.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=seam-.012; r.inputs['From Max'].default_value=seam+.012; l.new(t.outputs['Fac'],r.inputs['Value']); x=n.new('ShaderNodeMix'); x.data_type='RGBA'; l.new(r.outputs[0],x.inputs['Factor']); l.new(src,x.inputs['A']); x.inputs['B'].default_value=(*b,1); l.new(x.outputs['Result'],p.inputs['Base Color']); return m
+HIDE=[(.0,-1.02),(.13,-1.0),(.2,-.84),(.36,-.76),(.6,-.9),(.74,-.78),(.62,-.56),(.5,-.38),(.46,-.1),(.48,.18),(.54,.4),(.76,.62),(.7,.8),(.48,.76),(.26,.82),(.08,.9),(.03,1.12),(.0,1.13)]
+def cuero(m,P,at,size=.6,thick=.022):
+    """A whole hide. `at(x, y)` says where each point of it falls."""
+    edge=HIDE+[(-x,y) for x,y in HIDE[-2:0:-1]]
+    return surf(m,P,[[at(x*q*size,y*q*size) for x,y in edge] for q in(.02,.3,.6,.85,1)],thick=thick)
+def pampa(i): return pelo(*[('colorado',(.165,.062,.03)),('overo',(.16,.06,.03),(.62,.54,.42),.5),('barcino',(.36,.2,.095)),('yaguane',(.035,.027,.024),(.6,.53,.43),.53)][i%4])
+def estaca(P,M,x,y,h=.16): rod(M['cane'],P,(x,y,0),(x*1.03,y*1.03,h),.022,.018,6)
+def cueros(P,M):
+    # Staked out on the ground, hair down, and one laced to a frame.
+    raw=mat('carnaza',(.55,.38,.22),.7,noise=.22,scale=5,bump=.3)
+    for i,(x,y,r,m) in enumerate([(-1.15,-.35,.15,pampa(1)),(.12,-.55,-.2,raw),(1.3,-.3,.3,pampa(0))]):
+        G=sub(P,(x,y,0),r); cuero(m,G,lambda a,b:V(a,b,.06+.05*hypot(a,b)+.01*sin(a*9+b*7)),.72,.025); [estaca(G,M,a*.74,b*.74) for a,b in HIDE[1:-2:3]+[(-a,b) for a,b in HIDE[1:-2:3]]]
+    G=sub(P,(-.35,.72,0),.1); [rod(M['beam'],G,(s*.72,0,0),(s*.68,.2,1.62),.045,.035) for s in(-1,1)]; [rod(M['beam'],G,(-.86,.02+.18*z/1.6,z),(.86,.02+.18*z/1.6,z+.02),.034) for z in(.16,1.5)]
+    cuero(pampa(3),G,lambda a,b:V(a,-.03+.1*(.83-b)/.8,.83-b),.6,.02)
+    for a,b in HIDE[1:-1:2]:
+        for s in(-1,1): e=V(s*a*.6,.0+.1*(.83-b*.6),.83-b*.6); q=V(s*.7,.1,e.z*1.0) if abs(b)<.7 else V(s*a*.72,.02+.18*(.16 if b>0 else 1.5)/1.6,.18 if b>0 else 1.5); rod(M['rope'],G,e,q,.009,None,5)
+def varal(P,M):
+    # Hides over a pole, hair out.
+    for s in(-1,1): rod(M['beam'],P,(s*1.5,-.24,0),(s*1.44,.05,1.3),.04,.03); rod(M['beam'],P,(s*1.5,.24,0),(s*1.44,-.05,1.3),.04,.03)
+    rod(M['beam'],P,(-1.75,0,1.2),(1.75,0,1.22),.04)
+    for i,x in enumerate((-.98,-.02,.95)): cuero(pampa(i+(i>1)),P,lambda a,b,x=x,i=i:V(x+a,(.055+.05*min(1,abs(b)/.3))*(1 if b>.1 else -1 if b<-.1 else b*10),1.27-abs(b-.06*(i-1))-.0+.015*sin(a*12)),.74,.02)
+def filon(P,M):
+    boulders(P,veined(),[('namaqualand_cliff_02',.1,.75,-.35,.17,.1),('namaqualand_boulder_03',-1.5,.1,-.12,.75,2),('namaqualand_boulder_05',1.45,.05,-.12,.8,1.2),('namaqualand_boulder_05',.05,-.35,-.1,.62,2.4),('namaqualand_boulder_05',-.75,-.8,-.05,.3,4),('namaqualand_boulder_03',.95,-.9,-.05,.26,1)]); nuggets(P,(.1,-.95,.02),9,.4,.03)
+def pedregal(P,M):
+    boulders(P,M['stone'],[('namaqualand_boulder_02',.25,.8,-.15,1.15,.5),('namaqualand_boulder_03',-1.45,.35,-.1,.95,1),('namaqualand_boulder_05',1.7,.1,-.1,.8,3),('namaqualand_boulder_02',-.35,-.5,-.08,.6,2.2),('namaqualand_boulder_05',.85,-.75,-.05,.42,1),('namaqualand_boulder_05',-1.6,-.85,-.05,.34,4),('namaqualand_boulder_03',.15,-1.25,-.04,.22,2)])
+def vega(P,M):
+    # Black soil under tall grass in flower: good land for a farm.
+    G=island('vega',[(.12,.19,.045),(.2,.28,.075),(.3,.34,.12),(.15,.23,.055)],.8); vs=[];fs=[]; put=0
+    while put<5200:
+        x,y=rnd.uniform(-2.5,2.5),rnd.uniform(-1.55,1.55); e=hypot(x/2.5,y/1.55)+.14*sin(x*3.1)+.12*sin(y*5+x)
+        if e>1: continue
+        put+=1; h=rnd.uniform(.3,.62)*(1.1-.8*max(0,e)**2); a=rnd.uniform(0,2*pi); d=V(cos(a),sin(a),0)*h*rnd.uniform(.1,.55); t=V(-sin(a),cos(a),0)*.016; o=V(x,y,0); k=len(vs); vs+=[tuple(o-t),tuple(o+t),tuple(o+d*.35+t*.8+V(0,0,h*.65)),tuple(o+d*.35-t*.8+V(0,0,h*.65)),tuple(o+d+V(0,0,h))]; fs+=[(k,k+1,k+2,k+3),(k+3,k+2,k+4)]
+    pydata(G,P,vs,fs)
+    for name,c,n in(('flora',(.62,.5,.2),44),('florb',(.4,.24,.46),34)):
+        pts=[(rnd.gauss(0,1.0),rnd.gauss(0,.6)) for _ in range(n)]; body(mat(name,c,.6,noise=.2,bump=0),P,[((x,y,rnd.uniform(.42,.58)),(.038,.038,.026),(0,0,0)) for x,y in pts if hypot(x/2.2,y/1.3)<1],.02,0)
+def i_cueros(P,M):
+    # Folded in three with the hair out, and a shank hanging in front.
+    for i,(m,w,z) in enumerate([(pampa(2),.5,.0),(pampa(0),.47,.15),(pampa(1),.45,.3)]):
+        rows=[]
+        for k in range(15):
+            u=k/14*pi; rows.append([V(-w+2*w*j/10,-.3+.6*(k/14),z+.075+.06*sin(u)) for j in range(11)])
+        surf(m,P,rows,close=False,thick=.12)
+    cuero(pelo('doblez',(.16,.06,.03),(.62,.54,.42),.57),P,lambda a,b:V(a,-.33-.03*(b>-.1),.44-max(0,b+.45)*.75) if b>-.45 else V(a,-.33+(-.45-b)*1.0,.46),.62,.03)
+def i_vaqueria(P,M):
+    N=cloth(); N['pelaje']=pelo('icono',(.17,.062,.03),(.62,.54,.42),.56,1.5); G=sub(P,(-.05,-.3,0),pi/2-.25,1.5); vaca(N,G,'idle',0)
+    for x in(-1.5,-.5,.5,1.5): rod(M['beam'],P,(x,.75,0),(x+rnd.uniform(-.03,.03),.75,1.5),.09,.075,8)
+    for z in(.55,1.15): rod(M['beam'],P,(-1.75,.72,z),(1.75,.72,z+.03),.06)
+SPR.update({'cueros':(cueros,H,6.6,4.6,.5),'varal':(varal,H,5.6,3.6,.5),'filon':(filon,0,7,5,.5),'pedregal':(pedregal,H*.6,7.4,5.4,.6),'vega':(vega,H,6.4,4.4,.2)})

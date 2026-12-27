@@ -2,14 +2,26 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Game } from "../src/game.js";
-import { FIELDS, paths, pieces, SITES, souls, stage } from "../src/plano.js";
-import { land } from "../src/shore.js";
+import {
+  COUNTRY,
+  FIELDS,
+  paths,
+  pieces,
+  SITES,
+  souls,
+  spot,
+  stage,
+  workOf,
+} from "../src/plano.js";
+import { land, shore } from "../src/shore.js";
 import { Life } from "../src/vida.js";
 
 const engine = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 const levels = (n) => new Array(10).fill(n);
+const everywhere = (n) => new Array(16).fill(n);
+const KINDS = [0, 1, 2, 3, 4]; // chacra, aserradero, mina, cantera, vaquería
 const village = (map, l, troops = [12, 8, 3]) =>
   Game.village(engine, { map, civ: 3, hero: true, troops, levels: l });
 const life = (map, l, o = {}) =>
@@ -74,17 +86,94 @@ test("Nadie camina sobre el agua ni se pierde", () => {
       for (const a of place.agents) assert(place.frame(a), a.kind);
     }
 });
-test("Cada recurso tiene su lugar en el campo y crece con el nivel", () => {
+test("Cada lugar del campo muestra lo que hay y crece con el nivel", () => {
+  for (const kind of KINDS)
+    for (const n of FIELDS) {
+      const lots = new Array(6).fill(kind),
+        only = (k) => everywhere(0).map((_, i) => (i === n ? k : 0)),
+        own = (k) =>
+          pieces(1, only(k), 1, lots).filter(
+            (p) =>
+              Math.hypot(p.x - SITES[n][0], p.z - SITES[n][1]) < 6.5 &&
+              (p.wild === null || p.wild === n),
+          ),
+        wild = own(0);
+      // Before anybody works there, the land itself; later, none of it.
+      assert(wild.length > 0 && wild.every((p) => p.wild === n), `obra ${n}`);
+      assert(own(1).length > 0 && own(1).every((p) => p.wild === null));
+      assert(own(10).length > own(1).length);
+      assert(SITES[n][1] < 0);
+      assert(paths(only(1), 1, lots)(...SITES[n]) < 0);
+      const place = life(1, only(3), { lots });
+      assert(place.agents.some((a) => a.kind === "peon"));
+      assert.equal(place.sources.length, 1);
+    }
+});
+test("Los caminos llegan solo a los lugares trabajados", () => {
+  const none = paths(everywhere(0)),
+    one = paths(everywhere(0).map((_, n) => (n === 15 ? 1 : 0)));
+  for (const n of FIELDS) assert(none(...SITES[n]) > 1, `obra ${n}`);
+  assert(one(...SITES[15]) < 0.2);
+  for (const n of FIELDS.filter((n) => n !== 15))
+    assert(one(...SITES[n]) > 1, `obra ${n}`);
+});
+test("Los diez lugares entran en el encuadre y no se pisan", () => {
+  const [x1, z1, x2, z2] = COUNTRY;
   for (const n of FIELDS) {
-    const only = (k) => levels(0).map((_, i) => (i === n ? k : 0)),
-      count = (k) => pieces(1, only(k)).length - pieces(1, levels(0)).length;
-    assert(count(1) > 0);
-    assert(count(10) > count(1));
-    // Out of town, with trodden ground and people at work.
-    assert(SITES[n][1] < 0);
-    assert(paths(only(1))(...SITES[n]) < 0);
-    const place = life(1, only(3));
-    assert(place.agents.some((a) => a.kind === "peon"));
-    assert(place.sources.length === 1);
+    const [x, z] = SITES[n];
+    assert(x - 3 > x1 && x + 3 < x2 && z - 3 > z1 && z + 2 < z2, `obra ${n}`);
+    for (const m of FIELDS)
+      if (m !== n)
+        assert(Math.hypot(x - SITES[m][0], z - SITES[m][1]) > 8, `${n} y ${m}`);
   }
+});
+test("Cualquier trabajo sirve en cualquier lugar, en los cuatro terrenos", () => {
+  for (const map of [0, 1, 2, 3])
+    for (const kind of KINDS)
+      for (const level of [3, 10]) {
+        const lots = new Array(6).fill(kind),
+          name = `tierra ${kind}, mapa ${map}, nivel ${level}`,
+          place = life(map, everywhere(level), { lots, busy: [0, 10] });
+        for (const n of FIELDS) {
+          const near = (a) =>
+            Math.hypot(a.x - SITES[n][0], a.z - SITES[n][1]) < 6;
+          assert(land(map, ...SITES[n], 2.5), `obra ${n}, ${name}`);
+          assert(shore(map, ...SITES[n]) > 3.5, `obra ${n}, ${name}`);
+          assert(
+            place.agents.some((a) => a.kind === "peon" && near(a)),
+            `sin gente en la obra ${n}, ${name}`,
+          );
+          const way = place.route(spot(-3.6, -8), SITES[n]);
+          assert(way.length > 0, `no se llega a la obra ${n}, ${name}`);
+          assert(near({ x: way.at(-1)[0], z: way.at(-1)[1] }));
+        }
+        const count = (k) => FIELDS.filter((n) => workOf(n, lots) === k).length;
+        assert(place.saws.length >= count(2), name);
+        assert.equal(place.mills.length, count(3), name);
+        for (let t = 0; t < 160; t++) {
+          place.step(0.2);
+          if (t % 20 === 0)
+            for (const a of place.agents)
+              if (a.go !== "drill")
+                assert(
+                  land(map, a.x, a.z, 0.05),
+                  `${a.kind} ${a.go} en ${a.x.toFixed(1)}, ${a.z.toFixed(1)}, ${name}`,
+                );
+        }
+        for (const a of place.agents) assert(place.frame(a), a.kind);
+      }
+});
+test("La tierra sin trabajar se despeja cuando empieza la obra", () => {
+  const lots = [2, 1, 4, 3, 0, 4],
+    near = (l, n) => l.pieces.filter((p) => p.wild === n);
+  const before = life(1, everywhere(0), { lots }),
+    during = life(1, everywhere(0), { lots, busy: [0, 10, 11] });
+  assert(near(before, 10).length > near(during, 10).length);
+  assert(near(before, 11).length > near(during, 11).length);
+  assert.equal(during.pieces.filter((p) => p.name === "obra").length, 3);
+  const beasts = (l) => l.agents.filter((a) => a.kind === "vaca").length;
+  assert(
+    beasts(before) >
+      beasts(life(1, everywhere(0), { lots: [2, 1, 2, 3, 0, 0] })),
+  );
 });

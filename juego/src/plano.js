@@ -1,7 +1,7 @@
 // The plan of a settlement: streets, plaza, lots and the works out in the
 // country. Only for looks. reglas/batalla.blood holds the places of the ten
 // buildings and tests/plano.test.js checks that both agree.
-import { land } from "./shore.js";
+import { land, shore } from "./shore.js";
 
 const COS = Math.cos(0.3),
   SIN = Math.sin(0.3);
@@ -25,12 +25,12 @@ export const SITES = [
   [-7.52, 15.13],
   [-9.06, 24.71],
   // Six more out in the country. What each one is depends on the land.
-  [-4.5, -27],
-  [-3.5, -16],
-  [-34, -27],
-  [-35, -14.5],
-  [-22, -28],
-  [-5, -6.5],
+  [-20.9, -14.4],
+  [-21.8, -27.2],
+  [-9.2, -28],
+  [-34.8, -26.6],
+  [-35, -14],
+  [-34.8, -2.2],
 ];
 /** Building that stands on a place: the first ten are always the same. */
 const LANDS = [1, 2, 3, 4, 10];
@@ -38,6 +38,8 @@ export const FIRST_LAND = [0, 1, 2, 3, 4, 4];
 export const workOf = (n, land = FIRST_LAND) =>
   n < 10 ? n : LANDS[land[n - 10]];
 export const FIELDS = [1, 2, 3, 4, 10, 11, 12, 13, 14, 15]; // out in the country
+/** What the camera has to fit to see the whole country: x, z, x, z. */
+export const COUNTRY = [-39.5, -33.5, -5, 0.5];
 
 export const stages = [
   "Asentamiento",
@@ -101,17 +103,57 @@ const STREETS = [
   [-20.4, 8.2, -15, 8.2, 0.55, 3],
   [-25.4, 7.8, -20.4, 7.8, 0.5, 4],
 ];
-// The road to the country and its branches, on the field.
-const CROSS = [-21.4, -14.4];
+// The road to the country grows like a tree: each stretch leaves from another
+// one, or from the edge of town, and only those that lead to a work are open.
 const GATE = spot(-3.6, -11.6);
-export const ROADS = [
-  [GATE, [-20.6, -4.6], 0.8],
-  [[-20.6, -4.6], CROSS, 0.8],
-  [CROSS, [-25.4, -17.6], 0.6],
-  [CROSS, [-18, -18.8], 0.6],
-  [CROSS, [-17.6, -8.4], 0.6],
-  [CROSS, [-26, -10.2], 0.6],
-];
+const ROADS = {
+  gate: [null, GATE],
+  fork: ["gate", [-20.8, -4.4], 0.75],
+  cross: ["fork", [-21.4, -9.5], 0.75],
+  west: ["cross", [-26, -13.9], 0.6],
+  corner: ["cross", [-17.8, -10.9], 0.6],
+  east: ["corner", [-15.9, -14.6], 0.6],
+  south: ["west", [-22.8, -20.4], 0.6],
+  low: ["south", [-21, -23.2], 0.55],
+  bend: ["low", [-17.4, -26.2], 0.5],
+  hill: ["south", [-24.2, -24.3], 0.5],
+  ridge: ["hill", [-28.4, -26.6], 0.5],
+  door: ["south", [-24.8, -21.6], 0.5],
+  gap: ["cross", [-24.9, -9], 0.5],
+  pass: ["fork", [-27.4, -2.6], 0.5],
+  // One end for each place.
+  1: ["door", [-26.8, -20.4], 0.5],
+  2: ["east", [-16, -18.6], 0.5],
+  3: ["fork", [-17, -7.4], 0.5],
+  4: ["gap", [-26.4, -8.6], 0.5],
+  10: ["cross", [-21, -12.4], 0.5],
+  11: ["low", [-21.4, -24.8], 0.5],
+  12: ["bend", [-10.2, -26], 0.5],
+  13: ["ridge", [-33.2, -24.6], 0.5],
+  14: ["west", [-33.6, -12.6], 0.5],
+  15: ["pass", [-33.8, -1.2], 0.5],
+};
+const reach = (places) => {
+  const open = new Set();
+  for (let at of places)
+    for (; ROADS[at][0] && !open.has(String(at)); at = ROADS[at][0])
+      open.add(String(at));
+  return [...open].map((at) => {
+    const [from, to, w] = ROADS[at];
+    return [...ROADS[from][1], ...to, w];
+  });
+};
+// Bare ground around the men of each kind of work: places and radius.
+const YARDS = {
+  1: [
+    [0.9, 0.2, 1.5],
+    [-1.4, 2.6, 1.2], // the ploughed land
+  ],
+  2: [[0, 0.4, 3]],
+  3: [[0, 0.8, 3]],
+  4: [[0, 0.8, 3]],
+  10: [[0.8, 0.4, 1.9]],
+};
 const segment = (x, y, a, b, c, d) => {
   const dx = c - a,
     dy = d - b,
@@ -126,10 +168,14 @@ const box = (x, y, w, h) =>
   Math.min(Math.max(Math.abs(x) - w, Math.abs(y) - h), 0);
 
 /** Distance to trodden ground: below zero inside a street, a yard or a work. */
-export function paths(levels, side = 1) {
+export function paths(levels, side = 1, lots = FIRST_LAND) {
   const s = stage(levels),
     streets = STREETS.filter((l) => l[5] <= s),
-    fields = FIELDS.filter((n) => levels[n]);
+    fields = FIELDS.filter((n) => levels[n]),
+    roads = reach(fields),
+    yards = fields.flatMap((n) =>
+      YARDS[workOf(n, lots)].map(([u, v, r]) => [...beside(n, u, v), r]),
+    );
   return (x, z) => {
     x *= side;
     z *= side;
@@ -139,60 +185,109 @@ export function paths(levels, side = 1) {
     if (levels[7]) d = Math.min(d, box(u + 12.1, v - 5, 2.6, 1.6));
     for (const [a, b, c, e, w] of streets)
       d = Math.min(d, segment(u, v, a, b, c, e) - w);
-    if (fields.length)
-      for (const [a, b, w] of ROADS)
-        d = Math.min(d, segment(x, z, a[0], a[1], b[0], b[1]) - w);
-    for (const n of fields)
-      d = Math.min(
-        d,
-        Math.hypot(x - SITES[n][0], z - SITES[n][1]) - (n === 1 ? 1.2 : 3.4),
-      );
+    for (const [a, b, c, e, w] of roads)
+      d = Math.min(d, segment(x, z, a, b, c, e) - w);
+    for (const [a, b, r] of yards)
+      d = Math.min(d, Math.hypot(x - a, z - b) - r);
     return d * 1.05;
   };
 }
 
-// Fields grow with their level: name, place around the centre, first level.
+// Works grow with their level: name, place around the centre, first level and
+// size. Ten of them share the country, so none goes beyond some four paces.
 const WORKSHOPS = {
   1: [
-    ["granja", -1.8, 1, 1],
-    ["casa", 3.6, -2.4, 1],
-    ["huerta", 3.4, 2, 2],
-    ["surcos", -2.2, 5.6, 3],
-    ["corral", -2.4, -5, 4],
-    ["parva", 0.9, -1.9, 5, 0.8],
-    ["maiz", -7, 1.2, 6],
-    ["cobertizo", 3.6, -5.8, 7],
-    ["frutales", 4, 5.8, 8, 0.75],
-    ["huerta", -7.2, -2.6, 9],
-    ["parva", 1.6, -4.4, 10, 0.75],
+    ["granja", -1.9, -0.7, 1, 0.85],
+    ["casa", 2.6, -2.3, 1, 0.85],
+    ["huerta", 3, 1, 2, 0.75],
+    ["surcos", -1.4, 2.6, 3, 0.7],
+    ["parva", 0.3, -2.6, 4, 0.7],
+    ["maiz", 1.1, -4.5, 5, 0.7],
+    ["frutales", 1.2, 4.2, 7, 0.65],
+    ["cobertizo", -1.7, -3.6, 8, 0.65],
+    ["parva", -4.2, 2, 10, 0.6],
   ],
   2: [
-    ["arbol2", -4.6, -4.6, 1, 0.9],
-    ["arbol1", -1.6, -5.6, 1, 0.85],
-    ["arbol4", 1.8, -5.2, 1, 0.9],
-    ["arbol2", 4.4, -3.4, 1, 0.8],
-    ["troncos", -3.2, -1.4, 1, 0.8],
-    ["tablas", 3.2, 1.1, 3, 0.85],
-    ["cobertizo", 0.5, -3.2, 5, 0.85],
-    ["troncos", -3.6, 1.6, 6],
-    ["tablas", 3.4, -1.4, 9, 0.85],
+    ["arbol2", -3.6, -3, 1, 0.8],
+    ["arbol1", -1.2, -3.9, 1, 0.75],
+    ["arbol4", 1.4, -3.7, 1, 0.8],
+    ["arbol2", 3.7, -2.6, 1, 0.7],
+    ["troncos", -2.9, -0.4, 1, 0.7],
+    ["tablas", 2.9, 0.9, 3, 0.7],
+    ["cobertizo", 0.6, -2, 5, 0.7],
+    ["troncos", -2.8, 1.6, 6, 0.8],
+    ["tablas", 2.3, 2.7, 9, 0.7],
   ],
   3: [
-    ["bocamina", 0, -1, 1],
-    ["mineral", -2.4, 1.6, 2],
-    ["cobertizo", -4.4, -0.4, 5, 0.8],
-    ["mineral", 1.7, 3.4, 6],
-    ["bocamina", 4.7, -0.6, 8, 0.85],
-    ["mineral", 3.4, 2, 9],
+    ["bocamina", 0, -1.3, 1, 0.9],
+    ["mineral", -2.2, 1, 2, 0.8],
+    ["cobertizo", -3.7, -0.9, 5, 0.65],
+    ["mineral", 0, 3.4, 6, 0.8],
+    ["bocamina", 3.7, -2.2, 8, 0.65],
+    ["mineral", 3.7, 0.4, 9, 0.8],
   ],
   4: [
-    ["frente", 0, -0.8, 1],
-    ["bloques", -2.4, 2.2, 2],
-    ["cabria", 2.3, 2.6, 3],
-    ["bloques", 0.3, 3.9, 5],
-    ["cobertizo", 4.8, -0.6, 6, 0.8],
-    ["frente", -5, 0.4, 7, 0.85],
-    ["bloques", -4.6, 3.2, 9],
+    ["frente", 0, -1.3, 1, 0.85],
+    ["bloques", -2.1, 1.4, 2, 0.8],
+    ["cabria", 2, 1.8, 3, 0.8],
+    ["bloques", 0.2, 3.1, 5, 0.8],
+    ["cobertizo", 3.9, -1.2, 6, 0.65],
+    ["frente", -3.4, -2.7, 7, 0.55],
+    ["bloques", -3.7, 2.4, 9, 0.8],
+  ],
+  // The ranch: a pen, hides drying in the sun and cattle all around.
+  10: [
+    ["corral", -1.8, -1.2, 1, 0.8],
+    ["cueros", 2.4, 1.2, 1, 0.8],
+    ["casa", 2.7, -2.5, 2, 0.8],
+    ["varal", -1.7, 2.2, 4, 0.8],
+    ["palenque", 0.9, -3.9, 5, 0.75],
+    ["cueros", 1.5, 3.6, 6, 0.65],
+    ["cobertizo", -1.6, -4.2, 8, 0.65],
+    ["varal", -1.4, 3.9, 10, 0.7],
+  ],
+};
+// And what the land offers before anybody works it: good soil, a thick grove,
+// a vein in the rock, boulders, or open pasture for the wild cattle.
+const WILD = {
+  1: [
+    ["vega", -1.3, 1, 1],
+    ["vega", 1.4, -1.2, 0.9],
+    ["cortadera1", 3.3, 0.6, 0.6],
+  ],
+  2: [
+    ["arbol2", -2.6, -1.8, 0.85],
+    ["arbol1", -0.6, -2.7, 0.9],
+    ["arbol4", 1.5, -2, 0.9],
+    ["arbol6", 3, -0.7, 0.75],
+    ["arbol1", -1.5, -0.1, 0.8],
+    ["arbol2", 0.6, 0.3, 0.8],
+    ["arbol5", -3.2, 0.6, 0.8],
+    ["arbol4", -0.7, 1.9, 0.7],
+    ["arbol5", 2.1, 1.7, 0.75],
+    ["arbol3", 0.9, -3.6, 0.7],
+    ["arbol5", 3.4, -2.3, 0.85],
+    ["arbol6", -2.9, -3.4, 0.75],
+    ["mata2", 1.4, 2.6, 0.9],
+    ["mata1", -2.2, 2, 0.9],
+  ],
+  3: [
+    ["filon", 0, -0.5, 1],
+    ["roca2", 2.6, 1.2, 0.5],
+    ["roca2", -2.7, 1.4, 0.4],
+  ],
+  4: [
+    ["pedregal", 0, -0.3, 1],
+    ["roca3", -2.8, 1.6, 0.9],
+    ["roca3", 2.6, 1.8, 0.7],
+  ],
+  10: [
+    ["cortadera1", -3, -1.6, 0.7],
+    ["cortadera2", 2.9, -2, 0.6],
+    ["seco1", 1.2, 2.8, 1],
+    ["pasto1", -1.7, 2.4, 1.1],
+    ["seco2", 3.2, 1, 1],
+    ["pasto2", -0.4, -2.7, 1.1],
   ],
 };
 // How far each piece keeps people and grass away.
@@ -220,15 +315,30 @@ const GIRTH = {
   troncos: 1,
   tablas: 1,
   parva: 1,
+  cueros: 1.3,
+  varal: 0.9,
+  filon: 2,
+  pedregal: 2.1,
+  vega: 1.8,
+  cortadera1: 0.5,
+  cortadera2: 0.5,
 };
+const slim = (name) => /^(arbol|pasto|seco)/.test(name);
 
 /** Everything that stands in the settlement besides the ten buildings. */
 export function pieces(map, levels, seed = 1, lots = FIRST_LAND) {
   const s = stage(levels),
     list = [];
-  const add = (name, [x, z], scale = 1, girth = GIRTH[name] ?? 1.3) => {
-    if (land(map, x, z, girth * 0.8))
-      list.push({ name, x, z, scale, r: girth * scale });
+  // `wild` is the place a piece belongs to while nobody works there, and null
+  // for the works themselves.
+  const add = (name, [x, z], scale = 1, girth = GIRTH[name] ?? 1.3, wild) => {
+    // Nobody walks behind the works, so those may lean on the border.
+    if (
+      wild === undefined
+        ? land(map, x, z, girth * 0.8)
+        : shore(map, x, z) > girth * scale * 0.8 && Math.abs(x) < 38.6
+    )
+      list.push({ name, x, z, scale, r: girth * scale, wild: wild ?? null });
   };
   const at = (u, v) => spot(u, v);
   if (s === 0) {
@@ -280,18 +390,21 @@ export function pieces(map, levels, seed = 1, lots = FIRST_LAND) {
       [-2.8, -6.3],
     ])
       add("farol", at(u, v), 0.95);
-  for (const n of FIELDS)
-    for (const [name, u, v, first, scale = 1] of WORKSHOPS[workOf(n, lots)] ??
-      [])
-      if (levels[n] >= first) {
-        const [x, z] = SITES[n];
-        add(
-          name,
-          [x + COS * u + SIN * v, z - SIN * u + COS * v],
-          scale,
-          name.startsWith("arbol") ? 0.8 : undefined,
-        );
-      }
+  for (const n of FIELDS) {
+    const kind = workOf(n, lots),
+      wild = !levels[n],
+      grown = WORKSHOPS[kind].filter(([, , , first]) => levels[n] >= first);
+    for (const [name, u, v, scale] of wild
+      ? WILD[kind]
+      : grown.map(([name, u, v, , scale]) => [name, u, v, scale]))
+      add(
+        name,
+        beside(n, u, v),
+        scale,
+        slim(name) ? 0.8 : undefined,
+        wild ? n : null,
+      );
+  }
   return list;
 }
 /** A point near the centre of a work, in the grid of the streets. */
