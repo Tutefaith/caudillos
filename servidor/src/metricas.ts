@@ -185,6 +185,17 @@ function group<K extends string>(samples: Sample[], key: (s: Sample) => K) {
 }
 
 /** Everything the owner of the game sees in the panel. */
+/** Leaves a mistake of the server where the staff will see it. */
+export async function stumble(db: D1Database, what: string) {
+  const now = Date.now();
+  await db
+    .prepare(
+      "INSERT INTO fault (day,text,n,last) VALUES (?1,?2,1,?3) ON CONFLICT(day,text) DO UPDATE SET n=n+1, last=?3"
+    )
+    .bind(dayOf(now), line(what, 200), now)
+    .run();
+}
+
 /** Samples and errors do not stay forever. Runs every night. */
 export async function forgetSamples(db: D1Database) {
   const old = daysAgo(Date.now(), KEEP);

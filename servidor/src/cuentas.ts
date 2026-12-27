@@ -11,7 +11,15 @@ import { username } from "better-auth/plugins/username";
 import engine from "../../reglas/engine.wasm?url&inline";
 import { chat, chatRoom } from "./charla";
 import { christen, googleOptions, hasGoogle, join } from "./google";
-import { isStaff, knock, metrics, type Pulse, pulse, touch } from "./metricas";
+import {
+  isStaff,
+  knock,
+  metrics,
+  type Pulse,
+  pulse,
+  stumble,
+  touch,
+} from "./metricas";
 import { Refusal, world } from "./mundo";
 
 export interface Bindings {
@@ -32,6 +40,8 @@ export interface Bindings {
 const USER = /^[a-zA-Z0-9_]{3,20}$/;
 /** The only address that may talk to the server. */
 export const ORIGIN = "https://caudillos.xyz";
+/** What Cloudflare says when the free quota of the day is over. */
+const SPENT = /free tier|daily (read|write) limit/i;
 const FAILED = `${ORIGIN}/?google=error`;
 const MAX_BODY = 96 * 1024;
 const ENTRY = new Set(["register", "login", "recover", "google"]);
@@ -531,6 +541,8 @@ async function leaveAccount(
   if (password && !validPassword(input.password)) {
     return error("Introduce tu contraseña.", 403);
   }
+  // The towns leave with the account. If the world is not there, neither goes.
+  await world(env, "faccion", { id });
   // Without a password, only a session of today may do it.
   const gone = await auth.api
     .deleteUser({
@@ -941,8 +953,16 @@ export async function accounts(
     if (isAPIError(e)) {
       return refusal(action);
     }
+    const what = e instanceof Error ? e.message : String(e);
+    ctx.waitUntil(
+      stumble(env.DOMINIOS_DB, `Servidor, ${action}: ${what}`).catch(
+        () => undefined
+      )
+    );
     return error(
-      "Servicio de cuentas no disponible. Inténtalo más tarde.",
+      SPENT.test(what)
+        ? "El juego llegó al límite de uso de hoy. Tu cuenta y tus pueblos están a salvo. Volvé después de las 21, hora de Argentina."
+        : "El juego no está respondiendo. Tu cuenta y tus pueblos están a salvo. Probá de nuevo en un rato.",
       503
     );
   }

@@ -201,6 +201,18 @@ CREATE TABLE IF NOT EXISTS report (id INTEGER PRIMARY KEY AUTOINCREMENT, owner T
 CREATE INDEX IF NOT EXISTS report_owner ON report (owner, id);
 CREATE TABLE IF NOT EXISTS fate (owner TEXT PRIMARY KEY, at INTEGER NOT NULL, seen INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS happening (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, owner TEXT NOT NULL, town INTEGER NOT NULL, province INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, level INTEGER NOT NULL, terms TEXT NOT NULL, since INTEGER NOT NULL, until INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS town_city ON town (city) WHERE city>0;
+CREATE INDEX IF NOT EXISTS battle_until ON battle (until);
+CREATE INDEX IF NOT EXISTS battle_owner ON battle (owner);
+CREATE INDEX IF NOT EXISTS battle_foe ON battle (foeowner);
+CREATE INDEX IF NOT EXISTS battle_origin ON battle (origin);
+CREATE INDEX IF NOT EXISTS battle_town ON battle (town);
+CREATE INDEX IF NOT EXISTS band_until ON band (until);
+CREATE INDEX IF NOT EXISTS fate_at ON fate (at);
+CREATE INDEX IF NOT EXISTS happening_until ON happening (until);
+CREATE INDEX IF NOT EXISTS happening_owner ON happening (owner);
+CREATE INDEX IF NOT EXISTS happening_town ON happening (town);
+CREATE INDEX IF NOT EXISTS happening_land ON happening (province);
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
 `;
 export const CITY_NAMES = [
@@ -266,11 +278,20 @@ export async function world<T>(
   return data;
 }
 
+interface Told {
+  at: number;
+  id: number;
+}
+
 export class Mundo {
   private readonly ctx: DurableObjectState;
   private readonly sql: SqlStorage;
   /** What each faction gains from its cities, until one changes hands. */
-  private readonly gains = new Map<string, number>();
+  private readonly gains = new Map<number, number[]>();
+  /** What each caudillo was told, until there is something new. */
+  private readonly news = new Map<string, Told[]>();
+  /** Rows read since it woke up. The plan of the server pays for them. */
+  private reads = 0;
   private picture: { at: number; data: unknown } | undefined;
   /** Test worlds may run faster. */
   private readonly haste: number;
@@ -300,6 +321,8 @@ export class Mundo {
       );
       return Response.json(result ?? {});
     } catch (cause) {
+      // What was undone must not be remembered.
+      this.forgetAll();
       if (cause instanceof Refusal) {
         return Response.json({ error: cause.message }, { status: 409 });
       }
@@ -309,8 +332,19 @@ export class Mundo {
     }
   }
 
+  private forgetAll() {
+    this.gains.clear();
+    this.news.clear();
+    this.picture = undefined;
+  }
+
   async alarm() {
-    this.ctx.storage.transactionSync(() => this.run(Date.now()));
+    try {
+      this.ctx.storage.transactionSync(() => this.run(Date.now()));
+    } catch (cause) {
+      this.forgetAll();
+      throw cause;
+    }
     await this.wake();
   }
 
@@ -339,6 +373,8 @@ export class Mundo {
             ? this.player(body.id)?.leader.faction
             : null,
         };
+      case "consumo":
+        return { reads: this.reads };
       case "censo":
         return this.census(body.since, now);
       case "respaldo":
@@ -353,25 +389,25 @@ export class Mundo {
   // Storage -------------------------------------------------------------------
 
   private rows<T>(query: string, ...values: SqlStorageValue[]): T[] {
-    return this.sql
-      .exec<Row>(query, ...values)
-      .toArray()
-      .map((row) => {
-        for (const field of [
-          "levels",
-          "res",
-          "troops",
-          "loot",
-          "foe",
-          "leader",
-          "terms",
-        ]) {
-          if (typeof row[field] === "string") {
-            row[field] = JSON.parse(row[field]);
-          }
+    const cursor = this.sql.exec<Row>(query, ...values);
+    const found = cursor.toArray();
+    this.reads += cursor.rowsRead;
+    return found.map((row) => {
+      for (const field of [
+        "levels",
+        "res",
+        "troops",
+        "loot",
+        "foe",
+        "leader",
+        "terms",
+      ]) {
+        if (typeof row[field] === "string") {
+          row[field] = JSON.parse(row[field]);
         }
-        return row as T;
-      });
+      }
+      return row as T;
+    });
   }
 
   private player(id: string | null): Player | undefined {
@@ -421,6 +457,9 @@ export class Mundo {
 
   /** The cities of the conquest, without a caudillo until someone claims them. */
   private seed() {
+    if (this.rows("SELECT 1 FROM town WHERE city=?", CITIES).length) {
+      return;
+    }
     const known = new Set(
       this.rows<{ city: number }>("SELECT city FROM town WHERE city>0").map(
         (t) => t.city
@@ -521,17 +560,20 @@ export class Mundo {
 
   /** What the cities held by a faction lend to each of its caudillos. */
   private boost(faction: number, gift: number) {
-    const key = `${faction}:${gift}`;
-    let gain = this.gains.get(key);
-    if (gain === undefined) {
-      const cities = this.rows<{ city: number }>(
+    let gains = this.gains.get(faction);
+    if (!gains) {
+      const held = this.rows<{ city: number }>(
         "SELECT city FROM town JOIN player ON player.id=town.owner WHERE city>0 AND json_extract(leader,'$.faction')=?",
         faction
-      ).filter(({ city }) => rule(27, city) === gift);
-      gain = rule(29, sum(cities.map(({ city }) => rule(28, city))));
-      this.gains.set(key, gain);
+      );
+      gains = [];
+      for (const { city } of held) {
+        const kind = rule(27, city);
+        gains[kind] = (gains[kind] ?? 0) + rule(28, city);
+      }
+      this.gains.set(faction, gains);
     }
-    return gain;
+    return rule(29, gains[gift] ?? 0);
   }
 
   private rates(town: Town): Goods {
@@ -695,7 +737,8 @@ export class Mundo {
         break;
       }
       case "leer":
-        this.sql.exec("UPDATE report SET seen=1 WHERE owner=?", id);
+        this.news.delete(id);
+        this.sql.exec("UPDATE report SET seen=1 WHERE owner=? AND seen=0", id);
         break;
       case "postura":
         this.stance(id, order, now);
@@ -2098,6 +2141,7 @@ export class Mundo {
   }
 
   private report(owner: string, at: number, data: unknown) {
+    this.news.delete(owner);
     this.sql.exec(
       "INSERT INTO report (owner,at,data,seen) VALUES (?,?,?,0)",
       owner,
@@ -2130,6 +2174,7 @@ export class Mundo {
     this.sql.exec("DELETE FROM march WHERE owner=?", id);
     this.sql.exec("DELETE FROM battle WHERE owner=?", id);
     this.sql.exec("DELETE FROM report WHERE owner=?", id);
+    this.news.delete(id);
     this.sql.exec("DELETE FROM fate WHERE owner=?", id);
     this.sql.exec("DELETE FROM happening WHERE owner=?", id);
     this.sql.exec("DELETE FROM player WHERE id=?", id);
@@ -2216,10 +2261,6 @@ export class Mundo {
       x: b.x,
       y: b.y,
     }));
-    const reports = this.rows<{ at: number; data: string; id: number }>(
-      "SELECT id, at, data, seen FROM report WHERE owner=? ORDER BY id DESC",
-      id
-    ).map(({ data, ...r }) => ({ ...r, ...JSON.parse(data) }));
     return {
       battles,
       deals: this.rows<Happening>(
@@ -2245,11 +2286,26 @@ export class Mundo {
       now,
       prisa: this.haste,
       reach: this.reach(id),
-      reports,
+      reports: this.told(id),
       shield: player?.shield ?? 0,
       threats,
       towns,
     };
+  }
+
+  private told(owner: string): Told[] {
+    let news = this.news.get(owner);
+    if (!news) {
+      news = this.rows<{ at: number; data: string; id: number }>(
+        "SELECT id, at, data, seen FROM report WHERE owner=? ORDER BY id DESC",
+        owner
+      ).map(({ data, ...r }) => ({ ...r, ...JSON.parse(data) }));
+      if (this.news.size > 500) {
+        this.news.clear();
+      }
+      this.news.set(owner, news);
+    }
+    return news;
   }
 
   /** The whole country in short rows. Everyone sees the same one. */
