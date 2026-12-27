@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { ways } from "./past.mjs";
 import { listen, origin, site } from "./site.mjs";
 
 // One hour of this world lasts under a second.
@@ -12,6 +13,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 test("The world of Caudillos on the compiled worker", async (t) => {
+  const way = await ways();
   const { mf } = await site(
     t,
     { DOMINIOS_PRISA: String(HASTE), DOMINIOS_SUERTE: "calma" },
@@ -365,10 +367,11 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   state = await ana.ask(attack(away.x, away.y, [1, 1, 0], false));
   const [out] = state.marches;
   // What the browser says before sending them.
+  const road = way([here.x, here.y], [away.x, away.y]);
   const roads = 1 - state.boosts[5];
   assert.equal(
     out.arrive - out.depart,
-    Math.round((away.far * rule(12, 2, 4, 0) * roads * 1000) / HASTE)
+    Math.round((road.cost * rule(12, 2, 4, 0) * roads * 1000) / HASTE)
   );
   await sleep(1200);
   state = await ana.ask(recall(out.id));
@@ -377,8 +380,11 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.equal(turned.arrive - turned.depart, turned.depart - out.depart);
   assert.deepEqual([turned.x, turned.y], [here.x, here.y]);
   assert.deepEqual(turned.loot, [0, 0, 0, 0, 0]);
-  const share = (turned.depart - out.depart) / (out.arrive - out.depart);
-  assert.ok(Math.abs(turned.fx - here.x - (away.x - here.x) * share) < 0.01);
+  // They turn round on their way, and walk back over it.
+  assert.ok(
+    road.cells.some(([x, y]) => Math.hypot(x - turned.fx, y - turned.fy) < 0.75)
+  );
+  assert.deepEqual(turned.route.slice(-3), [here.x, here.y, 10_000]);
   state = await ana.wait((s) => s.marches.length === 0 && s);
   assert.deepEqual(state.towns.find((x) => x.id === t1).troops, here.troops);
 

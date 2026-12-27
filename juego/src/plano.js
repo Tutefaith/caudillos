@@ -31,12 +31,15 @@ export const SITES = [
   [-34.8, -26.6],
   [-35, -14],
   [-34.8, -2.2],
+  // The posta, below the plaza, with room for its horses.
+  spot(-5.6, 10.9),
 ];
 /** Building that stands on a place: the first ten are always the same. */
 const LANDS = [1, 2, 3, 4, 10];
+const POSTA = 16;
 export const FIRST_LAND = [0, 1, 2, 3, 4, 4];
 export const workOf = (n, land = FIRST_LAND) =>
-  n < 10 ? n : LANDS[land[n - 10]];
+  n < 10 ? n : n === POSTA ? 11 : LANDS[land[n - 10]];
 export const FIELDS = [1, 2, 3, 4, 10, 11, 12, 13, 14, 15]; // out in the country
 /** What the camera has to fit to see the whole country: x, z, x, z. */
 export const COUNTRY = [-39.5, -33.5, -5, 0.5];
@@ -190,6 +193,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND) {
       d = Math.min(d, segment(x, z, a, b, c, e) - w);
     for (const [a, b, r] of yards)
       d = Math.min(d, Math.hypot(x - a, z - b) - r);
+    if (levels[POSTA]) d = Math.min(d, box(u + 5.6, v - 10.9, 2.8, 1.8));
     return d * 1.05;
   };
 }
@@ -361,6 +365,12 @@ export function pieces(map, levels, seed = 1, lots = FIRST_LAND) {
     if (s > 2) add("piramide", at(0.3, 4.6), 0.85);
     if (s > 1) add(s > 2 ? "iglesia" : "capilla", at(-6.6, s > 2 ? 6 : 5.6));
     else add("toldo", at(-6.8, 5.6), 1, 1.2);
+  }
+  if (levels[POSTA]) {
+    add("casa", at(-6.8, 11.2), 0.9);
+    add("palenque", at(-5, 9.6), 0.9);
+    if (levels[POSTA] > 1) add("corral", at(-4.2, 11.8), 0.55);
+    if (levels[POSTA] > 4) add("cobertizo", at(-7, 13.6), 0.7);
   }
   // Houses get better with the place: huts, tiled roofs, flat roofs, storeys.
   const kinds = [

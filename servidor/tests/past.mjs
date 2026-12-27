@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -27,6 +28,25 @@ export const rules = async () => {
     blood.rule(op, a, b, c, d, e);
 };
 
+/** What it costs to go from one cell to another, and through where. */
+export const ways = async () => {
+  const { exports: blood } = new WebAssembly.Instance(
+    new WebAssembly.Module(await readFile("../reglas/engine.wasm"))
+  );
+  const size = 290_000;
+  const page = blood.memory.grow(Math.ceil((size * 8) / 65_536)) * 65_536;
+  return (from, to, around = []) => {
+    const buffer = new Float64Array(blood.memory.buffer, page, size);
+    buffer.set([around.length, ...around.flat()], 282_720);
+    const cost = blood.way(page, size, ...from, ...to);
+    const cells = Array.from({ length: buffer[282_920] }, (_, n) => {
+      const cell = buffer[282_921 + n * 2];
+      return [cell % 228, Math.floor(cell / 228)];
+    });
+    return { cells, cost };
+  };
+};
+
 const insert = (table, row) => {
   const values = Object.values(row).map((v) =>
     v && typeof v === "object" ? JSON.stringify(v) : v
@@ -52,43 +72,53 @@ export const seat = (n, faction = n % 5) => ({
 });
 
 /** Writes an old world on disk and wakes it up with the worker of today.
- * `alive` opens it again, as many times as needed. */
+ * `alive` opens it again, as many times as needed, and `write` changes what is
+ * on the disk between one time and the next. */
 export async function past(t, { factions = [], moved = true, rows, world }) {
   const folder = await mkdtemp(join(tmpdir(), "caudillos-"));
   t.after(() => rm(folder, { force: true, recursive: true }));
-  const mf = new Miniflare({
-    compatibilityDate: "2025-09-02",
-    durableObjects: { DOMINIOS_MUNDO: { className: "Mundo", useSQLite: true } },
-    durableObjectsPersist: folder,
-    modules: true,
-    script: HOLE,
-  });
-  const all = await mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
   const seats = factions.map((faction, n) => seat(n, faction));
-  await all.get(all.idFromName(world)).fetch("https://mundo/", {
-    body: JSON.stringify([
-      ...SCHEMA.map((q) => [q, []]),
-      ...(moved
-        ? [
-            ["CREATE TABLE mudanza (at INTEGER NOT NULL)", []],
-            ["INSERT INTO mudanza VALUES (1)", []],
-          ]
-        : []),
-      ...seats.map(({ caudillo, id, user }) =>
-        insert("player", {
-          healed: 0,
-          home: 0,
-          id,
-          leader: caudillo,
-          shield: 0,
-          user,
-        })
-      ),
-      ...rows.map(([table, row]) => insert(table, row)),
-    ]),
-    method: "POST",
-  });
-  await mf.dispose();
+  // Straight to the disk of the world, while nobody is awake.
+  const write = async (queries) => {
+    const mf = new Miniflare({
+      compatibilityDate: "2025-09-02",
+      durableObjects: {
+        DOMINIOS_MUNDO: { className: "Mundo", useSQLite: true },
+      },
+      durableObjectsPersist: folder,
+      modules: true,
+      script: HOLE,
+    });
+    const all = await mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
+    const { ok } = await all
+      .get(all.idFromName(world))
+      .fetch("https://mundo/", {
+        body: JSON.stringify(queries),
+        method: "POST",
+      });
+    await mf.dispose();
+    assert.ok(ok);
+  };
+  await write([
+    ...SCHEMA.map((q) => [q, []]),
+    ...(moved
+      ? [
+          ["CREATE TABLE mudanza (at INTEGER NOT NULL)", []],
+          ["INSERT INTO mudanza VALUES (1)", []],
+        ]
+      : []),
+    ...seats.map(({ caudillo, id, user }) =>
+      insert("player", {
+        healed: 0,
+        home: 0,
+        id,
+        leader: caudillo,
+        shield: 0,
+        user,
+      })
+    ),
+    ...rows.map(([table, row]) => insert(table, row)),
+  ]);
   const alive = async (bindings = {}) => {
     const now = await site(
       { after: (f) => t.after(() => f().catch(() => undefined)) },
@@ -111,5 +141,5 @@ export async function past(t, { factions = [], moved = true, rows, world }) {
       ask("orden", { order, seat: seats[n] }, name);
     return { ask, close: () => now.mf.dispose(), play };
   };
-  return { alive };
+  return { alive, write };
 }
