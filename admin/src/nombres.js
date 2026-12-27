@@ -1,0 +1,33 @@
+// What the world numbers, by its name here. A new good or a new work only
+// needs its name added; without one it still shows, with its number.
+export const GOODS = ["Alimento", "Madera", "Oro", "Piedra", "Cueros"];
+export const WORKS = [
+  "Comandancia",
+  "Chacra",
+  "Aserradero",
+  "Mina",
+  "Cantera",
+  "Galpón",
+  "Casas",
+  "Cuartel",
+  "Mangrullo",
+  "Pulpería",
+  "Vaquería",
+];
+export const ORDERS = {
+  aceptar: "Aceptar una oferta",
+  cambiar: "Cambiar en la pulpería",
+  construir: "Construir",
+  entrenar: "Entrenar",
+  enviar: "Mandar carretas",
+  fundacion: "Fundar el primer pueblo",
+  marchar: "Marchar",
+  nombrar: "Poner nombre",
+  ofrecer: "Ofrecer en el mercado",
+  parlamentar: "Parlamentar",
+  postura: "Elegir si dirige",
+  pozos: "Cavar pozos",
+  retirar: "Retirar una oferta",
+  tratar: "Tratar con contrabandistas",
+  volver: "Cancelar un ataque",
+};

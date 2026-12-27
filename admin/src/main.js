@@ -3,12 +3,28 @@ import "@fontsource/archivo/latin-700.css";
 import "@fontsource/unna/latin-700.css";
 import "./style.css";
 import { reportsPage } from "./denuncias.js";
-import { metricsPage } from "./metricas.js";
+import { onlinePage } from "./enlinea.js";
+import { clock, fmt, safe } from "./graficos.js";
+import { playersPage, rankingTable, sheetPage } from "./jugadores.js";
+import { funnelPage, growthPage, healthPage, originsPage } from "./metricas.js";
+import { worldPage } from "./mundo.js";
 
 // For whoever runs the game. The page itself holds nothing private: every
 // number comes from the server, which only answers to the staff.
 const page = document.querySelector("#page"),
-  EVERY = 60_000;
+  // Who is online changes all the time; the rest, slowly. Hidden, nothing asks.
+  SOON = 20_000,
+  LATER = 300_000;
+const PARTS = [
+  ["now", "Ahora", ""],
+  ["reports", "", "Denuncias"],
+  ["growth", "Cómo viene", ""],
+  ["funnel", "Nuevos", ""],
+  ["players", "Jugadores", ""],
+  ["world", "País", ""],
+  ["origins", "Links", ""],
+  ["health", "Cómo anda", ""],
+];
 
 async function ask(action, body = {}) {
   let response;
@@ -50,20 +66,153 @@ async function open() {
   }
   if (!session.staff) return lost();
   document.title = "Panel de Caudillos";
-  page.innerHTML = `<header><h1>Panel de Caudillos</h1><span role="status">Contando…</span><button id="copy">Bajar respaldo</button><button id="again" disabled>Actualizar</button></header><main><section id="reports" aria-label="Denuncias"></section><section id="numbers"></section></main><div id="tip" hidden></div>`;
-  const status = page.querySelector("[role=status]"),
-    again = page.querySelector("#again"),
-    copy = page.querySelector("#copy"),
-    reports = page.querySelector("#reports"),
-    main = page.querySelector("#numbers");
-  let timer;
+  page.innerHTML = `<header><h1>Panel de Caudillos</h1><span role="status">Contando…</span><button id="copy">Bajar respaldo</button><button id="again" disabled>Actualizar</button><nav aria-label="Secciones">${PARTS.filter(
+    ([, name]) => name,
+  )
+    .map(([id, name]) => `<a href="#${id}">${name}</a>`)
+    .join(
+      "",
+    )}</nav></header><main>${PARTS.map(([id, name, label]) => `<section id="${id}" aria-label="${name || label}"></section>`).join("")}<footer></footer></main><div id="tip" hidden></div>`;
+  const part = (id) => page.querySelector("#" + id),
+    status = page.querySelector("[role=status]"),
+    foot = page.querySelector("footer"),
+    [again, copy, reports] = ["again", "copy", "reports"].map(part),
+    view = { span: 7, sort: "days", up: false, q: "", all: false, who: "" };
+  let quick, slow, people, more;
+  const call = (action, body) =>
+    ask(action, { name: session.user, ...body }).catch((err) => {
+      if (err.status === 401 || err.status === 404) lost();
+      throw err;
+    });
+
+  /** Writes a part again without closing what was open or losing the focus. */
+  function draw(node, html) {
+    const open = [...node.querySelectorAll("details[open]")].map(
+        (d) => d.dataset.fold,
+      ),
+      held = node.contains(document.activeElement)
+        ? Object.entries(document.activeElement.dataset)[0]
+        : null;
+    node.innerHTML = html;
+    for (const d of node.querySelectorAll("details"))
+      d.open = open.includes(d.dataset.fold);
+    if (held)
+      node
+        .querySelector(`[data-${held[0]}="${CSS.escape(held[1])}"]`)
+        ?.focus({ preventScroll: true });
+  }
+  async function crowd(fresh = false) {
+    clearTimeout(quick);
+    try {
+      const data = await call("enlinea", { fresh });
+      draw(part("now"), onlinePage(data));
+      foot.dataset.now = data.read;
+      status.textContent = "En vivo, " + clock(Date.now());
+    } catch (err) {
+      status.textContent = err.message;
+    }
+    quick = setTimeout(() => document.hidden || crowd(), SOON);
+  }
   async function complaints() {
     // The page may be newer than the server, which then has no chat.
     const data = await ask("denuncias", { name: session.user }).catch(
       () => null,
     );
-    if (data) reports.innerHTML = reportsPage(data.reports);
+    if (data)
+      draw(reports, data.reports.length ? reportsPage(data.reports) : "");
   }
+  async function count(fresh = false) {
+    clearTimeout(slow);
+    again.disabled = true;
+    complaints();
+    try {
+      const m = await call("metricas", { fresh });
+      for (const [id, write] of [
+        ["growth", growthPage],
+        ["funnel", funnelPage],
+        ["world", worldPage],
+        ["origins", originsPage],
+        ["health", healthPage],
+      ])
+        draw(part(id), write(m));
+      // After the numbers, to use the same count of the world.
+      people = await call("jugadores", { fresh });
+      if (!part("players").contains(document.activeElement))
+        draw(part("players"), playersPage(people, view));
+      else rank();
+      sheet();
+      foot.innerHTML = `Contado a las ${clock(m.now)}. Esta página leyó ${fmt(m.read.base + people.read)} filas de la base y ${fmt(m.read.world)} del mundo; ver quién está en línea lee ${fmt(foot.dataset.now)} cada ${SOON / 1000} segundos. Con la página cerrada o escondida no lee nada.`;
+    } catch (err) {
+      status.textContent = err.message;
+    }
+    again.disabled = false;
+    slow = setTimeout(() => document.hidden || count(), LATER);
+  }
+
+  // Players: the table and the page of one of them.
+  const rank = () => {
+    if (part("rank")) draw(part("rank"), rankingTable(people, view));
+    sheet();
+  };
+  function sheet() {
+    const node = part("ficha"),
+      mine = people.players.find((p) => p.name === view.who);
+    if (node)
+      node.innerHTML = sheetPage(
+        mine,
+        more?.who === view.who ? more : null,
+        people,
+      );
+  }
+  async function meet(who) {
+    view.who = who;
+    more = null;
+    rank();
+    if (!who) return;
+    part("ficha")?.scrollIntoView({ block: "nearest" });
+    try {
+      const data = await call("jugador", { who });
+      if (view.who !== who) return;
+      more = { ...data, who };
+      sheet();
+    } catch (err) {
+      const node = part("ficha");
+      if (node) node.innerHTML = `<p class="wait">${safe(err.message)}</p>`;
+    }
+  }
+  page.addEventListener("input", (e) => {
+    if (e.target.type !== "search") return;
+    view.q = e.target.value;
+    rank();
+  });
+  page.addEventListener("click", async (e) => {
+    const b = e.target.closest("button");
+    if (!b || !people) return;
+    const { all, apart, close, sort, span, who } = b.dataset;
+    if (who) meet(who === view.who && b.ariaExpanded === "true" ? "" : who);
+    else if (close !== undefined) meet("");
+    else if (all !== undefined) {
+      view.all = true;
+      rank();
+    } else if (span) {
+      view.span = Number(span);
+      for (const o of b.parentNode.children) o.ariaPressed = String(o === b);
+      rank();
+    } else if (sort) {
+      view.up = view.sort === sort && !view.up;
+      view.sort = sort;
+      rank();
+    } else if (apart) {
+      b.disabled = true;
+      try {
+        await call("apartar", { act: apart, who: view.who });
+        await Promise.all([crowd(true), count(true), meet(view.who)]);
+      } catch (err) {
+        status.textContent = err.message;
+      }
+    }
+  });
+
   reports.onclick = async (e) => {
     const b = e.target.closest("[data-act]");
     if (!b) return;
@@ -83,30 +232,10 @@ async function open() {
       for (const o of all) o.disabled = false;
     }
   };
-  async function count() {
-    clearTimeout(timer);
-    again.disabled = true;
-    complaints();
-    try {
-      const data = await ask("metricas", { name: session.user }),
-        table = main.querySelector("details")?.open;
-      main.innerHTML = metricsPage(data);
-      if (table) main.querySelector("details").open = true;
-      status.textContent =
-        "Actualizado a las " +
-        new Date().toLocaleTimeString("es-AR", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        });
-    } catch (err) {
-      if (err.status === 401 || err.status === 404) return lost();
-      status.textContent = err.message;
-    }
-    again.disabled = false;
-    timer = setTimeout(() => document.hidden || count(), EVERY);
-  }
-  again.onclick = count;
+  again.onclick = () => {
+    crowd(true);
+    count(true);
+  };
   // The whole world in one file, to keep it out of the server.
   copy.onclick = async () => {
     copy.disabled = true;
@@ -127,9 +256,16 @@ async function open() {
     }
     copy.disabled = false;
   };
+  let counted = Date.now();
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) count();
+    if (document.hidden) return;
+    crowd();
+    if (Date.now() - counted > LATER) {
+      counted = Date.now();
+      count();
+    }
   });
+  await crowd();
   await count();
 }
 

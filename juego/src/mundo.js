@@ -343,6 +343,7 @@ export function realm({
     const fresh = await accounts.world({
       ...order,
       mapa: wantsMap || !countryAt,
+      en: tab,
     });
     const first = !state;
     if (!first) announce(state, fresh);

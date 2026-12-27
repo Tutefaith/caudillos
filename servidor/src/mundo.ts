@@ -4,6 +4,7 @@ import type {
   SqlStorageValue,
 } from "@cloudflare/workers-types";
 import type { Fight, Side } from "./batalla";
+import { census, DEEDS, deed, type Rows, recall, sheet, weigh } from "./censo";
 import type { Bindings } from "./cuentas";
 import { stumble } from "./metricas";
 import { type Outcome, reckon, rule, type Troops } from "./motor";
@@ -231,6 +232,7 @@ CREATE INDEX IF NOT EXISTS happening_town ON happening (town);
 CREATE INDEX IF NOT EXISTS happening_land ON happening (province);
 CREATE TABLE IF NOT EXISTS ${MARK} (at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
+${DEEDS}
 `;
 export const CITY_NAMES = [
   "Buenos Aires",
@@ -295,6 +297,14 @@ export async function world<T>(
   return data;
 }
 
+/** The screens a page may say it is at. */
+const SCREENS = new Set(["batalla", "charla", "mapa", "partes", "pueblo"]);
+interface Sight {
+  at: number;
+  faction: number;
+  where: string;
+}
+
 interface Told {
   at: number;
   id: number;
@@ -310,6 +320,8 @@ export class Mundo {
   /** Who holds each session. The accounts live on the other side of the
    * planet, and asking them again for every order is most of the wait. */
   private readonly guests = new Map<string, { seat: Seat; until: number }>();
+  /** Where each one was last seen. Only for the staff, and never stored. */
+  private readonly seen = new Map<string, Sight>();
   /** Rows read since it woke up. The plan of the server pays for them. */
   private reads = 0;
   private picture: { at: number; data: unknown } | undefined;
@@ -342,6 +354,7 @@ export class Mundo {
     this.role = (isNamed(NAME) && "new") || (isNamed(BEFORE) && "old") || null;
     this.moved = this.rows(`SELECT 1 FROM ${MARK}`).length > 0;
     if (this.role !== "new" || this.moved) {
+      recall(this.sql, dayOf(Date.now()));
       this.seed();
     }
   }
@@ -503,7 +516,9 @@ export class Mundo {
     body: {
       id: string;
       name: string;
+      ids: string[];
       order: Record<string, unknown>;
+      out: string[];
       outcome: Outcome;
       pass?: Pass;
       seat: Seat;
@@ -544,7 +559,11 @@ export class Mundo {
           ids: this.rows<Player>("SELECT id FROM player").map((p) => p.id),
         };
       case "censo":
-        return this.census(body.since, now);
+        return census(this.reader, body.since, body.out ?? [], now);
+      case "presentes":
+        return { seen: this.sights(body.ids) };
+      case "ficha":
+        return sheet(this.reader, body.id);
       case "respaldo":
         return this.copy(now);
       case "olvidar":
@@ -577,6 +596,9 @@ export class Mundo {
       return row as T;
     });
   }
+
+  private readonly reader: Rows = (query, ...values) =>
+    this.rows(query, ...values);
 
   private player(id: string | null): Player | undefined {
     return id
@@ -799,7 +821,12 @@ export class Mundo {
 
   /** The same, and keeps it. Call before changing anything it depends on. */
   private settle(town: Town, at: number) {
+    const before = town.res;
     this.grow(town, at);
+    if (town.owner) {
+      const grown = town.res.map((v, r) => v - before[r]);
+      weigh(this.sql, dayOf(at), "entra", grown);
+    }
     this.store(town);
     return town;
   }
@@ -956,6 +983,11 @@ export class Mundo {
       default:
         refuse("Orden desconocida.");
     }
+    if (order.op !== "estado" && order.op !== "leer") {
+      const { kind, op } = order;
+      deed(this.sql, id, String(op === "marchar" ? kind : op), now);
+    }
+    this.see(seat, now, order.en);
     this.notice(id, now);
     return this.view(id, now, order.mapa === true);
   }
@@ -1045,6 +1077,7 @@ export class Mundo {
       refuse("No te alcanzan los recursos.");
     }
     town.res = town.res.map((v, r) => v - price[r]) as Goods;
+    weigh(this.sql, dayOf(Date.now()), "gasta", price);
     this.store(town);
   }
 
@@ -1814,6 +1847,7 @@ export class Mundo {
     if (!battle.since) {
       battle = this.open(battle, now);
     }
+    this.see(seat, now, "batalla");
     return {
       fight: this.fight(battle),
       player: seat.id,
@@ -1860,6 +1894,7 @@ export class Mundo {
     if (conquered) {
       this.note("conquista", now);
     }
+    this.tellBattle(battle, town, outcome.won, now);
     let loot: Goods = [0, 0, 0, 0];
     if (outcome.won && !conquered) {
       loot = this.plunder(battle, town, outcome);
@@ -1902,6 +1937,33 @@ export class Mundo {
     }
     this.report(attacker.id, now, { ...common, side: 0, won: outcome.won });
     this.afterAttack(attacker, battle, outcome, { conquered, loot }, now);
+  }
+
+  /** Who fought whom and who won, for the numbers of the staff. */
+  private tellBattle(
+    { foeowner, owner }: Battle,
+    town: Town | undefined,
+    won: boolean,
+    now: number
+  ) {
+    let rival = town?.city ? "ciudad" : "pueblo";
+    if (outsider(owner)) {
+      rival = "malon";
+    } else if (!town) {
+      rival = "campo";
+    }
+    this.note(`pelea:${rival}:${won ? "ataque" : "defensa"}`, now);
+    for (const [id, triumph] of [
+      [owner, won],
+      [foeowner, !won],
+    ] as const) {
+      if (id && !outsider(id)) {
+        deed(this.sql, id, "batalla", now);
+        if (triumph) {
+          deed(this.sql, id, "victoria", now);
+        }
+      }
+    }
   }
 
   /** The cattle a beaten raid leaves behind goes to whoever stood up to it. */
@@ -2084,31 +2146,24 @@ export class Mundo {
     return { at: now, tables: pack(this.sql) };
   }
 
-  private census(since: string, now: number) {
-    return {
-      annals: this.rows(
-        "SELECT what, SUM(n) AS n FROM annal WHERE day>=? GROUP BY what",
-        since
-      ),
-      cities: this.rows("SELECT 1 FROM town WHERE city>0 AND owner IS NOT NULL")
-        .length,
-      factions: this.rows(
-        "SELECT json_extract(leader,'$.faction') AS faction, COUNT(*) AS n FROM player WHERE id IN (SELECT owner FROM town) GROUP BY 1"
-      ),
-      live: {
-        battles: this.rows("SELECT 1 FROM battle WHERE since>0").length,
-        droughts: this.rows(
-          "SELECT 1 FROM happening WHERE kind='sequia' AND until>?",
-          now
-        ).length,
-        marches: this.rows("SELECT 1 FROM march").length,
-      },
-      rulers: this.rows(
-        "SELECT DISTINCT owner FROM town WHERE owner IS NOT NULL"
-      ).length,
-      towns: this.rows("SELECT 1 FROM town WHERE city=0 AND owner IS NOT NULL")
-        .length,
-    };
+  /** The faction of each one, and the screen they were at, if it is known. */
+  private sights(ids: string[]) {
+    return ids.map((id) => {
+      const known = this.seen.get(id);
+      const faction = known?.faction ?? this.player(id)?.leader.faction;
+      if (!known && faction !== undefined) {
+        this.seen.set(id, { at: 0, faction, where: "" });
+      }
+      return { at: 0, where: "", ...known, faction, id };
+    });
+  }
+
+  private see({ caudillo: { faction }, id }: Seat, at: number, where: unknown) {
+    if (this.seen.size > GUESTS) {
+      this.seen.clear();
+    }
+    const known = typeof where === "string" && SCREENS.has(where) ? where : "";
+    this.seen.set(id, { at, faction, where: known });
   }
 
   /** Milliseconds of one of the spans the rules give in hours. */
@@ -2416,6 +2471,8 @@ export class Mundo {
     this.news.delete(id);
     this.sql.exec("DELETE FROM fate WHERE owner=?", id);
     this.sql.exec("DELETE FROM happening WHERE owner=?", id);
+    this.sql.exec("DELETE FROM hazana WHERE owner=?", id);
+    this.seen.delete(id);
     this.sql.exec("DELETE FROM player WHERE id=?", id);
     // Whoever was fighting them goes home with everyone who had set out.
     for (const battle of this.rows<Battle>(

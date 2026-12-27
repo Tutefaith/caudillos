@@ -18,7 +18,11 @@ import {
   knock,
   metrics,
   type Pulse,
+  player,
+  players,
+  present,
   pulse,
+  setApart,
   stumble,
   touch,
 } from "./metricas";
@@ -60,6 +64,10 @@ const PRIVATE = new Set([
   "mundo",
   "pulso",
   "metricas",
+  "enlinea",
+  "jugadores",
+  "jugador",
+  "apartar",
   "respaldo",
   "denuncias",
   "resolver",
@@ -67,7 +75,16 @@ const PRIVATE = new Set([
   "nombre",
   "unir",
 ]);
-const STAFF = new Set(["metricas", "respaldo", "denuncias", "resolver"]);
+const STAFF = new Set([
+  "apartar",
+  "denuncias",
+  "enlinea",
+  "jugador",
+  "jugadores",
+  "metricas",
+  "resolver",
+  "respaldo",
+]);
 const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
@@ -91,6 +108,8 @@ interface Command {
   caudilloRevision?: number;
   code?: string;
   days?: number;
+  /** Count again now, instead of what was counted a moment ago. */
+  fresh?: boolean;
   /** The label of the link somebody came by. */
   from?: string;
   message?: number;
@@ -102,6 +121,8 @@ interface Command {
   save?: Snapshot;
   /** The landing has counted this visit already. */
   seen?: boolean;
+  /** The player a page of the panel is about. */
+  who?: string;
 }
 interface Snapshot {
   ai: { aiTime: number; raid: number; round: number };
@@ -674,10 +695,15 @@ async function forStaff(
   if (!(await isStaff(env.DOMINIOS_DB, user.id))) {
     return error("Ruta desconocida.", 404);
   }
-  const { act, days, message } = input;
+  const { act, days, message, who } = input;
+  const fresh = input.fresh === true;
   const answers: Record<string, () => Promise<object>> = {
+    apartar: () => setApart(env.DOMINIOS_DB, who, act === "apartar"),
     denuncias: () => chat<object>(env, action, {}),
-    metricas: () => metrics(env),
+    enlinea: () => present(env, fresh),
+    jugador: () => player(env, who),
+    jugadores: () => players(env, fresh),
+    metricas: () => metrics(env, fresh),
     resolver: () => chat<object>(env, action, { act, days, message }),
     respaldo: () => world<object>(env, action, {}),
   };
