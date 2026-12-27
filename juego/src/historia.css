@@ -1,0 +1,576 @@
+/* The book of the chronicle: an old book open on a table. */
+#libro {
+  --papel: #e9dcc0;
+  --tintero: #2b1d12;
+  --pardo: #7a5f43;
+  --letra: 23px;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: 10px;
+  padding: max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  outline: 0;
+  background:
+    radial-gradient(ellipse 75% 80% at 50% 42%, #0000, #000a 95%),
+    #2a1b11 url("../art/libro-mesa.webp") center / cover;
+  animation: libro-abre 0.45s ease-out;
+}
+@keyframes libro-abre {
+  from {
+    opacity: 0;
+  }
+}
+#libro .tomo {
+  position: relative;
+  width: min(100%, 1420px, calc((100dvh - 96px) * 1.52));
+  height: min(100%, 934px, calc((100vw - 32px) / 1.4));
+  max-height: calc(100dvh - 84px);
+  perspective: 3000px;
+  /* The leather of the covers shows around the pages. */
+  padding: 9px 12px 12px;
+  border-radius: 7px;
+  background: linear-gradient(
+    90deg,
+    #3c2114,
+    #54301c 47%,
+    #2b170d 50%,
+    #54301c 53%,
+    #3c2114
+  );
+  box-shadow:
+    0 2px 0 #6d4227 inset,
+    0 26px 44px -6px #000c,
+    0 6px 12px #0009;
+  container-type: size;
+}
+#libro .cama,
+#libro .paso > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#libro .cama {
+  height: 100%;
+}
+#libro .hoja {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 4.6cqh 3.6cqw 3.6cqh;
+  color: var(--tintero);
+  background: var(--papel) url("../art/libro-papel.webp") center / 640px;
+  /* The edges of the leaves underneath. */
+  box-shadow:
+    0 0 60px #8a633033 inset,
+    0 1px 0 #b9a27a,
+    0 2px 0 #e2d3b3,
+    0 3px 0 #a8916a,
+    0 4px 0 #d8c8a6;
+}
+#libro .hoja::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#libro .hoja:first-child::after,
+#libro .paso.sigue > div:last-child .hoja::after,
+#libro .paso.vuelve > div:first-child .hoja::after {
+  background: linear-gradient(270deg, #3a200e8c, #5c3b1c3d 5%, #0000 17%);
+}
+#libro .hoja:last-child::after,
+#libro .paso.sigue > div:first-child .hoja::after,
+#libro .paso.vuelve > div:last-child .hoja::after {
+  background: linear-gradient(90deg, #3a200e8c, #5c3b1c3d 5%, #0000 17%);
+}
+
+/* The picture */
+#libro figure {
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1.6cqh;
+}
+#libro .grabado {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+#libro .grabado img {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  filter: brightness(2.6) contrast(0.7);
+  /* Soaked from the middle, and never with the hard edge of a sticker. */
+  mask:
+    radial-gradient(closest-side, #000 55%, #000b 78%, #0000) center / 30% 30%
+      no-repeat,
+    linear-gradient(90deg, #0000, #000 1.6%, #000 98.4%, #0000),
+    linear-gradient(#0000, #000 1.6%, #000 98.4%, #0000);
+  mask-composite: intersect;
+}
+/* First the darkest strokes and from the middle, as ink that soaks. */
+#libro .grabado img.tinta {
+  opacity: 1;
+  filter: none;
+  mask-size:
+    260% 260%,
+    auto,
+    auto;
+  transition:
+    opacity 0.7s,
+    filter 3.4s cubic-bezier(0.3, 0.1, 0.4, 1),
+    mask-size 3.8s ease-out;
+}
+#libro .paso .grabado img.tinta {
+  transition: none;
+}
+#libro .vacia .grabado {
+  visibility: hidden;
+}
+#libro figcaption {
+  font: 400 max(11px, 1.12cqw) / 1.35 var(--texto);
+  color: var(--pardo);
+  text-align: center;
+  text-wrap: balance;
+}
+#libro a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+/* The text */
+#libro .texto {
+  display: flex;
+  flex-direction: column;
+  padding-inline: 4.6cqw 4.2cqw;
+}
+#libro .texto header {
+  text-align: center;
+  padding-bottom: 2.6cqh;
+}
+#libro .texto header h2 {
+  font: 700 clamp(25px, 3.7cqw, 45px) / 1.02 var(--titulo);
+  text-wrap: balance;
+  margin: 0.7cqh 0 1cqh;
+}
+#libro .texto header p,
+#libro .corrido,
+#libro .folio {
+  font: 400 italic clamp(14px, 1.6cqw, 19px) / 1.2 var(--titulo);
+  color: var(--pardo);
+}
+#libro .corrido {
+  text-align: center;
+  padding-bottom: 3.4cqh;
+}
+#libro .folio {
+  margin-top: auto;
+  padding-top: 8px;
+  text-align: center;
+}
+#libro .relato {
+  font: 400 clamp(17px, min(2.72cqw, 4.6cqh), 37px) / 1.4 var(--titulo);
+  hyphens: auto;
+  cursor: default;
+}
+#libro .relato span {
+  opacity: 0;
+  transition: opacity 0.55s ease-out;
+}
+#libro .relato span.ya {
+  opacity: 1;
+}
+#libro .paso .relato span {
+  transition: none;
+}
+#libro .capital span:first-child::first-letter,
+#libro .capital > span:first-child {
+  display: inline-block;
+}
+#libro .capital > span:first-child::first-letter {
+  float: none;
+  font-size: 2em;
+  line-height: 0.8;
+  color: #8c2f22;
+}
+
+/* The leaf that turns */
+#libro .paso {
+  display: none;
+}
+#libro .paso.sigue,
+#libro .paso.vuelve {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  top: 9px;
+  bottom: 12px;
+  width: calc(50% - 12px);
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+#libro .paso.sigue {
+  left: 50%;
+  transform-origin: left;
+  animation: hoja-sigue 0.9s cubic-bezier(0.45, 0.05, 0.4, 1) both;
+}
+#libro .paso.vuelve {
+  left: 12px;
+  transform-origin: right;
+  animation: hoja-vuelve 0.9s cubic-bezier(0.45, 0.05, 0.4, 1) both;
+}
+#libro .paso > div {
+  position: absolute;
+  inset: 0;
+  grid-template-columns: 1fr;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+#libro .paso > div:last-child {
+  transform: rotateY(180deg);
+}
+/* Its shade goes on each face: a filter on the leaf would flatten it. */
+#libro .paso > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #2a160a;
+  opacity: 0;
+  animation: hoja-sombra 0.9s ease-in-out;
+}
+@keyframes hoja-sombra {
+  50% {
+    opacity: 0.34;
+  }
+}
+@keyframes hoja-sigue {
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+@keyframes hoja-vuelve {
+  to {
+    transform: rotateY(180deg);
+  }
+}
+
+/* What the reader has at hand */
+#libro nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: min(100%, 620px);
+  height: 48px;
+}
+#libro nav button,
+#libro .cerrar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 48px;
+  height: 44px;
+  color: #d8c7a6;
+}
+#libro nav button:hover,
+#libro .cerrar:hover {
+  color: #fff3da;
+}
+#libro nav button:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+#libro nav [data-do="index"] {
+  position: absolute;
+  left: 0;
+}
+#libro nav [data-do="voice"] {
+  position: absolute;
+  right: 0;
+}
+#libro nav [data-do="play"] {
+  width: 54px;
+}
+#libro nav .palabra {
+  padding: 0 14px;
+  color: #fff3da;
+  font-weight: 700;
+}
+#libro nav i {
+  position: absolute;
+  inset: -4px 0 auto;
+  height: 2px;
+  background: #d8c7a62e;
+}
+#libro nav i b {
+  display: block;
+  height: 100%;
+  background: #d8c7a6;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+#libro .cerrar {
+  position: absolute;
+  z-index: 2;
+  top: max(6px, env(safe-area-inset-top));
+  right: max(6px, env(safe-area-inset-right));
+}
+
+/* The whole story */
+#libro .tapa {
+  display: flex;
+  flex-direction: column;
+  gap: 2cqh;
+  text-align: center;
+}
+#libro .tapa h2 {
+  font: 700 clamp(28px, 4.4cqw, 54px) / 1 var(--titulo);
+}
+#libro .tapa header p {
+  font: 400 italic clamp(15px, 1.7cqw, 20px) / 1.3 var(--titulo);
+  color: var(--pardo);
+}
+#libro .tapa figure {
+  flex: 1;
+  min-height: 0;
+}
+#libro .leer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px 16px;
+  align-self: center;
+  background: #5b2f1b;
+  color: #f6e9cd;
+  border-radius: 3px;
+  font-weight: 700;
+}
+#libro .leer:hover {
+  background: #74402a;
+}
+#libro .indice {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #7a5f4388 #0000;
+  touch-action: pan-y;
+}
+#libro .indice h3 {
+  font: 400 italic 18px var(--titulo);
+  color: var(--pardo);
+  padding: 14px 0 4px;
+}
+#libro .indice h3:first-child {
+  padding-top: 0;
+}
+#libro .indice ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#libro .indice li > button,
+#libro .falta {
+  display: grid;
+  grid-template-columns: 6.4em 1fr;
+  align-items: baseline;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 0;
+  text-align: left;
+  color: inherit;
+  border-bottom: 1px solid #7a5f4333;
+}
+#libro .indice b {
+  font: 400 15px var(--titulo);
+  color: #8c2f22;
+}
+#libro .indice span {
+  font: 700 19px/1.15 var(--titulo);
+}
+#libro .indice .leido span {
+  font-weight: 400;
+}
+#libro .indice button:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#libro .falta span,
+#libro .resto {
+  font: 400 italic 17px/1.25 var(--titulo);
+  color: var(--pardo);
+}
+#libro .resto {
+  padding: 10px 0;
+}
+#libro button:focus-visible,
+#libro a:focus-visible {
+  outline: 2px solid #c98b4a;
+  outline-offset: 2px;
+}
+
+/* A phone sideways: every millimetre is for the pages. */
+@media (max-height: 520px) {
+  #libro {
+    gap: 6px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(2px, env(safe-area-inset-bottom));
+  }
+  #libro .tomo {
+    width: min(100% - 76px, 1000px);
+    height: 100%;
+    max-height: calc(100dvh - 58px);
+    padding: 5px 7px 8px;
+  }
+  #libro nav {
+    height: 40px;
+    width: min(100% - 76px, 1000px);
+  }
+  #libro nav button {
+    height: 40px;
+  }
+  #libro .hoja {
+    padding-block: 12px 9px;
+  }
+  #libro .texto header {
+    padding-bottom: 7px;
+  }
+  #libro .texto header h2 {
+    font-size: 24px;
+    margin: 1px 0 2px;
+  }
+  #libro .texto header p,
+  #libro .corrido {
+    font-size: 14px;
+  }
+  #libro .corrido {
+    padding-bottom: 9px;
+  }
+  #libro .relato {
+    font-size: clamp(15.5px, 2.15cqw, 19px);
+    line-height: 1.32;
+  }
+  #libro .folio {
+    display: none;
+  }
+  #libro .paso.sigue,
+  #libro .paso.vuelve {
+    top: 5px;
+    bottom: 8px;
+  }
+}
+
+/* A phone upright: one page, with the picture above the text. */
+@media (max-aspect-ratio: 1/1) {
+  #libro {
+    padding-inline: 8px;
+    padding-top: max(46px, env(safe-area-inset-top));
+  }
+  #libro .tomo {
+    width: min(100%, 720px);
+    height: 100%;
+    max-height: none;
+    padding: 6px 7px 9px;
+    background: linear-gradient(
+      90deg,
+      #2b170d,
+      #54301c 6%,
+      #54301c 94%,
+      #3c2114
+    );
+  }
+  #libro .cama,
+  #libro .paso > div:first-child {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 41fr) minmax(0, 59fr);
+  }
+  #libro .hoja {
+    padding: 14px 16px 10px;
+    box-shadow: none;
+  }
+  #libro .hoja:first-child::after,
+  #libro .hoja:last-child::after {
+    background: linear-gradient(90deg, #3a200e66, #0000 7%);
+  }
+  #libro .lamina {
+    padding-bottom: 2px;
+  }
+  #libro figure {
+    gap: 6px;
+  }
+  #libro figcaption {
+    font-size: 11px;
+  }
+  #libro .texto {
+    padding: 8px 20px 10px;
+  }
+  #libro .texto header {
+    padding-bottom: 10px;
+  }
+  #libro .texto header h2 {
+    font-size: clamp(24px, 7.4vw, 40px);
+    margin: 2px 0 4px;
+  }
+  #libro .texto header p,
+  #libro .corrido {
+    font-size: 15px;
+  }
+  #libro .corrido {
+    padding-bottom: 10px;
+  }
+  #libro .relato {
+    font-size: clamp(16.5px, min(4.9vw, 2.75cqh), 27px);
+    line-height: 1.38;
+  }
+  #libro .paso.sigue {
+    left: 7px;
+    top: 6px;
+    bottom: 9px;
+    width: calc(100% - 14px);
+    animation-timing-function: ease-in;
+  }
+  #libro nav span {
+    font-size: 13px;
+  }
+  #libro.cronica .cama {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #libro .tapa figure {
+    display: none;
+  }
+  #libro .tapa {
+    gap: 8px;
+    padding-top: 18px;
+  }
+  #libro .indice {
+    padding: 6px 20px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #libro {
+    animation: none;
+  }
+  #libro .grabado img,
+  #libro .grabado img.tinta {
+    opacity: 1;
+    filter: none;
+    mask: none;
+    transition: none;
+  }
+  #libro .relato span {
+    transition: none;
+  }
+}

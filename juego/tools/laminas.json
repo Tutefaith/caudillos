@@ -1,0 +1,983 @@
+{
+  "vidal-fuerte": {
+    "archivo": "Fuerte de Buenos Aires, según Vidal.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Fuerte_de_Buenos_Aires,_seg%C3%BAn_Vidal.tif",
+    "autor": "Emeric Essex Vidal",
+    "fecha": "between 1816 and 1817 date QS:P,+1816-00-00T00:00:00Z/8,P1319,+1816-00-00T00:00:",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "lastarria-mapa": {
+    "archivo": "Mapa del Virreinato del Río de la Plata (Miguel Lastarria, 1804).jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Mapa_del_Virreinato_del_R%C3%ADo_de_la_Plata_(Miguel_Lastarria,_1804).jpg",
+    "autor": "Miguel de Lastarria",
+    "fecha": "1804",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "https://bdh-rd.bne.es/viewer.vm?id=0000129957&page=1"
+  },
+  "bacle-tortas": {
+    "archivo": "Bacle, Vendedora de tortas.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Bacle,_Vendedora_de_tortas.jpg",
+    "autor": "César Hipólito Bacle",
+    "fecha": "circa 1833 date QS:P,+1833-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Archivo General de la Nación"
+  },
+  "beechey-beresford": {
+    "archivo": "William Carr Beresford, Viscount Beresford by Sir William Beechey (2).jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:William_Carr_Beresford,_Viscount_Beresford_by_Sir_William_Beechey_(2).jpg",
+    "autor": "William Beechey",
+    "fecha": "between circa 1814 and circa 1815 date QS:P571,+1814-00-00T00:00:00Z/8,P1319,+18",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "one or more third parties have made copyright claims against Wikimedia Commons in relation to the work from which this is sourced or a purely mechanical reproduction thereof . This may be due to recog"
+  },
+  "liniers": {
+    "archivo": "Santiago de Liniers.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Santiago_de_Liniers.jpg",
+    "autor": "Unidentified painter",
+    "fecha": "after 1812 date QS:P571,+1812-00-00T00:00:00Z/7,P1319,+1812-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://cvc.cervantes.es/ACTCULT/museo_naval/sala7/personajes/ampliacion_11.htm"
+  },
+  "martinez-ataque": {
+    "archivo": "Museo del Bicentenario - \"Ataque por los ingleses a Buenos Aires\".jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Museo_del_Bicentenario_-_%22Ataque_por_los_ingleses_a_Buenos_Aires%22.jpg",
+    "autor": "Madrid Martínez",
+    "fecha": "1807 date QS:P571,+1807-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Pink House Museum"
+  },
+  "goya-fernando": {
+    "archivo": "Fernando VII en un campamento, por Goya.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Fernando_VII_en_un_campamento,_por_Goya.jpg",
+    "autor": "Francisco Goya",
+    "fecha": "after 1815 date QS:P571,+1815-00-00T00:00:00Z/7,P1319,+1815-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo del Prado"
+  },
+  "blanes-cabildo": {
+    "archivo": "Cabildo abierto.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Cabildo_abierto.jpg",
+    "autor": "Juan Manuel Blanes",
+    "fecha": "",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Cuadro de Juan Manuel Blanes"
+  },
+  "fortuny-mayo": {
+    "archivo": "25 de mayo por F. Fortuny.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:25_de_mayo_por_F._Fortuny.jpg",
+    "autor": "Francisco Fortuny",
+    "fecha": "1910 date QS:P571,+1910-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "[1]"
+  },
+  "rivera-moreno": {
+    "archivo": "Mariano Moreno.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Mariano_Moreno.jpg",
+    "autor": "Juan de Dios Rivera",
+    "fecha": "1808",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "\"Historia Argentina\" de Diego Abad de Santillan"
+  },
+  "grondona-suipacha": {
+    "archivo": "BATALLA DE SUIPACHA, litografía de Nicolás Grondona.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:BATALLA_DE_SUIPACHA,_litograf%C3%ADa_de_Nicol%C3%A1s_Grondona.jpg",
+    "autor": "Nicolas Grondona",
+    "fecha": "1862-01-01",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "https://informacionoficial.mendoza.gob.ar/educacion-cultura-infancias-dge/educacion-cultura-infancias-y-dge-mendoza/cultura-mendoza-argentina/museos-y-patrimonio/"
+  },
+  "ibanez-mapa": {
+    "archivo": "Mapa del plan de operaciones propuesto para recuperar las tierras ocupadas por los portugueses del Brasil en el Virreinato de Buenos Aires durante la Guerra de las Naranjas (1801).jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Mapa_del_plan_de_operaciones_propuesto_para_recuperar_las_tierras_ocupadas_por_los_portugueses_del_Brasil_en_el_Virreinato_de_Buenos_Aires_durante_la_Guerra_de_las_Naranjas_(1801).jpg",
+    "autor": "Agustín Ibáñez y Bojons",
+    "fecha": "1804-04-05",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "https://pares.mcu.es/ParesBusquedas20/catalogo/description/17043"
+  },
+  "carbonnier-belgrano": {
+    "archivo": "Manuel Belgrano.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Manuel_Belgrano.JPG",
+    "autor": "Casimir Carbonnier",
+    "fecha": "1815 date QS:P571,+1815-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "here"
+  },
+  "morel-carretas": {
+    "archivo": "El mercado de carretas en la Plaza Monserrat - Buenos Aires, según Morel.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:El_mercado_de_carretas_en_la_Plaza_Monserrat_-_Buenos_Aires,_seg%C3%BAn_Morel.tif",
+    "autor": "Carlos Morel",
+    "fecha": "1840",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "fortuny-tucuman": {
+    "archivo": "Batalla de Tucumán.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Batalla_de_Tucum%C3%A1n.jpg",
+    "autor": "Francisco Fortuny",
+    "fecha": "24 September 2012",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Saráchaga auctions"
+  },
+  "san-martin-1828": {
+    "archivo": "José de San Martín (retrato, c.1828).jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Jos%C3%A9_de_San_Mart%C3%ADn_(retrato,_c.1828).jpg",
+    "autor": "The exact author is disputed. Some sources attribute it to Jean Baptiste Madou, others to the art teacher of San Martin's daughter, and others suspect it to be ",
+    "fecha": "1829 or 1827 (the exact date is disputed)",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo Histórico Nacional"
+  },
+  "villanueva-san-lorenzo": {
+    "archivo": "Batalla de San Lorenzo por Villanueva.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Batalla_de_San_Lorenzo_por_Villanueva.jpg",
+    "autor": "Julio Fernánez Villanueva (1858–1890)",
+    "fecha": "pre-1890",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Instituto Nacional Sanmartiniano"
+  },
+  "bacle-morenos": {
+    "archivo": "Afro-Argentines of Buenos Aires, 1800-1900 - from page 35.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Afro-Argentines_of_Buenos_Aires,_1800-1900_-_from_page_35.png",
+    "autor": "César Hipólito Bacle",
+    "fecha": "circa 1830 date QS:P,+1830-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Andrews, George Reid (1980) The Afro-Argentines of Buenos Aires, 1800-1900. University of Wisconsin Press, Madison, Wisconsin. ISBN 9780299082901 available online: http://d-scholarship-dev.library.pit"
+  },
+  "magarinos-exodo": {
+    "archivo": "Melchor Mendez Margariños - El Exodo del pueblo oriental.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Melchor_Mendez_Margari%C3%B1os_-_El_Exodo_del_pueblo_oriental.jpg",
+    "autor": "Melchor Méndez Magariños",
+    "fecha": "",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Tomada de https://arte.parlamento.gub.uy/autor/view/361/"
+  },
+  "blanes-artigas": {
+    "archivo": "Juan Manuel Blanes - Artigas en la Ciudadela.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Juan_Manuel_Blanes_-_Artigas_en_la_Ciudadela.jpg",
+    "autor": "Juan Manuel Blanes",
+    "fecha": "1884",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Imagen provista por el Museo Histórico Nacional de Uruguay, de un retrato que forma parte de su acervo."
+  },
+  "viale-artigas": {
+    "archivo": "Pedro Blanes Viale - Artigas dictando a su secretario Jose Monterroso.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Pedro_Blanes_Viale_-_Artigas_dictando_a_su_secretario_Jose_Monterroso.png",
+    "autor": "Pedro Blanes Viale",
+    "fecha": "1919",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Imagen provista por el Museo Histórico Nacional de Uruguay"
+  },
+  "paganelli-casa": {
+    "archivo": "Casa de Tucumán.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Casa_de_Tucum%C3%A1n.jpg",
+    "autor": "Angel Paganelli (1832-1928)",
+    "fecha": "1869",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Colección Roberto Ferrari"
+  },
+  "fortuny-congreso": {
+    "archivo": "El-Congreso-de-Tucumán-1816-Francisco-Fortuny.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:El-Congreso-de-Tucum%C3%A1n-1816-Francisco-Fortuny.jpg",
+    "autor": "Francisco Fortuny",
+    "fecha": "1910",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Valores Argentinos"
+  },
+  "vidal-plaza": {
+    "archivo": "Plaza de buenosaires desde el arco recova vidal.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Plaza_de_buenosaires_desde_el_arco_recova_vidal.jpg",
+    "autor": "Emeric Essex Vidal",
+    "fecha": "1820",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Scan from the picture"
+  },
+  "bouchet-ejercito": {
+    "archivo": "Ejercito de los Andes.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Ejercito_de_los_Andes.jpg",
+    "autor": "José Bouchet",
+    "fecha": "1901",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Instituto Nacional Sanmartiniano"
+  },
+  "prades-cruce": {
+    "archivo": "El cruce de los Andes por el Gral. San Martín.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:El_cruce_de_los_Andes_por_el_Gral._San_Mart%C3%ADn.JPG",
+    "autor": "Julio Vila y Prades",
+    "fecha": "1909 date QS:P571,+1909-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "https://issuu.com/museofranklinrawson/docs/catalogo_el_cruce_de_los_andes . Chamorro et al. (2016). Patrimonio del Museo Histórico y Militar de Chile (pdf). Fundación ProCultura. Archived from the ori"
+  },
+  "rugendas-maipu": {
+    "archivo": "Battle of Maipu.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Battle_of_Maipu.jpg",
+    "autor": "Johann Moritz Rugendas",
+    "fecha": "",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Juan Mauricio Rugendas"
+  },
+  "morel-gaucha": {
+    "archivo": "Caballería Gaucha.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Caballer%C3%ADa_Gaucha.jpg",
+    "autor": "Carlos Morel",
+    "fecha": "",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "\"Juan Manuel de Rosas y los bloqueos al Río de la Plata de Francia e Inglaterra\""
+  },
+  "pellegrini-lopez": {
+    "archivo": "Estanislao López.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Estanislao_L%C3%B3pez.JPG",
+    "autor": "Charles Pellegrini",
+    "fecha": "before 1875 date QS:P,+1875-00-00T00:00:00Z/7,P1326,+1875-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Iconografía de Rosas y de la Federación by Fermín Chavez. Editorial Oriente. 1971, Buenos Aires, Argentina"
+  },
+  "demersay-artigas": {
+    "archivo": "Artigas-Demersay.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Artigas-Demersay.jpg",
+    "autor": "Alfredo L. Demersay (Dead ca. 1870)",
+    "fecha": "between 1845 and 1847 date QS:P,+1845-00-00T00:00:00Z/8,P1319,+1845-00-00T00:00:",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Imagen provista por el Museo Histórico Nacional de Uruguay"
+  },
+  "azurduy": {
+    "archivo": "Juana Azurduy.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Juana_Azurduy.jpg",
+    "autor": "Anonymous Unknown author",
+    "fecha": "late 19th century",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Salón de Espejos de la Alcaldía de Padilla"
+  },
+  "vidal-soldado": {
+    "archivo": "Captaz - Escolta - Soldado, según Vidal.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Captaz_-_Escolta_-_Soldado,_seg%C3%BAn_Vidal.tif",
+    "autor": "Emeric Essex Vidal",
+    "fecha": "1818",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "alice-guemes": {
+    "archivo": "La muerte de Güemes.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:La_muerte_de_G%C3%BCemes.jpg",
+    "autor": "Antonio Alice",
+    "fecha": "circa 1910 date QS:P571,+1910-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Portal de Salta"
+  },
+  "rivadavia": {
+    "archivo": "Bernardino Rivadavia 2.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Bernardino_Rivadavia_2.jpg",
+    "autor": "Unidentified painter",
+    "fecha": "19 th century date QS:P571,+1850-00-00T00:00:00Z/7",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Enciclopedia Historia Argentina"
+  },
+  "pellegrini-cabildo": {
+    "archivo": "Cabildo y policía - Buenos Aires, según Pellegrini.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Cabildo_y_polic%C3%ADa_-_Buenos_Aires,_seg%C3%BAn_Pellegrini.tif",
+    "autor": "Charles Pellegrini",
+    "fecha": "1829",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "bacle-quiroga": {
+    "archivo": "Quiroga 1831.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Quiroga_1831.jpg",
+    "autor": "César Hipólito Bacle",
+    "fecha": "1831",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo Histórico Nacional (Buenos Aires). Publicado en \"Crónica Argentina\" (tomo 3, página 108) en 1972."
+  },
+  "blanes-orientales": {
+    "archivo": "Juan Manuel Blanes - El Juramento de los Treinta y Tres Orientales.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Juan_Manuel_Blanes_-_El_Juramento_de_los_Treinta_y_Tres_Orientales.jpg",
+    "autor": "Juan Manuel Blanes",
+    "fecha": "between 1875 and 1878 date QS:P,+1875-00-00T00:00:00Z/8,P1319,+1875-00-00T00:00:",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo Nacional de Artes Visuales, en exhibición en el Museo Municipal de Bellas Artes Juan Manuel Blanes en calidad de préstamo desde mediados de la década de los 70. Montevideo. Uruguay."
+  },
+  "murature-juncal": {
+    "archivo": "Juncal MuratureJose 1865.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Juncal_MuratureJose_1865.png",
+    "autor": "José Murature",
+    "fecha": "1865",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://www.histarmar.com.ar/IndPinturas.htm"
+  },
+  "morel-partir": {
+    "archivo": "Una hora antes de partir - Carlos Morel.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Una_hora_antes_de_partir_-_Carlos_Morel.jpg",
+    "autor": "Carlos Morel",
+    "fecha": "20 June 2015",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "MNBA logo This file, part of the Collection of the Fine Arts Museum, was provided to Wikimedia Commons thanks to an agreement between the Museo Nacional de Bellas Artes and Wikimedia Argentina ."
+  },
+  "lavalle": {
+    "archivo": "Lavalle.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Lavalle.jpg",
+    "autor": "Juan Manuel Estrada (1842-1894)",
+    "fecha": "19 th century date QS:P,+1850-00-00T00:00:00Z/7",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "\"Juan Manuel de Rosas y los bloqueos al Río de la Plata de Francia e Inglaterra\""
+  },
+  "coppini-dorrego": {
+    "archivo": "Fusilamiento de Dorrego.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Fusilamiento_de_Dorrego.jpg",
+    "autor": "Fausto Eliseo Coppini",
+    "fecha": "1902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo Histórico Nacional"
+  },
+  "bacle-traslado": {
+    "archivo": "Traslación del cadáver del exmo Gobernador Dn Manuel Dorrego.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Traslaci%C3%B3n_del_cad%C3%A1ver_del_exmo_Gobernador_Dn_Manuel_Dorrego.jpg",
+    "autor": "César Hipólito Bacle (1794-1838)",
+    "fecha": "1830",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "\"Juan Manuel de Rosas y los bloqueos al Río de la Plata de Francia e Inglaterra\""
+  },
+  "paz": {
+    "archivo": "José María Paz.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Jos%C3%A9_Mar%C3%ADa_Paz.jpg",
+    "autor": "Unknown Émile Desmaisons (1812-1880), litography",
+    "fecha": "pre-1854",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Historia Argentina by Diego Abad de Santillán. TEA, Tipográfica Editora Argentina. 1971, Buenos Aires, Argentina."
+  },
+  "morel-combate": {
+    "archivo": "Combate de caballería en la época de Rosas - Carlos Morel.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Combate_de_caballer%C3%ADa_en_la_%C3%A9poca_de_Rosas_-_Carlos_Morel.jpg",
+    "autor": "Carlos Morel",
+    "fecha": "circa 1839 date QS:P571,+1839-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "MNBA logo This file, part of the Collection of the Fine Arts Museum, was provided to Wikimedia Commons thanks to an agreement between the Museo Nacional de Bellas Artes and Wikimedia Argentina ."
+  },
+  "morel-carga": {
+    "archivo": "Carga de caballería - Carlos Morel.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Carga_de_caballer%C3%ADa_-_Carlos_Morel.jpg",
+    "autor": "Carlos Morel",
+    "fecha": "21 December 2009, 14:40:49",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "MNBA logo This file, part of the Collection of the Fine Arts Museum, was provided to Wikimedia Commons thanks to an agreement between the Museo Nacional de Bellas Artes and Wikimedia Argentina ."
+  },
+  "morel-partida": {
+    "archivo": "La partida - Carlos Morel.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:La_partida_-_Carlos_Morel.jpg",
+    "autor": "Carlos Morel",
+    "fecha": "20 June 2015",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "MNBA logo This file, part of the Collection of the Fine Arts Museum, was provided to Wikimedia Commons thanks to an agreement between the Museo Nacional de Bellas Artes and Wikimedia Argentina ."
+  },
+  "fortuny-captura": {
+    "archivo": "Captura general paz.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Captura_general_paz.jpg",
+    "autor": "Francisco Fortuny",
+    "fecha": "Fines del siglo XIX (sin más datos)",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Óleo de Francisco Fortuny, Museo Colonial e Histórico de la Provincia de Buenos Aires (Luján). Reproducido en \"Historia Integral de la Argentina\", obra dirigida por Félix Luna (1995)"
+  },
+  "vidal-aduana": {
+    "archivo": "Frente a la Aduana - Buenos Aires, según Vidal.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Frente_a_la_Aduana_-_Buenos_Aires,_seg%C3%BAn_Vidal.tif",
+    "autor": "Emeric Essex Vidal",
+    "fecha": "1817",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "vidal-coche": {
+    "archivo": "Coche de postas - Buenos Aires, según Vidal.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Coche_de_postas_-_Buenos_Aires,_seg%C3%BAn_Vidal.tif",
+    "autor": "Emeric Essex Vidal",
+    "fecha": "1818",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "descalzi-barranca": {
+    "archivo": "Barranca Yaco 2.jpeg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Barranca_Yaco_2.jpeg",
+    "autor": "Cayetano Descalzi",
+    "fecha": "19 th century date QS:P571,+1850-00-00T00:00:00Z/7",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "El Litoral - http://www.ellitoral.com/diarios/2009/02/25/opinion/OPIN-04-web-images/a_opt.jpeg"
+  },
+  "bacle-reinafe": {
+    "archivo": "EjecucióndeReinafé.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Ejecuci%C3%B3ndeReinaf%C3%A9.jpg",
+    "autor": "lithograph medium QS:P186,Q133036 César Hipólito Bacle, scanned by Ezarate",
+    "fecha": "1837-10-25",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Self-scanned at 1200dpi from Rosas y su iconografía page. 43"
+  },
+  "hastrel-martin-garcia": {
+    "archivo": "Vista de la Isla Martín García.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Vista_de_la_Isla_Mart%C3%ADn_Garc%C3%ADa.jpg",
+    "autor": "Adolphe Hastrel de Rivedoux",
+    "fecha": "1839",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://www.prodim.ic.gba.gov.ar/html/main.php?condicion_catalogo=103"
+  },
+  "blanes-pago-largo": {
+    "archivo": "Combate-de-Pago-Largo Blanes.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Combate-de-Pago-Largo_Blanes.jpg",
+    "autor": "Juan Manuel Blanes",
+    "fecha": "Unknown date",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://querespuesta.com/questions/view/121/como-fue-el-combate-de-pago-largo"
+  },
+  "hastrel-azoteas": {
+    "archivo": "Adolphe D Hastrel - Azoteas de Montevideo.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Adolphe_D_Hastrel_-_Azoteas_de_Montevideo.png",
+    "autor": "Adolphe Hastrel de Rivedoux",
+    "fecha": "1840",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "\"Pintura uruguaya\". Gabriel Peluffo Linari (textos). Ed. Grupo Velox, 1999 (Buenos Aires)"
+  },
+  "plot-morenos": {
+    "archivo": "Rosas arenga a los morenos.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Rosas_arenga_a_los_morenos.jpg",
+    "autor": "D. de Plot (18??-18??)",
+    "fecha": "1841",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://geala.wordpress.com/2011/04/23/imagen-del-encabezado/"
+  },
+  "monvoisin-rosas": {
+    "archivo": "Retrato de Juan Manuel de Rosas.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Retrato_de_Juan_Manuel_de_Rosas.jpg",
+    "autor": "Raymond Monvoisin",
+    "fecha": "6 June 2015",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "MNBA logo This file, part of the Collection of the Fine Arts Museum, was provided to Wikimedia Commons thanks to an agreement between the Museo Nacional de Bellas Artes and Wikimedia Argentina ."
+  },
+  "hastrel-soldado": {
+    "archivo": "Soldado Federal. Litografía coloreada. Adolfo D' Hastrel.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Soldado_Federal._Litograf%C3%ADa_coloreada._Adolfo_D%27_Hastrel.jpg",
+    "autor": "Adolph D' Hastrel",
+    "fecha": "1860-01-01",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Complejo Museográfico Provincial Enrique Udaondo"
+  },
+  "blanes-cerro": {
+    "archivo": "Juan Manuel Blanes - Batalla del Cerro.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Juan_Manuel_Blanes_-_Batalla_del_Cerro.jpg",
+    "autor": "Juan Manuel Blanes",
+    "fecha": "1851",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "https://mnav.gub.uy/cms.php?o=1075"
+  },
+  "plano-sitio": {
+    "archivo": "PlanoMontevideoSitioGrande.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:PlanoMontevideoSitioGrande.JPG",
+    "autor": "Unknown author Unknown author",
+    "fecha": "Entre 1843 y 1851 (Período temporal de duración de la Guerra Grande)",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Digitalizado del libro Gran Enciclopedia del Uruguay"
+  },
+  "doumic-oribe": {
+    "archivo": "Soldados del ejército de Oribe. Sitio de Montevideo, por Doumic, 1844.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Soldados_del_ej%C3%A9rcito_de_Oribe._Sitio_de_Montevideo,_por_Doumic,_1844.jpg",
+    "autor": "MUSEO HISTÓRICO NACIONAL (ARGENTINA)",
+    "fecha": "1844-01-02",
+    "licencia": "CC BY-SA 4.0",
+    "restricciones": "",
+    "procedencia": "https://scontent.faep6-1.fna.fbcdn.net/v/t39.30808-6/271988775_10159625081538859_8284911797679042230_n.jpg?_nc_cat=100&ccb=1-7&_nc_sid=8bfeb9&_nc_eui2=AeGSQ7eAcijldjBaO6Nd63UR315F32Ji_G_fXkXfYmL8b92NC"
+  },
+  "barry-obligado": {
+    "archivo": "François Barry Pris des batteries de Ponto Obligado 1846.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Fran%C3%A7ois_Barry_Pris_des_batteries_de_Ponto_Obligado_1846.jpg",
+    "autor": "François-Pierre-Bernard Barry (1813-1905)",
+    "fecha": "1846",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Joconde - Portail des collections des musées de France"
+  },
+  "bicentenario-obligado": {
+    "archivo": "Museo del Bicentenario - \"Combate de la Vuelta de Obligado\".jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Museo_del_Bicentenario_-_%22Combate_de_la_Vuelta_de_Obligado%22.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "circa 1850 date QS:P571,+1850-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Pink House Museum"
+  },
+  "san-martin-1848": {
+    "archivo": "Jose de San Martin-2.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Jose_de_San_Martin-2.png",
+    "autor": "Unknown author Unknown author",
+    "fecha": "1848 date QS:P571,+1848-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "La Fotografía en la Historia Argentina - Tomo I . Published by Clarín , Buenos Aires, 2005."
+  },
+  "urquiza-1852": {
+    "archivo": "Le Général Urquiza.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Le_G%C3%A9n%C3%A9ral_Urquiza.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "1852",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "L'illustration journal universel, Volume 19 ( https://books.google.com.br/books?id=xmRDAQAAMAAJ&printsec=frontcover&hl=pt-BR#v=onepage&q&f=false )"
+  },
+  "paso-parana": {
+    "archivo": "Passage du Paraná par l'armée d'Urquiza.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Passage_du_Paran%C3%A1_par_l%27arm%C3%A9e_d%27Urquiza.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "1852-03-27",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "L'illustration journal universel, Volume 19 ( https://books.google.com.br/books?id=xmRDAQAAMAAJ&printsec=frontcover&hl=pt-BR#v=onepage&q&f=false )"
+  },
+  "penuti-caseros": {
+    "archivo": "Batalla de Caseros, Litografia de Carlo Penuti, ca. 1852.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Batalla_de_Caseros,_Litografia_de_Carlo_Penuti,_ca._1852.jpg",
+    "autor": "Carlo Penuti",
+    "fecha": "1852-01-01",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "https://www.museomarc.gob.ar/actuales"
+  },
+  "fredricks-jura": {
+    "archivo": "Buenos Aires-Jura de la Constitución (1854).jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Buenos_Aires-Jura_de_la_Constituci%C3%B3n_(1854).jpg",
+    "autor": "Charles DeForest Fredricks (1823-1894)",
+    "fecha": "1854-05-23",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo Histórico Nacional (later reproduced on La Fotografía en la Historia Argentina , Tomo I, Clarín , 2005"
+  },
+  "pellegrini-alberdi": {
+    "archivo": "JuanBautistaAlberdi.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:JuanBautistaAlberdi.jpg",
+    "autor": "Charles Pellegrini",
+    "fecha": "1832-08",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Self-scanned from Rosas y su iconografía page. 129"
+  },
+  "constitucion-1853": {
+    "archivo": "Constitución Nacional Argentina 1853 - página 1.jpeg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Constituci%C3%B3n_Nacional_Argentina_1853_-_p%C3%A1gina_1.jpeg",
+    "autor": "Asamblea Constituyente, based on Juan B. Alberdi (1810-1884) book Bases y puntos de partida para la organización política de la República Argentina that served ",
+    "fecha": "1853",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo del Bicentenario"
+  },
+  "page-urquiza": {
+    "archivo": "Justo J. Urquiza. Presidente of the Argentine Confederation.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Justo_J._Urquiza._Presidente_of_the_Argentine_Confederation.jpg",
+    "autor": "Thomas Jefferson Page",
+    "fecha": "1859",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Thomas Jefferson Page - La Plata, the Argentine Confederation and Paraguay. Being a narrative of the exploration of the tributaries of the River La Plata and adjacent countries during the years 1853, "
+  },
+  "palliere-pavon": {
+    "archivo": "Partida Guardia Nacional Pavón León Palière.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Partida_Guardia_Nacional_Pav%C3%B3n_Le%C3%B3n_Pali%C3%A8re.jpg",
+    "autor": "León_Pallière (1823-1866)",
+    "fecha": "circa 1861 date QS:P571,+1861-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Scanned from Crónica Argentina magazine"
+  },
+  "lopez-mitre": {
+    "archivo": "Mitre por Candido Lopez.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Mitre_por_Candido_Lopez.jpg",
+    "autor": "Luis Candido Lopez",
+    "fecha": "1862 date QS:P571,+1862-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo Mitre"
+  },
+  "morel-armas": {
+    "archivo": "Gaucho y sus armas - Carol Morel.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Gaucho_y_sus_armas_-_Carol_Morel.jpg",
+    "autor": "Carlos Morel",
+    "fecha": "20 June 2015",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "MNBA logo This file, part of the Collection of the Fine Arts Museum, was provided to Wikimedia Commons thanks to an agreement between the Museo Nacional de Bellas Artes and Wikimedia Argentina ."
+  },
+  "prisioneros-chacho": {
+    "archivo": "Argentina - Soldados del Chacho Peñaloza tomados prisioneros por Irrazabal.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Argentina_-_Soldados_del_Chacho_Pe%C3%B1aloza_tomados_prisioneros_por_Irrazabal.jpg",
+    "autor": "Archivo General de la Nación Argentina",
+    "fecha": "1863",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Archivo General de la Nación Argentina"
+  },
+  "varela": {
+    "archivo": "Felipe Varela.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Felipe_Varela.JPG",
+    "autor": "Unknown author Unknown author",
+    "fecha": "Editado en 1966",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Fotografía extraída del libro \"Gran Enciclopedia Argentina\". Autor: Diego Abad de Santillán. ,Ediar Soc Anon, de Editores. 1966, Buenos Aires, Argentina."
+  },
+  "solano-lopez": {
+    "archivo": "F. Solano Lopez.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:F._Solano_Lopez.jpg",
+    "autor": "Carlos Descalzo e HIjos",
+    "fecha": "circa 1862 date QS:P,+1862-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Colección Javier Yubí"
+  },
+  "candido-santa-lucia": {
+    "archivo": "Pasaje del río Santa Lucía.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Pasaje_del_r%C3%ADo_Santa_Luc%C3%ADa.jpg",
+    "autor": "Luis Candido Lopez",
+    "fecha": "between 1876 and 1885 date QS:P,+1850-00-00T00:00:00Z/7,P1319,+1876-00-00T00:00:",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Candido Lopez: Immagini della guerra del Paraguay ed. Franco Maria Ricci"
+  },
+  "candido-curupayti": {
+    "archivo": "Trinchera de Curupaytí - Cándido López, 1899.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Trinchera_de_Curupayt%C3%AD_-_C%C3%A1ndido_L%C3%B3pez,_1899.jpg",
+    "autor": "Luis Candido Lopez",
+    "fecha": "20 June 2015",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "MNBA logo This file, part of the Collection of the Fine Arts Museum, was provided to Wikimedia Commons thanks to an agreement between the Museo Nacional de Bellas Artes and Wikimedia Argentina ."
+  },
+  "asuncion-ocupada": {
+    "archivo": "PARAGUAY. — La ville de l'Assomption occupée par l'armée alliée.jpeg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:PARAGUAY._%E2%80%94_La_ville_de_l%27Assomption_occup%C3%A9e_par_l%27arm%C3%A9e_alli%C3%A9e.jpeg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "1869-04-03",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Le Monde illustré: journal hebdomadaire, nº 625, 03/04/1869"
+  },
+  "soldado-paraguayo": {
+    "archivo": "Brazilian officer and Paraguayan soldier.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Brazilian_officer_and_Paraguayan_soldier.jpg",
+    "autor": "Unknown (18??–18??)",
+    "fecha": "circa 1866 date QS:P,+1866-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Salles, Ricardo. Guerra do Paraguai: memórias & imagens . Rio de Janeiro: Edições Biblioteca Nacional, 2003. ISBN 85-333-0264-9 (p.184)"
+  },
+  "blanes-paraguaya": {
+    "archivo": "Juan Manuel Blanes - La Paraguaya.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Juan_Manuel_Blanes_-_La_Paraguaya.png",
+    "autor": "Juan Manuel Blanes",
+    "fecha": "circa 1879 date QS:P571,+1879-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo Nacional de Artes Visuales de Uruguay"
+  },
+  "page-san-jose": {
+    "archivo": "San José, the estancia of Urquiza.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:San_Jos%C3%A9,_the_estancia_of_Urquiza.jpg",
+    "autor": "Thomas Jefferson Page",
+    "fecha": "1859",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Thomas Jefferson Page - La Plata, the Argentine Confederation and Paraguay. Being a narrative of the exploration of the tributaries of the River La Plata and adjacent countries during the years 1853, "
+  },
+  "lopez-jordan": {
+    "archivo": "Ricardo López Jordán hijo.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Ricardo_L%C3%B3pez_Jord%C3%A1n_hijo.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "Editado en 1971",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Fotografía extraída del libro \"Historia Argentina\". Autor: Diego Abad de Santillán. TEA, Tipográfica Editora Argentina. 1971, Buenos Aires, Argentina."
+  },
+  "blanes-palenque": {
+    "archivo": "Dos gauchos en el palenque, sin marco.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Dos_gauchos_en_el_palenque,_sin_marco.jpg",
+    "autor": "Juan Manuel Blanes",
+    "fecha": "1878",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo Nacional de Artes Visuales Uruguay"
+  },
+  "morel-cacique": {
+    "archivo": "Cacique Pampa y su mujer - Carlos Morel.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Cacique_Pampa_y_su_mujer_-_Carlos_Morel.jpg",
+    "autor": "Carlos Morel",
+    "fecha": "20 June 2015",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "MNBA logo This file, part of the Collection of the Fine Arts Museum, was provided to Wikimedia Commons thanks to an agreement between the Museo Nacional de Bellas Artes and Wikimedia Argentina ."
+  },
+  "valle-malon": {
+    "archivo": "Ángel DELLA Valle - La vuelta del malón - Google Art Project (cropped).jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:%C3%81ngel_DELLA_Valle_-_La_vuelta_del_mal%C3%B3n_-_Google_Art_Project_(cropped).jpg",
+    "autor": "Ángel della Valle",
+    "fecha": "1892 date QS:P571,+1892-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "This image has been extracted from another file"
+  },
+  "palliere-pulperia": {
+    "archivo": "Pulpería de campaña - Buenos Aires, según Pallière.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Pulper%C3%ADa_de_campa%C3%B1a_-_Buenos_Aires,_seg%C3%BAn_Palli%C3%A8re.tif",
+    "autor": "Juan León Pallière",
+    "fecha": "1858",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "blanes-rio-negro": {
+    "archivo": "Blanes - La revista de Río Negro, 25 de Mayo de 1879.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Blanes_-_La_revista_de_R%C3%ADo_Negro,_25_de_Mayo_de_1879.jpg",
+    "autor": "Juan Manuel Blanes",
+    "fecha": "1896",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "https://museohistoriconacional.cultura.gob.ar/articulos/detalles-para-ver/detalles-para-ver-viii/"
+  },
+  "pozzo-campania": {
+    "archivo": "Campaña del Desierto 1879.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Campa%C3%B1a_del_Desierto_1879.JPG",
+    "autor": "Antonio Pozzo (Fallecido en 1910)",
+    "fecha": "1879",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "La fotografía en la Historia Argentina, tomo I, ISBN 950-782-643-2 , página 72"
+  },
+  "pincen": {
+    "archivo": "Cacique Pincén.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Cacique_Pinc%C3%A9n.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "Editado en 1971",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Fotografía extraída del libro \"Historia Argentina\". Autor: Diego Abad de Santillán. TEA, Tipográfica Editora Argentina. 1971, Buenos Aires, Argentina."
+  },
+  "dulin-pajaro": {
+    "archivo": "Museo del Bicentenario - \"Buenos Aires a vista de pájaro\".jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Museo_del_Bicentenario_-_%22Buenos_Aires_a_vista_de_p%C3%A1jaro%22.jpg",
+    "autor": "Jean Desiré Dulin (1839-1919)",
+    "fecha": "circa 1865 date QS:P571,+1865-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Pink House Museum"
+  },
+  "clerice-corrales": {
+    "archivo": "Bataille du 21 juin. — Attaque, par les troupes nationales, des hauteurs des Corrales (abattoirs), défendues par la garde nationale de Buénos-Ayres.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Bataille_du_21_juin._%E2%80%94_Attaque,_par_les_troupes_nationales,_des_hauteurs_des_Corrales_(abattoirs),_d%C3%A9fendues_par_la_garde_nationale_de_Bu%C3%A9nos-Ayres.jpg",
+    "autor": "Clérice",
+    "fecha": "1880-10-24",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Le Monde Illustré: journal hebdomadaire, nº 1.230, 24/10/1880."
+  },
+  "roca": {
+    "archivo": "General Julio A. Roca.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:General_Julio_A._Roca.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "circa 1878 date QS:P,+1878-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Archivo General de la Nación"
+  },
+  "tranvia-inmigrantes": {
+    "archivo": "Buenos Aires - Retiro - Tranvía de Inmigrantes.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Buenos_Aires_-_Retiro_-_Tranv%C3%ADa_de_Inmigrantes.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "1912",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Archivo General de la Nación (AGN)"
+  },
+  "ibanez-inmigrantes": {
+    "archivo": "Argentina y sus grandezas (Vicente Blasco Ibáñez) (page 31 crop).jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Argentina_y_sus_grandezas_(Vicente_Blasco_Ib%C3%A1%C3%B1ez)_(page_31_crop).jpg",
+    "autor": "Vicente Blasco Ibáñez",
+    "fecha": "",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Internet Archive identifier: raha_103015"
+  },
+  "manifestacion-salta": {
+    "archivo": "Manifestación radical en pro del voto secreto en Salta, 1905.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Manifestaci%C3%B3n_radical_en_pro_del_voto_secreto_en_Salta,_1905.png",
+    "autor": "Revista argentina Fray Mocho, 5 de julio de 1912.",
+    "fecha": "1912-07-05",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://publicaciones.bn.gob.ar/s1/001189677/1912/BNA_S001189677_19120705N00010.pdf"
+  },
+  "elecciones-1916": {
+    "archivo": "Yrigoyen en coche presidencial 1916.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Yrigoyen_en_coche_presidencial_1916.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "1916-10-12",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Caras y caretas (Buenos Aires). 21/10/1916, n.º 942"
+  },
+  "aviones-1930": {
+    "archivo": "Aviones del bando golpista sobrevolando Buenos Aires el 6 de septiembre de 1930.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Aviones_del_bando_golpista_sobrevolando_Buenos_Aires_el_6_de_septiembre_de_1930.png",
+    "autor": "Revista argentina Plus Ultra. Octubre de 1930.",
+    "fecha": "1930-10-01",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://publicaciones.bn.gob.ar/s1/001208786/1930/BNA_S001208786_19301000N00174.pdf"
+  },
+  "disolucion-1930": {
+    "archivo": "Disolución del Congreso tras el golpe de Estado de Uriburu.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Disoluci%C3%B3n_del_Congreso_tras_el_golpe_de_Estado_de_Uriburu.png",
+    "autor": "Revista argentina Plus Ultra. Octubre de 1930.",
+    "fecha": "1930-10-01",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://publicaciones.bn.gob.ar/s1/001208786/1930/BNA_S001208786_19301000N00174.pdf"
+  },
+  "pies-fuente": {
+    "archivo": "Archivo General de la Nación Argentina 1945 Buenos Aires Plaza de Mayo el 17 de octubre, pies en el agua.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Archivo_General_de_la_Naci%C3%B3n_Argentina_1945_Buenos_Aires_Plaza_de_Mayo_el_17_de_octubre,_pies_en_el_agua.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "Taken on 17 October 1945",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Archivo General de la Nación Argentina"
+  },
+  "afiche-lealtad": {
+    "archivo": "Afiche primer aniversario del Día de la Lealtad.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Afiche_primer_aniversario_del_D%C3%ADa_de_la_Lealtad.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "1947",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Own scan"
+  },
+  "bombardeo-1955": {
+    "archivo": "Bombardeo de Plaza de Mayo vista.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Bombardeo_de_Plaza_de_Mayo_vista.jpg",
+    "autor": "José Elías Sánchez",
+    "fecha": "1955-06-16",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "UNLP , Alejandro Covello"
+  },
+  "esma-columnas": {
+    "archivo": "Espacio Memoria y DDHH - Edificio Cuatro Columnas 2.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Espacio_Memoria_y_DDHH_-_Edificio_Cuatro_Columnas_2.JPG",
+    "autor": "Espacio Memoria y Derechos Humanos",
+    "fecha": "2013-07-01 10:25:45",
+    "licencia": "CC BY-SA 3.0",
+    "restricciones": "",
+    "procedencia": "Espacio Memoria y Derechos Humanos"
+  },
+  "esma-fachada": {
+    "archivo": "Sótano Casino ESMA 2.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:S%C3%B3tano_Casino_ESMA_2.JPG",
+    "autor": "Lahi",
+    "fecha": "2013-07-20 12:12:20",
+    "licencia": "CC BY-SA 3.0",
+    "restricciones": "",
+    "procedencia": "Own work"
+  },
+  "paniuelo": {
+    "archivo": "Museo del Bicentenario - Pañuelo de las Madres de Plaza de Mayo.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Museo_del_Bicentenario_-_Pa%C3%B1uelo_de_las_Madres_de_Plaza_de_Mayo.jpg",
+    "autor": "Museo del Bicentenario",
+    "fecha": "2011-12-21 11:33:57",
+    "licencia": "CC BY-SA 3.0",
+    "restricciones": "",
+    "procedencia": "Pink House Museum"
+  },
+  "bellin-malvinas": {
+    "archivo": "Falkland Islands map 1771 by Bellin.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Falkland_Islands_map_1771_by_Bellin.jpg",
+    "autor": "Jacques Nicolas Bellin, 1703-1772",
+    "fecha": "1771",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~284179~90056740"
+  },
+  "darwin": {
+    "archivo": "Cementerio Argentino de Puerto Darwin.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Cementerio_Argentino_de_Puerto_Darwin.jpg",
+    "autor": "Tomás Terroba",
+    "fecha": "2007-03-11 12:59:05",
+    "licencia": "CC BY-SA 3.0",
+    "restricciones": "",
+    "procedencia": "Own work"
+  },
+  "banda-baston": {
+    "archivo": "Banda y bastón Raúl Alfonsín.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Banda_y_bast%C3%B3n_Ra%C3%BAl_Alfons%C3%ADn.jpg",
+    "autor": "Roberto Fiadone",
+    "fecha": "2011-08-05",
+    "licencia": "CC BY-SA 3.0",
+    "restricciones": "",
+    "procedencia": "Own work"
+  },
+  "congreso": {
+    "archivo": "Congreso Nacional Buenos Aires.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Congreso_Nacional_Buenos_Aires.jpg",
+    "autor": "Jacobo Tarrío",
+    "fecha": "2008-08-21 04:48:51",
+    "licencia": "CC BY 2.0",
+    "restricciones": "",
+    "procedencia": "Congreso Nacional"
+  }
+}

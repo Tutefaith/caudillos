@@ -59,7 +59,11 @@ Los jugadores hablan en **Mundo**, en su **Facción** o en privado, de a dos. To
 
 En **Ajustes de la charla** cada uno elige si participa en Mundo, si lo pueden nombrar ahí y quién le escribe en privado: todos, solo aliados o nadie. Un aliado es alguien de la misma facción o alguien a quien ya le escribió en los últimos 30 días. El servidor hace cumplir esas reglas. Los mensajes se borran a los 30 días.
 
-Todavía no hay temporadas, alianzas ni avisos fuera del juego.
+### La Crónica
+
+Cada mundo empieza el 25 de mayo de 1810 y llega a 1880 en noventa días. La fecha se ve arriba, junto al escudo. Cada tres días se abre un capítulo de un libro que cuenta cómo se formó el país, con pinturas y grabados de época. Los anteriores quedan en **Crónica**, en el menú. Cuando termina la partida aparece un epílogo hasta 1983. Las fuentes, las láminas y la voz están explicadas en [docs/historia.md](docs/historia.md).
+
+El calendario todavía no cambia las reglas ni decide un ganador, y no hay alianzas ni avisos fuera del juego.
 
 ## Tu caudillo
 
@@ -252,6 +256,7 @@ node discord/armar.js --aplicar
 - [juego/art/blender](juego/art/blender) contiene los modelos y las escenas de Blender 4.5 con los que se renderizaron tropas, edificios, íconos y portada. [juego/tools/atlas.mjs](juego/tools/atlas.mjs), [juego/tools/iconos.mjs](juego/tools/iconos.mjs) y [juego/tools/suelo.mjs](juego/tools/suelo.mjs) los empaquetan. Las texturas y plantas de base son de Poly Haven (CC0). Las costas, ríos y relieve del mapa son de Natural Earth (dominio público).
 - Los retratos parten de ilustraciones creadas con un generador de imágenes, conservadas con sus [instrucciones](juego/art/prompts.txt), y [juego/tools/lito.mjs](juego/tools/lito.mjs) los convierte en litografías. Los efectos de selección, construcción y combate se produjeron con Sound.
 - [juego/art/sonido](juego/art/sonido) contiene la música, compuesta como código, y las recetas de voces y ruidos. [juego/tools/sonido.mjs](juego/tools/sonido.mjs) los empaqueta. Las grabaciones y sus autores están en los avisos de terceros.
+- [juego/src/cronica.js](juego/src/cronica.js) decide cuándo se abre el libro de la historia y [juego/src/historia.js](juego/src/historia.js) lo dibuja. Los textos están en [juego/src/capitulos.js](juego/src/capitulos.js), [juego/tools/laminas.mjs](juego/tools/laminas.mjs) prepara las láminas y [juego/tools/narrar.mjs](juego/tools/narrar.mjs) pide la voz.
 - [juego/tests/game.test.js](juego/tests/game.test.js) ejecuta el módulo real, incluidas partidas completas que terminan en victoria y derrota en los cuatro mapas.
 - [juego/tests/mundo.test.js](juego/tests/mundo.test.js) comprueba el mapa, los costos y las batallas del mundo.
 - [juego/tests/plano.test.js](juego/tests/plano.test.js) comprueba que el plano coincida con Blood y que nadie camine sobre el agua.

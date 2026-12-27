@@ -29,6 +29,54 @@ const WORK: [f64; 11] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,6
 /// Comandancia level that each building asks for.
 const NEEDS: [f64; 11] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0]
 
+/// The calendar of a season: ninety real days that go from May 1810 to the end
+/// of 1880. Each chapter of the chronicle has a historic date and a day of the
+/// season. In between the dates run evenly, so some months fly and others stay.
+/// The first three came before the season and are there from its first day. The
+/// same dates are in juego/src/capitulos.js, and a test compares them.
+const CHAPTERS: u64 = 31
+const EPILOGUE: u64 = 7
+const SEASON: f64 = 90.0
+const STARTS: [f64; 31] = [
+    0.0,0.0,0.0,
+    3.0,6.0,9.0,12.0,15.0,18.0,21.0,
+    24.0,27.0,30.0,33.0,36.0,39.0,42.0,
+    45.0,48.0,51.0,54.0,57.0,60.0,63.0,
+    66.0,69.0,72.0,75.0,78.0,81.0,86.0
+]
+const DATES: [f64; 31] = [
+    17760801.0,18060627.0,18100525.0,
+    18101107.0,18120823.0,18130203.0,18150629.0,18160709.0,18170212.0,18200201.0,
+    18210617.0,18260208.0,18270220.0,18281213.0,18300225.0,18310104.0,18350216.0,
+    18380328.0,18401001.0,18430216.0,18451120.0,18520203.0,18530501.0,18610917.0,
+    18631112.0,18650501.0,18700301.0,18700411.0,18720301.0,18790525.0,18800920.0
+]
+const LAST: f64 = 18801231.0
+/// Months since the year zero, with the day as a fraction.
+fn months(date: f64) -> f64 {
+    let year = std.f64.floor(date/10000.0)
+    let month = std.f64.floor((date-year*10000.0)/100.0)
+    year*12.0+month-1.0+(date-year*10000.0-month*100.0-1.0)/31.0
+}
+/// How many chapters have begun. The epilogue opens at once, at the end.
+fn chapter(day: f64) -> u64 {
+    if day >= SEASON { return CHAPTERS+EPILOGUE }
+    let n: u64 = 3
+    while n < CHAPTERS && STARTS[n] <= day { n += 1 }
+    n
+}
+/// The historic moment of a day of the season, in months.
+fn moment(day: f64) -> f64 {
+    if day >= SEASON { return months(LAST) }
+    if day <= 0.0 { return months(DATES[2]) }
+    let n = chapter(day)
+    let from = months(DATES[n-1])
+    let to = months(if n < CHAPTERS { DATES[n] } else { LAST })
+    let since = STARTS[n-1]
+    let until = if n < CHAPTERS { STARTS[n] } else { SEASON }
+    from+(to-from)*(day-since)/(until-since)
+}
+
 fn power(b: f64, n: f64) -> f64 {
     let v: f64 = 1.0
     let i: f64 = 0.0
@@ -412,6 +460,13 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 49 { return renown(a,b) }
     // The most that one side of a deal may give for each unit of the other.
     if op == 50 { return 2.0 }
+    // The calendar: months at day a, chapters begun, when chapter a begins, how
+    // long a season is and the historic date of chapter a.
+    if op == 70 { return moment(a) }
+    if op == 71 { return chapter(a).to_f64() }
+    if op == 72 { return if a >= 0.0 && a < CHAPTERS.to_f64() { STARTS[a.to_u64()] } else { SEASON } }
+    if op == 73 { return SEASON }
+    if op == 74 { return if a >= 0.0 && a < CHAPTERS.to_f64() { DATES[a.to_u64()] } else { 0.0 } }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }
@@ -526,4 +581,29 @@ test "Raids grow with the settlement and smugglers beat the shop" {
     assert spot >= 0.0
     let row = std.f64.floor(spot/COLS.to_f64())
     assert vacant(spot-row*COLS.to_f64(),row)
+}
+
+test "The years go by without ever going back and the season ends in 1880" {
+    let last = moment(0.0)
+    assert last == months(18100525.0)
+    let began: u64 = 3
+    assert chapter(0.0) == 3
+    for quarter in 1..364u64 {
+        let day = quarter.to_f64()/4.0
+        let now = moment(day)
+        assert now >= last
+        assert now > last || day > SEASON
+        last = now
+        assert chapter(day) >= began
+        began = chapter(day)
+    }
+    assert std.f64.floor(moment(1000.0)/12.0) == 1880.0
+    assert chapter(SEASON-0.01) == CHAPTERS
+    assert chapter(SEASON) == CHAPTERS+EPILOGUE
+    // Something new every two to five days, and each one on its own date.
+    for n in 3..CHAPTERS {
+        assert STARTS[n]-STARTS[n-1] >= 2.0 && STARTS[n]-STARTS[n-1] <= 5.0
+        assert DATES[n] > DATES[n-1]
+        assert moment(STARTS[n]) == months(DATES[n])
+    }
 }

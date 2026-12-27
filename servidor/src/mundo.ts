@@ -272,6 +272,7 @@ CREATE INDEX IF NOT EXISTS happening_owner ON happening (owner);
 CREATE INDEX IF NOT EXISTS happening_town ON happening (town);
 CREATE INDEX IF NOT EXISTS happening_land ON happening (province);
 CREATE INDEX IF NOT EXISTS happening_kind ON happening (kind);
+CREATE TABLE IF NOT EXISTS era (start INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS ${MARK} (at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
 ${DEEDS}
@@ -725,8 +726,18 @@ export class Mundo {
     }
   }
 
+  /** The season begins once. In a world that already existed, the first time
+   * that it runs with a calendar. */
+  private dawn() {
+    if (!this.rows("SELECT 1 FROM era").length) {
+      const start = Number(this.env.DOMINIOS_MAYO) || Date.now();
+      this.sql.exec("INSERT INTO era VALUES (?)", start);
+    }
+  }
+
   /** The cities of the conquest, without a caudillo until someone claims them. */
   private seed() {
+    this.dawn();
     if (this.rows("SELECT 1 FROM town WHERE city=?", CITIES).length) {
       return;
     }
@@ -2924,6 +2935,13 @@ export class Mundo {
     }
   }
 
+  /** When the season began and how many chapters of its history have. */
+  private era(now: number) {
+    const [era] = this.rows<{ start: number }>("SELECT start FROM era");
+    const day = Math.max(0, ((now - era.start) * this.haste) / (24 * HOUR));
+    return { chapter: rule(71, day), start: era.start };
+  }
+
   // What a player sees ----------------------------------------------------------
 
   private view(id: string, now: number, withMap: boolean) {
@@ -3031,6 +3049,7 @@ export class Mundo {
           )
         : [],
       incoming,
+      era: this.era(now),
       hero: player && { healed: player.healed, home: player.home },
       map: withMap ? this.chart(now) : undefined,
       marches,

@@ -1447,6 +1447,35 @@ kbd {
 #r-menu:hover {
   color: var(--hueso);
 }
+/* The moment of history, which opens the chronicle. */
+#r-era {
+  position: relative;
+  margin-left: auto;
+  padding: 0 6px;
+  color: var(--apagado);
+  font: italic 400 17px var(--titulo);
+  white-space: nowrap;
+}
+#r-era + #r-menu {
+  margin-left: 0;
+}
+#r-era[hidden] + #r-menu {
+  margin-left: auto;
+}
+#r-era:hover,
+#r-era.nuevo {
+  color: var(--hueso);
+}
+#r-era.nuevo span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #d9452f;
+  vertical-align: 2px;
+}
 #tabs {
   position: absolute;
   z-index: 1;
@@ -2807,6 +2836,21 @@ kbd {
   #r-town select {
     font-size: 17px;
   }
+  #r-era {
+    position: absolute;
+    top: 48px;
+    right: 6px;
+    height: 32px;
+    padding: 0 9px;
+    background: #171411d0;
+    font-size: 15px;
+  }
+  #r-era + #r-menu {
+    margin-left: auto;
+  }
+  #realm:has(:is(#news, #talk):not([hidden])) #r-era {
+    display: none;
+  }
   #r-stock {
     flex: 1;
     justify-content: space-between;
@@ -2862,6 +2906,12 @@ kbd {
   }
   #tally .tile {
     width: 24px;
+  }
+}
+@media (max-width: 860px) and (orientation: landscape) {
+  /* Next to the board, which is a column there. */
+  #r-era {
+    right: 276px;
   }
 }
 @media (max-width: 860px) and (orientation: portrait) {
