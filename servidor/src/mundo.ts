@@ -40,6 +40,12 @@ const CHACO = 30;
 const CITIES = 36;
 const EMPIRE = 24;
 const TOP = 10;
+/** Works that every settlement has in the same place. */
+const WORKS = 10;
+/** And lots of its country, which are what the land wants them to be. */
+const LOTS = 6;
+/** The work that gives each of the goods. */
+const YIELDS = [1, 2, 3, 4, 10];
 const HOME = 0;
 const STORE = 5;
 const HOUSES = 6;
@@ -50,9 +56,18 @@ const FARM = 1;
 const CART = 5;
 const DRILL = 4;
 const ROADS = 5;
+const HIDES = 4;
+/** From this level on, a market deals with other people. */
+const DEALER = 3;
+const OFFERS = 5;
+const OPEN = 48 * HOUR;
+/** What a town that existed before the hides finds in its store. */
+const OLD_HIDES = 600;
 
 type Army = [number, number, number, number];
-type Goods = [number, number, number, number];
+type Goods = [number, number, number, number, number];
+/** What is given, how much, what is asked for and how much. */
+type Terms = [number, number, number, number];
 type Row = Record<string, SqlStorageValue>;
 interface Leader {
   emblem: number;
@@ -84,6 +99,7 @@ interface Town {
   at: number;
   city: number;
   id: number;
+  land: number[];
   levels: number[];
   name: string;
   owner: string | null;
@@ -95,7 +111,13 @@ interface Town {
 }
 /** Who arrives with a caudillo to found the first settlement. */
 const BAND: Army = [6, 2, 0, 0];
-type Errand = "ataque" | "comercio" | "fundar" | "refuerzo" | "vuelta";
+type Errand =
+  | "ataque"
+  | "comercio"
+  | "fundar"
+  | "refuerzo"
+  | "venta"
+  | "vuelta";
 interface March {
   arrive: number;
   depart: number;
@@ -131,19 +153,27 @@ interface Battle {
   x: number;
   y: number;
 }
-/** Something that lasts a while: smugglers, a drought or the wells against it. */
+/** Something that lasts a while: smugglers, a drought, the wells against it or
+ * an offer in a market, whose level is the town it is meant for, if any. */
 interface Happening {
   id: number;
-  kind: "pozos" | "sequia" | "trato";
+  kind: "oferta" | "pozos" | "sequia" | "trato";
   level: number;
   owner: string;
   province: number;
   since: number;
-  terms: Goods;
+  terms: Terms;
   town: number;
   until: number;
   x: number;
   y: number;
+}
+/** An offer and whoever makes it. */
+interface Stall extends Happening {
+  leader: Leader;
+  levels: number[];
+  name: string;
+  user: string;
 }
 interface Job {
   done: number;
@@ -171,12 +201,19 @@ const naturals = (list: unknown, length: number, max: number) =>
   Array.isArray(list) &&
   list.length === length &&
   list.every((n) => natural(n, max));
-const cost = (building: number, level: number): Goods => [
-  rule(1, building, level, 0),
-  rule(1, building, level, 1),
-  rule(1, building, level, 2),
-  rule(1, building, level, 3),
-];
+const goods = (amount: (r: number) => number) =>
+  YIELDS.map((_, r) => amount(r)) as Goods;
+const nothing = () => goods(() => 0);
+const only = (which: number, amount: number) =>
+  goods((r) => (r === which ? amount : 0));
+const cost = (building: number, level: number) =>
+  goods((r) => rule(1, building, level, r));
+/** What is built in each place of a settlement. */
+const workOf = (land: number[], place: number) =>
+  place < WORKS ? place : YIELDS[land[place - WORKS]];
+const lots = (kind: (n: number) => number) =>
+  Array.from({ length: LOTS }, (_, n) => kind(n));
+const bare = () => lots(() => 0);
 const province = (x: number, y: number) => rule(13, x, y) % 32;
 /** Raids and smugglers have no account. They sign with a mark no id carries. */
 const raiders = (from: number) => `~m${from}`;
@@ -199,9 +236,10 @@ function readName(value: unknown) {
     : refuse("Usá de 2 a 24 letras para el nombre.");
 }
 
+const LAND = "land TEXT NOT NULL DEFAULT '[0,1,2,3,4,4]'";
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS player (id TEXT PRIMARY KEY, user TEXT NOT NULL, leader TEXT NOT NULL, shield INTEGER NOT NULL, home INTEGER NOT NULL, healed INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS town (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, name TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, city INTEGER NOT NULL, levels TEXT NOT NULL, res TEXT NOT NULL, at INTEGER NOT NULL, troops TEXT NOT NULL, rest INTEGER NOT NULL, UNIQUE (x, y));
+CREATE TABLE IF NOT EXISTS town (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, name TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, city INTEGER NOT NULL, levels TEXT NOT NULL, res TEXT NOT NULL, at INTEGER NOT NULL, troops TEXT NOT NULL, rest INTEGER NOT NULL, ${LAND}, UNIQUE (x, y));
 CREATE INDEX IF NOT EXISTS town_owner ON town (owner);
 CREATE TABLE IF NOT EXISTS job (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, kind TEXT NOT NULL, what INTEGER NOT NULL, qty INTEGER NOT NULL, start INTEGER NOT NULL, each INTEGER NOT NULL, done INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS job_done ON job (done);
@@ -229,6 +267,7 @@ CREATE INDEX IF NOT EXISTS happening_until ON happening (until);
 CREATE INDEX IF NOT EXISTS happening_owner ON happening (owner);
 CREATE INDEX IF NOT EXISTS happening_town ON happening (town);
 CREATE INDEX IF NOT EXISTS happening_land ON happening (province);
+CREATE INDEX IF NOT EXISTS happening_kind ON happening (kind);
 CREATE TABLE IF NOT EXISTS ${MARK} (at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
 `;
@@ -313,6 +352,8 @@ export class Mundo {
   /** Rows read since it woke up. The plan of the server pays for them. */
   private reads = 0;
   private picture: { at: number; data: unknown } | undefined;
+  /** The offers of every market, until one of them changes. */
+  private stalls: Stall[] | undefined;
   /** Test worlds may run faster. */
   private readonly haste: number;
   /** Test worlds may know what comes next. */
@@ -336,6 +377,7 @@ export class Mundo {
     this.calm = env.DOMINIOS_SUERTE === "calma";
     this.omens = [...(env.DOMINIOS_SUERTE ?? "")].map(Number).filter(Boolean);
     this.sql.exec(SCHEMA);
+    ctx.storage.transactionSync(() => this.modernize());
     const { DOMINIOS_MUNDO: worlds } = env;
     const isNamed = (name: string) =>
       ctx.id.equals(worlds.idFromName(name) as never);
@@ -367,6 +409,7 @@ export class Mundo {
     };
     this.ctx.storage.transactionSync(() => {
       unpack(this.sql, load, given);
+      this.modernize();
       this.sql.exec(`INSERT INTO ${MARK} VALUES (?)`, Date.now());
       if (this.env.DOMINIOS_TROPIEZO) {
         throw new Error("Tropiezo de prueba");
@@ -458,6 +501,7 @@ export class Mundo {
     this.gains.clear();
     this.news.clear();
     this.picture = undefined;
+    this.stalls = undefined;
   }
 
   /** The old world stops here. What it had stays in it, just in case. */
@@ -562,6 +606,7 @@ export class Mundo {
     this.reads += cursor.rowsRead;
     return found.map((row) => {
       for (const field of [
+        "land",
         "levels",
         "res",
         "troops",
@@ -623,6 +668,38 @@ export class Mundo {
     );
   }
 
+  /** Before 2027 there were four goods and no lots in the country. Whatever is
+   * still like that catches up, and the rest is left alone. */
+  private modernize() {
+    if (
+      !this.rows("SELECT 1 FROM pragma_table_info('town') WHERE name='land'")
+        .length
+    ) {
+      this.sql.exec(`ALTER TABLE town ADD COLUMN ${LAND}`);
+    }
+    for (const { city, id, levels, owner, res } of this.rows<Town>(
+      `SELECT * FROM town WHERE json_array_length(levels)<${WORKS + LOTS} OR json_array_length(res)<${YIELDS.length}`
+    )) {
+      const hides = owner || !city ? OLD_HIDES : this.coffers(city)[HIDES];
+      this.sql.exec(
+        "UPDATE town SET land=?, levels=?, res=? WHERE id=?",
+        JSON.stringify(lots((n) => (city ? rule(46, city, n) : rule(45, n)))),
+        JSON.stringify([...levels, ...bare()].slice(0, WORKS + LOTS)),
+        JSON.stringify([...res, hides].slice(0, YIELDS.length)),
+        id
+      );
+    }
+    for (const { id, loot } of this.rows<March>(
+      `SELECT id, loot FROM march WHERE json_array_length(loot)<${YIELDS.length}`
+    )) {
+      this.sql.exec(
+        "UPDATE march SET loot=? WHERE id=?",
+        JSON.stringify(add(nothing(), loot)),
+        id
+      );
+    }
+  }
+
   /** The cities of the conquest, without a caudillo until someone claims them. */
   private seed() {
     if (this.rows("SELECT 1 FROM town WHERE city=?", CITIES).length) {
@@ -639,12 +716,16 @@ export class Mundo {
       }
       const w = rule(28, city);
       this.sql.exec(
-        "INSERT INTO town (owner,name,x,y,city,levels,res,at,troops,rest) VALUES (NULL,?,?,?,?,?,?,?,?,0)",
+        "INSERT INTO town (owner,name,x,y,city,land,levels,res,at,troops,rest) VALUES (NULL,?,?,?,?,?,?,?,?,?,0)",
         CITY_NAMES[city - 1],
         rule(22, city, 0),
         rule(22, city, 1),
         city,
-        JSON.stringify([w + 3, w, w, w, w, w + 2, w + 3, w + 1, 2 * w - 2, w]),
+        JSON.stringify(lots((n) => rule(46, city, n))),
+        JSON.stringify([
+          ...[w + 3, w, w, w, w, w + 2, w + 3, w + 1, 2 * w - 2, w],
+          ...bare(),
+        ]),
         JSON.stringify(this.coffers(city)),
         Date.now(),
         JSON.stringify([...this.garrison(city), 0])
@@ -653,8 +734,7 @@ export class Mundo {
   }
 
   private coffers(city: number): Goods {
-    const v = 600 * rule(28, city);
-    return [v, v, v, v];
+    return goods(() => 600 * rule(28, city));
   }
 
   private garrison(city: number): Troops {
@@ -750,7 +830,7 @@ export class Mundo {
   private rates(town: Town): Goods {
     const player = this.player(town.owner);
     if (!player) {
-      return [0, 0, 0, 0];
+      return nothing();
     }
     const { faction, skill } = player.leader;
     const land = province(town.x, town.y);
@@ -759,16 +839,22 @@ export class Mundo {
       player.id,
       land
     ).length;
-    const rates = [0, 1, 2, 3].map((r) =>
-      rule(
-        3,
-        r,
-        town.levels[r + 1],
-        faction,
-        skill,
-        (governs ? rule(30) : 0) + this.boost(faction, r)
-      )
-    ) as Goods;
+    const built = (r: number) =>
+      town.levels.filter((n, i) => n && workOf(town.land, i) === YIELDS[r]);
+    const rates = goods((r) => {
+      // The cities have nothing for the hides: their gift 4 is training.
+      const more =
+        (governs ? rule(30) : 0) + (r < HIDES ? this.boost(faction, r) : 0);
+      const levels = built(r);
+      return sum(
+        (levels.length ? levels : [0]).map((n) =>
+          rule(3, r, n, faction, skill, more)
+        )
+      );
+    });
+    if (built(HIDES).length) {
+      rates[0] += Math.floor(rates[HIDES] * rule(48));
+    }
     const share = this.dryness(town, land);
     if (share < 1) {
       rates[0] = Math.floor(rates[0] * share);
@@ -821,6 +907,9 @@ export class Mundo {
     this.settle(town, job.done);
     if (job.kind === "obra") {
       town.levels[job.what] = Math.min(TOP, town.levels[job.what] + 1);
+      if (job.what === SHOP) {
+        this.stalls = undefined;
+      }
     } else {
       town.troops[job.what - 2] += 1;
     }
@@ -842,6 +931,7 @@ export class Mundo {
       for (const town of this.townsOf(id)) {
         this.settle(town, Date.now());
       }
+      this.stalls = undefined;
       this.sql.exec(
         "UPDATE player SET leader=?, user=? WHERE id=?",
         JSON.stringify(caudillo),
@@ -926,12 +1016,22 @@ export class Mundo {
       case "cambiar":
         this.exchange(mine(), order);
         break;
+      case "ofrecer":
+        this.propose(player, mine(), order, now);
+        break;
+      case "aceptar":
+        this.accept(player, mine(), order, now);
+        break;
+      case "retirar":
+        this.retract(id, order, now);
+        break;
       case "nombrar": {
         const town = mine();
         if (town.city) {
           refuse("Las ciudades conservan su nombre.");
         }
         this.store({ ...town, name: readName(order.name) });
+        this.stalls = undefined;
         break;
       }
       case "leer":
@@ -1007,7 +1107,7 @@ export class Mundo {
     if (!spot) {
       return refuse("No queda lugar en esa provincia. Elegí otra.");
     }
-    const id = this.found(player.id, name, spot[1], spot[2], now, true);
+    const { id } = this.found(player.id, name, spot[1], spot[2], now, true);
     this.report(player.id, now, { kind: "llegada", place: name, troops: BAND });
     this.storeHero({
       ...player,
@@ -1025,19 +1125,24 @@ export class Mundo {
     now: number,
     first = false
   ) {
+    // Everybody starts with the same land. What comes later is up to the place.
+    const land = lots((n) =>
+      first ? rule(45, n) : rule(44, x, y, Math.random())
+    );
     const [{ id }] = this.rows<{ id: number }>(
-      "INSERT INTO town (owner,name,x,y,city,levels,res,at,troops,rest) VALUES (?,?,?,?,0,?,?,?,?,0) RETURNING id",
+      "INSERT INTO town (owner,name,x,y,city,land,levels,res,at,troops,rest) VALUES (?,?,?,?,0,?,?,?,?,?,0) RETURNING id",
       owner,
       name,
       x,
       y,
-      "[1,1,0,0,0,0,0,0,0,0]",
-      first ? "[750,750,600,750]" : "[500,500,400,500]",
+      JSON.stringify(land),
+      JSON.stringify([1, 1, ...new Array(WORKS - 2).fill(0), ...bare()]),
+      first ? "[750,750,600,750,200]" : "[500,500,400,500,150]",
       now,
       JSON.stringify(first ? BAND : [0, 0, 0, 0])
     );
     this.picture = undefined;
-    return id;
+    return { id, land };
   }
 
   private pay(town: Town, price: number[]) {
@@ -1081,7 +1186,7 @@ export class Mundo {
 
   private build(town: Town, order: Record<string, unknown>, now: number) {
     const what = order.what;
-    if (!natural(what, 9)) {
+    if (!natural(what, WORKS + LOTS - 1)) {
       return refuse("Esa construcción no existe.");
     }
     const jobs = this.jobs(town.id, "obra");
@@ -1093,16 +1198,17 @@ export class Mundo {
     if (level > TOP) {
       refuse("Ya está en el nivel máximo.");
     }
-    if (town.levels[HOME] < rule(19, what)) {
-      refuse(`Necesitás la comandancia en nivel ${rule(19, what)}.`);
+    const work = workOf(town.land, what);
+    if (town.levels[HOME] < rule(19, work)) {
+      refuse(`Necesitás la comandancia en nivel ${rule(19, work)}.`);
     }
-    this.pay(town, cost(what, level));
+    this.pay(town, cost(work, level));
     this.queue(
       town.id,
       "obra",
       what,
       1,
-      rule(2, what, level, town.levels[HOME]),
+      rule(2, work, level, town.levels[HOME]),
       now
     );
   }
@@ -1177,7 +1283,7 @@ export class Mundo {
     const { faction } = player.leader;
     this.pay(
       town,
-      [0, 1, 2, 3].map((r) => rule(8, what, r, faction) * count)
+      goods((r) => rule(8, what, r, faction) * count)
     );
     this.queue(
       town.id,
@@ -1303,7 +1409,7 @@ export class Mundo {
         fy: town.y,
         hero: Number(hero),
         kind: order.kind as Errand,
-        loot: [0, 0, 0, 0],
+        loot: nothing(),
         name: "",
         origin: town.id,
         owner: player.id,
@@ -1368,7 +1474,7 @@ export class Mundo {
         fy: town.y,
         hero: 0,
         kind: "fundar",
-        loot: [0, 0, 0, 0],
+        loot: nothing(),
         name,
         origin: town.id,
         owner: player.id,
@@ -1392,32 +1498,25 @@ export class Mundo {
     if (!target || target.owner !== player.id || target.id === town.id) {
       return refuse("Elegí otro asentamiento tuyo.");
     }
-    if (!(naturals(order.goods, 4, 1e6) && sum(order.goods as Goods))) {
+    // A page that was open before the hides still sends four.
+    const load = Array.isArray(order.goods)
+      ? [...order.goods, 0].slice(
+          0,
+          Math.max(YIELDS.length, order.goods.length)
+        )
+      : [];
+    if (!(naturals(load, YIELDS.length, 1e6) && sum(load))) {
       return refuse("Elegí cuánto mandar.");
     }
-    const goods = order.goods as Goods;
-    const busy = sum(
-      this.rows<{ loot: Goods }>(
-        "SELECT loot FROM march WHERE origin=? AND kind='comercio'",
-        town.id
-      ).map(({ loot }) => sum(loot))
-    );
-    const carts = rule(21, town.levels[SHOP]) - busy;
-    if (sum(goods) > carts) {
-      refuse(
-        town.levels[SHOP]
-          ? `Tus carretas pueden llevar ${Math.max(0, carts)} más.`
-          : "Necesitás una pulpería."
-      );
-    }
-    this.pay(town, goods);
+    this.haul(town, sum(load));
+    this.pay(town, load);
     this.depart(
       {
         fx: town.x,
         fy: town.y,
         hero: 0,
         kind: "comercio",
-        loot: goods,
+        loot: load as Goods,
         name: "",
         origin: town.id,
         owner: player.id,
@@ -1431,12 +1530,41 @@ export class Mundo {
     );
   }
 
+  /** What the carts of a market can still take. Those on the road, and those
+   * loaded with what is on offer, are busy. */
+  private carts(town: Town) {
+    if (!town.levels[SHOP]) {
+      return 0;
+    }
+    const away = this.rows<{ loot: Goods }>(
+      "SELECT loot FROM march WHERE origin=? AND kind IN ('comercio','venta')",
+      town.id
+    );
+    return Math.max(
+      0,
+      rule(21, town.levels[SHOP]) -
+        sum(away.map(({ loot }) => sum(loot))) -
+        sum(this.offersOf(town.id).map(({ terms }) => terms[1]))
+    );
+  }
+
+  private haul(town: Town, load: number) {
+    const free = this.carts(town);
+    if (load > free) {
+      refuse(
+        town.levels[SHOP]
+          ? `Tus carretas pueden llevar ${free} más.`
+          : "Necesitás un mercado."
+      );
+    }
+  }
+
   private exchange(town: Town, order: Record<string, unknown>) {
     const { amount, give, take } = order;
     if (
       !(
-        natural(give, 3) &&
-        natural(take, 3) &&
+        natural(give, HIDES) &&
+        natural(take, HIDES) &&
         give !== take &&
         natural(amount, 1e6) &&
         amount
@@ -1445,11 +1573,9 @@ export class Mundo {
       return refuse("Elegí qué cambiar.");
     }
     if (!town.levels[SHOP]) {
-      refuse("Necesitás una pulpería.");
+      refuse("Necesitás un mercado.");
     }
-    const price = [0, 0, 0, 0];
-    price[give] = amount;
-    this.pay(town, price);
+    this.pay(town, only(give, amount));
     town.res[take] = Math.max(
       town.res[take],
       Math.min(
@@ -1458,6 +1584,286 @@ export class Mundo {
       )
     );
     this.store(town);
+  }
+
+  // Markets -------------------------------------------------------------------
+
+  private offersOf(town: number) {
+    return this.rows<Happening>(
+      "SELECT * FROM happening WHERE town=? AND kind='oferta'",
+      town
+    );
+  }
+
+  private offer(id: unknown) {
+    const [found] = natural(id, 1e12)
+      ? this.rows<Happening>(
+          "SELECT * FROM happening WHERE id=? AND kind='oferta'",
+          id
+        )
+      : [];
+    return found ?? refuse("Ese trato ya no está.");
+  }
+
+  private take(offer: Happening) {
+    this.sql.exec("DELETE FROM happening WHERE id=?", offer.id);
+    this.stalls = undefined;
+  }
+
+  /** Whether the carts of a market go as far as another town. */
+  private near(
+    from: { faction: number; level: number; x: number; y: number },
+    town: Town,
+    faction: number
+  ) {
+    const far = Math.hypot(from.x - town.x, from.y - town.y);
+    return far <= rule(49, from.level, Number(from.faction === faction));
+  }
+
+  private dealer(town: Town) {
+    if (town.levels[SHOP] < DEALER) {
+      refuse(`Necesitás el mercado en nivel ${DEALER}.`);
+    }
+  }
+
+  private propose(
+    player: Player,
+    town: Town,
+    order: Record<string, unknown>,
+    now: number
+  ) {
+    const { ask, asked, give, given } = order;
+    if (
+      !(
+        natural(give, HIDES) &&
+        natural(ask, HIDES) &&
+        give !== ask &&
+        natural(given, 1e6) &&
+        natural(asked, 1e6) &&
+        given &&
+        asked
+      )
+    ) {
+      return refuse("Elegí qué das y qué pedís.");
+    }
+    this.dealer(town);
+    if (Math.max(given / asked, asked / given) > rule(50)) {
+      refuse(`Un trato es, como mucho, de ${rule(50)} a uno.`);
+    }
+    if (this.offersOf(town.id).length >= OFFERS) {
+      refuse(`Ese mercado ya tiene ${OFFERS} tratos ofrecidos.`);
+    }
+    const target = order.to ? this.client(player, town, order.to) : undefined;
+    this.haul(town, given);
+    this.pay(town, only(give, given));
+    const terms: Terms = [give, given, ask, asked];
+    this.put({
+      kind: "oferta",
+      level: target?.id,
+      owner: player.id,
+      since: now,
+      terms,
+      town: town.id,
+      until: now + Math.round(OPEN / this.haste),
+      x: town.x,
+      y: town.y,
+    });
+    this.stalls = undefined;
+    this.note("oferta", now);
+    if (target?.owner) {
+      this.report(target.owner, now, {
+        from: town.name,
+        kind: "oferta",
+        place: target.name,
+        terms,
+        user: player.user,
+      });
+    }
+  }
+
+  /** The town of somebody else that an offer is meant for. */
+  private client(player: Player, town: Town, to: unknown) {
+    const target = natural(to, 1e9) ? this.town(to) : undefined;
+    const other = this.player(target?.owner ?? null);
+    if (!(target && other) || other.id === player.id) {
+      return refuse("Elegí el pueblo de otro caudillo.");
+    }
+    const { faction } = player.leader;
+    const from = { faction, level: town.levels[SHOP], x: town.x, y: town.y };
+    if (!this.near(from, target, other.leader.faction)) {
+      refuse(`${target.name} queda demasiado lejos para tu mercado.`);
+    }
+    if (target.levels[SHOP] < DEALER) {
+      refuse(`${target.name} no tiene un mercado de nivel ${DEALER}.`);
+    }
+    return target;
+  }
+
+  private accept(
+    player: Player,
+    town: Town,
+    order: Record<string, unknown>,
+    now: number
+  ) {
+    const offer = this.offer(order.offer);
+    if (offer.owner === player.id) {
+      refuse("Ese trato es tuyo.");
+    }
+    if (offer.level && offer.level !== town.id) {
+      refuse("Ese trato es para otro pueblo.");
+    }
+    this.dealer(town);
+    const seller = this.player(offer.owner);
+    const from = this.town(offer.town);
+    if (!(seller && from) || from.owner !== seller.id) {
+      return refuse("Ese trato ya no está.");
+    }
+    const { faction } = seller.leader;
+    const stall = { faction, level: from.levels[SHOP], x: from.x, y: from.y };
+    if (!this.near(stall, town, player.leader.faction)) {
+      refuse(`${from.name} queda demasiado lejos.`);
+    }
+    const [give, given, ask, asked] = offer.terms;
+    this.haul(town, asked);
+    this.pay(town, only(ask, asked));
+    this.take(offer);
+    this.sell(seller, from, town, only(give, given), now);
+    this.sell(player, town, from, only(ask, asked), now);
+    this.note("trato:cerrado", now);
+  }
+
+  private sell(
+    seller: Player,
+    from: { id: number; x: number; y: number },
+    to: { x: number; y: number },
+    loot: Goods,
+    now: number
+  ) {
+    this.depart(
+      {
+        fx: from.x,
+        fy: from.y,
+        hero: 0,
+        kind: "venta",
+        loot,
+        name: "",
+        origin: from.id,
+        owner: seller.id,
+        play: 0,
+        troops: [0, 0, 0, 0],
+        x: to.x,
+        y: to.y,
+      },
+      rule(12, 0, seller.leader.faction, 0),
+      now
+    );
+  }
+
+  private retract(id: string, order: Record<string, unknown>, now: number) {
+    const offer = this.offer(order.offer);
+    if (offer.owner !== id) {
+      refuse("Ese trato no es tuyo.");
+    }
+    this.giveBack(offer, now);
+  }
+
+  /** Nobody took it. The goods go back, even if the store is full. */
+  private giveBack(offer: Happening, now: number) {
+    this.take(offer);
+    const town = this.town(offer.town);
+    if (!town || town.owner !== offer.owner) {
+      return;
+    }
+    const [give, given] = offer.terms;
+    const loot = only(give, given);
+    this.settle(town, now);
+    town.res = add(town.res, loot);
+    this.store(town);
+    return { loot, place: town.name };
+  }
+
+  private expire(offer: Happening, now: number) {
+    const back = this.giveBack(offer, now);
+    if (back) {
+      this.report(offer.owner, now, { kind: "vencida", ...back });
+    }
+  }
+
+  /** What a town was offering stays in it when it changes hands. The caller
+   * stores it. */
+  private withdraw(town: Town) {
+    for (const offer of this.offersOf(town.id)) {
+      const [give, given] = offer.terms;
+      town.res[give] += given;
+      this.take(offer);
+    }
+  }
+
+  /** Paid goods are for the town they were sent to, whoever rules it. */
+  private deliver(march: March, target: Town | undefined, now: number) {
+    const seller = this.player(march.owner);
+    if (target) {
+      this.settle(target, now);
+      target.res = add(target.res, march.loot);
+      this.store(target);
+      if (target.owner) {
+        const own = target.owner === march.owner;
+        this.report(target.owner, now, {
+          kind: own ? "comercio" : "venta",
+          loot: march.loot,
+          place: target.name,
+          ...(own
+            ? { troops: march.troops }
+            : { user: seller?.user ?? march.name }),
+        });
+      }
+      return;
+    }
+    // Nobody lives there any more, so they turn round.
+    const towns = seller ? this.townsOf(seller.id) : [];
+    const home = towns.find((t) => t.id === march.origin) ?? towns[0];
+    if (seller && home) {
+      const from = { id: home.id, x: march.x, y: march.y };
+      this.sell(seller, from, home, march.loot, now);
+    }
+  }
+
+  /** The open offers with whoever makes them. */
+  private market() {
+    this.stalls ??= this.rows<Stall>(
+      "SELECT happening.*, town.name, town.levels, player.user, player.leader FROM happening JOIN town ON town.id=happening.town JOIN player ON player.id=happening.owner WHERE happening.kind='oferta' ORDER BY happening.until"
+    );
+    return this.stalls;
+  }
+
+  /** What a caudillo offers, and what the towns of theirs could take. */
+  private offers(player: Player | undefined, towns: Town[]) {
+    const markets = towns.filter((t) => t.levels[SHOP] >= DEALER);
+    if (!(player && markets.length)) {
+      return [];
+    }
+    return this.market().flatMap((stall) => {
+      const { id, leader, level: to, levels, name, town, until, user } = stall;
+      const { x, y } = stall;
+      const { faction } = leader;
+      const own = stall.owner === player.id;
+      const from = { faction, level: levels[SHOP], x, y };
+      const takers = markets
+        .filter(
+          (t) =>
+            !own &&
+            (!to || to === t.id) &&
+            this.near(from, t, player.leader.faction)
+        )
+        .map((t) => t.id);
+      if (!(own || takers.length)) {
+        return [];
+      }
+      const [give, given, ask, asked] = stall.terms;
+      const terms = { ask, asked, give, given };
+      const who = { faction, mine: own, name, town, user, x, y };
+      return [{ ...terms, ...who, id, takers, to, until }];
+    });
   }
 
   // Marches -------------------------------------------------------------------
@@ -1472,6 +1878,10 @@ export class Mundo {
     this.sql.exec("DELETE FROM march WHERE id=?", id);
     const player = this.player(march.owner);
     const target = this.townAt(march.x, march.y);
+    if (march.kind === "venta") {
+      this.deliver(march, target, now);
+      return;
+    }
     if (outsider(march.owner) && target?.owner) {
       this.besiege(march, target, now);
     }
@@ -1519,8 +1929,8 @@ export class Mundo {
       rule(24, march.x, march.y) &&
       !this.crowded(march.x, march.y)
     ) {
-      this.found(player.id, march.name, march.x, march.y, now);
-      this.report(player.id, now, { kind: "fundar", place: march.name });
+      const { land } = this.found(player.id, march.name, march.x, march.y, now);
+      this.report(player.id, now, { kind: "fundar", land, place: march.name });
       return;
     }
     this.report(player.id, now, { kind: "ocupado", place: march.name });
@@ -1796,7 +2206,7 @@ export class Mundo {
         battle.foehero,
         ...battle.foe,
         town ? 1 : 0,
-        ...(town?.levels ?? new Array(TOP).fill(0)),
+        ...(town?.levels.slice(0, WORKS) ?? new Array(WORKS).fill(0)),
       ],
       sides: [
         side(attacker, alias(battle.owner)),
@@ -1859,7 +2269,7 @@ export class Mundo {
     if (conquered) {
       this.note("conquista", now);
     }
-    let loot: Goods = [0, 0, 0, 0];
+    let loot = nothing();
     if (outcome.won && !conquered) {
       loot = this.plunder(battle, town, outcome);
     }
@@ -1906,20 +2316,18 @@ export class Mundo {
   /** The cattle a beaten raid leaves behind goes to whoever stood up to it. */
   private spoils(battle: Battle, id: number) {
     const town = this.town(id);
-    const goods = [0, 1, 2, 3].map((r) =>
-      rule(36, sum(battle.troops), r)
-    ) as Goods;
+    const cattle = goods((r) => rule(36, sum(battle.troops), r));
     if (town) {
-      this.stow(town, goods);
+      this.stow(town, cattle);
     }
-    return goods;
+    return cattle;
   }
 
   /** Puts away what fits. What was already over the limit stays. */
-  private stow(town: Town, goods: number[]) {
+  private stow(town: Town, load: number[]) {
     const cap = rule(4, town.levels[STORE]);
     town.res = town.res.map((v, r) =>
-      Math.max(v, Math.min(cap, v + goods[r]))
+      Math.max(v, Math.min(cap, v + load[r]))
     ) as Goods;
     this.store(town);
   }
@@ -1931,7 +2339,7 @@ export class Mundo {
   ): Goods {
     if (!town) {
       const v = rule(17, this.outlaws(battle));
-      return [v, v, v, v];
+      return goods(() => v);
     }
     const safe = rule(5, town.levels[STORE]);
     const loose = town.res.map((v) => Math.max(0, Math.floor(v - safe)));
@@ -1958,6 +2366,7 @@ export class Mundo {
     const attackerFaction = this.player(battle.owner)?.leader.faction;
     if (conquered) {
       this.sql.exec("DELETE FROM job WHERE town=?", town.id);
+      this.withdraw(town);
       this.settleAll(
         [attackerFaction, chief?.leader.faction].filter((f) => f !== undefined),
         now
@@ -2002,7 +2411,7 @@ export class Mundo {
       }
       this.sql.exec("DELETE FROM battle WHERE id=?", battle.id);
       if (chief) {
-        this.goHome(chief, battle, battle.troops, [0, 0, 0, 0], now);
+        this.goHome(chief, battle, battle.troops, nothing(), now);
       }
     }
   }
@@ -2131,6 +2540,12 @@ export class Mundo {
     data: Partial<Happening> & Pick<Happening, "kind" | "since" | "until">
   ) {
     this.note(`evento:${data.kind}`, data.since);
+    this.put(data);
+  }
+
+  private put(
+    data: Partial<Happening> & Pick<Happening, "kind" | "since" | "until">
+  ) {
     this.sql.exec(
       "INSERT INTO happening (kind,owner,town,province,x,y,level,terms,since,until) VALUES (?,?,?,?,?,?,?,?,?,?)",
       data.kind,
@@ -2174,7 +2589,7 @@ export class Mundo {
         (omen === DROUGHT && this.parch(town, now))
       )
     ) {
-      this.offer(owner, town, now);
+      this.smuggle(owner, town, now);
     }
   }
 
@@ -2202,7 +2617,7 @@ export class Mundo {
       rule(32, sum(town.levels), k, Number(border >= 0), luck)
     );
     this.sql.exec(
-      "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive) VALUES (?,'ataque',0,?,?,?,?,?,0,'[0,0,0,0]','',0,?,?)",
+      "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive) VALUES (?,'ataque',0,?,?,?,?,?,0,'[0,0,0,0,0]','',0,?,?)",
       owner,
       town.x,
       town.y,
@@ -2222,7 +2637,7 @@ export class Mundo {
   }
 
   /** They know what is missing in a town, and what there is too much of. */
-  private offer(owner: string, town: Town, now: number) {
+  private smuggle(owner: string, town: Town, now: number) {
     if (this.happening("trato", "owner", owner)) {
       return;
     }
@@ -2246,7 +2661,7 @@ export class Mundo {
         terms: [
           give,
           rule(34, store, 1),
-          ask === give ? (give + 1) % 4 : ask,
+          ask === give ? (give + 1) % YIELDS.length : ask,
           rule(34, store, 0),
         ],
         town: town.id,
@@ -2288,12 +2703,16 @@ export class Mundo {
     }
   }
 
-  /** Smugglers leave and rain returns. */
+  /** Smugglers leave, rain returns and offers get old. */
   private pass(id: number, now: number) {
     const [gone] = this.rows<Happening>(
       "SELECT * FROM happening WHERE id=?",
       id
     );
+    if (gone?.kind === "oferta") {
+      this.expire(gone, now);
+      return;
+    }
     if (gone?.kind === "sequia") {
       this.settleLand(gone.province, now, { kind: "lluvia" });
       this.sql.exec(
@@ -2312,12 +2731,8 @@ export class Mundo {
     }
     if (order.play === true) {
       const [give, given, ask, asked] = deal.terms;
-      const price = [0, 0, 0, 0];
-      const goods = [0, 0, 0, 0];
-      price[ask] = asked;
-      goods[give] = given;
-      this.pay(town, price);
-      this.stow(town, goods);
+      this.pay(town, only(ask, asked));
+      this.stow(town, only(give, given));
     }
     this.sql.exec("DELETE FROM happening WHERE id=?", deal.id);
   }
@@ -2350,7 +2765,7 @@ export class Mundo {
   }
 
   private tribute(town: Town) {
-    return [0, 1, 2, 3].map((r) => rule(35, sum(town.levels), r));
+    return goods((r) => rule(35, sum(town.levels), r));
   }
 
   private dig(town: Town, now: number) {
@@ -2364,7 +2779,7 @@ export class Mundo {
     }
     this.pay(
       town,
-      [0, 1, 2, 3].map((r) => rule(38, town.levels[FARM], r))
+      goods((r) => rule(38, town.levels[FARM], r))
     );
     this.begin({
       kind: "pozos",
@@ -2393,14 +2808,17 @@ export class Mundo {
 
   private forget(id: string, now: number) {
     this.distrust(id);
-    const cities = this.townsOf(id).filter((t) => t.city);
-    const faction = this.player(id)?.leader.faction;
+    const lost = this.townsOf(id);
+    const cities = lost.filter((t) => t.city);
+    const { leader, user } = this.player(id) ?? {};
+    const faction = leader?.faction;
     if (cities.length && faction !== undefined) {
       this.settleAll([faction], now);
     }
     this.gains.clear();
     this.picture = undefined;
     for (const town of cities) {
+      this.withdraw(town);
       this.store({ ...town, at: now, owner: null, rest: now });
       this.sql.exec("DELETE FROM job WHERE town=?", town.id);
     }
@@ -2409,6 +2827,12 @@ export class Mundo {
       id
     );
     this.sql.exec("DELETE FROM town WHERE owner=?", id);
+    // What they had sold was already paid for, and goes on without them.
+    this.sql.exec(
+      "UPDATE march SET owner='', name=? WHERE owner=? AND kind='venta'",
+      user ?? "",
+      id
+    );
     this.sql.exec("DELETE FROM march WHERE owner=?", id);
     this.sql.exec("DELETE FROM battle WHERE owner=?", id);
     this.sql.exec("DELETE FROM report WHERE owner=?", id);
@@ -2416,6 +2840,16 @@ export class Mundo {
     this.sql.exec("DELETE FROM fate WHERE owner=?", id);
     this.sql.exec("DELETE FROM happening WHERE owner=?", id);
     this.sql.exec("DELETE FROM player WHERE id=?", id);
+    this.stalls = undefined;
+    // Nobody will answer what others had proposed to them.
+    const gone = new Set(lost.map((t) => t.id));
+    for (const offer of this.rows<Happening>(
+      "SELECT * FROM happening WHERE kind='oferta' AND level>0"
+    )) {
+      if (gone.has(offer.level)) {
+        this.expire(offer, now);
+      }
+    }
     // Whoever was fighting them goes home with everyone who had set out.
     for (const battle of this.rows<Battle>(
       "SELECT * FROM battle WHERE foeowner=?",
@@ -2424,7 +2858,7 @@ export class Mundo {
       this.sql.exec("DELETE FROM battle WHERE id=?", battle.id);
       const attacker = this.player(battle.owner);
       if (attacker) {
-        this.goHome(attacker, battle, battle.troops, [0, 0, 0, 0], now);
+        this.goHome(attacker, battle, battle.troops, nothing(), now);
       }
     }
   }
@@ -2437,6 +2871,7 @@ export class Mundo {
       const rates = this.grow(town, now);
       return {
         ...town,
+        carts: this.carts(town),
         jobs: this.rows<Job>(
           "SELECT * FROM job WHERE town=? ORDER BY id",
           town.id
@@ -2458,30 +2893,46 @@ export class Mundo {
       from: label(m.fx, m.fy),
       to: label(m.x, m.y) || m.name,
     }));
-    const threats = towns.flatMap((town) =>
+    const visitors = towns.flatMap((town) =>
       this.rows<March>(
-        "SELECT * FROM march WHERE kind='ataque' AND owner<>? AND x=? AND y=? ORDER BY arrive",
+        "SELECT * FROM march WHERE kind IN ('ataque','venta') AND owner<>? AND x=? AND y=? ORDER BY arrive",
         id,
         town.x,
         town.y
       ).map((m) => ({
-        arrive: m.arrive,
-        depart: m.depart,
-        fx: m.fx,
-        fy: m.fy,
-        from: label(m.fx, m.fy),
-        id: m.id,
+        march: m,
+        seen: {
+          arrive: m.arrive,
+          depart: m.depart,
+          fx: m.fx,
+          fy: m.fy,
+          from: label(m.fx, m.fy),
+          id: m.id,
+          town: town.id,
+          x: m.x,
+          y: m.y,
+        },
+        town,
+      }))
+    );
+    const threats = visitors
+      .filter(({ march }) => march.kind === "ataque")
+      .map(({ march: m, seen, town }) => ({
+        ...seen,
         play: m.foeplay > 0,
         // Only those without a caudillo can be bought off.
         price: outsider(m.owner) ? this.tribute(town) : null,
         // A watchtower lets you count them on the road.
         size: town.levels[TOWER] ? sum(m.troops) + m.hero : null,
-        town: town.id,
         user: this.player(m.owner)?.user ?? alias(m.owner),
-        x: m.x,
-        y: m.y,
-      }))
-    );
+      }));
+    const incoming = visitors
+      .filter(({ march }) => march.kind === "venta")
+      .map(({ march: m, seen }) => ({
+        ...seen,
+        loot: m.loot,
+        user: this.player(m.owner)?.user ?? m.name,
+      }));
     const battles = this.rows<Battle>(
       "SELECT * FROM battle WHERE owner=?1 OR foeowner=?1 ORDER BY until",
       id
@@ -2518,10 +2969,12 @@ export class Mundo {
             this.boost(player.leader.faction, g)
           )
         : [],
+      incoming,
       hero: player && { healed: player.healed, home: player.home },
       map: withMap ? this.chart(now) : undefined,
       marches,
       now,
+      offers: this.offers(player, towns),
       prisa: this.haste,
       reach: this.reach(id),
       reports: this.told(id),

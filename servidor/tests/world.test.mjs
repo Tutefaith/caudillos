@@ -232,7 +232,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.equal(report.kind, "batalla");
   assert.equal(report.won, true);
   assert.deepEqual(report.foeLeft, [0, 0, 0]);
-  assert.deepEqual(report.loot, new Array(4).fill(rule(17, 1)));
+  assert.deepEqual(report.loot, new Array(5).fill(rule(17, 1)));
   const seen = await ana.ask({ op: "estado", mapa: true });
   assert.deepEqual(seen.map.cleared, [[near.x, near.y]]);
   const survivors = sum(report.left);
@@ -289,7 +289,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
     op: "enviar",
     town: t1,
     to: city.id,
-    goods: [50, 0, 0, 0],
+    goods: [50, 0, 0, 0, 0],
   });
   const recall = (id) => ({ op: "volver", march: id });
   await ana.ask(recall(state.marches[0].id), "Solo podés cancelar un ataque");
@@ -376,7 +376,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.equal(turned.depart, state.now);
   assert.equal(turned.arrive - turned.depart, turned.depart - out.depart);
   assert.deepEqual([turned.x, turned.y], [here.x, here.y]);
-  assert.deepEqual(turned.loot, [0, 0, 0, 0]);
+  assert.deepEqual(turned.loot, [0, 0, 0, 0, 0]);
   const share = (turned.depart - out.depart) / (out.arrive - out.depart);
   assert.ok(Math.abs(turned.fx - here.x - (away.x - here.x) * share) < 0.01);
   state = await ana.wait((s) => s.marches.length === 0 && s);
