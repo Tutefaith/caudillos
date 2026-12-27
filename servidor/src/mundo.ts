@@ -1666,8 +1666,9 @@ export class Mundo {
     );
   }
 
+  /** The hasty worlds of the tests also leave time to walk in. */
   private patience() {
-    return Math.round(WAIT / this.haste);
+    return Math.max(3000, Math.round(WAIT / this.haste));
   }
 
   /** Each side says whether it means to be there in person. */
