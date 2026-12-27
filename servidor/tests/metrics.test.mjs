@@ -21,6 +21,10 @@ test("The old addresses lead to the new ones", async (t) => {
     301,
     `${origin}/panel`,
   ]);
+  assert.deepEqual(await goes("http://caudillos.xyz/?sala=ABCDE"), [
+    301,
+    `${origin}/?sala=ABCDE`,
+  ]);
   assert.deepEqual(await goes("https://www.caudillos.xyz/panel"), [
     301,
     `${origin}/panel`,

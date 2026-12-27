@@ -18,9 +18,10 @@ const MOVED = new Map([
 
 export default {
   fetch(request: Request, env: Site, ctx: ExecutionContext) {
-    const { hostname, pathname, search } = new URL(request.url);
+    const { hostname, origin, pathname, search } = new URL(request.url);
     const place = MOVED.get(pathname);
-    if (place || hostname.startsWith("www.")) {
+    // Neither www nor plain http may talk to the server.
+    if (place || (origin !== ORIGIN && hostname.endsWith("caudillos.xyz"))) {
       return Response.redirect(ORIGIN + (place ?? pathname) + search, 301);
     }
     if (pathname.startsWith("/api/dominios/")) {
