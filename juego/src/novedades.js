@@ -7,6 +7,33 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-27-4",
+    title: "Niebla, caminos y chasquis",
+    items: [
+      {
+        title: "El mapa tiene niebla",
+        text: "Solo ves lo que alguien tuyo tiene cerca. Lo que ya conocías queda anotado, más apagado y con la fecha, y no cambia hasta que vuelvas a mirar.",
+        video: AT + "2026-12-27-4-niebla.mp4",
+        poster: AT + "2026-12-27-4-niebla.jpg",
+        alt: "El mapa se recorre desde un pueblo hacia el río: alrededor del pueblo se ve claro y más allá todo queda bajo la niebla.",
+      },
+      {
+        title: "Todos van por algún lado",
+        text: "Hay caminos, postas, vados y pasos de montaña. Antes de mandar a alguien ves la ruta. Los chasquis salen de la posta: miran un lugar y traen noticias.",
+        video: AT + "2026-12-27-4-ruta.mp4",
+        poster: AT + "2026-12-27-4-ruta.jpg",
+        alt: "Un ejército y un chasqui salen del mismo pueblo y avanzan por su ruta, dibujada en el mapa.",
+      },
+      {
+        title: "Mangrullos y puestos de avanzada",
+        text: "El mangrullo ve lejos mientras tenga gente y comida. El puesto, sobre un camino, cobra peaje, deja pasar gratis o cierra el paso. Las reglas las ponés vos.",
+        video: AT + "2026-12-27-4-puesto.mp4",
+        poster: AT + "2026-12-27-4-puesto.jpg",
+        alt: "Se toca un puesto de avanzada y se abre su ficha, con los víveres que le quedan y cuánto paga cada uno que pasa.",
+      },
+    ],
+  },
+  {
     id: "2026-12-27-3",
     title: "Un mapa nuevo, con relieve",
     items: [

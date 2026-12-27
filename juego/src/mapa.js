@@ -553,7 +553,7 @@ export class Chart {
       size * 1.16,
     );
   }
-  /** Where the scale goes: the corner by the board, or the one above when the
+  /** Where the scale goes: the corner by the board, or below the date when the
    * board comes from below. */
   ruler(s) {
     const { right, bottom, top } = this.inset,
