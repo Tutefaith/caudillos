@@ -1796,7 +1796,7 @@ export function realm({
     };
     sources.style.right = `${chart.inset.right + 8}px`;
     sources.style.bottom = low ? "auto" : "42px";
-    sources.style.top = low ? "86px" : "auto";
+    sources.style.top = low ? "120px" : "auto";
     // Newcomers see the whole country before choosing.
     if (!state.towns.length && !chart.moved) chart.scale = chart.least;
   }

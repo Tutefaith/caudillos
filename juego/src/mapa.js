@@ -444,12 +444,12 @@ export class Chart {
       size * 1.16,
     );
   }
-  /** Where the scale goes: the corner by the board, or the one above when the
+  /** Where the scale goes: the corner by the board, or below the date when the
    * board comes from below. */
   ruler(s) {
     const { right, bottom, top } = this.inset,
       x = Math.round(innerWidth - right - 8),
-      y = right ? Math.round(innerHeight - bottom - 8) : top + 38;
+      y = right ? Math.round(innerHeight - bottom - 8) : top + 72;
     return [x - rule(s).wide - 16, y - 30, x, y];
   }
   /** How far a finger goes, in leagues. */
