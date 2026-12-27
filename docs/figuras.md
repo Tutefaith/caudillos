@@ -6,9 +6,9 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 
 - Uno por figura: `juego/public/caudillos/figuras/<nombre>.glb`, glTF 2.0 binario, sin extensiones obligatorias ni compresión de malla.
 - Los guiones que los generan van en `juego/art/figuras/` y se ejecutan con Blender 4.5 sin ventana. Todo tiene que poder rehacerse desde ahí.
-- Personas: `lancero`, `fusilero`, `peon`, `jinete` (solo la persona montada), `caudillo` (montado, más vistoso), `vecino`, `paisano`, `mujer`, `cura`.
+- Personas: `lancero`, `fusilero`, `peon`, `jinete` (solo la persona montada), `lanza` (montada, los guerreros de las naciones indígenas), `caudillo` (montado, más vistoso), `vecino`, `paisano`, `mujer`, `cura`.
 - Animales: `caballo`, `vaca`, `buey`, `oveja`, `perro`, `gallina`, `nandu`.
-- Peso total de la carpeta: 4 MB como máximo.
+- Peso total de la carpeta: 4,5 MB como máximo. Cada modelo se baja recién cuando hace falta: `lanza` solo en la batalla contra un malón.
 
 ## Malla
 
@@ -36,7 +36,7 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 | lancero | idle walk run attack hurt die cheer |
 | fusilero | idle walk run shoot reload attack hurt die cheer |
 | peon | idle walk run work hurt die |
-| jinete, caudillo | idle walk run attack hurt die cheer |
+| jinete, lanza, caudillo | idle walk run attack hurt die cheer |
 | vecino, paisano, mujer, cura | idle walk |
 | caballo | idle walk run graze hurt die |
 | vaca, oveja, gallina, nandu | idle walk graze (vaca además lie) |
@@ -44,7 +44,7 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 
 ## Montar
 
-`caballo` tiene un hueso `silla` en el lugar del asiento, con el frente en +Z. El origen de `jinete` y `caudillo` es ese asiento, no el suelo. Quien dibuja pone la figura en el hueso y usa la misma fase en `walk` y `run`: el instante 0 es el mismo apoyo del casco delantero izquierdo.
+`caballo` tiene un hueso `silla` en el lugar del asiento, con el frente en +Z. El origen de `jinete`, `lanza` y `caudillo` es ese asiento, no el suelo. Quien dibuja pone la figura en el hueso y usa la misma fase en `walk` y `run`: el instante 0 es el mismo apoyo del casco delantero izquierdo.
 
 ## Cómo se dibujan
 

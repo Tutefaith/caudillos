@@ -40,6 +40,22 @@ def jinete(D):
     head(D, 'b57f5a', beard=.6); beard(D, '261810', 90, .012, .009); hair_long(D, '261810', 110, .045, .014); hat(D, 'fieltro', '3a2f29', 'c9c7c3', 1, 190, brim=.07, height=.1); neckerchief(D, 'e2dccd', 0, 60)
     poncho(D, W=1.0, L=1.12, tris=720); torso(D, 'a5a29d', tris=60, y1=1.16, ease=.003, tint=1); band(D, .945, 1.03, .014, 'b9b5ad', tint=1, tris=60); sleeves(D, tris=90, start=.12, snug=.52, ease=.013); hands(D)
     chiripa(D, '4a3230', 'c8b48c', apron=False, tris=340); calzoncillo(D, tris=100, y0=D.J('shinL')[1] - .07, y1=.2, r1=.088); boots(D, '4a3426', top=.33, tris=150, cuff='2e211a'); spurs(D); sabre(D)
+def lanza(D):
+    """Rider of the plains nations: loose hair under a woven headband, poncho, chiripa, colt boots and a long cane lance.
+    What documents and museums describe, with nothing ceremonial. The wool takes the colour the game gives it."""
+    head(D, 'a9744f', brow='1a110c'); hair_long(D, '17100c', 170, .16, .013); vincha(D)
+    poncho(D, W=1.0, L=1.14, tris=720, tint=0, base='d2cfc9', stripe='2c2a2b', light='e9e2d2', guard=((.05, .02), (.11, .02))); D.pieces[-1].coat = 1
+    torso(D, 'cfc4ae', tris=60, y1=1.16, ease=.003); band(D, .945, 1.03, .014, '7a3328', tris=60); sleeves(D, 'd8cfba', tris=90, start=.12, snug=.52, ease=.013); hands(D, 'a9744f')
+    chiripa(D, '5a4334', 'cdbb94', apron=False, tris=340); boots(D, 'a98560', top=.36, tris=150, toes='a9744f'); tacuara(D)
+def vincha(D):
+    ey = D.eye['L'][1]; p = tube(np.array([ring(D, ey + y, g, tilt=-.12) * [1.13, 1, 1] for y, g in ((.036, .014), (.038, .03), (.062, .03), (.064, .014))]), 'vincha', tris=70, tint=0, density=.9, bone='head')
+    p.paint = lambda c: mix(cloth(c, 'a03a2c', 'wool_boucle', .2, .6, dirt=0), hexa('e6dcc6'), ss(.004, .002, np.abs(np.mod(np.arctan2(c.p[:, 0], c.p[:, 2]) * .09, .024) - .012))); D.add(p)
+def tacuara(D, low=-1.05, high=2.05):
+    """Colihue or tacuara cane, longer than any army lance, with a plain iron point tied on."""
+    o, M = grip_frame(D); D.bone('arma', 'handR', o, o + M[:, 2] * high, frame=M)
+    p = tube(stick(o, M, [(low, .011), (low + .02, .0165), (0, .0165), (high * .5, .0155), (high, .012)], 6), 'cana', tris=70, tint=0, density=.35, bone='arma'); p.paint = lambda c: mix(wood(c, 'b5924f'), hexa('5b4322'), ss(.93, .98, np.abs(np.sin(((c.p - o) @ M[:, 2]) * 11)))); D.add(p)
+    p = tube(stick(o, M, [(high - .16, .014), (high - .15, .021), (high - .02, .021), (high - .01, .013)], 6), 'atadura', tris=30, tint=0, density=.6, bone='arma'); p.paint = lambda c: leather(c, '6b4a30', dirt=0); D.add(p)
+    p = tube(stick(o, M, [(high - .02, .01), (high + .03, .026, 0, .3), (high + .1, .024, 0, .28), (high + .24, .002, 0, .3)], 6), 'punta', tris=50, tint=0, density=.8, bone='arma'); p.paint = lambda c: metal(c, '9a9c9e'); D.add(p)
 def spurs(D):
     for S in 'LR':
         c = D.J('foot' + S) + [0, .0, -.075]; p = tube([[c + [np.cos(a) * r, np.sin(a) * r, z] for a in np.arange(8) * np.pi / 4] for r, z in ((.003, -.03), (.024, -.024), (.024, -.018), (.006, -.012), (.006, .02))], 'espuela' + S, tris=24, tint=0, density=.8, bone='foot' + S); p.paint = lambda q: metal(q, '8a8272'); D.add(p)
@@ -97,6 +113,7 @@ FIGURES = {
     'fusilero': dict(dress=fusilero, tris=3300, height=1.68, shape=shape(lean=.3, muscle=.2, chin__chin_width_incr=.3), pose=dict(curlR=.82, curlL=.7)),
     'peon': dict(dress=peon, tris=3000, height=1.66, shape=shape(lean=.25, muscle=.35, nose__nose_scale_vert_incr=.3, head__head_square=0) , pose=dict(curlR=.84, curlL=.84)),
     'jinete': dict(dress=jinete, mounted=True, tris=2900, height=1.68, shape=shape(lean=.45, cheek__l_cheek_bones_incr=.6, cheek__r_cheek_bones_incr=.6), pose=dict(curlR=.88, curlL=.85)),
+    'lanza': dict(dress=lanza, mounted=True, tris=2900, height=1.68, shape=shape(lean=.2, muscle=.25, cheek__l_cheek_bones_incr=.45, cheek__r_cheek_bones_incr=.45, head__head_square=0), pose=dict(curlR=.88, curlL=.85)),
     'caudillo': dict(dress=caudillo, mounted=True, tris=3300, height=1.72, shape=shape(old=.25, lean=.0, muscle=.35, chin__chin_prominent_incr=.4, nose__nose_hump_incr=.6, nose__nose_scale_depth_incr=.3), pose=dict(curlR=.88, curlL=.85)),
     'vecino': dict(dress=vecino, tris=2700, height=1.7, shape=shape(lean=.0, fat=.25, old=.2, head__head_oval=.5), pose=dict(curlR=.35, curlL=.35)),
     'paisano': dict(dress=paisano, tris=2700, height=1.65, shape=shape(old=.55, lean=.4, nose__nose_scale_depth_incr=.4), pose=dict(curlR=.35, curlL=.35)),

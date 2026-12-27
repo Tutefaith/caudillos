@@ -2,8 +2,8 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { load, pose, skin } from './raster.mjs';
-const LIST = { lancero: 'idle walk run attack hurt die cheer', fusilero: 'idle walk run shoot reload attack hurt die cheer', peon: 'idle walk run work hurt die', jinete: 'idle walk run attack hurt die cheer', caudillo: 'idle walk run attack hurt die cheer', vecino: 'idle walk', paisano: 'idle walk', mujer: 'idle walk', cura: 'idle walk', caballo: 'idle walk run graze hurt die', vaca: 'idle walk graze lie', oveja: 'idle walk graze', gallina: 'idle walk graze', nandu: 'idle walk graze', buey: 'idle walk', perro: 'idle walk' };
-const PEOPLE = Object.keys(LIST).slice(0, 9), RIDERS = ['jinete', 'caudillo'], LOOPS = ['idle', 'walk', 'run', 'work', 'graze', 'lie'], BIG = ['caballo', 'vaca', 'buey'], LEN = { idle: [3, 5], walk: [.5, 2.2], run: [.4, 1.2], hurt: [.33, .37] };
+const LIST = { lancero: 'idle walk run attack hurt die cheer', fusilero: 'idle walk run shoot reload attack hurt die cheer', peon: 'idle walk run work hurt die', jinete: 'idle walk run attack hurt die cheer', lanza: 'idle walk run attack hurt die cheer', caudillo: 'idle walk run attack hurt die cheer', vecino: 'idle walk', paisano: 'idle walk', mujer: 'idle walk', cura: 'idle walk', caballo: 'idle walk run graze hurt die', vaca: 'idle walk graze lie', oveja: 'idle walk graze', gallina: 'idle walk graze', nandu: 'idle walk graze', buey: 'idle walk', perro: 'idle walk' };
+const PEOPLE = Object.keys(LIST).slice(0, 10), RIDERS = ['jinete', 'lanza', 'caudillo'], LOOPS = ['idle', 'walk', 'run', 'work', 'graze', 'lie'], BIG = ['caballo', 'vaca', 'buey'], LEN = { idle: [3, 5], walk: [.5, 2.2], run: [.4, 1.2], hurt: [.33, .37] };
 const files = process.argv.slice(2).flatMap(f => statSync(f).isDirectory() ? readdirSync(f).filter(n => n.endsWith('.glb')).sort().map(n => join(f, n)) : f); let bad = 0, people = 0, all = 0;
 for (const file of files) {
   const name = basename(file, '.glb'), g = await load(file), err = [], note = [], no = (c, m) => { if (!c) err.push(m); }; all += g.size; if (PEOPLE.includes(name)) people += g.size;
@@ -24,5 +24,5 @@ for (const file of files) {
   no(name !== 'cura' || g.size > 0, ''); if (err.length) bad++;
   console.log(`${err.length ? 'FAIL' : 'ok  '} ${name.padEnd(9)} ${g.meshes.map(m => m.idx.length / 3).join('/')} tris, ${g.meshes.map(m => m.POSITION.length / 3).join('/')} verts, ${g.joints.length} bones, ${(g.size / 1024).toFixed(0)} KB (texture ${(g.tex?.bytes / 1024).toFixed(0)}), rest ${Math.min(...ys).toFixed(2)}..${Math.max(...ys).toFixed(2)}\n      ${rows.join(' | ')}${err.map(e => '\n   -> ' + e).join('')}`);
 }
-if (files.length > 1) { console.log(`people ${(people / 1048576).toFixed(2)} MB, all ${(all / 1048576).toFixed(2)} MB`); if (people > 2.5 * 1048576) { bad++; console.log('   -> people over 2.5 MB'); } }
+if (files.length > 1) { console.log(`people ${(people / 1048576).toFixed(2)} MB, all ${(all / 1048576).toFixed(2)} MB`); if (people > 2.8 * 1048576) { bad++; console.log('   -> people over 2.8 MB'); } }
 process.exit(bad ? 1 : 0);
