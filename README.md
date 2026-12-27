@@ -51,7 +51,13 @@ Si el malón gana se lleva lo que el galpón no esconde, nunca el pueblo. Si lo 
 
 ![Un malón camino al pueblo](docs/malon.jpg)
 
-Todavía no hay temporadas, alianzas, chat ni avisos fuera del juego.
+### Charla
+
+Los jugadores hablan en **Mundo**, en su **Facción** o en privado, de a dos. Tocando un mensaje se puede reaccionar, responderlo en su propio hilo, silenciar a quien lo escribió o denunciarlo. Con `@nombre` se llama a alguien: le aparece en **Para vos**, junto con las respuestas en sus hilos.
+
+En **Ajustes de la charla** cada uno elige si participa en Mundo, si lo pueden nombrar ahí y quién le escribe en privado: todos, solo aliados o nadie. Un aliado es alguien de la misma facción o alguien a quien ya le escribió en los últimos 30 días. El servidor hace cumplir esas reglas. Los mensajes se borran a los 30 días.
+
+Todavía no hay temporadas, alianzas ni avisos fuera del juego.
 
 ## Tu caudillo
 
