@@ -3,6 +3,7 @@ import { chat } from "./charla";
 import { keepCopy } from "./copias";
 import { accounts, type Bindings, ORIGIN } from "./cuentas";
 import { sweep } from "./google";
+import { forgetSamples } from "./metricas";
 
 // biome-ignore lint/performance/noBarrelFile: Cloudflare finds these classes here.
 export { Batalla } from "./batalla";
@@ -34,6 +35,7 @@ export default {
   scheduled(_event: unknown, env: Site, ctx: ExecutionContext) {
     ctx.waitUntil(keepCopy(env));
     ctx.waitUntil(sweep(env.DOMINIOS_DB));
+    ctx.waitUntil(forgetSamples(env.DOMINIOS_DB));
     ctx.waitUntil(chat(env, "limpiar", { now: Date.now() }));
   },
 };

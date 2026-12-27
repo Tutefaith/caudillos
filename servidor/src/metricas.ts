@@ -185,13 +185,21 @@ function group<K extends string>(samples: Sample[], key: (s: Sample) => K) {
 }
 
 /** Everything the owner of the game sees in the panel. */
+/** Samples and errors do not stay forever. Runs every night. */
+export async function forgetSamples(db: D1Database) {
+  const old = daysAgo(Date.now(), KEEP);
+  await db.batch([
+    db.prepare("DELETE FROM pace WHERE day<?").bind(old),
+    db.prepare("DELETE FROM fault WHERE day<?").bind(old),
+  ]);
+}
+
 export async function metrics(env: Bindings) {
   const db = env.DOMINIOS_DB;
   const now = Date.now();
   const today = dayOf(now);
   const month = daysAgo(now, 29);
   const week = daysAgo(now, 6);
-  const old = daysAgo(now, KEEP);
   const [people, reach, days, born, back1, back7, latest, tallies, paces, bad] =
     await db.batch<Record<string, never>>([
       db
@@ -244,8 +252,6 @@ export async function metrics(env: Bindings) {
           "SELECT text, SUM(n) AS n, MAX(last) AS last FROM fault WHERE day>=? GROUP BY text ORDER BY last DESC LIMIT 8"
         )
         .bind(week),
-      db.prepare("DELETE FROM pace WHERE day<?").bind(old),
-      db.prepare("DELETE FROM fault WHERE day<?").bind(old),
     ]);
   const samples = paces.results as unknown as Sample[];
   return {
