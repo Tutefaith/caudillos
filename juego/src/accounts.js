@@ -226,7 +226,7 @@ export function playerAccounts({
        ${register || recover ? '<label>Repetir contraseña<input name="confirm" type="password" autocomplete="new-password" required maxlength="128"></label>' : ""}
        <button class="${remove ? "danger" : "primary"}" type="submit">${title}</button>
       </form>
-      <div class="links">${remove ? '<button id="back-account">Cancelar</button>' : register || recover ? '<button data-form="login">Volver a iniciar sesión</button>' : '<button data-form="register">Crear cuenta</button><button data-form="recover">Olvidé mi contraseña</button>'}${remove ? "" : '<a href="/privacidad" target="_blank">Privacidad</a>'}</div>
+      <div class="links">${remove ? '<button id="back-account">Cancelar</button>' : register || recover ? '<button data-form="login">Volver a iniciar sesión</button>' : '<button data-form="register">Crear cuenta</button><button data-form="recover">Olvidé mi contraseña</button>'}${remove ? "" : '<a href="/privacidad" target="_blank">Política de privacidad</a>'}</div>
     `,
     );
     if (remove) $("#back-account").onclick = profile;
@@ -336,7 +336,7 @@ export function playerAccounts({
       ${locked() ? '<button class="primary" id="to-setup">Volver al juego</button>' : ""}
       ${player.google === false ? GOOGLE.replace("Continuar", "Vincular") : ""}
       <button id="logout">${icon(LogOut, 19)}Cerrar sesión</button>
-      <div class="links"><button id="reload-player">${icon(RefreshCw, 14)} Actualizar</button><button id="remove-player">Eliminar cuenta</button><a href="/privacidad" target="_blank">Privacidad</a></div>
+      <div class="links"><button id="reload-player">${icon(RefreshCw, 14)} Actualizar</button><button id="remove-player">Eliminar cuenta</button><a href="/privacidad" target="_blank">Política de privacidad</a></div>
     `,
     );
     if ($("#google")) $("#google").onclick = () => toGoogle("vincular");
