@@ -25,6 +25,7 @@ const ORDERS = {
   cambiar: "Cambiar en la pulpería",
   fundacion: "Fundar",
   postura: "Elegir si dirige",
+  volver: "Cancelar un ataque",
   tratar: "Tratar con contrabandistas",
   parlamentar: "Parlamentar",
   pozos: "Cavar pozos",

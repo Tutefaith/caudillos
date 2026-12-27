@@ -747,6 +747,9 @@ export class Mundo {
       case "postura":
         this.stance(id, order, now);
         break;
+      case "volver":
+        this.recall(player, order, now);
+        break;
       case "tratar":
         this.barter(id, mine(), order);
         break;
@@ -1006,7 +1009,8 @@ export class Mundo {
   private depart(
     march: Omit<March, "arrive" | "depart" | "foeplay" | "id">,
     pace: number,
-    now: number
+    now: number,
+    lasts?: number
   ) {
     const far = Math.hypot(march.x - march.fx, march.y - march.fy);
     this.sql.exec(
@@ -1024,7 +1028,8 @@ export class Mundo {
       march.name,
       march.play,
       now,
-      now + Math.max(1000, Math.round((far * pace * 1000) / this.haste))
+      now +
+        Math.max(1000, lasts ?? Math.round((far * pace * 1000) / this.haste))
     );
   }
 
@@ -1333,7 +1338,8 @@ export class Mundo {
     from: { hero: number; origin: number; x: number; y: number },
     troops: Army,
     loot: Goods,
-    now: number
+    now: number,
+    lasts?: number
   ) {
     const home = this.town(from.origin);
     const own = home?.owner === player.id ? home : this.townsOf(player.id)[0];
@@ -1356,7 +1362,53 @@ export class Mundo {
         y: own.y,
       },
       this.pace(player, troops, from.hero > 0),
-      now
+      now,
+      own === home ? lasts : undefined
+    );
+  }
+
+  /** An attack turns round halfway. The road back takes what it had walked. */
+  private recall(player: Player, order: Record<string, unknown>, now: number) {
+    if (!natural(order.march, 1e12)) {
+      return refuse("Elegí qué ataque cancelar.");
+    }
+    const [march] = this.rows<March>(
+      "SELECT * FROM march WHERE id=?",
+      order.march
+    );
+    if (!march) {
+      return refuse("Esa marcha ya llegó.");
+    }
+    if (march.owner !== player.id) {
+      refuse("Esa tropa no es tuya.");
+    }
+    if (march.kind === "vuelta") {
+      refuse("Ya están volviendo.");
+    }
+    if (march.kind !== "ataque") {
+      refuse("Solo podés cancelar un ataque.");
+    }
+    const origin = this.town(march.origin);
+    if (origin) {
+      this.settle(origin, now);
+    }
+    this.sql.exec("DELETE FROM march WHERE id=?", march.id);
+    const { arrive, depart, fx, fy, hero, x, y } = march;
+    const walked = Math.max(0, now - depart);
+    const share = walked / (arrive - depart);
+    this.goHome(
+      player,
+      {
+        hero,
+        origin: march.origin,
+        // Between two cells, so the map shows them where they turned.
+        x: fx + (x - fx) * share,
+        y: fy + (y - fy) * share,
+      },
+      march.troops,
+      march.loot,
+      now,
+      walked
     );
   }
 

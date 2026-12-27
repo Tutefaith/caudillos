@@ -129,13 +129,17 @@ test("The world of Caudillos on the compiled worker", async (t) => {
       return !jobs.some((j) => j.kind === "obra");
     });
   }
-  /** Nearest camp of outlaws of some level. */
-  function camp(from, level) {
+  /** Nearest camp of outlaws of some level, or the first past a distance. */
+  function camp(from, level, least = 0) {
     let best;
     for (let y = 0; y < rule(23, 1); y++) {
       for (let x = 0; x < rule(23, 0); x++) {
         const far = Math.hypot(x - from.x, y - from.y);
-        if (rule(15, x, y) === level && (!best || far < best.far)) {
+        if (
+          rule(15, x, y) === level &&
+          far >= least &&
+          (!best || far < best.far)
+        ) {
           best = { far, x, y };
         }
       }
@@ -281,7 +285,14 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.equal(chart.find((x) => x[3] === 3)[4], 4);
 
   // Trade and reinforcements between settlements of the same leader.
-  await ana.ask({ op: "enviar", town: t1, to: city.id, goods: [50, 0, 0, 0] });
+  state = await ana.ask({
+    op: "enviar",
+    town: t1,
+    to: city.id,
+    goods: [50, 0, 0, 0],
+  });
+  const recall = (id) => ({ op: "volver", march: id });
+  await ana.ask(recall(state.marches[0].id), "Solo podés cancelar un ataque");
   const back = {
     ...attack(town.x, town.y, [1, 0, 0], false),
     kind: "refuerzo",
@@ -290,7 +301,34 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   await ana.ask(back);
   await ana.wait((s) => s.marches.length === 0 && s);
 
-  // Another person comes for the city.
+  // Another person comes for the city and thinks better of it.
+  state = await blas.ask({ ...attack(cx, cy, [4, 1, 0], true), town: t2 });
+  const [sent] = state.marches;
+  const { mouths } = state.towns[0];
+  assert.equal((await ana.ask({ op: "estado" })).threats[0].id, sent.id);
+  await ana.ask(recall(sent.id), "no es tuya");
+  for (const wrong of [undefined, null, String(sent.id), -1, 1.5, [sent.id]]) {
+    await blas.ask(recall(wrong), "qué ataque");
+  }
+  await blas.ask(recall(1e9), "ya llegó");
+  state = await blas.ask(recall(sent.id));
+  assert.equal(state.marches.length, 1);
+  assert.equal(state.marches[0].kind, "vuelta");
+  assert.deepEqual(state.marches[0].troops, [4, 1, 0, 0]);
+  assert.equal(state.towns[0].mouths, mouths);
+  assert.equal(state.hero.home, 0);
+  // The protection it cost does not come back.
+  assert.ok(state.shield <= state.now);
+  await blas.ask(recall(state.marches[0].id), "Ya están volviendo");
+  const calm = await ana.ask({ op: "estado" });
+  assert.deepEqual([calm.threats, calm.battles], [[], []]);
+  state = await blas.wait((s) => s.marches.length === 0 && s);
+  assert.deepEqual(state.towns[0].troops, [6, 2, 0, 0]);
+  assert.equal(state.hero.home, t2);
+  assert.ok(state.reports.every((r) => r.kind === "llegada"));
+  await blas.ask(recall(sent.id), "ya llegó");
+
+  // Now for real.
   await blas.ask({ ...attack(cx, cy, [1, 0, 0], true), town: t2 });
   const threat = await ana.wait((s) => s.threats[0]);
   assert.equal(threat.user, blas.name);
@@ -321,10 +359,52 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   // Attacking somebody ends the protection of beginners.
   assert.ok(lost.shield <= lost.now);
 
+  // Turning round halfway takes as long as they had been walking.
+  const away = camp(town, 1, 80);
+  const [here] = won.towns.filter((x) => x.id === t1);
+  state = await ana.ask(attack(away.x, away.y, [1, 1, 0], false));
+  const [out] = state.marches;
+  // What the browser says before sending them.
+  const roads = 1 - state.boosts[5];
+  assert.equal(
+    out.arrive - out.depart,
+    Math.round((away.far * rule(12, 2, 4, 0) * roads * 1000) / HASTE)
+  );
+  await sleep(1200);
+  state = await ana.ask(recall(out.id));
+  const [turned] = state.marches;
+  assert.equal(turned.depart, state.now);
+  assert.equal(turned.arrive - turned.depart, turned.depart - out.depart);
+  assert.deepEqual([turned.x, turned.y], [here.x, here.y]);
+  assert.deepEqual(turned.loot, [0, 0, 0, 0]);
+  const share = (turned.depart - out.depart) / (out.arrive - out.depart);
+  assert.ok(Math.abs(turned.fx - here.x - (away.x - here.x) * share) < 0.01);
+  state = await ana.wait((s) => s.marches.length === 0 && s);
+  assert.deepEqual(state.towns.find((x) => x.id === t1).troops, here.troops);
+
+  // If they lost their city meanwhile, they walk to the town that is left.
+  const { troops } = state.towns.find((x) => x.id === city.id);
+  const farther = camp(city, 1, 110);
+  state = await ana.ask({
+    ...attack(farther.x, farther.y, troops.slice(0, 3), true),
+    town: city.id,
+  });
+  const [lone] = state.marches;
+  await blas.ask({ ...attack(cx, cy, [5, 2, 0], false), town: t2 });
+  await ana.wait((s) => s.towns.length === 1);
+  state = await ana.ask(recall(lone.id));
+  assert.equal(state.marches[0].origin, t1);
+  state = await ana.wait((s) => s.marches.length === 0 && s);
+  assert.deepEqual(
+    state.towns[0].troops,
+    here.troops.map((n, i) => n + troops[i])
+  );
+  assert.equal(state.hero.home, t1);
+
   // An account that leaves frees its cities.
-  assert.equal((await ana.leave()).res.status, 200);
-  const free = (await blas.ask({ op: "estado", mapa: true })).map.towns;
+  assert.equal((await blas.leave()).res.status, 200);
+  const free = (await ana.ask({ op: "estado", mapa: true })).map.towns;
   assert.equal(free.length, 37);
   assert.equal(free.find((x) => x[3] === 3)[4], -1);
-  assert.equal((await blas.leave()).res.status, 200);
+  assert.equal((await ana.leave()).res.status, 200);
 });
