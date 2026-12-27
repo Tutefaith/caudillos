@@ -20,7 +20,7 @@ import {
   stumble,
   touch,
 } from "./metricas";
-import { Refusal, world } from "./mundo";
+import { type Pass, Refusal, world } from "./mundo";
 
 export interface Bindings {
   DOMINIOS_AUTH_SECRET: string;
@@ -224,6 +224,8 @@ function makeAuth(env: Bindings, reset: (token: string, id: string) => void) {
     user: { deleteUser: { enabled: true } },
     session: { expiresIn: 14 * 86_400, disableSessionRefresh: true },
     advanced: {
+      // The session and its owner, in one question to the database.
+      database: { joins: true },
       cookiePrefix: "dominios",
       useSecureCookies: true,
       defaultCookieAttributes: {
@@ -366,6 +368,7 @@ async function enter(
         .run();
       throw cause;
     }
+    await leaveWorld(env, resetUser);
   }
   const result =
     action === "register"
@@ -494,6 +497,7 @@ async function saveLeader(env: Bindings, input: Command, user: Player) {
       409
     );
   }
+  await leaveWorld(env, user.id);
   return reply(await profile(env, user));
 }
 
@@ -506,7 +510,78 @@ async function seatOf(env: Bindings, user: Player) {
   return { caudillo: leader, id: user.id, user: user.name };
 }
 
-async function playWorld(env: Bindings, input: Command, user: Player) {
+const COOKIE = /(?:^|;\s*)(?:__Secure-)?dominios\.session_token=([^;]+)/;
+const passKey = (headers: Headers) => {
+  const token = COOKIE.exec(headers.get("cookie") ?? "")?.[1];
+  return token && digest(token);
+};
+
+const passOf = (headers: Headers, end: Date): Pass | undefined => {
+  const key = passKey(headers);
+  return key ? { key, until: new Date(end).getTime() } : undefined;
+};
+
+/** The world stops trusting the sessions of somebody. If it does not answer,
+ * nobody is playing, and its trust lasts ten minutes at most. */
+const leaveWorld = (env: Bindings, id: string) =>
+  world(env, "salir", { id }).catch(() => undefined);
+
+/** Whom the world already knows plays with a single trip. Nothing if the
+ * accounts have to say who it is. */
+async function playKnown(
+  env: Bindings,
+  input: Command,
+  headers: Headers,
+  ctx: ExecutionContext
+) {
+  const id = passKey(headers);
+  if (!(id && input.order && typeof input.order === "object")) {
+    return null;
+  }
+  const { name, order } = input;
+  try {
+    const known = await world<{ id?: string; state?: object }>(
+      env,
+      "conocido",
+      { id, name, order }
+    );
+    if (!known.id) {
+      return null;
+    }
+    visited(env, known.id, input, headers, ctx);
+    return reply({ ...known.state, user: name });
+  } catch (cause) {
+    if (cause instanceof Refusal) {
+      return error(cause.message, 409);
+    }
+    throw cause;
+  }
+}
+
+/** Counting visits never delays nor breaks the game. */
+function visited(
+  env: Bindings,
+  id: string,
+  input: Command,
+  headers: Headers,
+  ctx: ExecutionContext
+) {
+  ctx.waitUntil(
+    touch(
+      env.DOMINIOS_DB,
+      id,
+      headers.get("user-agent"),
+      input.order?.op
+    ).catch(() => undefined)
+  );
+}
+
+async function playWorld(
+  env: Bindings,
+  input: Command,
+  user: Player,
+  pass?: Pass
+) {
   const seat = await seatOf(env, user);
   if (!(seat && input.order && typeof input.order === "object")) {
     return error("Creá tu caudillo para entrar al mundo.");
@@ -514,6 +589,7 @@ async function playWorld(env: Bindings, input: Command, user: Player) {
   try {
     const state = await world<object>(env, "orden", {
       order: input.order,
+      pass,
       seat,
     });
     return reply({ ...state, user: user.name });
@@ -535,6 +611,7 @@ async function leaveAccount(
 ) {
   if (action === "logout") {
     const out = await auth.api.signOut({ headers, returnHeaders: true });
+    await leaveWorld(env, id);
     return reply({ user: null }, 200, out.headers);
   }
   const { password } = await profile(env, { id, name: input.name });
@@ -716,10 +793,7 @@ async function authenticated(
     return forStaff(env, action, input, user);
   }
   if (action === "session" || action === "mundo") {
-    // Counting visits never delays nor breaks the game.
-    ctx.waitUntil(
-      touch(db, user.id, agent, input.order?.op).catch(() => undefined)
-    );
+    visited(env, user.id, input, headers, ctx);
   }
   if (action === "engine") {
     const bytes = Uint8Array.from(atob(engine.split(",")[1]), (c) =>
@@ -737,7 +811,8 @@ async function authenticated(
     return leaveAccount(env, auth, action, input, headers, user.id);
   }
   if (action === "mundo") {
-    return playWorld(env, input, user);
+    const { expiresAt } = session.session;
+    return playWorld(env, input, user, passOf(headers, expiresAt));
   }
   if (action === "caudillo") {
     const { faction } = await world<{ faction: number | null }>(
@@ -757,6 +832,18 @@ async function authenticated(
     return saveGame(env, input, user);
   }
   return reply(await profile(env, user, action === "load"));
+}
+
+async function insider(
+  env: Bindings,
+  action: string,
+  input: Command,
+  headers: Headers,
+  ctx: ExecutionContext
+) {
+  const played =
+    action === "mundo" && (await playKnown(env, input, headers, ctx));
+  return played || authenticated(env, action, input, headers, ctx);
 }
 
 const CODE = /^[A-HJ-NP-Z2-9]{5}$/;
@@ -948,7 +1035,7 @@ export async function accounts(
   try {
     return ENTRY.has(action)
       ? await enter(env, action, body, headers)
-      : await authenticated(env, action, body, headers, ctx);
+      : await insider(env, action, body, headers, ctx);
   } catch (e) {
     if (isAPIError(e)) {
       return refusal(action);

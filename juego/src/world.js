@@ -26,6 +26,7 @@ import campoSrc from "../art/campo.webp";
 import maskSrc from "../art/divisas.webp";
 import sueloSrc from "../art/suelo.webp";
 import aireSrc from "../art/aire.webp";
+import { Turf } from "./cesped.js";
 
 // The camera never rotates, so the battlefield is drawn from ray-traced sprites.
 // One quad paints the ground, one instanced call paints everything on it and
@@ -106,7 +107,7 @@ void main(){st=corner;uv=B.xy+vec2(corner.x,1.-corner.y)*B.zw;team=C;coat=D;opt=
 // Kinds of instance, in coat.w: 0 a sprite, 1 ring, 2 worn ground, 3 dot,
 // 4 glow, 5 pole, 9 smoke, 11 a figure from its cell, 12 the shade of all
 // figures. The others, from 6 on, are sprites that the wind moves.
-const spriteFS = `${shared}
+const spriteFS = (light) => `${shared}
 precision highp sampler2DArray;${SHADE}
 in vec2 uv,st;in vec4 team,coat;flat in vec4 opt,wind;flat in vec3 cell;out vec4 color;
 uniform sampler2DArray art,art2,tile;uniform sampler2D divisa,divisa2,aire;
@@ -129,7 +130,8 @@ void main(){
   int kind=int(opt.z);bool dyed=opt.y<1.5||opt.y>2.5&&opt.y<5.5||kind%2==1;
   // Where the wind brings this point from. Whatever moves looks twice, no more.
   vec2 by=vec2(0);float curl=0.;
-  if(mode==6)by=-bend(st,wind);
+  if(${light})by=vec2(0);
+  else if(mode==6)by=-bend(st,wind);
   else if(mode==7)by=-crop(st,coat.x*.25,wind);
   else if(mode==8){if(st.x>coat.x&&st.y>coat.y&&st.y<coat.z){
    // The pole holds one end; the wave grows towards the other.
@@ -142,7 +144,7 @@ void main(){
    by.y=r*.016*(.25+wind.x)*(1.+sin(clock*(2.5+r*2.)+r*40.));}
   vec2 to=uv+by*cell.xy;
   vec4 c=look(mode==7?to:uv);vec2 m=dyed?cloth(uv):vec2(0);
-  if(mode!=7&&by!=vec2(0)){
+  if(${!light}&&mode!=7&&by!=vec2(0)){
    vec4 s=look(to);
    if(mode==6)c=plant(c,s);
    else if(mode==0){if(!straw(c)&&straw(s))c=s;}
@@ -239,9 +241,9 @@ const hash = (n) => {
 };
 
 export class World {
-  static async create(canvas, detail) {
+  static async create(canvas, detail, light) {
     const world = new World(canvas);
-    await world.prepare(detail);
+    await world.prepare(detail, light);
     return world;
   }
   constructor(canvas) {
@@ -259,7 +261,12 @@ export class World {
       gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ??
         "",
     );
+    /** There is no graphics card: the processor paints. */
+    this.software = /swiftshader|basic render|llvmpipe|softpipe|software/i.test(
+      meter.gpu,
+    );
     this.fine = true;
+    this.budget = 16.7;
     this.maxRatio = Math.min(window.devicePixelRatio || 1, 1.5);
     this.ratio = this.maxRatio;
     this.sharpness = new Sharpness();
@@ -272,18 +279,21 @@ export class World {
       this.question = null;
     });
     canvas.addEventListener("webglcontextrestored", () => {
-      const detail = this.detail;
+      const { detail, light } = this;
       this.detail = undefined;
-      this.prepare(detail);
+      this.prepare(detail, light);
     });
   }
   // The decoded images live only until the graphics card has its copy.
-  async prepare(detail) {
-    if (this.detail === detail) return;
+  async prepare(detail, light = false) {
+    if (this.detail === detail && this.light === light) return;
     this.detail = this.fine = detail;
+    this.light = light;
     const art = await loadArt(detail);
-    if (this.detail !== detail || this.gl.isContextLost()) return;
+    if (this.detail !== detail || this.light !== light) return;
+    if (this.gl.isContextLost()) return;
     if (this.ready) for (const t of this.textures) this.gl.deleteTexture(t);
+    this.turf?.close();
     this.textures = [];
     const furnished = this.folk;
     this.folk = null;
@@ -367,8 +377,9 @@ export class World {
   setup([tropa, tropa2, campo, mask, suelo, aire]) {
     const gl = this.gl;
     this.land = program(gl, groundVS, groundFS(SPAN));
-    this.sprites = program(gl, spriteVS, spriteFS);
-    this.light = program(gl, lightVS, lightFS);
+    this.sprites = program(gl, spriteVS, spriteFS(this.light));
+    this.sun = program(gl, lightVS, lightFS);
+    this.turf = this.light ? new Turf(gl, program) : null;
     const texture = (unit, target, filter, wrap) => {
       const t = gl.createTexture();
       this.textures.push(t);
@@ -491,9 +502,9 @@ export class World {
     gl.uniform1i(this.sprites.u.aire, 6);
     gl.uniform1i(this.sprites.u.cells, UNITS.cells);
     gl.uniform1i(this.sprites.u.sun, UNITS.sun);
-    gl.useProgram(this.light.p);
-    gl.uniform1i(this.light.u.tile, 2);
-    gl.uniform1f(this.light.u.grain, GRAIN);
+    gl.useProgram(this.sun.p);
+    gl.uniform1i(this.sun.u.tile, 2);
+    gl.uniform1f(this.sun.u.grain, GRAIN);
     try {
       this.figures ??= new Figures(gl, program);
     } catch {
@@ -504,6 +515,7 @@ export class World {
   }
   upload() {
     if (!this.ready) return;
+    this.turf?.forget();
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE3);
     gl.texImage2D(
@@ -651,14 +663,20 @@ export class World {
   preview(k, x, z, ok) {
     this.ghost = k ? { k, x, z, ok } : null;
   }
-  adapt(dt, t) {
+  /** The last picture took `gap` ms, and should have taken `budget`. */
+  adapt(gap, t, budget) {
+    this.budget = budget;
     const next = this.sharpness.frame(
-      dt * 1000,
+      gap,
       t,
-      this.budget ?? 16.7,
+      budget,
       this.ratio,
       this.maxRatio,
     );
+    if (this.sharpness.beaten) {
+      this.sharpness.reset(t);
+      this.beaten?.();
+    }
     if (Math.abs(next - this.ratio) < 0.01) return;
     this.ratio = next;
     this.resize();
@@ -1090,7 +1108,7 @@ export class World {
         );
     const queue = [],
       { life } = game,
-      figures = this.ready ? this.figures : null;
+      figures = this.ready && !this.light ? this.figures : null;
     figures?.begin(this, !this.detail);
     if (life) {
       life.step(Math.min(dt, 0.1));
@@ -1253,6 +1271,20 @@ export class World {
     const timed = this.clocked();
     figures?.render();
     gl.disable(gl.BLEND);
+    if (this.turf) this.turf.show(this, () => this.ground());
+    else this.ground();
+    gl.enable(gl.BLEND);
+    gl.useProgram(this.sprites.p);
+    gl.bindVertexArray(this.spriteVAO);
+    this.view(this.sprites);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.count * STRIDE);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
+    if (!this.light) this.shine();
+    if (timed) gl.endQuery(this.watching.TIME_ELAPSED_EXT);
+  }
+  ground() {
+    const { gl, game } = this;
     gl.useProgram(this.land.p);
     gl.bindVertexArray(this.landVAO);
     this.view(this.land);
@@ -1263,23 +1295,14 @@ export class World {
     gl.uniform1f(this.land.u.fine, this.fine ? 1 : 0);
     gl.uniform1f(this.land.u.dry, game.dry ? 0.72 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.enable(gl.BLEND);
-    gl.useProgram(this.sprites.p);
-    gl.bindVertexArray(this.spriteVAO);
-    this.view(this.sprites);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.count * STRIDE);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
-    this.shine();
-    if (timed) gl.endQuery(this.watching.TIME_ELAPSED_EXT);
   }
   /** The afternoon: twice the light by whatever is already on screen. */
   shine() {
     const { gl } = this;
-    gl.useProgram(this.light.p);
+    gl.useProgram(this.sun.p);
     gl.bindVertexArray(this.lightVAO);
-    this.view(this.light);
-    gl.uniform2f(this.light.u.day, this.game.dry ? 0.35 : 1, 1);
+    this.view(this.sun);
+    gl.uniform2f(this.sun.u.day, this.game.dry ? 0.35 : 1, 1);
     gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR);
     gl.drawArrays(gl.TRIANGLES, 0, LIGHT);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

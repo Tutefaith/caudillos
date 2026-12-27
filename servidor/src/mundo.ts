@@ -11,6 +11,8 @@ import { type Outcome, reckon, rule, type Troops } from "./motor";
 // wakes up only when something is due. All amounts come from the Blood rules.
 const NAME = "virreinato-1";
 const HOUR = 3_600_000;
+const TRUST = HOUR / 6;
+const GUESTS = 5000;
 const SHIELD = 72 * HOUR;
 const WOUND = 6 * HOUR;
 const BAND_BACK = 8 * HOUR;
@@ -55,6 +57,11 @@ export interface Seat {
   caudillo: Leader;
   id: string;
   user: string;
+}
+/** A session that was already checked, and until when to trust it. */
+export interface Pass {
+  key: string;
+  until: number;
 }
 interface Player {
   healed: number;
@@ -290,6 +297,9 @@ export class Mundo {
   private readonly gains = new Map<number, number[]>();
   /** What each caudillo was told, until there is something new. */
   private readonly news = new Map<string, Told[]>();
+  /** Who holds each session. The accounts live on the other side of the
+   * planet, and asking them again for every order is most of the wait. */
+  private readonly guests = new Map<string, { seat: Seat; until: number }>();
   /** Rows read since it woke up. The plan of the server pays for them. */
   private reads = 0;
   private picture: { at: number; data: unknown } | undefined;
@@ -352,17 +362,31 @@ export class Mundo {
     action: string,
     body: {
       id: string;
+      name: string;
       order: Record<string, unknown>;
       outcome: Outcome;
+      pass?: Pass;
       seat: Seat;
       since: string;
     },
     now: number
   ) {
     switch (action) {
+      case "conocido": {
+        const guest = this.guests.get(body.id);
+        return guest && guest.until > now && guest.seat.user === body.name
+          ? {
+              id: guest.seat.id,
+              state: this.obey(guest.seat, body.order, now),
+            }
+          : {};
+      }
       case "orden":
         this.greet(body.seat);
+        this.trust(body.seat, body.pass, now);
         return this.obey(body.seat, body.order, now);
+      case "salir":
+        return this.distrust(body.id);
       case "entrar":
         return this.enter(body.seat, body.id, now);
       case "resultado":
@@ -681,6 +705,33 @@ export class Mundo {
         user,
         id
       );
+    }
+  }
+
+  private trust(seat: Seat, pass: Pass | undefined, now: number) {
+    if (!pass) {
+      return;
+    }
+    // The oldest goes to the end of the line, and leaves if it is too long.
+    this.guests.delete(pass.key);
+    this.guests.set(pass.key, {
+      seat,
+      until: Math.min(pass.until, now + TRUST),
+    });
+    for (const key of this.guests.keys()) {
+      if (this.guests.size <= GUESTS) {
+        break;
+      }
+      this.guests.delete(key);
+    }
+  }
+
+  /** Whoever leaves, or changes, has to be checked again. */
+  private distrust(id: string) {
+    for (const [key, { seat }] of this.guests) {
+      if (seat.id === id) {
+        this.guests.delete(key);
+      }
     }
   }
 
@@ -2211,6 +2262,7 @@ export class Mundo {
   }
 
   private forget(id: string, now: number) {
+    this.distrust(id);
     const cities = this.townsOf(id).filter((t) => t.city);
     const faction = this.player(id)?.leader.faction;
     if (cities.length && faction !== undefined) {

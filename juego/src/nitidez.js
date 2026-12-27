@@ -2,6 +2,9 @@
 // if fewer pixels help: when the processor is what lags, a blurry picture is as
 // slow as a crisp one, so it goes back to crisp.
 const WINDOW = 45, // pictures per decision
+  SPELL = 900, // or this many ms, if it paints too few
+  FEW = 6,
+  UNPLAYABLE = 30, // ms per picture
   LEAST = 0.5,
   PATIENCE = 45_000; // before trying again what did not work
 
@@ -14,6 +17,10 @@ export class Sharpness {
   reset(t = 0) {
     this.gaps.length = 0;
     this.since = t;
+    this.span = 0;
+    this.lost = 0;
+    /** Fewer pixels were not enough. Something else has to go. */
+    this.beaten = false;
     this.trial = null;
     this.good = 0;
     this.limit ??= { ratio: Infinity, until: 0 };
@@ -21,17 +28,26 @@ export class Sharpness {
   }
   /** One picture took `gap` ms. Returns another ratio when it is time. */
   frame(gap, t, budget, ratio, most) {
-    if (!(gap > 0) || gap > 250) return ratio;
+    // The page was asleep. Up to there, it is a machine asking for help.
+    if (!(gap > 0) || gap > 2500) return ratio;
+    if (budget !== this.budget) {
+      this.budget = budget;
+      this.gaps.length = this.span = 0;
+      this.trial = null;
+    }
     if (!this.since) this.since = t;
     if (t - this.since < 1200) return ratio;
     this.gaps.push(gap);
-    if (this.gaps.length < WINDOW) return ratio;
+    this.span += gap;
+    const many = this.gaps.length;
+    if (many < WINDOW && (many < FEW || this.span < SPELL)) return ratio;
     // The middle one: a hiccup, or ten, does not count as being slow.
-    const typical = this.gaps.sort((a, b) => a - b)[WINDOW >> 1];
-    this.gaps.length = 0;
+    const typical = this.gaps.sort((a, b) => a - b)[many >> 1];
+    this.gaps.length = this.span = 0;
     const slow = typical > budget * 1.35,
       { trial } = this;
     this.trial = null;
+    if (!slow || typical < UNPLAYABLE) this.lost = 0;
     if (trial && trial.to < trial.from && typical > trial.gap * 0.93) {
       this.hopeless = t + PATIENCE;
       return Math.min(most, trial.from);
@@ -42,8 +58,18 @@ export class Sharpness {
         this.limit = { ratio: trial.to, until: t + PATIENCE };
         return trial.from;
       }
-      if (t < this.hopeless || ratio <= LEAST) return ratio;
-      return this.propose(ratio, ratio * 0.84, typical, most);
+      if (t < this.hopeless || ratio <= LEAST) {
+        if (typical >= UNPLAYABLE && ++this.lost > 3) this.beaten = true;
+        return ratio;
+      }
+      // Painting costs by area. The slower it is, the longer the step.
+      const step = Math.sqrt((budget * 1.1) / typical);
+      return this.propose(
+        ratio,
+        ratio * Math.max(0.5, Math.min(0.84, step)),
+        typical,
+        most,
+      );
     }
     if (typical > budget * 1.12 || ratio >= most || ++this.good < 3)
       return ratio;

@@ -456,8 +456,6 @@ export function realm({
         .map((i) => ({ x: w[i + 2], z: w[i + 3], r: w[i + 6] })),
     });
     village.life.welcome(neighbours);
-    // A crowded battle may have blurred the picture. Here there is time.
-    world.ratio = Math.max(world.ratio, Math.min(1, world.maxRatio));
     world.load(village);
     if (same) [world.x, world.z, world.zoom] = camera;
     else frame(false);
@@ -470,8 +468,7 @@ export function realm({
   let awake = 0;
   const rest = () => {
     const lively = world.figures?.shown > 0;
-    if (saving()) return rig.busy || lively ? 26 : 52;
-    if (world.ratio < Math.min(1, world.maxRatio)) return 26;
+    if (saving()) return 26;
     if (rig.busy) return 5;
     return lively || performance.now() - awake < 3000 ? 10.5 : 26;
   };
@@ -1525,8 +1522,11 @@ export function realm({
         second = t;
         ticking();
       }
-      if (tab !== "pueblo" || !village || t - last < rest()) return false;
-      const dt = Math.min(0.2, last ? (t - last) / 1000 : 0);
+      if (tab !== "pueblo" || !village) return false;
+      const pause = rest();
+      if (t - last < pause) return false;
+      const gap = last ? t - last : 0,
+        dt = Math.min(0.2, gap / 1000);
       last = t;
       lag += dt;
       const began = performance.now();
@@ -1537,6 +1537,7 @@ export function realm({
       meter.sim += (performance.now() - began - meter.sim) * 0.1;
       village.events.length = 0;
       if (rig.step(dt)) follow();
+      world.adapt(gap, t, pause < 26 ? 16.7 : 33.4);
       world.draw([], 0, dt, lag / 0.05);
       place();
       heard += dt;

@@ -146,18 +146,44 @@ try {
 } catch {}
 applyScale(uiScale, false);
 // 60 frames per second is the ceiling. The saving mode halves it and lowers resolution.
-let saving = false;
+// Whoever cannot keep up gets it alone, and is tried again a week later. What
+// a person chose is never touched.
+let saving = false,
+  chosen = false;
 try {
-  saving = localStorage.getItem("caudillos-ahorro") === "1";
+  const kept = localStorage.getItem("caudillos-ahorro") ?? "";
+  chosen = kept === "0" || kept === "1";
+  saving =
+    kept === "1" || Date.now() - Number(kept.split("auto:")[1]) < 7 * 864e5;
 } catch {}
+/** This machine needs the light graphics. */
+function relieve() {
+  if (saving || chosen) return;
+  saving = true;
+  try {
+    localStorage.setItem("caudillos-ahorro", "auto:" + Date.now());
+  } catch {}
+  applyPower();
+  world.resize();
+  notice(
+    "Pasamos a gráficos livianos para que ande fluido. Se cambia en el menú.",
+    6000,
+  );
+}
 function applyPower() {
   if (!world) return;
   rig.attach(world);
-  world.budget = saving ? 33.4 : 16.7;
+  world.beaten = relieve;
   world.maxRatio = saving ? 1 : Math.min(devicePixelRatio || 1, 1.5);
   world.ratio = Math.min(world.ratio, world.maxRatio);
-  world.prepare(needsDetail(saving)).catch(() => {});
+  world.prepare(needsDetail(saving), saving).catch(() => {});
   world.watch(panel.on);
+}
+async function raise() {
+  world ??= await World.create(field, needsDetail(saving), saving);
+  applyPower();
+  // Without a graphics card there is nothing to try.
+  if (world.software) relieve();
 }
 const production = productionPanel({
   tile,
@@ -180,8 +206,7 @@ async function launch(civ, map, enemy, saved = null, duel = null) {
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
     );
-    world ??= await World.create(field, needsDetail(saving));
-    applyPower();
+    await raise();
     if (duel) await joinField(duel);
     else
       start(
@@ -1100,8 +1125,7 @@ const realm = openRealm({
   notice,
   play,
   stage: async () => {
-    world ??= await World.create(field, needsDetail(saving));
-    applyPower();
+    await raise();
     return world;
   },
   engine: getEngine,
@@ -1220,7 +1244,7 @@ const preferences = () => `<div class="scale-control">
    <input type="range" id="ui-scale" min="70" max="130" step="5">
    <button id="ui-reset" type="button" aria-label="Restablecer tamaño de interfaz">Restablecer</button>
  </div>
- <button id="power" aria-pressed="${saving}">${icon(Gauge)}Ahorro de recursos: ${saving ? "sí, 30 cuadros" : "no, 60 cuadros"}</button>
+ <button id="power" aria-pressed="${saving}">${icon(Gauge)}Gráficos: ${saving ? "livianos, 30 cuadros" : "completos, 60 cuadros"}</button>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
  ${accounts.player?.staff ? `<button id="workshop" aria-pressed="${panel.on}">${icon(Activity)}Panel dev: ${panel.on ? "a la vista" : "oculto"}</button><button id="metrics">${icon(ChartColumn)}Abrir el panel del juego</button>` : ""}
  <div class="switches" role="group" aria-label="Sonido">${[
@@ -1256,6 +1280,7 @@ function bindPreferences(back) {
   $("#volume").onchange = () => play();
   $("#power").onclick = () => {
     saving = !saving;
+    chosen = true;
     try {
       localStorage.setItem("caudillos-ahorro", saving ? "1" : "0");
     } catch {}
@@ -1590,7 +1615,8 @@ const muster = () => {
 };
 $("#locate").onclick = muster;
 window.onkeydown = (e) => {
-  const k = e.key.toLowerCase();
+  // The browser fills in names and passwords with keys that are none.
+  const k = (e.key ?? "").toLowerCase();
   if (realm.on && $("#loading").hidden && !accounts.busy && !e.repeat) {
     if (k === "escape") mode ? close() : realm.escape();
     if (!mode && e.target === document.body && !e.ctrlKey && !e.metaKey)
@@ -1647,7 +1673,7 @@ window.onkeydown = (e) => {
   const idx = k.length === 1 ? "qertyu".indexOf(k) : -1;
   if (idx >= 0) hotkeys[idx]?.run(e);
 };
-window.onkeyup = (e) => keys.delete(e.key.toLowerCase());
+window.onkeyup = (e) => keys.delete((e.key ?? "").toLowerCase());
 window.onpointercancel = window.onblur = () => {
   edge = [0, 0];
   previewIds = null;
@@ -1662,7 +1688,7 @@ window.onpointercancel = window.onblur = () => {
 window.onresize = () => {
   if (!world) return;
   world.resize();
-  world.prepare(needsDetail(saving)).catch(() => {});
+  world.prepare(needsDetail(saving), saving).catch(() => {});
 };
 document.onvisibilitychange = () => {
   if (document.hidden && game && !mode && !paused) pause();
@@ -1698,13 +1724,14 @@ function frame(t) {
   const began = performance.now();
   const scene = turn(t);
   if (scene) {
-    const cap = saving ? 30 : 60;
+    const cap = Math.round(1000 / world.budget);
     meter.frame(scene, t, performance.now() - began, cap);
   }
 }
 /** One turn of the game. Says what it drew, if anything. */
 function turn(t) {
-  const dt = last ? Math.min(0.2, (t - last) / 1000) : 0;
+  const gap = last ? t - last : 0,
+    dt = Math.min(0.2, gap / 1000);
   last = t;
   const down = (a, b) => Number(keys.has(a) || keys.has(b)),
     dx = down("d", "arrowright") - down("a", "arrowleft"),
@@ -1776,7 +1803,7 @@ function turn(t) {
             ? "move"
             : "default";
     }
-    world.adapt(dt, t);
+    world.adapt(gap, t, saving ? 33.4 : 16.7);
     world.draw(
       previewIds ?? selected,
       hover,

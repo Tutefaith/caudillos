@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && node tools/pack.js",
     "test": "node --test tests/*.test.js",
-    "package": "bun run build && node -e \"require('node:fs').copyFileSync('dist/index.html','../Dominios.html')\""
+    "package": "vite build --mode unico && node tools/pack.js && node -e \"require('node:fs').copyFileSync('dist/index.html','../Dominios.html')\""
   },
   "dependencies": {
     "@fontsource/archivo": "^6.0.0",
