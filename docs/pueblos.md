@@ -108,6 +108,16 @@ Tienen nombre en el mapa y ficha. No tienen "relación" que subir: son vecinos, 
 
 El mapa termina hoy en el grado 41 y medio. Quedan como datos, sin reglas: **Aonikenk** (río Santa Cruz al estrecho), **Selk'nam** (cazadores del norte y centro de Tierra del Fuego), **Haush** (península Mitre), **Yagan o yámana** (canoeros del Beagle y Cabo de Hornos) y **Kawésqar** (canoeros de los canales occidentales). Los contactos con loberos vienen de fines del siglo XVIII [44]. El genocidio selk'nam es posterior a 1880. Antes de hacerlos jugables hay que volver a investigar, y conviene hablar con sus comunidades.
 
+## Cómo se los dibuja
+
+- **Toldos** (ranqueles, salineros, pampas, pehuenches, manzaneros, tehuelches, charrúas): cueros cosidos sobre hileras de palos, abiertos al frente y con el fuego adelante, como el *kau* que describe [24]. **Duda:** hay una sola descripción leída y es tehuelche; las demás naciones no armaban el toldo exactamente igual.
+- **Ruka** (mapuche): planta ovalada, paja hasta el suelo, humo por las puntas de la cumbrera. Un telar parado con un poncho a medio hacer.
+- **Chaco** (moqoit, qom, abipones, wichí, pilagá): enramadas bajas cubiertas de pasto. **Duda:** sin una segunda fuente firme.
+- **Ava guaraní**: casas de barro y paja entre el maíz, con tinajas. **Duda** en la forma y el tamaño.
+- **Kaingang**: ranchos de ramas y palma, con el techo hasta el suelo, entre araucarias. **Duda:** las casas excavadas que muestra la arqueología son en su mayoría anteriores.
+- **Quien va en el malón**: poncho de lana, chiripá, botas de potro, el pelo suelto con vincha y una lanza larga de caña. Sin plumas, pintura ni nada ceremonial. Es la misma figura para todas las naciones: **falta** distinguir a los jinetes del Chaco.
+- No se dibuja ningún objeto sagrado, ni cautivos.
+
 ## Relaciones entre naciones
 
 De −100 a 100, y sólo donde hay de qué agarrarse. Lo que un jugador le hace a una nación se siente, en parte, en sus aliadas y al revés en sus enemigas.

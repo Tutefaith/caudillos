@@ -55,13 +55,25 @@ Más o menos una vez por día pasa algo en uno de tus pueblos. Podés ocuparte v
 
 | Evento              | Qué pasa                                                                                 | Qué podés hacer                                                            |
 | ------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| **Malón**           | Avisa ocho horas antes. Cerca de la frontera viene a caballo; en el resto son bandoleros | Parlamentar con raciones y plata, dirigir la defensa o dejarla al teniente |
+| **Malón**           | Sale de una toldería y cruza el mapa. Avisa ocho horas antes, como mínimo                | Parlamentar con raciones y plata, dirigir la defensa o dejarla al teniente |
+| **Bandoleros**      | Lo mismo, donde no hay naciones en guerra con vos                                        | Lo mismo                                                                   |
 | **Contrabandistas** | Se quedan doce horas y ofrecen lo que te falta a mejor precio que el mercado             | Aceptar el trato, mandar tropa a decomisar la carga o dejarlos seguir      |
 | **Sequía**          | Toda la provincia cosecha la mitad durante un día. Se ve en el mapa y en el campo        | Cavar pozos: la chacra pasa a rendir el 85 %                               |
 
 Si el malón gana se lleva lo que el galpón no esconde, nunca el pueblo. Si lo rechazás, deja animales y plata. Los primeros tres días solo aparecen contrabandistas, y a quien no entra por diez días no le pasa nada.
 
 ![Un malón camino al pueblo](docs/malon.jpg)
+
+### Pueblos originarios
+
+Quince naciones tienen su territorio en el mapa, cada una con sus tolderías o sus aldeas. No son monstruos ni un desastre natural: tienen intereses, aliados y rivales, y cada una te trata según lo que hiciste. Las fuentes, y lo que está en duda, están en [docs/pueblos.md](docs/pueblos.md).
+
+- **Dónde viven.** Las que eran nómades mudan las tolderías con la estación, por las rastrilladas, entre el agua y el pasto. Las que cultivaban la tierra se quedan. El territorio se ve siempre; las tolderías, solo si alguien tuyo las vio o si esa nación es tu aliada.
+- **Cómo están con vos.** De la guerra a la alianza. Mejora con obsequios, trueques y tratados cumplidos; empeora si fundás en su tierra, levantás un puesto ahí o rompés lo acordado. Lo que hacés con una llega a sus aliadas y a sus rivales. Cada facción arranca donde la ubica la historia.
+- **Tratados.** Mientras hay uno en vigor, esa nación no te ataca. Una nación aliada te avisa lo que ve y puede prestarte lanzas.
+- **Malones.** Solo salen de naciones en malos términos con vos y que te tienen a su alcance. Los ven venir tus mangrullos, tus puestos, tus chasquis y tus aliados. Si se llevan algo, podés perseguirlos y recuperarlo antes de que lleguen.
+- **Lo que no se puede.** Ninguna toldería se saquea, se arrasa ni se conquista.
+- **El sur.** Del río Negro para abajo es tierra mapuche, manzanera y tehuelche. Se ve en el mapa y todavía no se puede fundar ahí.
 
 ### Charla
 
@@ -242,10 +254,12 @@ node discord/armar.js --aplicar
   - [reglas/orders.blood](reglas/orders.blood): comprueba que cada orden sea legítima antes de aplicarla. Es la única entrada para las órdenes de una persona.
   - [reglas/mundo.blood](reglas/mundo.blood): reglas del mundo (costos, tiempos, marchas, ciudades) y el cálculo de las batallas sin nadie presente. Las usan igual el servidor y el navegador.
   - [reglas/caminos.blood](reglas/caminos.blood): caminos, postas, vados y pasos, cuánto cuesta cada terreno, el mejor camino entre dos lugares y los números de la niebla, los mangrullos, los chasquis y los puestos. La traza sale de [juego/tools/caminos.mjs](juego/tools/caminos.mjs).
+  - [reglas/pueblos.blood](reglas/pueblos.blood): las naciones originarias, su territorio, por dónde se mueve cada toldería según la fecha, quién es aliado de quién y lo que cambia cada trato.
   - [reglas/country.blood](reglas/country.blood): la tabla del mapa, generada por [juego/tools/mapa.mjs](juego/tools/mapa.mjs) a partir de Natural Earth.
   - [reglas/batalla.blood](reglas/batalla.blood): despliegue de los ejércitos y la IA que manda a la tropa del ausente.
 - El mundo vive en un Durable Object, [mundo.ts](servidor/src/mundo.ts), que sólo se despierta cuando pasa algo. Cada batalla dirigida corre en [otro](servidor/src/batalla.ts), que ejecuta el mismo motor y decide el resultado.
 - El servidor solo manda lo que cada uno sabe: [niebla.ts](servidor/src/niebla.ts) guarda los recuerdos con fecha, [camino.ts](servidor/src/camino.ts) las rutas y [peaje.ts](servidor/src/peaje.ts) lo que pide cada puesto.
+- [pueblos.ts](servidor/src/pueblos.ts) lleva el trato de cada jugador con cada nación y los malones. Los textos están en [juego/src/naciones.js](juego/src/naciones.js) y las pantallas en [juego/src/pueblos.js](juego/src/pueblos.js). Las tolderías no gastan alarmas: su lugar se calcula con el reloj.
 - [juego/src/mundo.js](juego/src/mundo.js) es la interfaz del mundo y [juego/src/mapa.js](juego/src/mapa.js) dibuja el mapa.
 - [juego/src/plano.js](juego/src/plano.js) tiene el trazado de cada etapa y [juego/src/vida.js](juego/src/vida.js) mueve a vecinos, animales, carretas y cuadrillas. Es sólo ambientación y no toca las reglas. [juego/src/sonido.js](juego/src/sonido.js) mezcla música, ambiente y voces según lo que está en pantalla. Las imágenes y los sonidos de los pueblos están en [juego/public/caudillos](juego/public/caudillos) y se bajan recién cuando hacen falta.
 - En un duelo, los dos navegadores ejecutan el mismo motor con las mismas órdenes en los mismos turnos de 100 ms. [juego/src/duel.js](juego/src/duel.js) recibe los turnos. La sala es un Durable Object de Cloudflare que [ordena, guarda y reenvía las órdenes](servidor/src/sala.ts), y cada cinco segundos compara las huellas de ambos motores.

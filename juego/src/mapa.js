@@ -3,6 +3,7 @@ import iconSrc from "../art/iconos.webp";
 import { roads, routeOf, stops, trace, whereabouts } from "./caminos.js";
 import { clamp } from "./game.js";
 import { ago, Mist } from "./niebla.js";
+import { HOMES, isRaid, NATIONS, territories, WITHIN } from "./naciones.js";
 import { livery, EMPIRE, NOBODY } from "./world.js";
 import { dye, sheets, spot, COLS as SHEET } from "./icons.js";
 
@@ -91,6 +92,8 @@ export class Chart {
     this.posts = [];
     this.armies = [];
     this.rides = [];
+    this.camps = [];
+    this.homelands = territories(rule);
     this.ring = null; // what would be seen or stopped from a place
     this.preview = null; // the way of whoever is about to be sent
     this.pointers = new Map();
@@ -202,6 +205,7 @@ export class Chart {
       ...this.towns.map((t) => [t.x, t.y, t.city ? 0.7 : 0.85]),
       ...this.posts.map((p) => [p.x, p.y, 0.85]),
       ...this.deals.map((d) => [d.x, d.y, 0.8]),
+      ...this.camps.map((p) => [p.x, p.y, 0.9]),
       ...(this.scale > 9 ? this.bands : []).map(([a, b]) => [a, b, 1.3]),
       ...(this.scale > RICH ? this.rich : []).map(([a, b]) => [a, b, 1.3]),
     ];
@@ -230,13 +234,14 @@ export class Chart {
     posts = [],
     armies = [],
     rides = [],
+    camps = [],
     sight = null,
   }) {
     this.deals = deals;
     this.dry = new Set(dry.map(([p]) => p));
     this.towns = towns;
     this.marches = marches;
-    Object.assign(this, { posts, armies, rides, sight });
+    Object.assign(this, { posts, armies, rides, camps, sight });
     if (sight) this.mist.lift(sight);
     this.me = me;
     this.province = province;
@@ -368,6 +373,7 @@ export class Chart {
       c.fillStyle = g;
       c.fillRect(x, y, w, h);
     }
+    this.homes(s);
     this.names(s);
     if (s > 7) this.stages(s);
     if (s > RICH) this.wealth(s);
@@ -417,6 +423,7 @@ export class Chart {
         look: { bar: "#e0a13c" },
       });
     }
+    for (const p of this.camps) this.toldos(p, s);
     for (const p of this.posts) this.lookout(p, s);
     for (const t of [...this.towns].sort(
       (a, b) => a.y - b.y || a.city - b.city,
@@ -454,7 +461,8 @@ export class Chart {
     c.globalAlpha = 0.4;
     if (s > 3.4)
       this.centres.forEach(([x, y], p) => {
-        if (!provinces[p]) return;
+        // Beyond the provinces the nations sign with their own name.
+        if (!provinces[p] || p >= 30) return;
         c.fillText(provinces[p], ...this.screen(x, y));
       });
     c.globalAlpha = 1;
@@ -687,7 +695,7 @@ export class Chart {
         y,
         m.hostile ? 2 : this.me,
         chasqui ? size * 0.72 : size,
-        CARTS.has(m.kind) ? "carreta" : "jinete",
+        CARTS.has(m.kind) ? "carreta" : isRaid(m.user) ? "lanza" : "jinete",
       );
     }
     for (const a of this.armies) {
@@ -713,6 +721,77 @@ export class Chart {
   }
   rider(x, y, skin, size, icon = "jinete") {
     this.icon(icon, skin, ...this.screen(x + 0.5, y + 0.5), size);
+  }
+  /** The lands of the nations: no line on the ground, only a wash that fades
+   * and a name, because nobody had a fence there. */
+  homes(s) {
+    const { c } = this;
+    c.lineJoin = "round";
+    for (const { id, corners } of this.homelands) {
+      c.beginPath();
+      corners.forEach((from, i) => {
+        const to = corners[(i + 1) % corners.length],
+          half = this.screen((from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
+        if (i) c.quadraticCurveTo(...this.screen(...from), ...half);
+        else c.moveTo(...half);
+      });
+      c.quadraticCurveTo(
+        ...this.screen(...corners[0]),
+        ...this.screen(
+          (corners[0][0] + corners[1][0]) / 2,
+          (corners[0][1] + corners[1][1]) / 2,
+        ),
+      );
+      c.fillStyle = id === this.folk ? "#f0d9a838" : "#c98f4a1e";
+      c.fill();
+      c.strokeStyle = id === this.folk ? "#f3d68c" : "#7a4a22";
+      c.globalAlpha = id === this.folk ? 0.9 : 0.42;
+      c.lineWidth = clamp(s * 0.22, 1.2, 2.4);
+      c.setLineDash([1, 6]);
+      c.lineCap = "round";
+      c.stroke();
+      c.setLineDash([]);
+      c.globalAlpha = 1;
+    }
+    if (s < 3.4) return;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const write = (text, x, y, size, alpha) => {
+      c.font = `italic 700 ${size}px Unna, serif`;
+      c.globalAlpha = alpha;
+      c.lineWidth = 3;
+      c.strokeStyle = "#e3cfa6";
+      c.strokeText(text, ...this.screen(x, y));
+      c.fillStyle = "#54290f";
+      c.fillText(text, ...this.screen(x, y));
+    };
+    for (const { id, x, y } of this.homelands)
+      write(NATIONS[id].name, x, y, clamp(s * 2.3, 12, 26), 0.72);
+    if (s > 6)
+      for (const [name, x, y] of WITHIN)
+        write(name, x, y, clamp(s * 1.5, 11, 19), 0.6);
+    c.globalAlpha = 1;
+  }
+  /** Where some of them camp now, or did when somebody saw them. */
+  toldos(p, s) {
+    const [x, y] = this.screen(p.x + 0.5, p.y + 0.5);
+    if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80)
+      return;
+    const size = clamp(s * 2.3, 20, 58),
+      since = p.at ? this.clock() - p.at : 0;
+    this.c.globalAlpha = p.at ? 0.62 : 1;
+    this.icon(HOMES[this.rule(94, p.nation, 3)], NOBODY, x, y, size);
+    this.c.globalAlpha = 1;
+    if (s < 8) return;
+    const { camp } = NATIONS[p.nation];
+    this.labels.push({
+      text: p.at ? `${camp}, ${ago(since)}` : camp,
+      x,
+      below: y + size * 0.33,
+      above: y - size * 0.6 - 14,
+      rank: 40,
+      look: { bar: "#c98f4a", alpha: p.at ? 0.75 : 1 },
+    });
   }
   /** A mangrullo or an outpost. */
   lookout(p, s) {

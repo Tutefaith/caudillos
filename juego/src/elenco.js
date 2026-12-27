@@ -11,6 +11,16 @@ const TROOP = [
 /** Soldiers on a battlefield are a little larger than life, to tell them
  * apart, but no longer taller than the doors. */
 export const TROOPER = 0.8;
+// The warriors of a nation: everybody on horseback, with a long lance.
+const LANCES = { rider: "lanza", mount: "caballo" };
+// Ponchos of undyed wool and indigo.
+const WOOL = [
+  [0.34, 0.4, 0.58],
+  [0.96, 0.9, 0.78],
+  [0.5, 0.38, 0.3],
+  [0.42, 0.4, 0.4],
+  [0.66, 0.34, 0.26],
+];
 const LEADER = { rider: "caudillo", mount: "caballo" };
 const PEOPLE = new Set(
   "peon lancero fusilero vecino paisano mujer cura".split(" "),
@@ -114,10 +124,10 @@ export function fallen(figures, o, dt, tint, alpha) {
   return figures.add(o, dressed(o, tint), { dt, dead: true, pace: 0 }, alpha);
 }
 const dressed = (o, tint) => ({
-  ...(o.leader ? LEADER : TROOP[o.k]),
+  ...(o.leader ? LEADER : o.raid ? LANCES : TROOP[o.k]),
   team: tint,
   coat: o.leader ? [1.22, 1.2, 1.16] : o.coat,
-  cloth: linen(o.seed),
+  cloth: o.raid ? WOOL[Math.floor(o.seed * 31) % WOOL.length] : linen(o.seed),
   scale: TROOPER * (o.leader ? 1.06 : 1),
 });
 
