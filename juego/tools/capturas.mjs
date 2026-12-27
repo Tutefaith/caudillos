@@ -125,15 +125,21 @@ async function touch(change) {
 }
 const grown = (levels, troops) => (db) =>
   db
-    .prepare("UPDATE town SET levels=?, troops=?, res=?, at=? WHERE name=?")
+    .prepare(
+      "UPDATE town SET levels=?, troops=?, res=?, land=?, at=? WHERE name=?",
+    )
     .run(
       JSON.stringify(levels),
       JSON.stringify(troops),
-      "[4210,3875,2960,3340]",
+      "[4210,3875,2960,3340,1480]",
+      JSON.stringify(LAND),
       Date.now(),
       ME.town,
     );
-const VILLA = [7, 6, 5, 6, 5, 6, 7, 6, 5, 5],
+// The town goes from place 0 to 9, with the first four works among them. From
+// 10 to 15 there are six more out in the country, and the land says of what.
+const LAND = [0, 1, 2, 3, 4, 4],
+  VILLA = [7, 6, 5, 6, 5, 6, 7, 6, 5, 5, 5, 4, 3, 4, 5, 3],
   TROOPS = [26, 14, 9, 1],
   LEVEL = Number(process.env.NIVEL ?? 5); // of the camp they attack
 
@@ -410,9 +416,10 @@ step("arte", async () => {
 });
 step("campo", async () => {
   const page = await play(1280, 720);
+  await page.evaluate(() => window.__freeze());
   await page.click('[data-area="1"]');
-  await wait(3000);
-  await drag(page, 40, 260);
+  // The camera takes its time to get there, more so without a card.
+  for (let i = 0; i < 25; i++) await page.evaluate(() => window.__step(200, 1));
   await shoot(page, "campo");
   await light("campo", [720, 1280, 1920]);
   await page.close();
@@ -459,9 +466,9 @@ step("vivo", async () => {
 step("etapas", async () => {
   // The same corner of the same town, as it grows.
   for (const [name, levels, troops = TROOPS] of [
-    ["etapa-1", [2, 1, 1, 1, 0, 1, 1, 1, 0, 0], [6, 2, 0, 0]],
-    ["etapa-2", [4, 3, 3, 3, 3, 3, 4, 3, 2, 2]],
-    ["etapa-3", [9, 8, 8, 8, 7, 8, 9, 8, 8, 8]],
+    ["etapa-1", [2, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0], [6, 2, 0, 0]],
+    ["etapa-2", [4, 3, 3, 3, 3, 3, 4, 3, 2, 2, 2, 1, 0, 1, 2, 0]],
+    ["etapa-3", [9, 8, 8, 8, 7, 8, 9, 8, 8, 8, 7, 6, 6, 6, 7, 6]],
   ]) {
     await touch(grown(levels, troops));
     const page = await play(1280, 720);
