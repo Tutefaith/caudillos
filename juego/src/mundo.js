@@ -939,7 +939,7 @@ export function realm({
         .join("")}</select>
       <p class="why" data-check="ofrecer">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}>Proponer ${to ? `<small>${span(travel([0], to.x, to.y))} de carreta</small>` : ""}</button>
-      <p>Lo que das sale del galpón y queda en las carretas hasta dos días. Si nadie lo toma, vuelve.</p></form>`;
+      <p>${to ? `${safe(to.name)} tiene que tener un mercado en nivel ${OPENS}. ` : ""}Lo que das sale del galpón y queda en las carretas hasta dos días. Si nadie lo toma, vuelve.</p></form>`;
   }
   /** Checks again what is being typed, without drawing the form again. */
   function verify() {
@@ -1263,7 +1263,6 @@ export function realm({
     return `<section class="alarm event">${tile("carreta")}<div><h3>${safe(o.user)} le propone un trato a ${safe(t.name)}</h3>
       <small>Desde ${safe(o.name)}. Vence en ${clockTag(o.until)}</small>
       <div class="swapped"><div><small>Recibís</small>${loot(only(o.give, o.given))}</div><div><small>Das</small>${priceTag(t, only(o.ask, o.asked))}</div></div>
-      ${o.takers.includes(t.id) ? "" : `<small>Para aceptarlo te hace falta un mercado en nivel ${OPENS}.</small>`}
       <button class="go" data-barter="${t.id}">Ir al mercado</button></div></section>`;
   }
   function drought(t) {
