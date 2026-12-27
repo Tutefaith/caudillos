@@ -50,7 +50,7 @@ export const NATIONS = [
   },
   {
     name: "Manzaneros",
-    self: "Huilliches del País de las Manzanas",
+    self: "Huilliches de los valles del Limay",
     land: "País de las Manzanas",
     camp: "Toldos manzaneros",
     text: "Crían ganado en los valles del Limay y cuidan los pasos a Chile. Comercian con Carmen de Patagones y prefieren el parlamento a la guerra.",

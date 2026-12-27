@@ -145,7 +145,8 @@ De −100 a 100, y sólo donde hay de qué agarrarse. Lo que un jugador le hace 
 - **Rastrilladas.** Cada toldería nómada tiene dos paradas, verano e invierno, y viaja entre ellas. El sentido (agua en verano, reparo y leña en invierno; costa y cordillera en el sur) sale de [16, 23]; **los puntos exactos de las tolderías del Chaco son aproximados**.
 - **Malón.** Sale de una toldería real, se puede ver venir, se lleva hacienda y vuelve con ella.
 - **Parlamento.** Raciones por paz con plazo. Si se cumple, la relación mejora; si no se renueva, vence.
-- **Tierra.** No se funda en su territorio. Al sur dice "todavía no".
+- **Tierra.** Fuera de las provincias no se funda: es tierra de ellos, y la ficha lo dice. Donde su territorio cae dentro de una provincia se puede, con aviso: los ofende y rompe el tratado que haya.
+- **Mundos que ya estaban en marcha.** Durante tres días nadie recibe un malón de una nación; en su lugar vienen a comerciar o pasan contrabandistas. Los pueblos que ya estaban en su tierra, y los colonos que ya habían salido, no cuentan como ofensa.
 
 ## Fuentes
 
