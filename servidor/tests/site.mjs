@@ -5,7 +5,7 @@ import { Miniflare } from "miniflare";
 export const origin = "https://caudillos.xyz";
 
 /** The compiled worker, with everything production gives it. */
-export async function site(t, bindings = {}, turns = 150) {
+export async function site(t, bindings = {}, turns = 150, outside = undefined) {
   const assets = await readdir("dist/ssr/assets");
   const mf = new Miniflare({
     modules: [
@@ -22,6 +22,7 @@ export async function site(t, bindings = {}, turns = 150) {
     ],
     compatibilityDate: "2025-09-02",
     compatibilityFlags: ["nodejs_compat"],
+    outboundService: outside,
     d1Databases: ["DOMINIOS_DB"],
     durableObjects: {
       DOMINIOS_SALA: { className: "Sala", useSQLite: true },

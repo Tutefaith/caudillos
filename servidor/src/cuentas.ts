@@ -10,6 +10,7 @@ import { isAPIError } from "better-auth/api";
 import { username } from "better-auth/plugins/username";
 import engine from "../../reglas/engine.wasm?url&inline";
 import { chat, chatRoom } from "./charla";
+import { christen, googleOptions, hasGoogle, join } from "./google";
 import { isStaff, knock, metrics, type Pulse, pulse, touch } from "./metricas";
 import { Refusal, world } from "./mundo";
 
@@ -24,13 +25,16 @@ export interface Bindings {
   DOMINIOS_PRISA?: string;
   DOMINIOS_SALA: DurableObjectNamespace;
   DOMINIOS_SUERTE?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 const USER = /^[a-zA-Z0-9_]{3,20}$/;
 /** The only address that may talk to the server. */
 export const ORIGIN = "https://caudillos.xyz";
+const FAILED = `${ORIGIN}/?google=error`;
 const MAX_BODY = 96 * 1024;
-const ENTRY = new Set(["register", "login", "recover"]);
+const ENTRY = new Set(["register", "login", "recover", "google"]);
 const PRIVATE = new Set([
   "session",
   "logout",
@@ -45,6 +49,9 @@ const PRIVATE = new Set([
   "respaldo",
   "denuncias",
   "resolver",
+  "vincular",
+  "nombre",
+  "unir",
 ]);
 const STAFF = new Set(["metricas", "respaldo", "denuncias", "resolver"]);
 const digest = (text: string) =>
@@ -157,7 +164,10 @@ function validSave(save: Snapshot | undefined): save is Snapshot {
   return true;
 }
 
-async function bodyOf(request: Request): Promise<Command | null> {
+async function bodyOf(
+  request: Request,
+  nameless: boolean
+): Promise<Command | null> {
   const length = Number(request.headers.get("content-length"));
   if (!request.body || length > MAX_BODY) {
     return null;
@@ -180,6 +190,9 @@ async function bodyOf(request: Request): Promise<Command | null> {
       text += decoder.decode(value, { stream: true });
     }
     const body: Command = JSON.parse(text + decoder.decode());
+    if (body && nameless) {
+      return { ...body, name: "" };
+    }
     if (!body || typeof body.name !== "string" || !USER.test(body.name)) {
       return null;
     }
@@ -191,6 +204,7 @@ async function bodyOf(request: Request): Promise<Command | null> {
 
 function makeAuth(env: Bindings, reset: (token: string, id: string) => void) {
   return betterAuth({
+    ...googleOptions(env),
     appName: "Dominios",
     baseURL: ORIGIN,
     basePath: "/api/dominios",
@@ -208,8 +222,12 @@ function makeAuth(env: Bindings, reset: (token: string, id: string) => void) {
         path: "/api/dominios",
         secure: true,
       },
+      // Google sends people back from its own site, and a strict cookie would
+      // stay behind.
+      cookies: { state: { attributes: { sameSite: "lax" } } },
       ipAddress: { disableIpTracking: true },
     },
+    onAPIError: { errorURL: FAILED },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 15,
@@ -241,11 +259,10 @@ interface Player {
   name: string;
 }
 
-async function profile(db: D1Database, user: Player, load = false) {
-  const row = await db
-    .prepare(
-      "SELECT revision, snapshot, caudillo, caudillo_revision, EXISTS(SELECT 1 FROM staff WHERE staff.user_id=player.user_id) AS staff FROM player WHERE user_id = ?"
-    )
+async function profile(env: Bindings, user: Player, load = false) {
+  const row = await env.DOMINIOS_DB.prepare(
+    'SELECT revision, snapshot, caudillo, caudillo_revision, EXISTS(SELECT 1 FROM staff WHERE staff.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors FROM player WHERE user_id = ?'
+  )
     .bind(user.id)
     .first<{
       revision: number;
@@ -253,6 +270,7 @@ async function profile(db: D1Database, user: Player, load = false) {
       caudillo: string | null;
       caudillo_revision: number;
       staff: number;
+      doors: string | null;
     }>();
   const save: Snapshot | null = row?.snapshot ? JSON.parse(row.snapshot) : null;
   return {
@@ -268,6 +286,9 @@ async function profile(db: D1Database, user: Player, load = false) {
     staff: row?.staff ? true : undefined,
     // Tells the game that this server has where to talk.
     chat: true,
+    // How this account may enter.
+    google: hasGoogle(env) ? row?.doors?.includes("google") : undefined,
+    password: row?.doors?.includes("credential"),
   };
 }
 
@@ -279,6 +300,9 @@ async function enter(
   input: Command,
   headers: Headers
 ) {
+  if (action === "google") {
+    return goToGoogle(env, input, headers, null);
+  }
   const { name, password } = input;
   if (!validPassword(password)) {
     return error("Usa una contraseña de 15 a 128 caracteres.");
@@ -357,13 +381,13 @@ async function enter(
       .run();
   }
   return reply(
-    { ...(await profile(db, user)), recoveryCode },
+    { ...(await profile(env, user)), recoveryCode },
     200,
     result.headers
   );
 }
 
-async function saveGame(db: D1Database, input: Command, user: Player) {
+async function saveGame(env: Bindings, input: Command, user: Player) {
   if (
     !(
       validSave(input.save) &&
@@ -381,10 +405,9 @@ async function saveGame(db: D1Database, input: Command, user: Player) {
     data,
     ai: { aiTime: ai.aiTime, raid: ai.raid, round: ai.round },
   });
-  const row = await db
-    .prepare(
-      "UPDATE player SET revision=revision+1,snapshot=? WHERE user_id=? AND revision=? RETURNING revision"
-    )
+  const row = await env.DOMINIOS_DB.prepare(
+    "UPDATE player SET revision=revision+1,snapshot=? WHERE user_id=? AND revision=? RETURNING revision"
+  )
     .bind(snapshot, user.id, input.revision)
     .first<{ revision: number }>();
   if (!row) {
@@ -393,7 +416,7 @@ async function saveGame(db: D1Database, input: Command, user: Player) {
       409
     );
   }
-  return reply(await profile(db, user));
+  return reply(await profile(env, user));
 }
 
 interface Caudillo {
@@ -437,7 +460,7 @@ function readLeader(value?: Caudillo): Caudillo | null {
   return { first, last, story, faction, portrait, emblem, skill };
 }
 
-async function saveLeader(db: D1Database, input: Command, user: Player) {
+async function saveLeader(env: Bindings, input: Command, user: Player) {
   const leader = readLeader(input.caudillo);
   const revision = input.caudilloRevision;
   if (
@@ -450,10 +473,9 @@ async function saveLeader(db: D1Database, input: Command, user: Player) {
       "Revisá los datos del caudillo. Usá letras para el nombre y el apellido."
     );
   }
-  const row = await db
-    .prepare(
-      "UPDATE player SET caudillo=?, caudillo_revision=caudillo_revision+1 WHERE user_id=? AND caudillo_revision=? RETURNING caudillo_revision"
-    )
+  const row = await env.DOMINIOS_DB.prepare(
+    "UPDATE player SET caudillo=?, caudillo_revision=caudillo_revision+1 WHERE user_id=? AND caudillo_revision=? RETURNING caudillo_revision"
+  )
     .bind(JSON.stringify(leader), user.id, revision)
     .first();
   if (!row) {
@@ -462,11 +484,11 @@ async function saveLeader(db: D1Database, input: Command, user: Player) {
       409
     );
   }
-  return reply(await profile(db, user));
+  return reply(await profile(env, user));
 }
 
-async function seatOf(db: D1Database, user: Player) {
-  const { caudillo } = await profile(db, user);
+async function seatOf(env: Bindings, user: Player) {
+  const { caudillo } = await profile(env, user);
   if (!caudillo) {
     return null;
   }
@@ -475,7 +497,7 @@ async function seatOf(db: D1Database, user: Player) {
 }
 
 async function playWorld(env: Bindings, input: Command, user: Player) {
-  const seat = await seatOf(env.DOMINIOS_DB, user);
+  const seat = await seatOf(env, user);
   if (!(seat && input.order && typeof input.order === "object")) {
     return error("Creá tu caudillo para entrar al mundo.");
   }
@@ -505,14 +527,29 @@ async function leaveAccount(
     const out = await auth.api.signOut({ headers, returnHeaders: true });
     return reply({ user: null }, 200, out.headers);
   }
-  if (!validPassword(input.password)) {
+  const { password } = await profile(env, { id, name: input.name });
+  if (password && !validPassword(input.password)) {
     return error("Introduce tu contraseña.", 403);
   }
-  const gone = await auth.api.deleteUser({
-    body: { password: input.password },
-    headers,
-    returnHeaders: true,
-  });
+  // Without a password, only a session of today may do it.
+  const gone = await auth.api
+    .deleteUser({
+      body: password ? { password: input.password } : {},
+      headers,
+      returnHeaders: true,
+    })
+    .catch((cause) => {
+      if (!password && isAPIError(cause)) {
+        return null;
+      }
+      throw cause;
+    });
+  if (!gone) {
+    return error(
+      "Por seguridad, cerrá sesión, volvé a entrar con Google y probá de nuevo.",
+      403
+    );
+  }
   await Promise.all([
     world(env, "olvidar", { id }),
     chat(env, "olvidar", { id }),
@@ -541,6 +578,98 @@ async function forStaff(
   return reply({ ...data, user: user.name });
 }
 
+/** Sends somebody to Google. They come back through returnFromGoogle. */
+async function goToGoogle(
+  env: Bindings,
+  input: Command,
+  headers: Headers,
+  user: string | null
+) {
+  if (!hasGoogle(env)) {
+    return error("Ruta desconocida.", 404);
+  }
+  const { api } = await sharedAuth(env);
+  // Whoever was invited to a duel still finds it when they return.
+  const room = CODE.test(input.code ?? "") ? `sala=${input.code}` : "";
+  const trip = {
+    body: {
+      callbackURL: `${ORIGIN}/${user ? "?google=vinculada" : room && `?${room}`}`,
+      disableRedirect: true,
+      errorCallbackURL: room ? `${FAILED}&${room}` : FAILED,
+      provider: "google" as const,
+    },
+    headers,
+    returnHeaders: true as const,
+  };
+  const { headers: cookies, response } = user
+    ? await api.linkSocialAccount(trip)
+    : await api.signInSocial(trip);
+  return reply({ url: response.url, user }, 200, cookies);
+}
+
+async function returnFromGoogle(request: Request, env: Bindings, url: URL) {
+  if (request.method !== "GET" || url.origin !== ORIGIN || !hasGoogle(env)) {
+    return error("Ruta desconocida.", 404);
+  }
+  const key = `ip:${request.headers.get("cf-connecting-ip") ?? "local"}`;
+  if (!(await env.DOMINIOS_LIMIT.limit({ key })).success) {
+    return Response.redirect(FAILED, 302);
+  }
+  const back = new Response(
+    null,
+    await (await sharedAuth(env)).handler(request)
+  );
+  back.headers.set("Cache-Control", "private, no-store");
+  back.headers.set("Referrer-Policy", "no-referrer");
+  return back;
+}
+
+/** Somebody who came from Google and has no name in the game yet. */
+async function newcomer(
+  env: Bindings,
+  auth: Auth,
+  action: string,
+  input: Command,
+  headers: Headers,
+  id: string
+) {
+  const db = env.DOMINIOS_DB;
+  if (action === "session") {
+    return reply({ google: true, naming: true, user: null });
+  }
+  if (action === "logout") {
+    return leaveAccount(env, auth, action, input, headers, id);
+  }
+  if (action === "nombre") {
+    return (await christen(db, id, input.name))
+      ? reply(await profile(env, { id, name: input.name }))
+      : error("Ese nombre ya está en uso. Probá con otro.", 409);
+  }
+  if (action !== "unir") {
+    return error("Elegí tu nombre de jugador para seguir.", 409);
+  }
+  const username = input.name.toLowerCase();
+  const { password } = input;
+  if (!validPassword(password)) {
+    return error("Usa una contraseña de 15 a 128 caracteres.");
+  }
+  const attempt = await env.DOMINIOS_LIMIT.limit({
+    key: `account:${username}`,
+  });
+  if (!attempt.success) {
+    return limited();
+  }
+  const entered = await auth.api.signInUsername({
+    body: { password, username },
+    headers,
+    returnHeaders: true,
+  });
+  const { user } = entered.response;
+  return (await join(db, id, user.id))
+    ? reply(await profile(env, user), 200, entered.headers)
+    : error("Esa cuenta ya tiene otro Google vinculado.", 409);
+}
+
 async function authenticated(
   env: Bindings,
   action: string,
@@ -552,12 +681,18 @@ async function authenticated(
   const session = await auth.api.getSession({ headers });
   if (!session) {
     return action === "session"
-      ? reply({ user: null })
+      ? reply({ google: hasGoogle(env), user: null })
       : error("La sesión ha caducado. Vuelve a entrar.", 401);
   }
   const { user } = session;
+  if (!user.username) {
+    return newcomer(env, auth, action, input, headers, user.id);
+  }
   if (action !== "session" && user.name !== input.name) {
     return error("La cuenta ha cambiado. Recarga la página.", 409);
+  }
+  if (action === "vincular") {
+    return goToGoogle(env, input, headers, user.name);
   }
   const { DOMINIOS_DB: db } = env;
   const agent = headers.get("user-agent");
@@ -604,12 +739,12 @@ async function authenticated(
         409
       );
     }
-    return saveLeader(env.DOMINIOS_DB, input, user);
+    return saveLeader(env, input, user);
   }
   if (action === "save") {
-    return saveGame(env.DOMINIOS_DB, input, user);
+    return saveGame(env, input, user);
   }
-  return reply(await profile(env.DOMINIOS_DB, user, action === "load"));
+  return reply(await profile(env, user, action === "load"));
 }
 
 const CODE = /^[A-HJ-NP-Z2-9]{5}$/;
@@ -636,7 +771,7 @@ async function greet(request: Request, env: Bindings, url: URL) {
   if (!session) {
     return error("La sesión ha caducado. Vuelve a entrar.", 401);
   }
-  const seat = await seatOf(env.DOMINIOS_DB, session.user);
+  const seat = await seatOf(env, session.user);
   const version = url.searchParams.get("version") ?? "";
   return seat ? { seat, version } : error("Creá tu caudillo para entrar.");
 }
@@ -740,6 +875,23 @@ async function welcome(env: Bindings, headers: Headers) {
   }
 }
 
+const fromOurPage = ({ headers, method }: Request, url: URL) =>
+  method === "POST" &&
+  url.origin === ORIGIN &&
+  headers.get("origin") === ORIGIN &&
+  headers.get("content-type")?.startsWith("application/json");
+
+/** What to say when Better Auth says no. */
+function refusal(action: string) {
+  if (action === "register") {
+    return error("No se pudo registrar ese nombre. Prueba con otro.", 409);
+  }
+  if (action === "google" || action === "vincular") {
+    return error("No se pudo abrir Google. Probá de nuevo.", 502);
+  }
+  return error("Comprueba el nombre de jugador y la contraseña.", 403);
+}
+
 export async function accounts(
   request: Request,
   env: Bindings,
@@ -751,15 +903,13 @@ export async function accounts(
   if (door) {
     return door(request, env, url);
   }
+  if (action === "callback/google") {
+    return returnFromGoogle(request, env, url);
+  }
   if (!(ENTRY.has(action) || PRIVATE.has(action))) {
     return error("Ruta desconocida.", 404);
   }
-  if (
-    request.method !== "POST" ||
-    url.origin !== ORIGIN ||
-    request.headers.get("origin") !== ORIGIN ||
-    !request.headers.get("content-type")?.startsWith("application/json")
-  ) {
+  if (!fromOurPage(request, url)) {
     return error("Solicitud no permitida.", 403);
   }
   const { headers } = request;
@@ -768,7 +918,7 @@ export async function accounts(
     !headers.get("cookie")?.includes("dominios.session_token=")
   ) {
     ctx.waitUntil(welcome(env, headers).catch(() => undefined));
-    return reply({ user: null });
+    return reply({ google: hasGoogle(env), user: null });
   }
   const key = `ip:${headers.get("cf-connecting-ip") ?? "local"}`;
   // Ruling a province takes more calls than signing in.
@@ -776,7 +926,10 @@ export async function accounts(
   if (!(await limit.limit({ key })).success) {
     return limited();
   }
-  const body = action === "session" ? { name: "" } : await bodyOf(request);
+  const body =
+    action === "session"
+      ? { name: "" }
+      : await bodyOf(request, action === "google");
   if (!body) {
     return error("Usa de 3 a 20 letras, números o guiones bajos.");
   }
@@ -786,10 +939,7 @@ export async function accounts(
       : await authenticated(env, action, body, headers, ctx);
   } catch (e) {
     if (isAPIError(e)) {
-      if (action === "register") {
-        return error("No se pudo registrar ese nombre. Prueba con otro.", 409);
-      }
-      return error("Comprueba el nombre de jugador y la contraseña.", 403);
+      return refusal(action);
     }
     return error(
       "Servicio de cuentas no disponible. Inténtalo más tarde.",

@@ -159,4 +159,19 @@ test("Players talk, choose whom to hear and the staff keeps order", async (t) =>
   const after = await la.next((m) => m.t === "hola");
   assert.ok(!said(after, "mundo").includes("Buen día"));
   assert.equal(after.rooms.length, 2);
+
+  // Every night leaves out what is more than thirty days old.
+  const rooms = await mf.getDurableObjectNamespace("DOMINIOS_CHARLA");
+  const room = rooms.get(rooms.idFromName("virreinato-1"));
+  const night = async (days) => {
+    const now = Date.now() + days * 86_400_000;
+    await room.fetch("https://charla/limpiar", {
+      body: JSON.stringify({ now }),
+      method: "POST",
+    });
+    la.send({ t: "escuchar", who: "Benicio" });
+    return said(await la.next((m) => m.t === "hola"), "mundo").length;
+  };
+  assert.ok((await night(29)) > 0);
+  assert.equal(await night(31), 0);
 });

@@ -133,6 +133,7 @@ export class Charla {
       days: number;
       id: string;
       message: number;
+      now: number;
     };
     switch (new URL(request.url).pathname) {
       case "/denuncias":
@@ -140,12 +141,21 @@ export class Charla {
       case "/resolver":
         this.settle(body.message, body.act, body.days);
         return Response.json({ reports: this.reports() });
+      case "/limpiar":
+        this.sweep(body.now);
+        return Response.json({});
       case "/olvidar":
         this.forget(body.id);
         return Response.json({});
       default:
         return Response.json({}, { status: 404 });
     }
+  }
+
+  /** What was said does not stay forever. Runs every night. */
+  private sweep(now: number) {
+    this.sql.exec("DELETE FROM message WHERE at<?", now - KEEP);
+    this.sql.exec("DELETE FROM report WHERE done=1 AND at<?", now - KEEP);
   }
 
   private rows<T>(query: string, ...values: SqlStorageValue[]) {
@@ -319,10 +329,6 @@ export class Charla {
       line,
       now
     );
-    if (id % 50 === 0) {
-      this.sql.exec("DELETE FROM message WHERE at<?", now - KEEP);
-      this.sql.exec("DELETE FROM report WHERE done=1 AND at<?", now - KEEP);
-    }
     this.spread({
       ...person,
       at: now,

@@ -10,6 +10,6 @@ cpSync(at("../admin/dist/index.html"), at("public/panel.html"));
 cpSync(at("../juego/public/caudillos"), at("public/caudillos"), {
   recursive: true,
 });
-for (const file of ["favicon.ico", "manifest.webmanifest"]) {
+for (const file of ["favicon.ico", "manifest.webmanifest", "privacidad.html"]) {
   cpSync(at(`../juego/public/${file}`), at(`public/${file}`));
 }

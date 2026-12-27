@@ -11,6 +11,28 @@ import { meter } from "./medidor.js";
 
 const $ = (selector) => document.querySelector(selector);
 
+// The mark and the words are the ones Google asks for.
+const GOOGLE = `<button type="button" id="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuar con Google</button>`;
+const NAME =
+  '<label>Nombre de jugador<input name="name" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocapitalize="off" spellcheck="false" placeholder="3–20 letras sin tildes, números o _"></label>';
+
+/** What Google had to say. It leaves the address, but an invitation stays. */
+function returned() {
+  const url = new URL(location.href);
+  const outcome = url.searchParams.get("google");
+  if (!outcome) return null;
+  const reason = url.searchParams.get("error");
+  for (const key of ["google", "error", "error_description"])
+    url.searchParams.delete(key);
+  history.replaceState(null, "", url.pathname + url.search);
+  if (outcome === "vinculada") return "Listo: ya podés entrar con Google.";
+  if (reason === "access_denied")
+    return "No se completó el ingreso con Google.";
+  if (reason?.startsWith("account_already_linked"))
+    return "Ese Google ya pertenece a otra cuenta del juego.";
+  return "No se pudo entrar con Google. Probá de nuevo.";
+}
+
 export function playerAccounts({
   modal,
   canSave,
@@ -28,7 +50,11 @@ export function playerAccounts({
   $("#controls").insertBefore(badge, $("#menu"));
 
   let player = null,
-    busy = false;
+    busy = false,
+    // Whether this server lets people in with Google, and whether who came
+    // from there still has to choose a name.
+    google = false,
+    nameless = false;
   function setPlayer(data) {
     player = data?.user
       ? {
@@ -39,6 +65,8 @@ export function playerAccounts({
           caudilloRevision: data.caudilloRevision,
           staff: data.staff,
           chat: data.chat,
+          google: data.google,
+          password: data.password,
         }
       : null;
     badge.querySelector("span").textContent = player?.user ?? "Cuenta";
@@ -91,7 +119,13 @@ export function playerAccounts({
     if (!response.ok)
       throw new Error(result.error || "No se pudo completar la operación.");
     if (!result.user && player) location.reload();
-    if (refresh) setPlayer(result);
+    if (refresh) {
+      if (action === "session") {
+        google = !result.user && !!result.google;
+        nameless = !!result.naming;
+      }
+      setPlayer(result);
+    }
     return result;
   }
   function message(text) {
@@ -123,10 +157,56 @@ export function playerAccounts({
       html + '<div id="account-status" role="status"></div>',
     );
   }
+  const toGoogle = (action) =>
+    run(async () => {
+      const code = new URLSearchParams(location.search).get("sala");
+      const { url } = await request(
+        action,
+        { name: player?.user, code: code?.toUpperCase() },
+        false,
+      );
+      location.assign(url);
+      // The page is on its way out. Nothing else should be pressed.
+      await new Promise((resolve) => setTimeout(resolve, 10000));
+      message("Google tarda en responder. Probá de nuevo.");
+    });
+  /** The first time with Google. An account from before can be kept. */
+  function naming(old = false) {
+    show(
+      old ? "Usar mi cuenta" : "Elegí tu nombre",
+      `
+      <p>${old ? "Entrá una vez con tu contraseña. Desde ahí, tu cuenta y tus pueblos también se abren con Google." : "Es el nombre que van a ver los demás jugadores. No se puede cambiar después."}</p>
+      <form id="player-form">
+       ${NAME}
+       ${old ? '<label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="15" maxlength="128" required></label>' : ""}
+       <button class="primary" type="submit">${old ? "Vincular y entrar" : "Empezar"}</button>
+      </form>
+      <div class="links"><button id="other-way">${old ? "Volver" : "Ya tengo una cuenta"}</button>${old ? "" : '<button id="give-up">Cancelar</button>'}</div>`,
+    );
+    $("#other-way").onclick = () => naming(!old);
+    if (!old)
+      $("#give-up").onclick = () =>
+        run(async () => {
+          await request("logout", { name: "nadie" });
+          location.reload();
+        });
+    $("#player-form").onsubmit = (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.currentTarget));
+      run(async () => {
+        await request(old ? "unir" : "nombre", body);
+        nameless = false;
+        lobby();
+      });
+    };
+  }
   function form(action = "login") {
+    if (nameless) return naming();
     const register = action === "register",
       recover = action === "recover",
-      remove = action === "delete";
+      remove = action === "delete",
+      // Who only enters with Google has no password to give.
+      keyless = remove && !player.password;
     const title = {
       register: "Crear cuenta",
       recover: "Recuperar cuenta",
@@ -137,17 +217,20 @@ export function playerAccounts({
       title,
       `
       <p>${remove ? "Se eliminarán tu cuenta, tu caudillo, tus pueblos y tu partida en la nube. Tus ciudades vuelven a quedar libres. Esta acción es permanente." : recover ? "Ingresá el código que guardaste al crear tu cuenta. Se cerrarán las sesiones anteriores." : "Entrá con tu cuenta para dirigir a tu caudillo. El mundo sigue aunque no estés, y lo ves desde cualquier equipo."}</p>
+      ${google && (register || action === "login") ? GOOGLE + '<div class="or">o con tu contraseña</div>' : ""}
       <form id="player-form">
-       ${remove ? "" : '<label>Nombre de jugador<input name="name" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocapitalize="off" spellcheck="false" placeholder="3–20 letras sin tildes, números o _"></label>'}
+       ${remove ? "" : NAME}
        ${recover ? '<label>Código de recuperación<input name="code" autocomplete="off" required maxlength="45" spellcheck="false" autocapitalize="off"></label>' : ""}
-       <label>${recover ? "Nueva contraseña" : "Contraseña"}<input name="password" type="password" autocomplete="${register || recover ? "new-password" : "current-password"}" minlength="15" maxlength="128" required placeholder="Mínimo 15 caracteres"></label>
+       ${keyless ? '<label>Escribí tu nombre de jugador para confirmar<input name="sure" autocomplete="off" required maxlength="20" autocapitalize="off" spellcheck="false"></label>' : ""}
+       <label${keyless ? " hidden" : ""}>${recover ? "Nueva contraseña" : "Contraseña"}<input name="password" type="password" autocomplete="${register || recover ? "new-password" : "current-password"}" minlength="15" maxlength="128" ${keyless ? "disabled" : "required"} placeholder="Mínimo 15 caracteres"></label>
        ${register || recover ? '<label>Repetir contraseña<input name="confirm" type="password" autocomplete="new-password" required maxlength="128"></label>' : ""}
        <button class="${remove ? "danger" : "primary"}" type="submit">${title}</button>
       </form>
-      <div class="links">${remove ? '<button id="back-account">Cancelar</button>' : register || recover ? '<button data-form="login">Volver a iniciar sesión</button>' : '<button data-form="register">Crear cuenta</button><button data-form="recover">Olvidé mi contraseña</button>'}</div>
+      <div class="links">${remove ? '<button id="back-account">Cancelar</button>' : register || recover ? '<button data-form="login">Volver a iniciar sesión</button>' : '<button data-form="register">Crear cuenta</button><button data-form="recover">Olvidé mi contraseña</button>'}${remove ? "" : '<a href="/privacidad" target="_blank">Privacidad</a>'}</div>
     `,
     );
     if (remove) $("#back-account").onclick = profile;
+    if ($("#google")) $("#google").onclick = () => toGoogle("google");
     document
       .querySelectorAll("[data-form]")
       .forEach((b) => (b.onclick = () => form(b.dataset.form)));
@@ -157,6 +240,8 @@ export function playerAccounts({
       const password = fields.get("password");
       if (fields.has("confirm") && password !== fields.get("confirm"))
         return message("Las contraseñas no coinciden.");
+      if (keyless && fields.get("sure") !== player.user)
+        return message("El nombre no coincide.");
       const body = {
         name: remove ? player.user : fields.get("name"),
         password,
@@ -249,10 +334,12 @@ export function playerAccounts({
       ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar partida</button>' : ""}
       ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar en la nube</button>" : ""}
       ${locked() ? '<button class="primary" id="to-setup">Volver al juego</button>' : ""}
+      ${player.google === false ? GOOGLE.replace("Continuar", "Vincular") : ""}
       <button id="logout">${icon(LogOut, 19)}Cerrar sesión</button>
-      <div class="links"><button id="reload-player">${icon(RefreshCw, 14)} Actualizar</button><button id="remove-player">Eliminar cuenta</button></div>
+      <div class="links"><button id="reload-player">${icon(RefreshCw, 14)} Actualizar</button><button id="remove-player">Eliminar cuenta</button><a href="/privacidad" target="_blank">Privacidad</a></div>
     `,
     );
+    if ($("#google")) $("#google").onclick = () => toGoogle("vincular");
     $("#player-name").textContent = player.user;
     if (locked()) $("#to-setup").onclick = lobby;
     if ($("#cloud-load")) $("#cloud-load").onclick = load;
@@ -279,10 +366,12 @@ export function playerAccounts({
   setPlayer(null);
   return {
     async init() {
+      const news = returned();
       try {
         await request("session");
         if (player) lobby();
         else form();
+        if (news) (player ? notice : message)(news);
       } catch (err) {
         form();
         message(err.message);

@@ -144,7 +144,7 @@ const returned = (db: D1Database, last: number, today: string) =>
       `SELECT COUNT(*) AS n, COALESCE(SUM(EXISTS(
          SELECT 1 FROM visit WHERE user_id=u.id AND day>u.born AND day<=date(u.born,'+${last} days')
        )),0) AS back
-       FROM (SELECT id, ${CREATED} AS born FROM "user") u
+       FROM (SELECT id, ${CREATED} AS born FROM "user" WHERE username IS NOT NULL) u
        WHERE u.born>=(SELECT MIN(day) FROM visit) AND date(u.born,'+${last} days')<?`
     )
     .bind(today);
@@ -197,7 +197,7 @@ export async function metrics(env: Bindings) {
       db
         .prepare(
           `SELECT COUNT(*) AS accounts, COALESCE(SUM(${CREATED}=?),0) AS today, COUNT(p.caudillo) AS leaders
-           FROM "user" u LEFT JOIN player p ON p.user_id=u.id`
+           FROM "user" u LEFT JOIN player p ON p.user_id=u.id WHERE u.username IS NOT NULL`
         )
         .bind(today),
       db
@@ -218,7 +218,7 @@ export async function metrics(env: Bindings) {
         .bind(month),
       db
         .prepare(
-          `SELECT ${CREATED} AS day, COUNT(*) AS n FROM "user" WHERE ${CREATED}>=? GROUP BY 1`
+          `SELECT ${CREATED} AS day, COUNT(*) AS n FROM "user" WHERE username IS NOT NULL AND ${CREATED}>=? GROUP BY 1`
         )
         .bind(month),
       returned(db, 1, today),

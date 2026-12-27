@@ -1820,7 +1820,10 @@ if (location.protocol === "file:") {
   // The province keeps its own notice up until the server answers.
   if (!arriving) $("#loading").hidden = true;
   if (invite)
-    notice("Te invitaron a una partida. Entrá con tu cuenta para jugarla.", 0);
+    notice(
+      "Te invitaron a una partida. Entrá con tu cuenta para jugarla.",
+      6000,
+    );
   setInterval(() => {
     if (!document.hidden && game) accounts.check();
   }, 120_000);
