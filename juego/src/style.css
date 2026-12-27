@@ -1347,6 +1347,19 @@ kbd {
 #pais:active {
   cursor: grabbing;
 }
+#sources {
+  position: absolute;
+  padding: 3px 8px;
+  font-size: 11px;
+  line-height: 14px;
+  color: #ece4d2;
+  text-decoration: none;
+  background: #171411b8;
+  pointer-events: auto;
+}
+#sources:hover {
+  text-decoration: underline;
+}
 #crown {
   position: absolute;
   inset: 0 0 auto;

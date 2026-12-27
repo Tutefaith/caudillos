@@ -200,6 +200,7 @@ export function realm({
   root.hidden = true;
   root.innerHTML = `
     <canvas id="pais" hidden></canvas>
+    <a id="sources" href="/mapa" target="_blank" hidden>Fuentes del mapa</a>
     <div id="plots"></div>
     <div id="places" role="group" aria-label="Qué mirar"><button data-area="0">Pueblo</button><button data-area="1">Campo</button><span></span></div>
     <button id="riches" aria-pressed="true" hidden>Tierras ricas</button>
@@ -228,6 +229,7 @@ export function realm({
   const board = root.querySelector("#board"),
     plots = root.querySelector("#plots"),
     pais = root.querySelector("#pais"),
+    sources = root.querySelector("#sources"),
     news = root.querySelector("#news"),
     field = $("#field");
   // Another person may have entered since: their rooms are not these.
@@ -1616,16 +1618,22 @@ export function realm({
     const own = new Set(state.towns.map((t) => t.id));
     const towns = country.towns
       .filter((t) => !own.has(t[0]))
-      .map(([id, x, y, city, faction, name]) => ({
+      .map(([id, x, y, city, faction, name, , size]) => ({
         id,
         x,
         y,
         city,
         faction,
         name,
+        size,
       }));
     for (const t of state.towns)
-      towns.push({ ...t, faction: me().faction, mine: true });
+      towns.push({
+        ...t,
+        faction: me().faction,
+        mine: true,
+        size: sum(t.levels.slice(0, 10)),
+      });
     if (showRich && state.towns.length) rich ??= riches(rule);
     chart.rich = showRich && state.towns.length ? vacant(rich, towns) : [];
     chart.update({
@@ -1755,7 +1763,7 @@ export function realm({
     select.value = here;
     for (const b of root.querySelectorAll("nav button"))
       b.setAttribute("aria-pressed", b.dataset.tab === tab);
-    pais.hidden = tab !== "mapa";
+    pais.hidden = sources.hidden = tab !== "mapa";
     plots.hidden = tab !== "pueblo";
     root.querySelector("#places").hidden = tab !== "pueblo";
     root.querySelector("#riches").hidden = tab !== "mapa" || !founded;
@@ -1786,6 +1794,9 @@ export function realm({
       bottom: low ? 56 + (state.towns.length ? 0 : board.offsetHeight) : 0,
       top: 44,
     };
+    sources.style.right = `${chart.inset.right + 8}px`;
+    sources.style.bottom = low ? "auto" : "42px";
+    sources.style.top = low ? "86px" : "auto";
     // Newcomers see the whole country before choosing.
     if (!state.towns.length && !chart.moved) chart.scale = chart.least;
   }

@@ -241,3 +241,40 @@ Licenses: https://creativecommons.org/licenses/by-sa/4.0/
 https://creativecommons.org/licenses/by-sa/3.0/
 https://creativecommons.org/licenses/by/2.0/
 The author, title, date, licence and page of every picture are in docs/laminas.md.
+
+---
+
+Map of the world view (juego/public/caudillos/mapa, docs/celdas.json)
+
+Made from the following data, adapted to 1829. See docs/mapa.md.
+
+Heights: produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and
+© Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
+European Union and ESA; all rights reserved.
+The organisations in charge of the Copernicus programme by law or by delegation
+do not incur any liability for any use of the Copernicus WorldDEM-90.
+
+Land cover: © ESA WorldCover project / Contains modified Copernicus Sentinel
+data (2021) processed by ESA WorldCover consortium. CC BY 4.0, with changes.
+https://creativecommons.org/licenses/by/4.0/
+
+Natural regions: Ecoregions2017 © RESOLVE (Dinerstein et al., 2017). CC BY 4.0,
+with changes. https://creativecommons.org/licenses/by/4.0/
+
+Rivers: HydroRIVERS (Lehner, B., Grill, G., 2013).
+This product Caudillos incorporates data from the HydroSHEDS version 1 database
+which is © World Wildlife Fund, Inc. (2006-2022) and has been used herein under
+license. WWF has not evaluated the data as altered and incorporated within
+Caudillos, and therefore gives no warranty regarding its accuracy, completeness,
+currency or suitability for any particular purpose. Portions of the HydroSHEDS
+v1 database incorporate data which are the intellectual property rights of
+© USGS (2006-2008), NASA (2000-2005), ESRI (1992-1998), CIAT (2004-2006),
+UNEP-WCMC (1993), WWF (2004), Commonwealth of Australia (2007), and Her Royal
+Majesty and the British Crown and are used under license. The HydroSHEDS v1
+database and more information are available at https://www.hydrosheds.org.
+
+Reservoirs removed with HydroLAKES (Messager, M.L., Lehner, B., Grill, G.,
+Nedeva, I., Schmitt, O., 2016). CC BY 4.0, with changes.
+https://creativecommons.org/licenses/by/4.0/
+
+Borders and coasts: made with Natural Earth, public domain.
