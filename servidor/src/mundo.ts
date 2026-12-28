@@ -18,6 +18,7 @@ import type { Bindings } from "./cuentas";
 import { stumble } from "./metricas";
 import { type Outcome, reckon, rule, type Troops } from "./motor";
 import { counters, type Load, MARK, pack, unpack } from "./mudanza";
+import { MAIN, type Realm, realms } from "./mundos";
 import {
   beside,
   cellOf,
@@ -60,7 +61,7 @@ import {
 
 // The shared world. One object keeps every settlement, march and battle, and
 // wakes up only when something is due. All amounts come from the Blood rules.
-export const NAME = "virreinato-2";
+export const NAME = MAIN.store;
 /** Where it lived until the end of 2026: in Amsterdam, far from everybody. */
 export const BEFORE = "virreinato-1";
 /** Today this means the east of North America, the nearest that there is. */
@@ -72,6 +73,8 @@ const HOUR = 3_600_000;
 const TRUST = HOUR / 6;
 const GUESTS = 5000;
 const SHIELD = 72 * HOUR;
+/** Whoever gave a sign of life so recently is still there. */
+const HERE = HOUR / 12;
 const WOUND = 6 * HOUR;
 const BAND_BACK = 8 * HOUR;
 const MILITIA_BACK = 12 * HOUR;
@@ -488,11 +491,12 @@ export const dayOf = (time: number) =>
 export async function world<T>(
   env: Bindings,
   action: string,
-  body: unknown
+  body: unknown,
+  realm: Realm = MAIN
 ): Promise<T> {
   const worlds = env.DOMINIOS_MUNDO;
   const response = await worlds
-    .get(worlds.idFromName(NAME), NEAR)
+    .get(worlds.idFromName(realm.store), NEAR)
     .fetch(`https://mundo/${action}`, {
       body: JSON.stringify(body),
       method: "POST",
@@ -575,8 +579,14 @@ export class Mundo {
   private readonly minds = new Map<string, Memory>();
   /** The offers of every market, until one of them changes. */
   private stalls: Stall[] | undefined;
-  /** Test worlds may run faster. */
+  /** Some worlds run faster, and those of the tests much more. */
   private readonly haste: number;
+  /** What people need does not run faster, except in the tests. */
+  private readonly rush: number;
+  /** Which of the worlds this is. Those of the tests may be none. */
+  private readonly realm: Realm | undefined;
+  /** What the sign of this world says, for a while. */
+  private board: { at: number; people: number } | undefined;
   /** Test worlds may know what comes next. */
   private readonly omens: number[];
   private readonly calm: boolean;
@@ -595,7 +605,12 @@ export class Mundo {
     this.ctx = ctx;
     this.env = env;
     this.sql = ctx.storage.sql;
-    this.haste = Number(env.DOMINIOS_PRISA) || 1;
+    const { DOMINIOS_MUNDO: worlds } = env;
+    const isNamed = (name: string) =>
+      ctx.id.equals(worlds.idFromName(name) as never);
+    this.realm = realms(env).find((r) => isNamed(r.store));
+    this.rush = Number(env.DOMINIOS_PRISA) || 1;
+    this.haste = this.rush * (this.realm?.haste ?? 1);
     this.calm = env.DOMINIOS_SUERTE === "calma";
     this.omens = [...(env.DOMINIOS_SUERTE ?? "")].map(Number).filter(Boolean);
     this.sql.exec(SCHEMA);
@@ -607,9 +622,6 @@ export class Mundo {
       },
     });
     ctx.storage.transactionSync(() => this.modernize());
-    const { DOMINIOS_MUNDO: worlds } = env;
-    const isNamed = (name: string) =>
-      ctx.id.equals(worlds.idFromName(name) as never);
     this.role = (isNamed(NAME) && "new") || (isNamed(BEFORE) && "old") || null;
     this.moved = this.rows(`SELECT 1 FROM ${MARK}`).length > 0;
     if (this.role !== "new" || this.moved) {
@@ -800,14 +812,20 @@ export class Mundo {
             }
           : {};
       }
-      case "orden":
-        this.greet(body.seat);
-        this.trust(body.seat, body.pass, now);
-        return this.obey(body.seat, body.order, now);
+      case "orden": {
+        const seat = this.asHere(body.seat);
+        this.greet(seat);
+        this.trust(seat, body.pass, now);
+        return this.obey(seat, body.order, now);
+      }
+      case "cartel":
+        return this.sign(now);
+      case "bando":
+        return { faction: this.player(body.id)?.leader.faction ?? null };
       case "salir":
         return this.distrust(body.id);
       case "entrar":
-        return this.enter(body.seat, body.id, now);
+        return this.enter(this.asHere(body.seat), body.id, now);
       case "resultado":
         return this.settleBattle(body.id, body.outcome, now, true);
       case "faccion":
@@ -996,7 +1014,8 @@ export class Mundo {
    * that it runs with a calendar. */
   private dawn() {
     if (!this.rows("SELECT 1 FROM era").length) {
-      const start = Number(this.env.DOMINIOS_MAYO) || Date.now();
+      const start =
+        Number(this.env.DOMINIOS_MAYO) || this.realm?.opens || Date.now();
       this.sql.exec("INSERT INTO era VALUES (?)", start);
     }
   }
@@ -1264,6 +1283,51 @@ export class Mundo {
 
   // Orders --------------------------------------------------------------------
 
+  /** In the first world the faction is the one of the account. In the others
+   * each caudillo keeps the one chosen there. */
+  private asHere(seat: Seat): Seat {
+    const known = this.elective && this.player(seat.id);
+    return known
+      ? {
+          ...seat,
+          caudillo: { ...seat.caudillo, faction: known.leader.faction },
+        }
+      : seat;
+  }
+  private get elective() {
+    return this.realm !== undefined && this.realm.id !== MAIN.id;
+  }
+
+  /** Changes sides in this world, before having anything in it. */
+  private side(seat: Seat, faction: unknown) {
+    if (!(this.elective && natural(faction, 4))) {
+      refuse("Esa facción no se puede elegir acá.");
+    }
+    if (this.townsOf(seat.id).length) {
+      refuse("Ya gobernás un asentamiento y no podés cambiar de facción.");
+    }
+    seat.caudillo = { ...seat.caudillo, faction: faction as number };
+    this.distrust(seat.id);
+    this.greet(seat);
+  }
+
+  /** What the door of this world tells, to choose between it and others. */
+  private sign(now: number) {
+    if (!this.board || now - this.board.at > 60_000) {
+      const [{ people }] = this.rows<{ people: number }>(
+        "SELECT COUNT(DISTINCT owner) AS people FROM town WHERE owner IS NOT NULL"
+      );
+      this.board = { at: now, people };
+    }
+    const online = [...this.seen.values()].filter((s) => now - s.at < HERE);
+    return {
+      day: this.dayAt(now),
+      online: online.length,
+      people: this.board.people,
+      season: rule(73),
+    };
+  }
+
   private greet({ caudillo, id, user }: Seat) {
     const known = this.player(id);
     if (!known) {
@@ -1343,6 +1407,9 @@ export class Mundo {
     };
     switch (order.op) {
       case "estado":
+        break;
+      case "bando":
+        this.side(seat, order.faction);
         break;
       case "fundacion":
         this.firstTown(player, order, now);
@@ -4195,7 +4262,7 @@ export class Mundo {
 
   /** The hasty worlds of the tests also leave time to walk in. */
   private patience() {
-    return Math.max(3000, Math.round(WAIT / this.haste));
+    return Math.max(3000, Math.round(WAIT / this.rush));
   }
 
   /** Each side says whether it means to be there in person. */
@@ -4355,6 +4422,7 @@ export class Mundo {
           ...(empire && !cart && { empire }),
         },
       ],
+      world: this.realm?.id,
     };
   }
 
@@ -4816,7 +4884,7 @@ export class Mundo {
     );
     const player = this.player(owner);
     const towns = this.townsOf(owner);
-    if (!(player && towns.length) || now - seen > ASLEEP / this.haste) {
+    if (!(player && towns.length) || now - seen > ASLEEP / this.rush) {
       this.sql.exec("DELETE FROM fate WHERE owner=?", owner);
       return;
     }
@@ -5531,10 +5599,14 @@ export class Mundo {
   }
 
   /** When the season began and how many chapters of its history have. */
+  /** The day of the season, which in a fast world is shorter. */
+  private dayAt(now: number) {
+    const [era] = this.rows<{ start: number }>("SELECT start FROM era");
+    return Math.max(0, ((now - era.start) * this.haste) / (24 * HOUR));
+  }
   private era(now: number) {
     const [era] = this.rows<{ start: number }>("SELECT start FROM era");
-    const day = Math.max(0, ((now - era.start) * this.haste) / (24 * HOUR));
-    return { chapter: rule(71, day), start: era.start };
+    return { chapter: rule(71, this.dayAt(now)), start: era.start };
   }
 
   // What a player sees ----------------------------------------------------------
@@ -5703,6 +5775,7 @@ export class Mundo {
         : [],
       incoming,
       era: this.era(now),
+      faction: player?.leader.faction,
       hero: player && { healed: player.healed, home: player.home },
       limits: {
         mangrullo: [this.standing(id, LOOKOUT), this.limit(LOOKOUT, towns)],

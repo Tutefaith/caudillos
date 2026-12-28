@@ -2,6 +2,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { chat } from "./charla";
 import type { Bindings } from "./cuentas";
 import { world } from "./mundo";
+import { MAIN, opened, type Realm } from "./mundos";
 
 // Every night the world leaves a copy of itself in the database, so that a
 // mistake there never costs more than a day.
@@ -14,7 +15,11 @@ const LEFTOVERS = 20;
 
 /** Frees the towns of accounts that were deleted while the world was away. */
 export async function freeTowns(env: Bindings) {
-  const { ids } = await world<{ ids: string[] }>(env, "caudillos", {});
+  const all = opened(env);
+  const lists = await Promise.all(
+    all.map((realm) => world<{ ids: string[] }>(env, "caudillos", {}, realm))
+  );
+  const ids = [...new Set(lists.flatMap((l) => l.ids))];
   const { results } = await env.DOMINIOS_DB.prepare(
     'SELECT value AS id FROM json_each(?) WHERE value NOT IN (SELECT id FROM "user")'
   )
@@ -24,15 +29,25 @@ export async function freeTowns(env: Bindings) {
     throw new Error(`${results.length} caudillos sin cuenta`);
   }
   for (const { id } of results) {
-    await world(env, "olvidar", { id });
+    for (const realm of all) {
+      await world(env, "olvidar", { id }, realm);
+    }
     await chat(env, "olvidar", { id });
   }
 }
 
 export async function keepCopy(env: Bindings) {
+  for (const realm of opened(env)) {
+    await copy(env, realm);
+  }
+}
+
+async function copy(env: Bindings, realm: Realm) {
   const db: D1Database = env.DOMINIOS_DB;
-  const text = JSON.stringify(await world<object>(env, "respaldo", {}));
-  const day = new Date().toISOString().slice(0, 10);
+  const text = JSON.stringify(await world<object>(env, "respaldo", {}, realm));
+  // The first world signs with the day alone, as when it was the only one.
+  const mark = realm.id === MAIN.id ? "" : `${realm.id} `;
+  const day = mark + new Date().toISOString().slice(0, 10);
   const add = db.prepare("INSERT INTO backup (day,part,data) VALUES (?,?,?)");
   const parts: ReturnType<typeof add.bind>[] = [];
   for (let at = 0; at < text.length; at += PART) {
@@ -43,8 +58,8 @@ export async function keepCopy(env: Bindings) {
     ...parts,
     db
       .prepare(
-        "DELETE FROM backup WHERE day NOT IN (SELECT DISTINCT day FROM backup ORDER BY day DESC LIMIT ?)"
+        "DELETE FROM backup WHERE day LIKE ?1 AND day NOT IN (SELECT DISTINCT day FROM backup WHERE day LIKE ?1 ORDER BY day DESC LIMIT ?2)"
       )
-      .bind(KEEP),
+      .bind(`${mark}____-__-__`, KEEP),
   ]);
 }

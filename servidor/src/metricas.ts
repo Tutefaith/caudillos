@@ -3,6 +3,7 @@ import type { Census, Folk, sheet } from "./censo";
 import { chat } from "./charla";
 import type { Bindings } from "./cuentas";
 import { dayOf, world } from "./mundo";
+import type { Realm } from "./mundos";
 
 // Who plays, for how long and how well it runs. Everything stays in the
 // database of the game. Visits belong to an account and go away with it. The
@@ -347,14 +348,16 @@ async function outsiders(db: D1Database) {
 }
 
 /** The world counts itself at most every five minutes. */
-const censusOf = (env: Bindings, now: number, fresh: boolean) =>
-  lately("censo", 5 * MINUTE, fresh, async () => {
-    const before = await world<{ reads: number }>(env, "consumo", {});
-    const data = await world<Census>(env, "censo", {
-      out: await outsiders(env.DOMINIOS_DB),
-      since: daysAgo(now, 59),
-    });
-    const after = await world<{ reads: number }>(env, "consumo", {});
+const censusOf = (env: Bindings, now: number, fresh: boolean, realm: Realm) =>
+  lately(`censo ${realm.id}`, 5 * MINUTE, fresh, async () => {
+    const before = await world<{ reads: number }>(env, "consumo", {}, realm);
+    const data = await world<Census>(
+      env,
+      "censo",
+      { out: await outsiders(env.DOMINIOS_DB), since: daysAgo(now, 59) },
+      realm
+    );
+    const after = await world<{ reads: number }>(env, "consumo", {}, realm);
     return { ...data, read: after.reads - before.reads };
   });
 
@@ -373,8 +376,8 @@ interface Sight {
   where: string;
 }
 /** Who is playing right now and how many there were in the last day. */
-export const present = (env: Bindings, fresh: boolean) =>
-  lately("enlinea", 10_000, fresh, async () => {
+export const present = (env: Bindings, fresh: boolean, realm: Realm) =>
+  lately(`enlinea ${realm.id}`, 10_000, fresh, async () => {
     const now = Date.now();
     const { lists, read } = await survey(env.DOMINIOS_DB, [
       env.DOMINIOS_DB.prepare(
@@ -389,9 +392,12 @@ export const present = (env: Bindings, fresh: boolean) =>
       ).bind(Date.parse(`${dayOf(now)}T03:00:00Z`)),
     ]);
     const guests = lists[0] as Guest[];
-    const { seen } = await world<{ seen: Sight[] }>(env, "presentes", {
-      ids: guests.map((g) => g.id),
-    });
+    const { seen } = await world<{ seen: Sight[] }>(
+      env,
+      "presentes",
+      { ids: guests.map((g) => g.id) },
+      realm
+    );
     const sights = new Map(seen.map((s) => [s.id, s]));
     return {
       crowd: lists[1],
@@ -432,8 +438,8 @@ interface Visit {
 const CROWD = 1500;
 
 /** Everybody who played in the last thirty days, day by day. */
-export const players = (env: Bindings, fresh: boolean) =>
-  lately("jugadores", MINUTE, fresh, async () => {
+export const players = (env: Bindings, fresh: boolean, realm: Realm) =>
+  lately(`jugadores ${realm.id}`, MINUTE, fresh, async () => {
     const now = Date.now();
     const month = daysAgo(now, 29);
     const db = env.DOMINIOS_DB;
@@ -452,7 +458,7 @@ export const players = (env: Bindings, fresh: boolean) =>
           .bind(month),
       ]),
       // The page asks for the numbers first, which already count the world.
-      censusOf(env, now, false),
+      censusOf(env, now, false, realm),
     ]);
     const accounts = new Map((lists[1] as Account[]).map((a) => [a.id, a]));
     const chiefs = new Map(folk.people.map((p) => [p.id, p]));
@@ -494,7 +500,7 @@ export const players = (env: Bindings, fresh: boolean) =>
   });
 
 /** What somebody has built and done, for their page of the panel. */
-export async function player(env: Bindings, who: unknown) {
+export async function player(env: Bindings, who: unknown, realm: Realm) {
   const account = await env.DOMINIOS_DB.prepare(
     `SELECT id, name, id IN (SELECT user_id FROM staff) AS staff, id IN (SELECT user_id FROM apart) AS apart FROM "user" WHERE username=?`
   )
@@ -504,7 +510,12 @@ export async function player(env: Bindings, who: unknown) {
     return { player: null };
   }
   const { id, ...rest } = account;
-  const page = await world<ReturnType<typeof sheet>>(env, "ficha", { id });
+  const page = await world<ReturnType<typeof sheet>>(
+    env,
+    "ficha",
+    { id },
+    realm
+  );
   return { player: { ...rest, ...page } };
 }
 
@@ -589,10 +600,10 @@ function factions(people: Folk[]) {
 }
 
 /** Everything else the owner of the game sees in the panel. */
-export const metrics = (env: Bindings, fresh = false) =>
+export const metrics = (env: Bindings, fresh: boolean, realm: Realm) =>
   lately("metricas", MINUTE, fresh, () => measure(env, fresh));
 
-async function measure(env: Bindings, fresh: boolean) {
+async function measure(env: Bindings, fresh: boolean, realm: Realm) {
   const db = env.DOMINIOS_DB;
   const now = Date.now();
   const today = dayOf(now);
@@ -664,7 +675,7 @@ async function measure(env: Bindings, fresh: boolean) {
         "SELECT (SELECT COUNT(*) FROM outsider) AS apart, (SELECT MIN(day) FROM tally) AS since"
       ),
     ]),
-    censusOf(env, now, fresh),
+    censusOf(env, now, fresh, realm),
     lately("charla", 5 * MINUTE, fresh, () =>
       chat<{ days: unknown[] }>(env, "cuenta", {
         now: Date.parse(`${month}T03:00:00Z`),

@@ -2,6 +2,7 @@ import type { DurableObjectState, WebSocket } from "@cloudflare/workers-types";
 import type { Bindings } from "./cuentas";
 import { command, Field, LEAVE, readOrder, TAKE, type Turn } from "./motor";
 import { world } from "./mundo";
+import { realmOf } from "./mundos";
 
 declare const WebSocketPair: new () => { 0: WebSocket; 1: WebSocket };
 
@@ -25,6 +26,8 @@ export interface Fight {
   place: string;
   setup: number[];
   sides: [Side, Side];
+  /** The world it belongs to. Before there were several, none. */
+  world?: string;
 }
 interface Room extends Fight {
   done: boolean;
@@ -246,10 +249,12 @@ export class Batalla {
       field.finish();
     }
     room.done = true;
-    await world(this.env, "resultado", {
-      id: room.id,
-      outcome: field.outcome(),
-    });
+    await world(
+      this.env,
+      "resultado",
+      { id: room.id, outcome: field.outcome() },
+      realmOf(this.env, room.world)
+    );
     // A spare turn lets browsers that keep one in reserve reach the last.
     this.broadcast([room.turn + 1]);
     this.broadcast([room.turn + 2]);

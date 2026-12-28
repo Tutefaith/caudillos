@@ -27,12 +27,15 @@ import {
   touch,
 } from "./metricas";
 import { type Pass, Refusal, world } from "./mundo";
+import { MAIN, opened, type Realm, realmOf, signs } from "./mundos";
 
 export interface Bindings {
   DOMINIOS_AUTH_SECRET: string;
   DOMINIOS_BATALLA: DurableObjectNamespace;
   DOMINIOS_CHARLA: DurableObjectNamespace;
   DOMINIOS_DB: D1Database;
+  /** When the double speed world opens, as a date. */
+  DOMINIOS_DOBLE?: string;
   DOMINIOS_JUEGO: RateLimit;
   DOMINIOS_LIMIT: RateLimit;
   /** When the season of a new world begins, if it is not right away. */
@@ -64,6 +67,7 @@ const PRIVATE = new Set([
   "engine",
   "caudillo",
   "mundo",
+  "mundos",
   "pulso",
   "metricas",
   "enlinea",
@@ -125,6 +129,8 @@ interface Command {
   seen?: boolean;
   /** The player a page of the panel is about. */
   who?: string;
+  /** The world it is about. Without one, the first. */
+  world?: string;
 }
 interface Snapshot {
   ai: { aiTime: number; raid: number; round: number };
@@ -327,6 +333,8 @@ async function profile(env: Bindings, user: Player, load = false) {
     staff: row?.staff ? true : undefined,
     // Tells the game that this server has where to talk.
     chat: true,
+    // Where one can play, now or soon.
+    worlds: signs(env),
     // How this account may enter.
     google: hasGoogle(env) ? row?.doors?.includes("google") : undefined,
     password: row?.doors?.includes("credential"),
@@ -398,7 +406,7 @@ async function enter(
         .run();
       throw cause;
     }
-    await leaveWorld(env, resetUser);
+    await leaveWorlds(env, resetUser);
   }
   const result =
     action === "register"
@@ -530,7 +538,7 @@ async function saveLeader(env: Bindings, input: Command, user: Player) {
       409
     );
   }
-  await leaveWorld(env, user.id);
+  await leaveWorlds(env, user.id);
   return reply(await profile(env, user));
 }
 
@@ -554,10 +562,42 @@ const passOf = (headers: Headers, end: Date): Pass | undefined => {
   return key ? { key, until: new Date(end).getTime() } : undefined;
 };
 
-/** The world stops trusting the sessions of somebody. If it does not answer,
- * nobody is playing, and its trust lasts ten minutes at most. */
-const leaveWorld = (env: Bindings, id: string) =>
-  world(env, "salir", { id }).catch(() => undefined);
+/** The worlds stop trusting the sessions of somebody. If one does not answer,
+ * nobody is playing there, and its trust lasts ten minutes at most. */
+const leaveWorlds = (env: Bindings, id: string) =>
+  Promise.all(
+    opened(env).map((realm) =>
+      world(env, "salir", { id }, realm).catch(() => undefined)
+    )
+  );
+
+/** The world somebody asked for. */
+const place = (env: Bindings, id: unknown): Realm => {
+  const realm = realmOf(env, id);
+  if (!realm) {
+    throw new Refusal("Ese mundo todavía no abrió.");
+  }
+  return realm;
+};
+
+/** How each open world goes, to choose one. A silent one is left out. */
+async function doors(env: Bindings, user: Player) {
+  const open = await Promise.all(
+    opened(env).map(async (realm) => {
+      const [sign, mine] = await Promise.all([
+        world<object>(env, "cartel", {}, realm),
+        world<{ faction: number | null }>(
+          env,
+          "faccion",
+          { id: user.id },
+          realm
+        ),
+      ]).catch(() => []);
+      return sign && { ...sign, id: realm.id, mine: mine.faction };
+    })
+  );
+  return reply({ open: open.filter(Boolean), user: user.name });
+}
 
 /** Whom the world already knows plays with a single trip. Nothing if the
  * accounts have to say who it is. */
@@ -576,7 +616,8 @@ async function playKnown(
     const known = await world<{ id?: string; state?: object }>(
       env,
       "conocido",
-      { id, name, order }
+      { id, name, order },
+      place(env, input.world)
     );
     if (!known.id) {
       return null;
@@ -628,11 +669,12 @@ async function playWorld(
     return error("Creá tu caudillo para entrar al mundo.");
   }
   try {
-    const state = await world<object>(env, "orden", {
-      order: input.order,
-      pass,
-      seat,
-    });
+    const state = await world<object>(
+      env,
+      "orden",
+      { order: input.order, pass, seat },
+      place(env, input.world)
+    );
     return reply({ ...state, user: user.name });
   } catch (cause) {
     if (cause instanceof Refusal) {
@@ -652,15 +694,16 @@ async function leaveAccount(
 ) {
   if (action === "logout") {
     const out = await auth.api.signOut({ headers, returnHeaders: true });
-    await leaveWorld(env, id);
+    await leaveWorlds(env, id);
     return reply({ user: null }, 200, out.headers);
   }
   const { password } = await profile(env, { id, name: input.name });
   if (password && !validPassword(input.password)) {
     return error("Introduce tu contraseña.", 403);
   }
-  // The towns leave with the account. If the world is not there, neither goes.
-  await world(env, "faccion", { id });
+  // The towns leave with the account. If a world is not there, neither goes.
+  const all = opened(env);
+  await Promise.all(all.map((realm) => world(env, "faccion", { id }, realm)));
   // Without a password, only a session of today may do it.
   const gone = await auth.api
     .deleteUser({
@@ -681,7 +724,7 @@ async function leaveAccount(
     );
   }
   await Promise.all([
-    world(env, "olvidar", { id }),
+    ...all.map((realm) => world(env, "olvidar", { id }, realm)),
     chat(env, "olvidar", { id }),
   ]);
   return reply({ user: null }, 200, gone.headers);
@@ -699,15 +742,16 @@ async function forStaff(
   }
   const { act, days, message, who } = input;
   const fresh = input.fresh === true;
+  const realm = realmOf(env, input.world) ?? MAIN;
   const answers: Record<string, () => Promise<object>> = {
     apartar: () => setApart(env.DOMINIOS_DB, who, act === "apartar"),
     denuncias: () => chat<object>(env, action, {}),
-    enlinea: () => present(env, fresh),
-    jugador: () => player(env, who),
-    jugadores: () => players(env, fresh),
-    metricas: () => metrics(env, fresh),
+    enlinea: () => present(env, fresh, realm),
+    jugador: () => player(env, who, realm),
+    jugadores: () => players(env, fresh, realm),
+    metricas: () => metrics(env, fresh, realm),
     resolver: () => chat<object>(env, action, { act, days, message }),
-    respaldo: () => world<object>(env, action, {}),
+    respaldo: () => world<object>(env, action, {}, realm),
   };
   const data = await answers[action]();
   return reply({ ...data, user: user.name });
@@ -863,24 +907,31 @@ async function authenticated(
     const { expiresAt } = session.session;
     return playWorld(env, input, user, passOf(headers, expiresAt));
   }
+  if (action === "mundos") {
+    return doors(env, user);
+  }
   if (action === "caudillo") {
-    const { faction } = await world<{ faction: number | null }>(
-      env,
-      "faccion",
-      { id: user.id }
-    );
-    if (faction !== null && input.caudillo?.faction !== faction) {
-      return error(
-        "Tu caudillo ya gobierna un asentamiento y no puede cambiar de facción.",
-        409
-      );
-    }
-    return saveLeader(env, input, user);
+    return changeLeader(env, input, user);
   }
   if (action === "save") {
     return saveGame(env, input, user);
   }
   return reply(await profile(env, user, action === "load"));
+}
+
+/** The faction of the account is the one of the first world. In the others it
+ * is chosen when arriving. */
+async function changeLeader(env: Bindings, input: Command, user: Player) {
+  const { faction } = await world<{ faction: number | null }>(env, "faccion", {
+    id: user.id,
+  });
+  if (faction !== null && input.caudillo?.faction !== faction) {
+    return error(
+      "Tu caudillo ya gobierna un asentamiento y no puede cambiar de facción.",
+      409
+    );
+  }
+  return saveLeader(env, input, user);
 }
 
 async function insider(
@@ -950,7 +1001,31 @@ async function enterChat(request: Request, env: Bindings, url: URL) {
   const guest = await greet(request, env, url);
   return guest instanceof Response
     ? guest
-    : connect(env.DOMINIOS_CHARLA, chatRoom, {}, guest.seat);
+    : talkIn(env, guest.seat, realmOf(env, url.searchParams.get("mundo")));
+}
+/** The chat is one, with rooms for each world and letters for everybody. */
+async function talkIn(
+  env: Bindings,
+  seat: NonNullable<Awaited<ReturnType<typeof seatOf>>>,
+  realm?: Realm
+) {
+  if (!realm) {
+    return error("Ese mundo todavía no abrió.", 409);
+  }
+  const at = realm.id === MAIN.id ? "" : realm.id;
+  const { faction } = at
+    ? await world<{ faction: number | null }>(
+        env,
+        "bando",
+        { id: seat.id },
+        realm
+      )
+    : { faction: null };
+  const caudillo = {
+    ...seat.caudillo,
+    faction: faction ?? seat.caudillo.faction,
+  };
+  return connect(env.DOMINIOS_CHARLA, chatRoom, {}, { ...seat, at, caudillo });
 }
 
 async function enterRoom(request: Request, env: Bindings, url: URL) {
@@ -987,18 +1062,20 @@ async function enterBattle(request: Request, env: Bindings, url: URL) {
   }
   try {
     const id = url.searchParams.get("id") ?? "";
-    const place = await world<{ fight: { id: string } }>(env, "entrar", {
-      id,
-      seat: guest.seat,
-    });
+    const field = await world<{ fight: { id: string } }>(
+      env,
+      "entrar",
+      { id, seat: guest.seat },
+      place(env, url.searchParams.get("mundo"))
+    );
     return await connect(
       env.DOMINIOS_BATALLA,
-      place.fight.id,
+      field.fight.id,
       {
         desde: String(Number(url.searchParams.get("desde")) || 0),
         version: guest.version,
       },
-      place
+      field
     );
   } catch (cause) {
     if (cause instanceof Refusal) {

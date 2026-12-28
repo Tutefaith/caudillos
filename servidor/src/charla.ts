@@ -57,6 +57,7 @@ CREATE INDEX IF NOT EXISTS message_room ON message (room, id);
 CREATE INDEX IF NOT EXISTS message_author ON message (author, at);
 CREATE TABLE IF NOT EXISTS mute (person TEXT NOT NULL, other TEXT NOT NULL, PRIMARY KEY (person, other));
 CREATE TABLE IF NOT EXISTS seen (person TEXT NOT NULL, room TEXT NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (person, room));
+CREATE TABLE IF NOT EXISTS side (person TEXT NOT NULL, world TEXT NOT NULL, faction INTEGER NOT NULL, PRIMARY KEY (person, world)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS ban (person TEXT PRIMARY KEY, until INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS report (message INTEGER NOT NULL, reporter TEXT NOT NULL, author TEXT NOT NULL, why TEXT NOT NULL, at INTEGER NOT NULL, text TEXT NOT NULL, room TEXT NOT NULL, before TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (message, reporter));
 CREATE TABLE IF NOT EXISTS reaction (message INTEGER NOT NULL, person TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (message, person, kind)) WITHOUT ROWID;
@@ -94,11 +95,16 @@ export function prepare(sql: Pick<SqlStorage, "exec">) {
 }
 
 export interface Guest {
+  /** The world they come from, or nothing if it is the first. */
+  at?: string;
   caudillo: { faction: number; first: string; last: string };
   id: string;
   user: string;
 }
 interface Person {
+  /** The world on screen: "" is the first one. */
+  at: string;
+  /** Their side in that world. */
   faction: number;
   id: string;
   /** Who may write to them: "todos", "aliados" or "nadie". */
@@ -165,9 +171,14 @@ export function clean(value: unknown) {
     .join("");
 }
 const pair = (a: string, b: string) => `d:${[a, b].sort().join(":")}`;
+// The rooms of the first world have the names of when it was the only one.
+const worldRoom = ({ at }: Person) => (at ? `mundo@${at}` : "mundo");
+const factionRoom = ({ at, faction }: Person) =>
+  at ? `f:${faction}@${at}` : `f:${faction}`;
+const isWorld = (room: string) => room.startsWith("mundo");
 const inside = (room: string, person: Person) =>
-  (room === "mundo" && person.world !== 0) ||
-  room === `f:${person.faction}` ||
+  (room === worldRoom(person) && person.world !== 0) ||
+  room === factionRoom(person) ||
   (room.startsWith("d:") && room.slice(2).split(":").includes(person.id));
 
 /** The names written with @, without repeating. */
@@ -178,8 +189,14 @@ export const called = (text: string) => [
     )
   ),
 ];
+/** The side of `p` in a world, as a column. The first is in their own row. */
+const side = (at: string) =>
+  /^[a-z]+$/.test(at)
+    ? `COALESCE((SELECT faction FROM side WHERE person=p.id AND world='${at}'),p.faction) AS faction`
+    : "p.faction";
 const seat = (socket: WebSocket): Person =>
   ({
+    at: "",
     letters: "todos",
     mentions: 1,
     world: 1,
@@ -281,17 +298,27 @@ export class Charla {
   // Coming and going ----------------------------------------------------------
 
   private enter(request: Request) {
-    const { caudillo, id, user }: Guest = JSON.parse(
+    const { at = "", caudillo, id, user }: Guest = JSON.parse(
       decodeURIComponent(request.headers.get("x-seat") ?? "null")
     );
     const name = clean(`${caudillo.first} ${caudillo.last}`);
-    const [person] = this.rows<Person>(
-      "INSERT INTO person (id,user,name,faction) VALUES (?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET user=?2, name=?3, faction=?4 RETURNING *",
+    const { faction } = caudillo;
+    const [row] = this.rows<Omit<Person, "at">>(
+      `INSERT INTO person (id,user,name,faction) VALUES (?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET user=?2, name=?3${at ? "" : ", faction=?4"} RETURNING *`,
       id,
       user,
       name,
-      caudillo.faction
+      faction
     );
+    if (at) {
+      this.sql.exec(
+        "INSERT INTO side (person,world,faction) VALUES (?1,?2,?3) ON CONFLICT(person,world) DO UPDATE SET faction=?3",
+        id,
+        at,
+        faction
+      );
+    }
+    const person: Person = { ...row, at, faction };
     for (const old of this.ctx.getWebSockets(id).slice(TABS - 1)) {
       old.close(1000, "Otra pestaña");
     }
@@ -358,7 +385,8 @@ export class Charla {
       case "silenciar":
       case "escuchar": {
         const other =
-          this.find(told.who) ?? refuse("No encontramos a esa persona.");
+          this.find(told.who, person.at) ??
+          refuse("No encontramos a esa persona.");
         if (other.id === person.id) {
           return;
         }
@@ -370,7 +398,7 @@ export class Charla {
           other.id
         );
         for (const tab of this.ctx.getWebSockets(person.id)) {
-          this.welcome(tab, person);
+          this.welcome(tab, seat(tab));
         }
         return;
       }
@@ -380,9 +408,12 @@ export class Charla {
     }
   }
 
-  private find(user: unknown) {
+  private find(user: unknown, at: string) {
     return typeof user === "string"
-      ? this.rows<Person>("SELECT * FROM person WHERE user=?", user)[0]
+      ? this.rows<Person>(
+          `SELECT p.*, ${side(at)} FROM person p WHERE user=?`,
+          user
+        )[0]
       : undefined;
   }
 
@@ -392,15 +423,15 @@ export class Charla {
   private roomOf(person: Person, room: unknown) {
     if (room === "mundo") {
       return person.world
-        ? room
+        ? worldRoom(person)
         : refuse("No estás en Mundo. Podés volver desde Ajustes de la charla.");
     }
     if (room === "faccion") {
-      return `f:${person.faction}`;
+      return factionRoom(person);
     }
     const other =
       typeof room === "string" && room.startsWith("@")
-        ? this.find(room.slice(1))
+        ? this.find(room.slice(1), person.at)
         : undefined;
     if (!other) {
       return refuse("Esa persona todavía no entró a la charla.");
@@ -412,7 +443,7 @@ export class Charla {
 
   private label(person: Person, room: string) {
     if (!room.startsWith("d:")) {
-      return room === "mundo" ? room : "faccion";
+      return isWorld(room) ? "mundo" : "faccion";
     }
     const other = this.otherIn(person, room);
     return other ? `@${other.user}` : null;
@@ -422,7 +453,10 @@ export class Charla {
       .slice(2)
       .split(":")
       .find((k) => k !== person.id);
-    return this.rows<Person>("SELECT * FROM person WHERE id=?", id ?? "")[0];
+    return this.rows<Person>(
+      `SELECT p.*, ${side(person.at)} FROM person p WHERE id=?`,
+      id ?? ""
+    )[0];
   }
 
   /** Those the staff silenced neither write nor react. */
@@ -472,7 +506,7 @@ export class Charla {
   private visible(person: Person, id: unknown) {
     const [message] = Number.isSafeInteger(id)
       ? this.rows<Message>(
-          `SELECT m.*, p.user, p.name, p.faction FROM message m JOIN person p ON p.id=m.author
+          `SELECT m.*, p.user, p.name, ${side(person.at)} FROM message m JOIN person p ON p.id=m.author
            LEFT JOIN message r ON r.id=m.thread AND m.thread>0
            WHERE m.id=? AND m.hidden=0 AND COALESCE(r.hidden,0)=0`,
           id as number
@@ -520,17 +554,17 @@ export class Charla {
     }
     const all = called(line)
       .slice(0, CALLS)
-      .flatMap((user) => this.find(user) ?? [])
+      .flatMap((user) => this.find(user, person.at) ?? [])
       .filter(
         (p) =>
           p.id !== person.id &&
-          (where === "mundo" || p.faction === person.faction)
+          (isWorld(where) || p.faction === person.faction)
       );
     if (all.length > NAMES) {
       refuse(`Podés nombrar hasta ${NAMES} personas por mensaje.`);
     }
     const reached = (p: Person) =>
-      where !== "mundo" || Boolean(p.world && p.mentions);
+      !isWorld(where) || Boolean(p.world && p.mentions);
     const named = all.filter(reached);
     if (named.length) {
       const before = this.rows<{ names: string }>(
@@ -652,7 +686,7 @@ export class Charla {
     const found = this.visible(person, id);
     const root = found.thread ? this.visible(person, found.thread) : found;
     const answers = this.rows<Message>(
-      `SELECT m.*, p.user, p.name, p.faction FROM message m JOIN person p ON p.id=m.author
+      `SELECT m.*, p.user, p.name, ${side(person.at)} FROM message m JOIN person p ON p.id=m.author
        WHERE m.thread=?1 AND m.thread>0 AND m.hidden=0 AND m.author NOT IN (${SILENT}?2)
        ORDER BY m.id DESC LIMIT ${ANSWERS}`,
       root.id,
@@ -724,7 +758,7 @@ export class Charla {
     );
     const found = new Map<string, Person>();
     for (const [, who] of this.audience(
-      room === "faccion" ? `f:${person.faction}` : "mundo",
+      room === "faccion" ? factionRoom(person) : worldRoom(person),
       muted
     )) {
       if (
@@ -768,12 +802,15 @@ export class Charla {
       next.world,
       person.id
     );
+    const { letters: who, mentions: named, world } = next;
     for (const tab of this.ctx.getWebSockets(person.id)) {
-      tab.serializeAttachment(next);
-      if (next.world === person.world) {
-        this.tell(tab, { settings: this.settings(next), t: "ajustes" });
+      // Each page may be at another world.
+      const there = { ...seat(tab), letters: who, mentions: named, world };
+      tab.serializeAttachment(there);
+      if (world === person.world) {
+        this.tell(tab, { settings: this.settings(there), t: "ajustes" });
       } else {
-        this.welcome(tab, next);
+        this.welcome(tab, there);
       }
     }
   }
@@ -886,7 +923,7 @@ export class Charla {
   /** The threads this person takes part in and what is new in each. */
   private following(person: Person) {
     return this.rows<Message & { last: number; unread: number }>(
-      `SELECT r.*, p.user, p.name, p.faction,
+      `SELECT r.*, p.user, p.name, ${side(person.at)},
          (SELECT MAX(id) FROM message WHERE thread=r.id AND thread>0 AND hidden=0) AS last,
          (SELECT COUNT(*) FROM message a WHERE a.thread=r.id AND a.thread>0 AND a.id>f.seen AND a.hidden=0 AND a.author<>?1
             AND a.author NOT IN (${SILENT}?1) AND a.id NOT IN (SELECT message FROM mention WHERE person=?1)) AS unread
@@ -904,7 +941,7 @@ export class Charla {
   }
   private mentionsOf(person: Person) {
     return this.rows<Message>(
-      `SELECT m.*, p.user, p.name, p.faction FROM mention x JOIN message m ON m.id=x.message JOIN person p ON p.id=m.author
+      `SELECT m.*, p.user, p.name, ${side(person.at)} FROM mention x JOIN message m ON m.id=x.message JOIN person p ON p.id=m.author
        LEFT JOIN message r ON r.id=m.thread AND m.thread>0
        WHERE x.person=?1 AND m.hidden=0 AND COALESCE(r.hidden,0)=0 AND m.author NOT IN (${SILENT}?1)
        ORDER BY x.message DESC LIMIT ${MENTIONS}`,
@@ -918,7 +955,7 @@ export class Charla {
   private welcome(socket: WebSocket, person: Person) {
     const past = (room: string) =>
       this.rows<Message>(
-        `SELECT m.*, p.user, p.name, p.faction FROM message m JOIN person p ON p.id=m.author
+        `SELECT m.*, p.user, p.name, ${side(person.at)} FROM message m JOIN person p ON p.id=m.author
          WHERE m.room=?1 AND m.thread=0 AND m.hidden=0 AND m.author NOT IN (SELECT other FROM mute WHERE person=?2)
          ORDER BY m.id DESC LIMIT ${HISTORY}`,
         room,
@@ -955,8 +992,8 @@ export class Charla {
         person.id
       ).map((r) => r.user),
       rooms: [
-        ...(person.world ? [open("mundo")] : []),
-        open(`f:${person.faction}`),
+        ...(person.world ? [open(worldRoom(person))] : []),
+        open(factionRoom(person)),
         ...letters,
       ],
       settings: this.settings(person),
@@ -1103,6 +1140,7 @@ export class Charla {
     this.sql.exec("DELETE FROM follow WHERE person=?", id);
     this.tidy();
     this.sql.exec("DELETE FROM person WHERE id=?", id);
+    this.sql.exec("DELETE FROM side WHERE person=?", id);
     this.sql.exec("DELETE FROM mute WHERE person=?1 OR other=?1", id);
     this.sql.exec("DELETE FROM seen WHERE person=?", id);
     this.sql.exec("DELETE FROM ban WHERE person=?", id);
