@@ -7,6 +7,32 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-11",
+    title: "Avisos en el celular",
+    items: [
+      {
+        title: "Enterate con el juego cerrado",
+        text: "Ahora el juego te puede avisar cuando sale un ataque hacia un pueblo tuyo, termina una obra o se llena el galpón. Se activa en el menú, en Avisos en el celular, y elegís cuáles recibir. En iPhone, primero agregá el juego a la pantalla de inicio. Fue idea de un jugador, en Discord.",
+        video: AT + "2026-12-28-11-avisos.mp4",
+        poster: AT + "2026-12-28-11-avisos.jpg",
+        alt: "En el menú se toca Avisos en el celular, se activan y quedan marcados ataques, obras y galpones. Después se desmarca galpones.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-28-10",
+    title: "Carretas que salen solas",
+    items: [
+      {
+        title: "Envíos programados entre tus pueblos",
+        text: "En el mercado, al mandar recursos a otro pueblo tuyo, elegí cada cuántas horas se repite, o a qué hora sale todos los días. Siguen saliendo aunque cierres el juego. No mandan lo que allá no entra ni lo que tu gente necesita para comer, y los cancelás cuando quieras. Fue idea de un jugador en el Discord.",
+        video: AT + "2026-12-28-10-envios.mp4",
+        poster: AT + "2026-12-28-10-envios.jpg",
+        alt: "En el mercado de Rincón se eligen 500 de madera para San Roque y Cada 4 horas. Se toca Programar y el envío queda en la lista, con lo que falta para el próximo.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-9",
     title: "Los recursos de todos tus pueblos",
     items: [
@@ -269,6 +295,16 @@ export const UPDATES = [
 
 const KEY = "caudillos-novedades";
 const dated = (id) => /^\d{4}-\d\d-\d\d(-\d+)?$/.test(id ?? "");
+/** Which of two updates came later. The tenth of a day goes after the ninth,
+ * which as text it does not. */
+export function later(a, b) {
+  const [one, other] = [a, b].map((id) => id.split("-").map(Number));
+  for (let n = 0; n < 4; n++) {
+    const more = (one[n] ?? 0) - (other[n] ?? 0);
+    if (more) return more;
+  }
+  return 0;
+}
 /** The last update this browser was shown, or "" if there is none. */
 export function lastSeen(store) {
   try {
@@ -292,7 +328,7 @@ function keep(store, id) {
  * every time, so there it only opens from the menu. */
 export function pending(updates, { veteran, store }) {
   const [latest] = updates;
-  if (!latest || lastSeen(store) >= latest.id) return null;
+  if (!latest || later(lastSeen(store), latest.id) >= 0) return null;
   return keep(store, latest.id) && veteran ? latest : null;
 }
 const MONTHS =

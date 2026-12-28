@@ -29,6 +29,16 @@ export function keep(id) {
     localStorage.setItem(KEY, id);
   } catch {}
 }
+/** The world of a notice somebody touched. It leaves the address. */
+export function asked() {
+  const url = new URL(location.href),
+    id = url.searchParams.get("mundo");
+  if (!id) return null;
+  url.searchParams.delete("mundo");
+  history.replaceState(null, "", url.pathname + url.search + url.hash);
+  keep(id);
+  return id;
+}
 /** Where a world keeps its own things, new in every season. The first one uses
  * the names from when there was no other. */
 export const shelf = (id, store = () => localStorage, season = 1) => {

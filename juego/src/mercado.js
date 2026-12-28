@@ -75,3 +75,51 @@ export function within(offers, town) {
 /** Offers somebody made to one of my towns by name. */
 export const proposals = (offers, towns) =>
   offers.filter((o) => !o.mine && towns.some((t) => t.id === o.to));
+
+/** Hours between the loads that leave on their own. Zero is only once. */
+export const EVERY = [0, 1, 2, 3, 4, 6, 8, 12, 24];
+export const DAILY = 24;
+export const CONVOYS = 5; // that each market may have
+const two = (n) => String(n).padStart(2, "0");
+/** An hour of the day as the clock of whoever is looking says it. */
+export const clockOf = (t) => {
+  const date = new Date(t);
+  return `${two(date.getHours())}:${two(date.getMinutes())}`;
+};
+/** Next time that clock says an hour, from a moment on. */
+export function nextTime(clock, now) {
+  const [h, m] = /^\d\d:\d\d/.test(clock) ? clock.split(":").map(Number) : [];
+  if (h === undefined) return null;
+  const date = new Date(now);
+  date.setHours(h, m, 0, 0);
+  if (date.getTime() <= now) date.setDate(date.getDate() + 1);
+  return date.getTime();
+}
+export const rhythm = (every, at) =>
+  every === DAILY
+    ? `Todos los días a las ${clockOf(at)}`
+    : every === 1
+      ? "Cada hora"
+      : `Cada ${every} horas`;
+/** What stops some loads from being arranged, or nothing. What is in the store
+ * now does not matter: each one takes what there is. */
+export function arranging({ goods, most, already }) {
+  if (already >= CONVOYS)
+    return `Ya programaste ${CONVOYS} envíos desde este mercado. Cancelá uno para sumar otro.`;
+  const load = total(goods);
+  if (load > most)
+    return `Por viaje entran ${fmt(most)}, y elegiste ${fmt(load)}.`;
+  return "";
+}
+/** How the last one went, if it did not take everything. */
+export function shortfall({ loot, sent, why }) {
+  if (sent < 0 || sent >= total(loot)) return "";
+  const cause =
+    {
+      carretas: "faltaban carretas libres",
+      lleno: "allá no entraba más",
+    }[why] ?? "no había más en el galpón";
+  return sent
+    ? `La última salió con ${fmt(sent)}: ${cause}.`
+    : `La última no salió: ${cause}.`;
+}
