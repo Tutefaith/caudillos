@@ -979,5 +979,329 @@
     "licencia": "CC BY 2.0",
     "restricciones": "",
     "procedencia": "Congreso Nacional"
+  },
+  "page-asuncion": {
+    "archivo": "Asunción in 1853.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Asunci%C3%B3n_in_1853.png",
+    "autor": "Thomas Jefferson Page (1808-1899)",
+    "fecha": "1859",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Google Books"
+  },
+  "page-cabildo": {
+    "archivo": "Page-AsuncionCabildo-1854.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Page-AsuncionCabildo-1854.jpg",
+    "autor": "Thomas Page",
+    "fecha": "circa 1854 date QS:P,+1854-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "[1]"
+  },
+  "demersay-francia": {
+    "archivo": "José Gaspar Rodríguez de Francia.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Jos%C3%A9_Gaspar_Rodr%C3%ADguez_de_Francia.jpg",
+    "autor": "Alfredo L. Demersay",
+    "fecha": "",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Imagen provista por el Museo Histórico Nacional de Uruguay"
+  },
+  "ciudadela": {
+    "archivo": "Pirámide de la Ciudadela de Tucumán.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Pir%C3%A1mide_de_la_Ciudadela_de_Tucum%C3%A1n.JPG",
+    "autor": "",
+    "fecha": "1895",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Memorias del General Gregorio Aráoz de la Madrid. Publicación Oficial. Tomo I. Buenos Aires. Lit., Imp. y Encuad., Guillermo Kraft. Calle Cuyo 1124. 1895."
+  },
+  "pueyrredon-belgrano": {
+    "archivo": "Belgrano PP.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Belgrano_PP.jpg",
+    "autor": "Prilidiano Pueyrredón",
+    "fecha": "19 th century date QS:P571,+1850-00-00T00:00:00Z/7",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "here"
+  },
+  "villar-salta": {
+    "archivo": "Battle of Salta.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Battle_of_Salta.jpg",
+    "autor": "Rafael del Villar (1873-1952)",
+    "fecha": "1947",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://www.portaldesalta.gov.ar/batalla.htm"
+  },
+  "orbigny-aymaras": {
+    "archivo": "Indiens et métis de la nation Aïmara, de La Paz et de ses environs. République de Bolivia..jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Indiens_et_m%C3%A9tis_de_la_nation_A%C3%AFmara,_de_La_Paz_et_de_ses_environs._R%C3%A9publique_de_Bolivia..jpg",
+    "autor": "Alcide d'Orbigny (book author)",
+    "fecha": "1844",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "LL , Proyecto Tuja"
+  },
+  "mhn-azurduy": {
+    "archivo": "Museo Histórico Nacional - Juana Azurduy.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Museo_Hist%C3%B3rico_Nacional_-_Juana_Azurduy.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "2017-07-30 12:47:29",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo Histórico Nacional"
+  },
+  "firma-azurduy": {
+    "archivo": "Firma de Juana Azurduy.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Firma_de_Juana_Azurduy.jpg",
+    "autor": "Juana Azurduy",
+    "fecha": "2017-07-30 13:22:03",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo Histórico Nacional"
+  },
+  "desmadryl-ohiggins": {
+    "archivo": "Bernardo O´higgins Galería nacional.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Bernardo_O%C2%B4higgins_Galer%C3%ADa_nacional.jpg",
+    "autor": "Narcisse Edmond Joseph Desmadryl",
+    "fecha": "1854",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "“Galería nacional, o, Colección de biografías i retratos de hombres celebres de Chile”"
+  },
+  "carmona-bueras": {
+    "archivo": "Carga de Bueras.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Carga_de_Bueras.jpg",
+    "autor": "Pedro León Carmona (1853-1899)",
+    "fecha": "Unknown date",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Colección del Museo Histórico Nacional"
+  },
+  "gericault-maipu": {
+    "archivo": "Batalla de Maipu (2).jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Batalla_de_Maipu_(2).jpg",
+    "autor": "Théodore Géricault",
+    "fecha": "circa 1819 date QS:P571,+1819-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://www.sanmartiniano.gov.ar/textos/parte2/texto062.php"
+  },
+  "lecor": {
+    "archivo": "Carlos Federico Lecor.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Carlos_Federico_Lecor.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Archivo Nacional de la Imagen, SODRE"
+  },
+  "demersay-candelaria": {
+    "archivo": "Le Tour du monde-11-p341.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Le_Tour_du_monde-11-p341.jpg",
+    "autor": "Alfred Demersay",
+    "fecha": "1865-01-01",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Le Tour du monde, volume 11 [1]"
+  },
+  "vidal-paulistas": {
+    "archivo": "Paulistas, or Brazilian gaúchos.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Paulistas,_or_Brazilian_ga%C3%BAchos.jpg",
+    "autor": "Emeric Essex Vidal",
+    "fecha": "1818 date QS:P571,+1818-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Picturesque Illustrations of Buenos Ayres and Monte Video (1820)"
+  },
+  "ramirez": {
+    "archivo": "Francisco Ramirez.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Francisco_Ramirez.JPG",
+    "autor": "43K2Mühle",
+    "fecha": "2012-11-06 13:54:11",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Own work"
+  },
+  "orbigny-hierra": {
+    "archivo": "Hierra en Rincón de Luna - Corrientes, según D'Orbigny.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Hierra_en_Rinc%C3%B3n_de_Luna_-_Corrientes,_seg%C3%BAn_D%27Orbigny.tif",
+    "autor": "Alcide d'Orbigny",
+    "fecha": "1827",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "hastrel-rosario": {
+    "archivo": "Rosario - Santa Fe, según d´Hastrel.tiff",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Rosario_-_Santa_Fe,_seg%C3%BAn_d%C2%B4Hastrel.tiff",
+    "autor": "Adolphe Hastrel de Rivedoux",
+    "fecha": "1839",
+    "licencia": "CC BY-SA 4.0",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "somerscales-escuadra": {
+    "archivo": "Armada Chile 1era Escuadra nacional.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Armada_Chile_1era_Escuadra_nacional.jpg",
+    "autor": "Thomas Somerscales",
+    "fecha": "",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Pinacoteca - Armada de Chile"
+  },
+  "charton-esmeralda": {
+    "archivo": "Captura de la Esmeralda.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Captura_de_la_Esmeralda.jpg",
+    "autor": "Ernest Charton",
+    "fecha": "before 1877 date QS:P571,+1877-00-00T00:00:00Z/7,P1326,+1877-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "https://www.santander.cl/nuestro_banco/santander-y-la-cultura/include/libros/ESCUADRA-FINAL.pdf"
+  },
+  "lepiani-peru": {
+    "archivo": "La Independencia del Perú.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:La_Independencia_del_Per%C3%BA.jpg",
+    "autor": "Juan Lepiani",
+    "fecha": "1904 date QS:P571,+1904-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Imagen fotografiada y subida por Discjockey"
+  },
+  "lavalleja": {
+    "archivo": "Juan Antonio Lavalleja2.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Juan_Antonio_Lavalleja2.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Archivo Nacional de la Imagen, SODRE"
+  },
+  "palacios-desembarco": {
+    "archivo": "Desembarco de los Treinta y Tres Orientales - Josefa Palacios.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Desembarco_de_los_Treinta_y_Tres_Orientales_-_Josefa_Palacios.jpg",
+    "autor": "Josefa Palacios",
+    "fecha": "1854",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://www.museos.gub.uy/index.php?option=com_k2&view=item&id=497:en-el-d%C3%ADa-internacional-de-la-mujer-recordamos-a-una-artista-pl%C3%A1stica-pionera-en-uruguay&Itemid=22"
+  },
+  "blanes-sarandi": {
+    "archivo": "Battle of Sarandi, Juan Manuel Blanes.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Battle_of_Sarandi,_Juan_Manuel_Blanes.jpg",
+    "autor": "Juan Manuel Blanes",
+    "fecha": "before 1901 date QS:P571,+1901-00-00T00:00:00Z/7,P1326,+1901-00-00T00:00:00Z/9",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "http://2.bp.blogspot.com/_38_U-2c0R_g/StKFubHg_HI/AAAAAAAACDE/95QW0yj4r08/s1600-h/Blanes-sarandi.jpg"
+  },
+  "pueyrredon-maza": {
+    "archivo": "Muerte de Maza.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Muerte_de_Maza.jpg",
+    "autor": "Prilidiano Pueyrredón",
+    "fecha": "",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Grandes biografías de los 200 años: Juan Manuel de Rosas"
+  },
+  "hastrel-estanciero": {
+    "archivo": "Adolfo d'Hastrel - Estanciero con chaleco federal.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Adolfo_d%27Hastrel_-_Estanciero_con_chaleco_federal.jpg",
+    "autor": "Adolphe Hastrel de Rivedoux",
+    "fecha": "circa 1840 date QS:P571,+1840-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "[1]"
+  },
+  "pueyrredon-capataces": {
+    "archivo": "Los capataces - Prilidiano Pueyrredón - Google Arts & Culture.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Los_capataces_-_Prilidiano_Pueyrred%C3%B3n_-_Google_Arts_%26_Culture.jpg",
+    "autor": "Prilidiano Pueyrredón",
+    "fecha": "circa 1860 date QS:P571,+1860-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Google Arts & Culture: Home page – Image"
+  },
+  "uhl-lamadrid": {
+    "archivo": "General Gregorio Aráoz de Lamadrid, 1853.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:General_Gregorio_Ar%C3%A1oz_de_Lamadrid,_1853.jpg",
+    "autor": "Carl Wilhelm Uhl",
+    "fecha": "1853 date QS:P571,+1853-00-00T00:00:00Z/9",
+    "licencia": "CC BY-SA 3.0",
+    "restricciones": "",
+    "procedencia": "Museo Histórico Nacional (Argentina)"
+  },
+  "palliere-plaza": {
+    "archivo": "Plaza de la Independencia - Tucumán, según Pallière.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Plaza_de_la_Independencia_-_Tucum%C3%A1n,_seg%C3%BAn_Palli%C3%A8re.tif",
+    "autor": "Juan León Pallière",
+    "fecha": "1858",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "blanes-lavalle": {
+    "archivo": "La conducción del cadáver de Lavalle en la quebrada de Humahuaca.JPG",
+    "ficha": "https://commons.wikimedia.org/wiki/File:La_conducci%C3%B3n_del_cad%C3%A1ver_de_Lavalle_en_la_quebrada_de_Humahuaca.JPG",
+    "autor": "Nicanor Blanes",
+    "fecha": "1889",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Museo histórico nacional"
+  },
+  "pueyrredon-manuelita": {
+    "archivo": "Retrato de Manuelita Rosas - Prilidiano Pueyrredón.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Retrato_de_Manuelita_Rosas_-_Prilidiano_Pueyrred%C3%B3n.jpg",
+    "autor": "Prilidiano Pueyrredón",
+    "fecha": "12 June 2015",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "MNBA logo This file, part of the Collection of the Fine Arts Museum, was provided to Wikimedia Commons thanks to an agreement between the Museo Nacional de Bellas Artes and Wikimedia Argentina ."
+  },
+  "palliere-preso": {
+    "archivo": "La mujer del preso - Buenos Aires, según Pallière.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:La_mujer_del_preso_-_Buenos_Aires,_seg%C3%BAn_Palli%C3%A8re.tif",
+    "autor": "Juan León Pallière",
+    "fecha": "1858",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "augero-camila": {
+    "archivo": "Ejecución de Camila O`Gorman.png",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Ejecuci%C3%B3n_de_Camila_O%60Gorman.png",
+    "autor": "Aoverona",
+    "fecha": "2019-11-07",
+    "licencia": "CC BY-SA 4.0",
+    "restricciones": "",
+    "procedencia": "Own work"
+  },
+  "orbigny-parana": {
+    "archivo": "Bajada del Paraná - Entre Ríos, según D’Orbigny.tif",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Bajada_del_Paran%C3%A1_-_Entre_R%C3%ADos,_seg%C3%BAn_D%E2%80%99Orbigny.tif",
+    "autor": "Alcide d'Orbigny",
+    "fecha": "1829",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "National Academy of History of Argentina"
+  },
+  "urquiza-1865": {
+    "archivo": "Don Justo José de Urquiza, capitaine général de la République Argentine.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Don_Justo_Jos%C3%A9_de_Urquiza,_capitaine_g%C3%A9n%C3%A9ral_de_la_R%C3%A9publique_Argentine.jpg",
+    "autor": "Unknown author Unknown author",
+    "fecha": "1865",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "L'illustration journal universel, Vol. XLVL, nº 1.186 (1865)"
+  },
+  "martino-tonelero": {
+    "archivo": "Passage of tonelero.jpg",
+    "ficha": "https://commons.wikimedia.org/wiki/File:Passage_of_tonelero.jpg",
+    "autor": "Eduardo de Martino",
+    "fecha": "circa 1880 date QS:P571,+1880-00-00T00:00:00Z/9,P1480,Q5727902",
+    "licencia": "Public domain",
+    "restricciones": "",
+    "procedencia": "Revista de História da Biblioteca Nacional edição 41"
   }
 }

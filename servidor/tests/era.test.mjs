@@ -67,9 +67,9 @@ test("The chapters begin on their day", async (t) => {
     [-2, 3],
     [2.99, 3],
     [3.01, 4],
-    [86.9, 21],
-    [87.1, 22],
-    [400, 22],
+    [86.9, 33],
+    [87.1, 34],
+    [400, 34],
   ]) {
     const { state } = await world(t, {
       DOMINIOS_MAYO: String(Math.round(Date.now() - days * DAY)),

@@ -95,7 +95,7 @@ En **Ajustes de la charla** cada uno elige si participa en Mundo, si lo pueden n
 
 ### La Crónica
 
-Cada mundo empieza el 25 de mayo de 1810 y llega a febrero de 1852, a la batalla de Caseros, en noventa días. La fecha se ve arriba, junto al escudo. Cada cuatro o cinco días se abre un capítulo de un libro que cuenta cómo se formó el país, con pinturas y grabados de época, y lo lee la voz de un viejo. Los anteriores quedan en **Crónica**, en el menú. Cada capítulo cambia una cosa mientras dura, igual para todos: con el cruce de los Andes se marcha más rápido en Cuyo y Chile, con el bloqueo francés la pulpería paga peor. Lo que sigue después de Caseros llegará en otras entregas. Las fuentes, las láminas y la voz están explicadas en [docs/historia.md](docs/historia.md).
+Cada mundo empieza el 25 de mayo de 1810 y llega a febrero de 1852, a la batalla de Caseros, en noventa días. La fecha se ve arriba, junto al escudo. Cada dos o tres días se abre un capítulo de un libro que cuenta cómo se formó el país, con pinturas y grabados de época, y lo lee la voz de un viejo. Los anteriores quedan en **Crónica**, en el menú. Cada capítulo cambia una cosa mientras dura, igual para todos: con el cruce de los Andes se marcha más rápido en Cuyo y Chile, con el bloqueo francés la pulpería paga peor. Lo que sigue después de Caseros llegará en otras entregas. Las fuentes, las láminas y la voz están explicadas en [docs/historia.md](docs/historia.md).
 
 ### El marcador
 

@@ -233,9 +233,13 @@ Fabric, leather and wood scans: Poly Haven (https://polyhaven.com), CC0 1.0 Univ
 Pictures of the chronicle in juego/public/caudillos/historia and juego/entregas/laminas
 
 Works from Wikimedia Commons, cropped and tinted. All are in the public domain except these
-seven, whose modified versions keep the licence of the original:
+ten, whose modified versions keep the licence of the original:
 
+ramirez-3         Adolphe d'Hastrel, published by the Academia Nacional
+                  de la Historia (Argentina)                                      CC BY-SA 4.0
+coalicion-1       Carl Wilhelm Uhl, Museo Historico Nacional (Argentina)          CC BY-SA 3.0
 guerra-grande-3   Doumic, published by the Museo Historico Nacional (Argentina) CC BY-SA 4.0
+camila-3          F. Augero, photograph by Aoverona                               CC BY-SA 4.0
 dictadura-1       Espacio Memoria y Derechos Humanos                              CC BY-SA 3.0
 dictadura-2       Lahi                                                            CC BY-SA 3.0
 dictadura-3       Museo del Bicentenario                                          CC BY-SA 3.0

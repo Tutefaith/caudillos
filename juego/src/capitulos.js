@@ -118,12 +118,38 @@ export const CAPITULOS = [
     ],
   },
   {
+    id: "paraguay",
+    titulo: "El Paraguay se separa",
+    fecha: [1811, 5, 14],
+    epoca: "14 de mayo de 1811",
+    lugar: "Asunción",
+    dia: 6,
+    paginas: [
+      {
+        obra: "page-asuncion",
+        recorte: [0.0, 0.0, 1.0, 0.44],
+        texto:
+          "A Belgrano lo habían vencido milicias paraguayas. Pero en Asunción, el gobernador español, Bernardo de Velasco, ya no se fiaba de ellas, y negociaba ayuda con los portugueses del Brasil. Los criollos no esperaron a que llegara.",
+      },
+      {
+        obra: "page-cabildo",
+        texto:
+          "La noche del catorce de mayo de mil ochocientos once sonaron las campanas de la catedral. Era la señal. El capitán Pedro Juan Caballero tomó el cuartel, y a la mañana Velasco cedió. No hubo batalla. Un congreso puso al frente una junta, con Fulgencio Yegros de presidente.",
+      },
+      {
+        obra: "demersay-francia",
+        texto:
+          "En ella estaba un abogado, José Gaspar Rodríguez de Francia. A Buenos Aires le escribieron que el Paraguay se gobernaba solo. En octubre volvió Belgrano, a firmar un tratado. Dos años más tarde eran república, y Francia terminó mandando solo hasta su muerte.",
+      },
+    ],
+  },
+  {
     id: "exodo",
     titulo: "El Éxodo Jujeño",
     fecha: [1812, 8, 23],
     epoca: "23 de agosto de 1812",
     lugar: "Jujuy",
-    dia: 7.5,
+    dia: 9,
     paginas: [
       {
         obra: "carbonnier-belgrano",
@@ -143,12 +169,38 @@ export const CAPITULOS = [
     ],
   },
   {
+    id: "tucuman-salta",
+    titulo: "Tucumán y Salta",
+    fecha: [1812, 9, 24],
+    epoca: "1812 y 1813",
+    lugar: "Campo de las Carreras, Tucumán",
+    dia: 11.5,
+    paginas: [
+      {
+        obra: "ciudadela",
+        texto:
+          "El ejército realista de Pío Tristán venía detrás de Belgrano, con casi el doble de gente. El veinticuatro de septiembre de mil ochocientos doce chocaron en Tucumán. Los gauchos cargaron con lanzas, golpeando los guardamontes, hasta el equipaje del enemigo.",
+      },
+      {
+        obra: "pueyrredon-belgrano",
+        texto:
+          "Entre el humo y una manga de langostas, nadie entendía nada. A Belgrano lo arrastró la desbandada, y tardó en saber que había ganado. En febrero, junto al río Pasaje, el ejército juró obediencia a la Asamblea. Desde entonces, el río se llama Juramento.",
+      },
+      {
+        obra: "villar-salta",
+        recorte: [0.03, 0.05, 0.94, 0.9],
+        texto:
+          "El día veinte sorprendió a Tristán en Salta. A los vencidos los dejó ir, con la palabra de no volver a pelear; muchos no la cumplieron. El premio lo donó para cuatro escuelas. La primera tardó más de un siglo y medio.",
+      },
+    ],
+  },
+  {
     id: "san-lorenzo",
     titulo: "San Lorenzo y la Asamblea",
     fecha: [1813, 2, 3],
     epoca: "3 de febrero de 1813",
     lugar: "San Lorenzo, Santa Fe",
-    dia: 12,
+    dia: 14.5,
     paginas: [
       {
         obra: "san-martin-1828",
@@ -173,7 +225,7 @@ export const CAPITULOS = [
     fecha: [1815, 6, 29],
     epoca: "1811 a 1815",
     lugar: "Concepción del Uruguay",
-    dia: 17,
+    dia: 17.5,
     paginas: [
       {
         obra: "magarinos-exodo",
@@ -198,7 +250,7 @@ export const CAPITULOS = [
     fecha: [1816, 7, 9],
     epoca: "9 de julio de 1816",
     lugar: "San Miguel de Tucumán",
-    dia: 21.5,
+    dia: 20.5,
     paginas: [
       {
         obra: "paganelli-casa",
@@ -214,6 +266,32 @@ export const CAPITULOS = [
         obra: "vidal-plaza",
         texto:
           "Faltaba gente. La Banda Oriental, Entre Ríos, Corrientes y Santa Fe no mandaron diputados: iban con Artigas. Y quedó sin respuesta la pregunta más difícil. Eran un país libre. ¿Cómo se gobernaba, y desde dónde?",
+      },
+    ],
+  },
+  {
+    id: "azurduy",
+    titulo: "Juana Azurduy",
+    fecha: [1816, 9, 14],
+    epoca: "1816",
+    lugar: "La Laguna, Alto Perú",
+    dia: 23,
+    paginas: [
+      {
+        obra: "orbigny-aymaras",
+        recorte: [0.03, 0.06, 0.94, 0.86],
+        texto:
+          "Juana Azurduy nació en Chuquisaca, y de chica aprendió el quechua. Con su marido, Manuel Ascencio Padilla, dejó la hacienda para pelear contra el rey. Los siguieron miles de indígenas, con hondas, palos y lanzas. No tenían cuartel: tenían los cerros.",
+      },
+      {
+        obra: "mhn-azurduy",
+        texto:
+          "En esa guerra se le murieron cuatro hijos. Tuvo otra hija, y siguió. En marzo de mil ochocientos dieciséis, cerca de El Villar, le quitó la bandera a una tropa realista. El gobierno la nombró teniente coronel.",
+      },
+      {
+        obra: "firma-azurduy",
+        texto:
+          "En septiembre, en La Laguna, a ella la hirieron, y a Padilla le cortaron la cabeza. Juana anduvo después con Güemes, en Salta. Ganada la guerra, Bolívar fue a verla y le dio una pensión, que un día dejaron de pagarle. Murió pobre, y la enterraron en una fosa común.",
       },
     ],
   },
@@ -243,12 +321,62 @@ export const CAPITULOS = [
     ],
   },
   {
+    id: "maipu",
+    titulo: "Maipú",
+    fecha: [1818, 4, 5],
+    epoca: "5 de abril de 1818",
+    lugar: "Llanos de Maipú, Chile",
+    dia: 29,
+    paginas: [
+      {
+        obra: "desmadryl-ohiggins",
+        texto:
+          "Chile no estaba ganado. En marzo de mil ochocientos dieciocho, los realistas atacaron de noche, en Cancha Rayada. A Bernardo O'Higgins un balazo le rompió el brazo, y la tropa se desbandó. Juan Gregorio de Las Heras sacó entera a su división.",
+      },
+      {
+        obra: "carmona-bueras",
+        texto:
+          "En dos semanas lo rearmaron. El cinco de abril, en los llanos de Maipú, el ala izquierda empezó perdiendo. San Martín echó encima la reserva, y la línea realista se quebró. De los negros libertos de Cuyo, según Mitre, más de la mitad quedó en el campo.",
+      },
+      {
+        obra: "gericault-maipu",
+        texto:
+          "Los realistas tuvieron más de mil quinientos muertos y dos mil prisioneros. O'Higgins llegó al final, con el brazo vendado, y se abrazó con San Martín. Santiago estaba a salvo. Pero mientras hubiera un virrey en Lima, la guerra no terminaba.",
+      },
+    ],
+  },
+  {
+    id: "portugueses",
+    titulo: "La invasión portuguesa",
+    fecha: [1820, 1, 22],
+    epoca: "1816 a 1820",
+    lugar: "Tacuarembó, Banda Oriental",
+    dia: 32,
+    paginas: [
+      {
+        obra: "lecor",
+        texto:
+          "En mil ochocientos dieciséis, Portugal, que tenía la corte en Río de Janeiro, invadió la Banda Oriental. Al frente venía el general Lecor. Quería la tierra, y quería terminar con Artigas. Buenos Aires no declaró la guerra, y a Artigas le mandó pocas armas.",
+      },
+      {
+        obra: "demersay-candelaria",
+        texto:
+          "Montevideo se entregó en enero de mil ochocientos diecisiete. En las Misiones peleaba Andresito Guacurarí, comandante guaraní, hijo adoptivo de Artigas. Los portugueses le quemaron los pueblos. Dos años después lo llevaron preso a Río de Janeiro. Ahí se le pierde el rastro.",
+      },
+      {
+        obra: "vidal-paulistas",
+        texto:
+          "El veintidós de enero de mil ochocientos veinte cayeron de sorpresa sobre el último campamento, en Tacuarembó. La mayoría eran guaraníes de las Misiones, y muchos murieron sin tomar las armas. Al año siguiente, Portugal anexó la Banda Oriental. La llamó Cisplatina.",
+      },
+    ],
+  },
+  {
     id: "anio-veinte",
     titulo: "Cepeda y el año veinte",
     fecha: [1820, 2, 1],
     epoca: "1 de febrero de 1820",
     lugar: "Cañada de Cepeda",
-    dia: 31,
+    dia: 34.5,
     paginas: [
       {
         obra: "morel-gaucha",
@@ -269,12 +397,38 @@ export const CAPITULOS = [
     ],
   },
   {
+    id: "ramirez",
+    titulo: "La República de Entre Ríos",
+    fecha: [1820, 9, 29],
+    epoca: "1820 y 1821",
+    lugar: "Corrientes",
+    dia: 37.5,
+    paginas: [
+      {
+        obra: "ramirez",
+        recorte: [0.14, 0.255, 0.64, 0.545],
+        texto:
+          "Después de Cepeda, Francisco Ramírez firmó la paz con Buenos Aires sin esperar a Artigas, que era su jefe. Artigas lo tomó como una traición, y se hicieron la guerra. Ganó Ramírez, y lo corrió hasta el Paraguay.",
+      },
+      {
+        obra: "orbigny-hierra",
+        texto:
+          "En septiembre de mil ochocientos veinte creó la República de Entre Ríos, con Corrientes y las Misiones. A pesar del nombre, no se iba del país: quería una federación. Hizo un censo, puso correos y mandó que todos los chicos aprendieran a leer.",
+      },
+      {
+        obra: "hastrel-rosario",
+        texto:
+          "Duró menos de un año. Estanislao López, su aliado, se arregló con Buenos Aires. En julio lo alcanzaron en el norte de Córdoba. Cuenta la tradición que lo mataron al volver por su compañera, la Delfina. López exhibió la cabeza en una jaula, en Santa Fe.",
+      },
+    ],
+  },
+  {
     id: "guemes",
     titulo: "Güemes",
     fecha: [1821, 6, 17],
     epoca: "17 de junio de 1821",
     lugar: "Cañada de la Horqueta, Salta",
-    dia: 35.5,
+    dia: 40.5,
     paginas: [
       {
         obra: "azurduy",
@@ -294,12 +448,62 @@ export const CAPITULOS = [
     ],
   },
   {
+    id: "peru",
+    titulo: "La expedición al Perú",
+    fecha: [1821, 7, 28],
+    epoca: "28 de julio de 1821",
+    lugar: "Lima, Perú",
+    dia: 43,
+    paginas: [
+      {
+        obra: "somerscales-escuadra",
+        texto:
+          "Desde Buenos Aires le habían ordenado a San Martín que volviera, a pelear contra las montoneras. No volvió. El veinte de agosto de mil ochocientos veinte zarpó de Valparaíso con más de cuatro mil hombres. La mayoría eran chilenos.",
+      },
+      {
+        obra: "charton-esmeralda",
+        texto:
+          "El virrey tenía más gente. San Martín no se apuró a dar batalla: prefirió dejar a Lima sin comida y sin paciencia. Una noche, el almirante Cochrane entró en el Callao y se llevó la fragata Esmeralda. En julio, el virrey abandonó la ciudad.",
+      },
+      {
+        obra: "lepiani-peru",
+        texto:
+          "El veintiocho, en la Plaza Mayor, San Martín proclamó la independencia del Perú. Gobernó un año, como Protector. Declaró libres a los hijos de esclavas que nacieran desde ese día; a las madres, no. La guerra siguió en la sierra, y la terminaron otros.",
+      },
+    ],
+  },
+  {
+    id: "treinta-y-tres",
+    titulo: "Los Treinta y Tres Orientales",
+    fecha: [1825, 4, 19],
+    epoca: "19 de abril de 1825",
+    lugar: "Playa de la Agraciada",
+    dia: 46,
+    paginas: [
+      {
+        obra: "lavalleja",
+        texto:
+          "El Brasil ya era un imperio, y la Banda Oriental era suya. En Buenos Aires, los orientales desterrados preparaban la vuelta. Pusieron plata estancieros y saladeristas porteños, que perdían negocios con esa ocupación. Uno de ellos era Juan Manuel de Rosas.",
+      },
+      {
+        obra: "palacios-desembarco",
+        texto:
+          "En la madrugada del diecinueve de abril de mil ochocientos veinticinco cruzaron el Uruguay en dos lanchones. Los mandaba Juan Antonio Lavalleja. Que fueran treinta y tres se discute: las listas no coinciden. Había orientales, argentinos, paraguayos y al menos un africano.",
+      },
+      {
+        obra: "blanes-sarandi",
+        texto:
+          "El campo se les fue sumando. En agosto, en la Florida, los diputados declararon independiente a la provincia y, el mismo día, la unieron a las demás del Plata. En octubre ganaron en Sarandí. Buenos Aires los aceptó, y el Imperio contestó con la guerra.",
+      },
+    ],
+  },
+  {
     id: "rivadavia",
     titulo: "Rivadavia",
     fecha: [1826, 2, 8],
     epoca: "8 de febrero de 1826",
     lugar: "Buenos Aires",
-    dia: 40,
+    dia: 49,
     paginas: [
       {
         obra: "rivadavia",
@@ -324,7 +528,7 @@ export const CAPITULOS = [
     fecha: [1827, 2, 20],
     epoca: "20 de febrero de 1827",
     lugar: "Ituzaingó",
-    dia: 45,
+    dia: 52,
     paginas: [
       {
         obra: "blanes-orientales",
@@ -350,7 +554,7 @@ export const CAPITULOS = [
     fecha: [1828, 12, 13],
     epoca: "13 de diciembre de 1828",
     lugar: "Navarro, Buenos Aires",
-    dia: 49.5,
+    dia: 54.5,
     paginas: [
       {
         obra: "lavalle",
@@ -375,7 +579,7 @@ export const CAPITULOS = [
     fecha: [1830, 2, 25],
     epoca: "1829 y 1830",
     lugar: "Oncativo, Córdoba",
-    dia: 54,
+    dia: 57.5,
     paginas: [
       {
         obra: "paz",
@@ -400,7 +604,7 @@ export const CAPITULOS = [
     fecha: [1831, 1, 4],
     epoca: "4 de enero de 1831",
     lugar: "Santa Fe",
-    dia: 59,
+    dia: 60.5,
     paginas: [
       {
         obra: "morel-partida",
@@ -451,7 +655,7 @@ export const CAPITULOS = [
     fecha: [1838, 3, 28],
     epoca: "1838 a 1840",
     lugar: "Río de la Plata",
-    dia: 68,
+    dia: 66,
     paginas: [
       {
         obra: "hastrel-martin-garcia",
@@ -471,12 +675,37 @@ export const CAPITULOS = [
     ],
   },
   {
+    id: "libres-del-sur",
+    titulo: "Los Libres del Sur",
+    fecha: [1839, 11, 7],
+    epoca: "7 de noviembre de 1839",
+    lugar: "Chascomús, Buenos Aires",
+    dia: 68.5,
+    paginas: [
+      {
+        obra: "pueyrredon-maza",
+        texto:
+          "Con el río bloqueado, los estancieros no vendían un cuero, y Rosas les había subido lo que pagaban por la tierra pública. En la ciudad se descubrió una conspiración. A Manuel Vicente Maza, que presidía la Legislatura, lo mataron en su despacho. A su hijo lo fusilaron.",
+      },
+      {
+        obra: "hastrel-estanciero",
+        texto:
+          "El veintinueve de octubre de mil ochocientos treinta y nueve se alzó Dolores, y pisotearon el retrato de Rosas. Los mandaba Pedro Castelli, hijo de Juan José. Contaban con que desembarcara Lavalle. Lavalle se había ido a Entre Ríos.",
+      },
+      {
+        obra: "pueyrredon-capataces",
+        texto:
+          "A los nueve días los deshicieron en Chascomús. Muchos gauchos habían seguido al patrón sin saber contra quién. Los hacendados se embarcaron con los franceses. A Castelli lo mataron en el monte, y su cabeza quedó años clavada en la plaza de Dolores.",
+      },
+    ],
+  },
+  {
     id: "mazorca",
     titulo: "Rosas y la Mazorca",
     fecha: [1840, 10, 1],
     epoca: "1840 a 1842",
     lugar: "Buenos Aires",
-    dia: 73,
+    dia: 71,
     paginas: [
       {
         obra: "plot-morenos",
@@ -496,12 +725,38 @@ export const CAPITULOS = [
     ],
   },
   {
+    id: "coalicion",
+    titulo: "La Coalición del Norte",
+    fecha: [1841, 10, 9],
+    epoca: "1840 y 1841",
+    lugar: "San Salvador de Jujuy",
+    dia: 74,
+    paginas: [
+      {
+        obra: "uhl-lamadrid",
+        recorte: [0.155, 0.135, 0.675, 0.72],
+        texto:
+          "En abril de mil ochocientos cuarenta, Tucumán desconoció a Rosas. La siguieron Salta, Jujuy, Catamarca y La Rioja. Los movía Marco Avellaneda, un abogado de veintiséis años. Tenían dos ejércitos, el de Lavalle y el de Lamadrid. Se citaron, y se desencontraron.",
+      },
+      {
+        obra: "palliere-plaza",
+        texto:
+          "Manuel Oribe los empujó al norte, y al año siguiente deshizo a Lavalle en Famaillá. A Avellaneda lo entregó su custodia, y lo degollaron. La cabeza quedó clavada en la plaza de Tucumán. Cuenta la tradición que una vecina, Fortunata García, la sacó de noche.",
+      },
+      {
+        obra: "blanes-lavalle",
+        texto:
+          "Lavalle llegó a Jujuy con doscientos hombres. El nueve de octubre, una partida tiró contra la puerta de la casa, y una bala lo mató. Los suyos cargaron el cuerpo por la quebrada. En Huacalera tuvieron que descarnarlo, y siguieron con los huesos.",
+      },
+    ],
+  },
+  {
     id: "guerra-grande",
     titulo: "La Guerra Grande",
     fecha: [1843, 2, 16],
     epoca: "1843 a 1851",
     lugar: "Montevideo",
-    dia: 77.5,
+    dia: 76.5,
     paginas: [
       {
         obra: "blanes-cerro",
@@ -526,7 +781,7 @@ export const CAPITULOS = [
     fecha: [1845, 11, 20],
     epoca: "20 de noviembre de 1845",
     lugar: "Río Paraná",
-    dia: 82,
+    dia: 79,
     paginas: [
       {
         obra: "barry-obligado",
@@ -542,6 +797,56 @@ export const CAPITULOS = [
         obra: "san-martin-1848",
         texto:
           "Pasó, y el negocio fue malo; a la vuelta la tirotearon desde las barrancas. Unos años después, las dos potencias firmaron que la navegación del Paraná era asunto de la Confederación. San Martín, viejo y en Francia, ya había dejado escrito que su sable fuera para Rosas.",
+      },
+    ],
+  },
+  {
+    id: "camila",
+    titulo: "Camila O'Gorman",
+    fecha: [1848, 8, 18],
+    epoca: "18 de agosto de 1848",
+    lugar: "Santos Lugares, Buenos Aires",
+    dia: 81.5,
+    paginas: [
+      {
+        obra: "pueyrredon-manuelita",
+        texto:
+          "Camila O'Gorman tenía poco más de veinte años, era de familia conocida y amiga de Manuelita, la hija de Rosas. Se enamoró de un cura, Ladislao Gutiérrez. En diciembre de mil ochocientos cuarenta y siete se escaparon juntos. En Goya, con otros nombres, abrieron una escuela.",
+      },
+      {
+        obra: "palliere-preso",
+        texto:
+          "El padre de ella le pidió a Rosas un castigo ejemplar. Lo pidió también la Iglesia, y los unitarios, desde el destierro, agitaban el escándalo. A los seis meses, un sacerdote los reconoció. Los trajeron presos a Santos Lugares.",
+      },
+      {
+        obra: "augero-camila",
+        texto:
+          "El dieciocho de agosto de mil ochocientos cuarenta y ocho los fusilaron, sin juicio, por orden de Rosas. Ella había dicho que esperaba un hijo. Los mismos que exigían castigo lo llamaron asesino. Él sostuvo, ya viejo, que nadie se lo había aconsejado.",
+      },
+    ],
+  },
+  {
+    id: "pronunciamiento",
+    titulo: "El Pronunciamiento de Urquiza",
+    fecha: [1851, 5, 1],
+    epoca: "1 de mayo de 1851",
+    lugar: "Concepción del Uruguay",
+    dia: 84.5,
+    paginas: [
+      {
+        obra: "orbigny-parana",
+        texto:
+          "Urquiza llevaba más de diez años peleando para Rosas. Había ganado casi siempre, y se le cargan matanzas de prisioneros. Pero Entre Ríos quería comerciar por sus ríos, sin pasar por la aduana de Buenos Aires. Y el congreso prometido seguía sin llegar.",
+      },
+      {
+        obra: "urquiza-1865",
+        texto:
+          "El primero de mayo de mil ochocientos cincuenta y uno, en Concepción del Uruguay, se leyó su decreto. Entre Ríos retomaba el trato con las otras naciones. En los papeles, donde se pedía la muerte de los salvajes unitarios, ahora decía «mueran los enemigos de la organización nacional».",
+      },
+      {
+        obra: "martino-tonelero",
+        texto:
+          "Lo siguió Corrientes, y ninguna más. A fin de mes firmó una alianza con el Brasil y con Montevideo. En octubre se rindió Oribe, y se terminó aquel sitio de más de ocho años. Quedaba Rosas.",
       },
     ],
   },
@@ -978,6 +1283,225 @@ export const OBRAS = {
     "Carlo Penuti",
     "Batalla de Caseros",
     "hacia 1852",
+  ),
+  "page-asuncion": o(
+    "Asunción in 1853.png",
+    "Thomas Jefferson Page",
+    "Vista de Asunción",
+    "1853",
+  ),
+  "page-cabildo": o(
+    "Page-AsuncionCabildo-1854.jpg",
+    "Thomas Jefferson Page",
+    "El Cabildo de Asunción",
+    "1854",
+  ),
+  "demersay-francia": o(
+    "José Gaspar Rodríguez de Francia.jpg",
+    "Alfred Demersay",
+    "José Gaspar Rodríguez de Francia",
+    "siglo XIX",
+  ),
+  ciudadela: o(
+    "Pirámide de la Ciudadela de Tucumán.JPG",
+    "Autor desconocido",
+    "La pirámide que recuerda la batalla de Tucumán",
+    "1895",
+  ),
+  "pueyrredon-belgrano": o(
+    "Belgrano PP.jpg",
+    "Prilidiano Pueyrredón",
+    "Manuel Belgrano",
+    "siglo XIX",
+  ),
+  "villar-salta": o(
+    "Battle of Salta.jpg",
+    "Rafael del Villar",
+    "Batalla de Salta",
+    "1947",
+  ),
+  "orbigny-aymaras": o(
+    "Indiens et métis de la nation Aïmara, de La Paz et de ses environs. République de Bolivia..jpg",
+    "Alcide d'Orbigny",
+    "Aymaras y mestizos de La Paz",
+    "1844",
+  ),
+  "mhn-azurduy": o(
+    "Museo Histórico Nacional - Juana Azurduy.jpg",
+    "Autor desconocido",
+    "Juana Azurduy",
+    "siglo XIX",
+  ),
+  "firma-azurduy": o(
+    "Firma de Juana Azurduy.jpg",
+    "Juana Azurduy",
+    "La firma de Juana Azurduy",
+    "siglo XIX",
+  ),
+  "desmadryl-ohiggins": o(
+    "Bernardo O´higgins Galería nacional.jpg",
+    "Narcisse Desmadryl",
+    "Bernardo O'Higgins",
+    "1854",
+  ),
+  "carmona-bueras": o(
+    "Carga de Bueras.jpg",
+    "Pedro León Carmona",
+    "La carga de Bueras en Maipú",
+    "siglo XIX",
+  ),
+  "gericault-maipu": o(
+    "Batalla de Maipu (2).jpg",
+    "Théodore Géricault",
+    "Batalla de Maipú",
+    "hacia 1819",
+  ),
+  lecor: o(
+    "Carlos Federico Lecor.jpg",
+    "Autor desconocido",
+    "Carlos Federico Lecor",
+    "siglo XIX",
+  ),
+  "demersay-candelaria": o(
+    "Le Tour du monde-11-p341.jpg",
+    "Alfred Demersay",
+    "Plano de la misión de Candelaria",
+    "1865",
+  ),
+  "vidal-paulistas": o(
+    "Paulistas, or Brazilian gaúchos.jpg",
+    "Emeric Essex Vidal",
+    "Paulistas",
+    "1818",
+  ),
+  ramirez: o(
+    "Francisco Ramirez.JPG",
+    "Autor desconocido",
+    "Francisco Ramírez",
+    "siglo XIX",
+  ),
+  "orbigny-hierra": o(
+    "Hierra en Rincón de Luna - Corrientes, según D'Orbigny.tif",
+    "Alcide d'Orbigny",
+    "La yerra en Rincón de Luna, Corrientes",
+    "1827",
+  ),
+  "hastrel-rosario": o(
+    "Rosario - Santa Fe, según d´Hastrel.tiff",
+    "Adolphe d'Hastrel",
+    "Rosario, Santa Fe",
+    "1839",
+    { licencia: "CC BY-SA 4.0" },
+  ),
+  "somerscales-escuadra": o(
+    "Armada Chile 1era Escuadra nacional.jpg",
+    "Thomas Somerscales",
+    "La primera escuadra nacional de Chile",
+    "siglo XIX",
+  ),
+  "charton-esmeralda": o(
+    "Captura de la Esmeralda.jpg",
+    "Ernest Charton",
+    "La captura de la Esmeralda",
+    "siglo XIX",
+  ),
+  "lepiani-peru": o(
+    "La Independencia del Perú.jpg",
+    "Juan Lepiani",
+    "La proclamación de la independencia del Perú",
+    "1904",
+  ),
+  lavalleja: o(
+    "Juan Antonio Lavalleja2.jpg",
+    "Autor desconocido",
+    "Juan Antonio Lavalleja",
+    "siglo XIX",
+  ),
+  "palacios-desembarco": o(
+    "Desembarco de los Treinta y Tres Orientales - Josefa Palacios.jpg",
+    "Josefa Palacios",
+    "El desembarco de los Treinta y Tres Orientales",
+    "1854",
+  ),
+  "blanes-sarandi": o(
+    "Battle of Sarandi, Juan Manuel Blanes.jpg",
+    "Juan Manuel Blanes",
+    "Batalla de Sarandí",
+    "siglo XIX",
+  ),
+  "pueyrredon-maza": o(
+    "Muerte de Maza.jpg",
+    "Prilidiano Pueyrredón",
+    "La muerte de Maza",
+    "siglo XIX",
+  ),
+  "hastrel-estanciero": o(
+    "Adolfo d'Hastrel - Estanciero con chaleco federal.jpg",
+    "Adolphe d'Hastrel",
+    "Estanciero con chaleco federal",
+    "hacia 1840",
+  ),
+  "pueyrredon-capataces": o(
+    "Los capataces - Prilidiano Pueyrredón - Google Arts & Culture.jpg",
+    "Prilidiano Pueyrredón",
+    "Los capataces",
+    "hacia 1860",
+  ),
+  "uhl-lamadrid": o(
+    "General Gregorio Aráoz de Lamadrid, 1853.jpg",
+    "Carl Wilhelm Uhl",
+    "Gregorio Aráoz de Lamadrid",
+    "1853",
+    { licencia: "CC BY-SA 3.0" },
+  ),
+  "palliere-plaza": o(
+    "Plaza de la Independencia - Tucumán, según Pallière.tif",
+    "Juan León Pallière",
+    "La plaza de Tucumán",
+    "1858",
+  ),
+  "blanes-lavalle": o(
+    "La conducción del cadáver de Lavalle en la quebrada de Humahuaca.JPG",
+    "Nicanor Blanes",
+    "La conducción del cadáver de Lavalle",
+    "1889",
+  ),
+  "pueyrredon-manuelita": o(
+    "Retrato de Manuelita Rosas - Prilidiano Pueyrredón.jpg",
+    "Prilidiano Pueyrredón",
+    "Manuelita Rosas",
+    "1851",
+  ),
+  "palliere-preso": o(
+    "La mujer del preso - Buenos Aires, según Pallière.tif",
+    "Juan León Pallière",
+    "La mujer del preso",
+    "1858",
+  ),
+  "augero-camila": o(
+    "Ejecución de Camila O`Gorman.png",
+    "F. Augero",
+    "La ejecución de Camila O'Gorman",
+    "1858",
+    { licencia: "CC BY-SA 4.0" },
+  ),
+  "orbigny-parana": o(
+    "Bajada del Paraná - Entre Ríos, según D’Orbigny.tif",
+    "Alcide d'Orbigny",
+    "La Bajada del Paraná, Entre Ríos",
+    "1829",
+  ),
+  "urquiza-1865": o(
+    "Don Justo José de Urquiza, capitaine général de la République Argentine.jpg",
+    "Autor desconocido",
+    "Justo José de Urquiza",
+    "1865",
+  ),
+  "martino-tonelero": o(
+    "Passage of tonelero.jpg",
+    "Eduardo de Martino",
+    "El paso de Tonelero",
+    "hacia 1880",
   ),
 };
 
