@@ -48,6 +48,23 @@ async function home(request: Request, env: Site, url: URL) {
   return told;
 }
 
+/** What is missing is never kept: during a deploy a file may take some seconds
+ * to arrive, and the rules of _headers would keep its absence for a year. */
+async function file(request: Request, env: Site) {
+  const answer = await env.ASSETS.fetch(request.url, {
+    headers: [...request.headers],
+  });
+  if (answer.status !== 404) {
+    return answer;
+  }
+  const missing = new Response(answer.body as BodyInit | null, {
+    headers: [...answer.headers] as [string, string][],
+    status: 404,
+  });
+  missing.headers.set("Cache-Control", "no-store");
+  return missing;
+}
+
 export default {
   fetch(request: Request, env: Site, ctx: ExecutionContext) {
     const url = new URL(request.url);
@@ -67,7 +84,7 @@ export default {
     if (pathname === "/" || pathname === "/login" || pathname === "/portada") {
       return home(request, env, url);
     }
-    return env.ASSETS.fetch(request.url, { headers: [...request.headers] });
+    return file(request, env);
   },
   scheduled(_event: unknown, env: Site, ctx: ExecutionContext) {
     // The copy comes first, in case something is freed by mistake.

@@ -50,6 +50,11 @@ test("Newcomers read about the game and players go straight to it", async (t) =>
   // And they can still read about it.
   await shows("/portada", LANDING, MARK);
 
+  // What is not there yet is asked for again, not kept for a year.
+  const lost = await open("/assets/no-existe.js");
+  assert.equal(lost.status, 404);
+  assert.equal(lost.headers.get("cache-control"), "no-store");
+
   const known = await open("/", MARK);
   assert.match(known.headers.get("set-cookie"), WEEKS);
   assert.match(known.headers.get("vary"), BY_COOKIE);

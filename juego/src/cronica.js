@@ -72,7 +72,10 @@ export function chronicle({
     const mine = ++asked;
     try {
       const [{ bookOf }, last] = await Promise.all([
-        import("./historia.js"),
+        // After a new version this file may have another name.
+        import("./historia.js").catch(() => {
+          throw new Error("No pudimos abrir el libro. Recargá la página.");
+        }),
         era().reign === OVER ? ending() : null,
       ]);
       book ??= bookOf({

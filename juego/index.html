@@ -36,6 +36,48 @@
       rel="apple-touch-icon"
       href="https://caudillos.xyz/caudillos/logo-180.png"
     />
+    <!-- While a new version is being published, for some seconds a page may ask
+    for files that are not there yet, or not any more. It waits and asks again. Once inside, it never reloads. -->
+    <script>
+      let settled = false;
+      addEventListener("load", () => {
+        if (settled) return;
+        settled = true;
+        const url = new URL(location);
+        if (!url.searchParams.has("intento")) return;
+        url.searchParams.delete("intento");
+        history.replaceState(null, "", url);
+      });
+      addEventListener(
+        "error",
+        ({ target: t }) => {
+          const url = t.tagName === "SCRIPT" ? t.src : t.rel ? t.href : "";
+          if (!/\/assets\/.+\.(js|css)$/.test(url) || settled) return;
+          settled = true;
+          const tries = +new URL(location).searchParams.get("intento") || 0;
+          const note = document.createElement("p");
+          note.setAttribute("role", "status");
+          note.style.cssText =
+            "position:fixed;inset:40% 24px auto;text-align:center;font:16px/1.5 sans-serif";
+          note.textContent =
+            tries < 5
+              ? "Estamos publicando una versión nueva. Entrás en unos segundos."
+              : "No pudimos cargar el juego. Revisá tu conexión y recargá la página.";
+          const show = () => document.body.append(note);
+          document.body ? show() : addEventListener("DOMContentLoaded", show);
+          if (tries > 4) return;
+          setTimeout(
+            () => {
+              const next = new URL(location);
+              next.searchParams.set("intento", tries + 1);
+              location.replace(next);
+            },
+            2000 + 2000 * tries,
+          );
+        },
+        true,
+      );
+    </script>
     <style>
       body {
         margin: 0;
