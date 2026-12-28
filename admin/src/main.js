@@ -71,7 +71,7 @@ async function open() {
     ({ opens }) => opens !== null && opens <= Date.now(),
   );
   let world;
-  page.innerHTML = `<header><h1>Panel de Caudillos</h1><span role="status">Contando…</span>${worlds.length > 1 ? `<select id="which" aria-label="Mundo">${worlds.map((w) => `<option value="${w.id}">${w.name}</option>`).join("")}</select>` : ""}<button id="copy">Bajar respaldo</button><button id="again" disabled>Actualizar</button><nav aria-label="Secciones">${PARTS.filter(
+  page.innerHTML = `<header><h1>Panel de Caudillos</h1><span role="status">Contando…</span>${worlds.length > 1 ? `<select id="which" aria-label="Mundo">${worlds.map((w) => `<option value="${w.id}">${w.name}${w.season > 1 ? `, temporada ${w.season}` : ""}</option>`).join("")}</select>` : ""}<button id="copy">Bajar respaldo</button><button id="again" disabled>Actualizar</button><nav aria-label="Secciones">${PARTS.filter(
     ([, name]) => name,
   )
     .map(([id, name]) => `<a href="#${id}">${name}</a>`)

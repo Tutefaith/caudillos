@@ -2,7 +2,8 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { chat } from "./charla";
 import type { Bindings } from "./cuentas";
 import { world } from "./mundo";
-import { MAIN, opened, type Realm } from "./mundos";
+import { MAIN, type Realm } from "./mundos";
+import { everywhere, opened } from "./temporadas";
 
 // Every night the world leaves a copy of itself in the database, so that a
 // mistake there never costs more than a day.
@@ -15,7 +16,7 @@ const LEFTOVERS = 20;
 
 /** Frees the towns of accounts that were deleted while the world was away. */
 export async function freeTowns(env: Bindings) {
-  const all = opened(env);
+  const all = await everywhere(env);
   const lists = await Promise.all(
     all.map((realm) => world<{ ids: string[] }>(env, "caudillos", {}, realm))
   );
@@ -37,7 +38,7 @@ export async function freeTowns(env: Bindings) {
 }
 
 export async function keepCopy(env: Bindings) {
-  for (const realm of opened(env)) {
+  for (const realm of await opened(env)) {
     await copy(env, realm);
   }
 }
@@ -45,8 +46,9 @@ export async function keepCopy(env: Bindings) {
 async function copy(env: Bindings, realm: Realm) {
   const db: D1Database = env.DOMINIOS_DB;
   const text = JSON.stringify(await world<object>(env, "respaldo", {}, realm));
-  // The first world signs with the day alone, as when it was the only one.
-  const mark = realm.id === MAIN.id ? "" : `${realm.id} `;
+  // The first world signs with the day alone, as when it was the only one. Those
+  // of a season that ended leave as the ones of the next arrive.
+  const mark = realm.id === MAIN ? "" : `${realm.id} `;
   const day = mark + new Date().toISOString().slice(0, 10);
   const add = db.prepare("INSERT INTO backup (day,part,data) VALUES (?,?,?)");
   const parts: ReturnType<typeof add.bind>[] = [];

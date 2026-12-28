@@ -349,7 +349,7 @@ async function outsiders(db: D1Database) {
 
 /** The world counts itself at most every five minutes. */
 const censusOf = (env: Bindings, now: number, fresh: boolean, realm: Realm) =>
-  lately(`censo ${realm.id}`, 5 * MINUTE, fresh, async () => {
+  lately(`censo ${realm.store}`, 5 * MINUTE, fresh, async () => {
     const before = await world<{ reads: number }>(env, "consumo", {}, realm);
     const data = await world<Census>(
       env,
@@ -377,7 +377,7 @@ interface Sight {
 }
 /** Who is playing right now and how many there were in the last day. */
 export const present = (env: Bindings, fresh: boolean, realm: Realm) =>
-  lately(`enlinea ${realm.id}`, 10_000, fresh, async () => {
+  lately(`enlinea ${realm.store}`, 10_000, fresh, async () => {
     const now = Date.now();
     const { lists, read } = await survey(env.DOMINIOS_DB, [
       env.DOMINIOS_DB.prepare(
@@ -439,7 +439,7 @@ const CROWD = 1500;
 
 /** Everybody who played in the last thirty days, day by day. */
 export const players = (env: Bindings, fresh: boolean, realm: Realm) =>
-  lately(`jugadores ${realm.id}`, MINUTE, fresh, async () => {
+  lately(`jugadores ${realm.store}`, MINUTE, fresh, async () => {
     const now = Date.now();
     const month = daysAgo(now, 29);
     const db = env.DOMINIOS_DB;
@@ -601,7 +601,7 @@ function factions(people: Folk[]) {
 
 /** Everything else the owner of the game sees in the panel. */
 export const metrics = (env: Bindings, fresh: boolean, realm: Realm) =>
-  lately(`metricas ${realm.id}`, MINUTE, fresh, () =>
+  lately(`metricas ${realm.store}`, MINUTE, fresh, () =>
     measure(env, fresh, realm)
   );
 

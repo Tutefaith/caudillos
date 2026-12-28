@@ -2,7 +2,7 @@ import type { DurableObjectState, WebSocket } from "@cloudflare/workers-types";
 import type { Bindings } from "./cuentas";
 import { command, Field, LEAVE, readOrder, TAKE, type Turn } from "./motor";
 import { world } from "./mundo";
-import { realmOf } from "./mundos";
+import { realmAt } from "./mundos";
 
 declare const WebSocketPair: new () => { 0: WebSocket; 1: WebSocket };
 
@@ -24,6 +24,8 @@ export interface Side {
 export interface Fight {
   id: string;
   place: string;
+  /** Of its world. Before there were several, none. */
+  season?: number;
   setup: number[];
   sides: [Side, Side];
   /** The world it belongs to. Before there were several, none. */
@@ -253,7 +255,7 @@ export class Batalla {
       this.env,
       "resultado",
       { id: room.id, outcome: field.outcome() },
-      realmOf(this.env, room.world)
+      realmAt(this.env, room.world, room.season)
     );
     // A spare turn lets browsers that keep one in reserve reach the last.
     this.broadcast([room.turn + 1]);

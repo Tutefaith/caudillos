@@ -99,7 +99,7 @@ Cada mundo empieza el 25 de mayo de 1810 y llega a febrero de 1852, a la batalla
 
 ### El marcador
 
-Las facciones compiten durante toda la temporada. Cada ciudad histórica le da a la facción de quien la gobierna de 1 a 5 puntos por día, según su importancia, y los últimos tres días, desde Caseros, el triple. Una ciudad sin dueño no da nada. Pasado el día 90 el marcador queda quieto, no se ataca más y el libro suma una última página con lo que pasó en ese mundo.
+Las facciones compiten durante toda la temporada. Cada ciudad histórica le da a la facción de quien la gobierna de 1 a 5 puntos por día, según su importancia, y los últimos tres días, desde Caseros, el triple. Una ciudad sin dueño no da nada. Pasado el día 90 el marcador queda quieto, no se ataca más y el libro suma una última página con lo que pasó en ese mundo. Una semana después empieza [otra temporada](#las-temporadas).
 
 Desde el día 63,5, la facción que va primera ocupa el lugar de Rosas, **el Restaurador**: a los suyos la pulpería les da un 15 % más y al resto un 15 % menos. Los demás se pueden sumar a **la Coalición**, desde el marcador: entre ellos no se atacan, y al sacarle una ciudad histórica al Restaurador se les suman voluntarios.
 
@@ -112,11 +112,24 @@ Se abre desde **Marcador**, en la cabecera o en el menú: los puntos de cada fac
 | Mundo 1 | Normal    | 90 días | Abierto                                  |
 | Mundo 2 | El doble  | 45 días | Abre cuando `DOMINIOS_DOBLE` tenga fecha |
 
-La cuenta, el caudillo y los mensajes privados son los mismos en todos. Los pueblos, la facción, la charla general, el marcador y el momento de la historia son de cada mundo. En el segundo, la facción se elige al llegar y queda fija con el primer pueblo.
+La cuenta, el caudillo y los mensajes privados son los mismos en todos. Los pueblos, la facción, la charla general, el marcador y el momento de la historia son de cada mundo. En el segundo, y en el primero desde su segunda temporada, la facción se elige al llegar y queda fija con el primer pueblo.
 
 En un mundo al doble de velocidad las obras, el entrenamiento, los viajes y la producción van al doble, y la protección de quien recién llega dura la mitad. No se aceleran las dos horas para entrar a una batalla, los diez días sin jugar que duermen a un pueblo ni la batalla misma.
 
 Con más de un mundo abierto, el juego pregunta la primera vez a cuál ir y después recuerda el último en ese navegador. Se cambia desde **Mundos**, en el menú. El panel de quien administra también elige qué mundo cuenta; las visitas, los registros y las órdenes se cuentan sumando todos.
+
+### Las temporadas
+
+Cuando una temporada termina, el mundo queda abierto una semana real para leer el final. Después empieza otra, con el mapa vacío y en 1810 otra vez.
+
+- **Se conserva:** la cuenta, el caudillo, los mensajes privados y un recuerdo de la partida: con qué facción, en qué puesto terminó, cuántos puntos diste y con cuántos pueblos y ciudades. Los recuerdos se ven en **Mi cuenta**.
+- **Empieza de nuevo:** pueblos, tropa, recursos, marcador, tratos con las naciones, charla de Mundo y de facción. La facción se elige al llegar y queda fija con el primer pueblo.
+
+Cada temporada vive en un Durable Object propio y la anterior queda guardada como terminó. Cuál toca sale del reloj, en [mundos.ts](servidor/src/mundos.ts): nada tiene que correr en ese momento. Antes de pasar, [temporadas.ts](servidor/src/temporadas.ts) le pregunta al mundo anterior si de verdad terminó; si las fechas no coinciden, se sigue jugando en el de antes. Los recuerdos se escriben de noche en la tabla `recuerdo`, una vez por persona y temporada, y si una noche falla se leen después del mundo viejo.
+
+El nombre del objeto de la primera temporada (`virreinato-2`, `virreinato-doble`) y la fecha en que empezó el Mundo 1 no se cambian nunca: son los que encuentran los pueblos.
+
+### Abrir un mundo
 
 La lista está en [mundos.ts](servidor/src/mundos.ts). Para abrir el segundo, poné la fecha en `DOMINIOS_DOBLE`, en [wrangler.jsonc](servidor/wrangler.jsonc), y publicá: hasta ese momento el juego anuncia cuándo abre. Su temporada empieza a contar ese día, así que después no se cambia.
 

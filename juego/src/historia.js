@@ -74,6 +74,8 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
     FOLDER + (chapters[n].paginas[p].lamina ?? lamina(n, p));
   /** What a chapter changes in the world, under its last page. */
   function outcome(n, p) {
+    if (chapters[n].sigue && p === chapters[n].paginas.length - 1)
+      return `<p class="efecto"><b>Lo que sigue</b>${chapters[n].sigue}</p>`;
     const { rule, begun: all, reign } = era(),
       text = n < CAPITULOS.length && effect(rule, n);
     if (!text || p < chapters[n].paginas.length - 1) return "";

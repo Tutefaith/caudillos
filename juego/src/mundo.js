@@ -36,7 +36,7 @@ import {
   VOLUNTEERS,
   WORKS as BUILDING,
 } from "./epoca.js";
-import { MAIN } from "./mundos.js";
+import { elective, MAIN, nextSeason } from "./mundos.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { clear } from "./niebla.js";
 import {
@@ -1632,7 +1632,8 @@ export function realm({
     const p = draft.province ?? 1;
     return `<h2>Llegaste con un puñado de soldados</h2>
       <p>Tu caudillo trae seis lanceros y dos fusileros. Elegí dónde plantarte: tocá una provincia en el mapa.</p>
-      ${accounts.place === MAIN ? "" : banners()}
+      ${age()?.reign === OVER && state.era.next ? `<p class="why"><b>La temporada terminó.</b> ${nextSeason(state.era.next)}</p>` : ""}
+      ${elective(accounts.realm) ? banners() : ""}
       <form data-form="fundacion"><label>Provincia<select name="province">${provinces
         .map((name, i) =>
           i && i < 24
@@ -1817,7 +1818,14 @@ export function realm({
     const { dataset: d } = b,
       t = town();
     if (b.classList.contains("back")) look(null);
-    else if (d.side) send({ op: "bando", faction: Number(d.side) });
+    else if (d.side)
+      send({ op: "bando", faction: Number(d.side) }, () => {
+        if (accounts.place === MAIN)
+          accounts.player.caudillo.faction = state.faction;
+        // The faction's room is another one now.
+        talk.close();
+        talkHere();
+      });
     else if (d.nation) {
       const n = Number(d.nation),
         { x, y } = lands(chart)[n - 1];
@@ -2180,6 +2188,7 @@ export function realm({
       // Once it is over there is one more: how this world ended.
       begun: rule(71, day) + (reign === OVER ? 1 : 0),
       day,
+      next: state.era.next,
       pace: pace(),
       prologue: rule(71, 0),
       reign,
@@ -2371,6 +2380,12 @@ export function realm({
     if (tab === "charla") page.draw();
   });
 
+  const talkHere = () =>
+    talk.open(
+      location.origin.replace(/^http/, "ws") +
+        "/api/dominios/charla?mundo=" +
+        accounts.place,
+    );
   /** Another world: nothing of the one before is of any use. */
   function forget() {
     state = undefined;
@@ -2422,12 +2437,7 @@ export function realm({
         }
         const chat = accounts.player.chat;
         root.querySelector("[data-tab=charla]").hidden = !chat;
-        if (chat)
-          talk.open(
-            location.origin.replace(/^http/, "ws") +
-              "/api/dominios/charla?mundo=" +
-              accounts.place,
-          );
+        if (chat) talkHere();
       } catch (err) {
         root.hidden = true;
         throw err;

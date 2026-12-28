@@ -54,7 +54,14 @@ import { DISCORD, playerAccounts } from "./accounts.js";
 import { producer, intent, productionPanel } from "./orders.js";
 import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
-import { doors, MAIN, shelf } from "./mundos.js";
+import {
+  doors,
+  elective,
+  nextSeason,
+  seasonName,
+  shelf,
+  welcome,
+} from "./mundos.js";
 import { meter } from "./medidor.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { workshop } from "./taller.js";
@@ -1135,8 +1142,11 @@ const book = chronicle({
   icon,
   era: () => realm.era,
   // Each world is at its own moment, and has its own pages to be read.
-  store: () => shelf(accounts.place),
-  ending: async () => ending(await realm.score(), realm.faction),
+  store: () => ground(),
+  ending: async () => ({
+    ...ending(await realm.score(), realm.faction),
+    sigue: realm.era.next && nextSeason(realm.era.next),
+  }),
   enter() {
     modal("Crónica", "libro", "");
     $("#veil").hidden = true;
@@ -1248,7 +1258,7 @@ const edit = () =>
     portrait,
     done: () => home(),
     side:
-      realm.on && (realm.leaderLocked || accounts.place !== MAIN)
+      realm.on && (realm.leaderLocked || elective(accounts.realm))
         ? realm.faction
         : undefined,
   });
@@ -1297,6 +1307,26 @@ async function choose() {
       home();
     };
 }
+/** What this browser keeps of the world on screen, in its season. */
+const ground = () => shelf(accounts.realm.id, undefined, accounts.realm.season);
+/** Whoever arrives at another season is told once, before founding. */
+function newSeason() {
+  const { realm: at, player } = accounts,
+    key = "caudillos-temporada";
+  if (at.season < 2 || realm.leaderLocked) return false;
+  try {
+    if (ground().getItem(key)) return false;
+    ground().setItem(key, "1");
+  } catch {}
+  const name = seasonName(at.season);
+  modal(
+    `Empezó la ${name}`,
+    "options season",
+    welcome(at, player.keepsakes, player.worlds),
+  );
+  $("#begin").onclick = close;
+  return true;
+}
 let arriving = false;
 async function home(report = false) {
   if (!world) loadArt(needsDetail(saving)).catch(() => {});
@@ -1321,7 +1351,7 @@ async function home(report = false) {
     await realm.open(report);
     $("#loading").hidden = true;
     // Whoever comes back from a battle wants its report, not the news.
-    if (!report && !mode) news.greet(realm.leaderLocked);
+    if (!report && !mode && !newSeason()) news.greet(realm.leaderLocked);
     // One thing at a time: with news on screen, the new chapter waits.
     if (!report && !mode && realm.leaderLocked) book.greet();
   } catch (err) {
@@ -1625,7 +1655,8 @@ function rules() {
 }
 function configure(map = game?.map ?? 0, enemy = game?.civs[1 - game.me]) {
   const leader = accounts.player.caudillo;
-  const civ = leader.faction;
+  // The one they play with, if it is not the one of the account.
+  const civ = realm.faction ?? leader.faction;
   document.documentElement.style.setProperty("--divisa", livery[civ].css);
   if (enemy === undefined || enemy === civ) enemy = civ < 2 ? 2 : 0;
   let local;

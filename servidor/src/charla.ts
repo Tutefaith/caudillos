@@ -46,7 +46,7 @@ const MENTIONS = 20;
 /** People one message may name, and one person every ten minutes. */
 const NAMES = 3;
 const CALLS = 12;
-const REALM = /^[a-z]+$/;
+const REALM = /^[a-z]+(?:-t\d+)?$/;
 const START = /^\w{2,20}$/;
 const WHO = new Set(["todos", "aliados", "nadie"]);
 
@@ -96,7 +96,8 @@ export function prepare(sql: Pick<SqlStorage, "exec">) {
 }
 
 export interface Guest {
-  /** The world they come from, or nothing if it is the first. */
+  /** The world they come from and its season, or nothing if it is the first of
+   * the first. */
   at?: string;
   caudillo: { faction: number; first: string; last: string };
   id: string;
