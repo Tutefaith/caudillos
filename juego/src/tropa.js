@@ -1,0 +1,52 @@
+// Soldiers between settlements of the same person: from where to where, who is
+// on the way and whether there is room for them. The server decides.
+const HOME = 0,
+  HOUSES = 6,
+  FOOD = 0;
+const total = (list) => list.reduce((a, b) => a + b, 0);
+
+/** Which settlement they leave and which one they go to. `way` is "mandar",
+ * from the one on screen, or "traer", towards it. */
+export function errand(towns, town, way, chosen) {
+  const others = towns.filter((o) => o.id !== town.id);
+  if (!way || !others.length) return null;
+  const staffed = (o) => total(o.troops.slice(0, 3)) > 0;
+  const other =
+    others.find((o) => o.id === chosen) ??
+    (way === "traer" ? others.find(staffed) : null) ??
+    others[0];
+  return way === "traer"
+    ? { from: other, to: town, other, others }
+    : { from: town, to: other, other, others };
+}
+/** Soldiers on their way to a settlement, the first to arrive first. */
+export const coming = (marches, { x, y }) =>
+  marches
+    .filter(
+      (m) =>
+        (m.kind === "refuerzo" || m.kind === "vuelta") &&
+        m.x === x &&
+        m.y === y &&
+        total(m.troops) + m.hero > 0,
+    )
+    .sort((a, b) => a.arrive - b.arrive);
+/** What will be missing where they arrive. They stay all the same, so this only
+ * warns. Those who set out from there already have their place and their food. */
+export function strain({ rule, to, troops, marches }) {
+  if (!total(troops)) return { crowded: false, hungry: false, places: 0 };
+  const guests = coming(marches, to).filter((m) => m.origin !== to.id);
+  const eat = (list) => total(list.map((n, i) => n * rule(7, i + 2)));
+  const places = Math.max(
+    0,
+    rule(6, to.levels[HOUSES], to.levels[HOME]) -
+      to.mouths -
+      total(guests.map((m) => total(m.troops))),
+  );
+  return {
+    crowded: total(troops) > places,
+    hungry:
+      to.rates[FOOD] - total(guests.map((m) => eat(m.troops))) - eat(troops) <
+      0,
+    places,
+  };
+}

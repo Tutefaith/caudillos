@@ -2369,6 +2369,32 @@ kbd {
 .counter .offer .price {
   margin: 0;
 }
+/* Between towns of the same person: two buttons until one of them is open. */
+.troop {
+  margin-top: 10px;
+}
+.troop > [role="group"] {
+  gap: 8px;
+  margin: 0;
+  border: 0;
+}
+.troop > [role="group"] button {
+  background: var(--alto);
+  color: var(--hueso);
+  border-radius: 3px;
+}
+.troop > [role="group"] button:hover {
+  background: #3a332a;
+}
+#board .troop form.army {
+  margin-top: 12px;
+}
+.troop select {
+  margin-bottom: 6px;
+}
+.troop .go {
+  margin-top: 8px;
+}
 .counter + .step {
   margin-top: 18px;
 }

@@ -82,6 +82,7 @@ import {
   together,
   vacant,
 } from "./tierra.js";
+import { coming, errand, strain } from "./tropa.js";
 import { Life } from "./vida.js";
 import { livery } from "./world.js";
 
@@ -130,6 +131,7 @@ const TROOPS = [
   "Jinetes",
   "Carretas de colonos",
 ];
+const CREW = ["lancero", "fusilero", "jinete", "carreta de colonos"];
 const FACES = ["", "", "lancero", "fusilero", "jinete", "carreta"];
 const GIFTS = [
   "de alimento",
@@ -358,9 +360,8 @@ export function realm({
     );
   };
   /** Seconds that it takes to get to a place, by the best way. */
-  const travel = (kinds, x, y, hero) => {
-    const t = town(),
-      { cost, route } = ways(
+  const travel = (kinds, x, y, hero, t = town()) => {
+    const { cost, route } = ways(
         [t.x, t.y],
         [x, y],
         camp.avoided(kinds[0] === 0, x, y),
@@ -1399,14 +1400,93 @@ export function realm({
     const { hero, kinds } = going(t);
     const seconds = kinds.length ? travel(kinds, x, y, hero) : 0;
     if (heading) heading.hostile = attack;
-    return `${attack ? camp.redirect(x, y) : ""}<form data-form="${kind}" class="army"><h3>${attack ? "Atacar" : "Reforzar"} desde ${safe(t.name)}</h3>
+    const to = state.towns.find((o) => o.x === x && o.y === y);
+    return `${attack ? camp.redirect(x, y) : ""}<form data-form="${kind}" class="army"><h3>${attack ? "Atacar" : "Mandar tropa"} desde ${safe(t.name)}</h3>
       ${muster(t)}
       ${commander(t)}
       ${kinds.length ? camp.passage(false) : ""}
       ${attack ? stance("play", draft.play) : ""}
       ${attack && state.shield > now() && !rule(15, x, y) ? '<p class="why">Si atacás a otra persona se termina tu protección de recién llegado.</p>' : ""}
-      <button class="go" ${kinds.length ? "" : "disabled"}>${attack ? "Marchar" : "Mandar"} <small>${kinds.length ? `${span(seconds)}, llega ${day(now() + seconds * 1000)}` : "elegí la tropa"}</small></button></form>`;
+      ${to ? burden(to, t) : ""}
+      ${leave(attack ? "Marchar" : "Mandar", seconds)}</form>`;
   }
+  /** The button of an army, with how long it takes once somebody is chosen. */
+  const leave = (label, seconds) =>
+    `<button class="go" ${seconds ? "" : "disabled"}>${label} <small>${seconds ? `${span(seconds)}, llega ${day(now() + seconds * 1000)}` : "elegí la tropa"}</small></button>`;
+  /** What the town where they arrive will be short of. */
+  function burden(to, from) {
+    const { crowded, hungry, places } = strain({
+      rule,
+      to,
+      troops: going(from).troops,
+      marches: state.marches,
+    });
+    const name = safe(to.name);
+    return [
+      crowded &&
+        `En las casas de ${name} ${places ? `hay lugar para ${fmt(places)}` : "ya no queda lugar"}. Entran igual, pero ahí no vas a poder entrenar más.`,
+      hungry &&
+        `${crowded ? "También van a comer" : `En ${name} van a comer`} más de lo que se produce.`,
+    ]
+      .filter(Boolean)
+      .map((text) => `<p class="why">${text}</p>`)
+      .join("");
+  }
+  /** Between which towns the open form of the town on screen moves soldiers. */
+  const moving = () =>
+    focus ? null : errand(state.towns, town(), draft.move, draft.mto);
+  /** Sends soldiers to another settlement of the same person, or brings them. */
+  function transfer() {
+    if (state.towns.length < 2) return "";
+    const tabs = `<div role="group" aria-label="Mover tropa">${[
+      ["mandar", "Mandar tropa"],
+      ["traer", "Traer tropa"],
+    ]
+      .map(
+        ([id, label]) =>
+          `<button data-move="${id}" aria-pressed="${id === draft.move}">${label}</button>`,
+      )
+      .join("")}</div>`;
+    const trip = moving();
+    if (!trip) return `<div class="counter troop">${tabs}</div>`;
+    const { from, to, other, others } = trip,
+      bring = from === other,
+      { hero, kinds } = going(from);
+    const seconds = kinds.length ? travel(kinds, to.x, to.y, hero, from) : 0;
+    const some = sum(from.troops.slice(0, 3)) || ready(from);
+    return `<div class="counter troop">${tabs}<form data-form="mover" class="army">
+      <select name="mto" aria-label="${bring ? "De qué pueblo" : "A qué pueblo"}">${others
+        .map(
+          (o) =>
+            `<option value="${o.id}" ${o === other ? "selected" : ""}>${bring ? "De" : "A"} ${safe(o.name)}${bring ? ` (${fmt(sum(o.troops.slice(0, 3)))})` : ""}</option>`,
+        )
+        .join("")}</select>
+      ${
+        some
+          ? `${muster(from)}${commander(from)}
+      ${kinds.length ? camp.passage(false) : ""}
+      ${burden(to, from)}
+      ${leave(bring ? "Traer" : "Mandar", seconds)}`
+          : `<p>No tenés tropa en ${safe(from.name)}.</p>`
+      }</form></div>`;
+  }
+  /** Who goes in a march, in words. */
+  const crew = (m) => {
+    const all = m.troops.flatMap((n, i) =>
+      n ? [plural(n, CREW[i], TROOPS[i + 2].toLowerCase())] : [],
+    );
+    if (m.hero) all.push(safe(me().first + " " + me().last));
+    return all.join(", ").replace(/, ([^,]*)$/, " y $1");
+  };
+  /** Soldiers who will be in a town before long. */
+  const arrivals = (t) =>
+    coming(state.marches, t)
+      .map((m) => {
+        const n = sum(m.troops) + m.hero > 1 ? "n" : "",
+          from = m.kind === "refuerzo" && m.from;
+        return `<div class="line" data-go="${m.x},${m.y}">${icon(Flag, 16)}<span>${m.kind === "vuelta" ? "Vuelve" : "Viene"}${n}${from ? ` de ${safe(from)}` : ""}<small>${crew(m)}. Llega${n} ${day(m.arrive)}</small></span>${clockTag(m.arrive)}</div>`;
+      })
+      .join("");
   const stance = (name, value) =>
     `<fieldset class="stance"><legend>La batalla</legend>${[
       [1, "La dirijo yo"],
@@ -1538,14 +1618,14 @@ export function realm({
             (state.deals.some((d) => d.x === m.x && d.y === m.y)
               ? "contrabandistas"
               : "bandoleros")),
-        refuerzo: "Refuerzo a " + m.to,
+        refuerzo: "Tropa a " + m.to,
         fundar: "Colonos a " + m.name,
         comercio: "Carretas a " + m.to,
         venta: "Mercadería vendida a " + m.to,
         vuelta: "Vuelta a " + m.to,
         persecucion: "Persecución",
       }[m.kind];
-      return `<div class="line" data-go="${m.x},${m.y}">${icon(Flag, 16)}<span>${safe(what)}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}</span>${clockTag(m.arrive)}</div>${m.kind === "ataque" ? attackOrders(m) : ""}`;
+      return `<div class="line" data-go="${m.x},${m.y}">${icon(Flag, 16)}<span>${safe(what)}${m.kind === "refuerzo" ? `<small>${m.from ? `Desde ${safe(m.from)}: ` : ""}${crew(m)}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}</span>${clockTag(m.arrive)}</div>${m.kind === "ataque" || m.kind === "refuerzo" ? marchOrders(m) : ""}`;
     });
     for (const m of state.incoming ?? [])
       roads.push(
@@ -1562,8 +1642,8 @@ export function realm({
     return `${out.join("")}${advice(t)}
       ${lines.length ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${roads.length ? `<section><h3>En camino</h3>${roads.join("")}</section>` : ""}
+      <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${arrivals(t)}${transfer()}</section>
       ${camp.list()}${folk.list()}
-      <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}</section>
       <section><h3>Tierra de ${safe(t.name)}</h3><div class="ground">${KINDS.map(
         ({ face, many }, kind) => {
           const places = placesOf(kind, t.land).length,
@@ -1605,12 +1685,19 @@ export function realm({
   }
   const stanceSwitch = (kind, id, on, text) =>
     `<label class="check"><input type="checkbox" data-stance="${kind}" data-id="${id}" ${on ? "checked" : ""}><span>${text}</span></label>`;
-  /** What can still be changed in an attack on its way. */
-  const attackOrders = (m) =>
-    draft.recall === m.id
-      ? `<div class="recall"><p>Vuelven sin pelear. Tardan lo que llevan de viaje: ${sinceTag(m.depart)}</p>
-        <button class="go" data-recall="${m.id}">Sí, que vuelvan</button><button class="quiet" data-keep>Seguir con el ataque</button></div>`
-      : `<div class="orders">${stanceSwitch("march", m.id, m.play, "La dirijo yo")}<button class="quiet" data-halt="${m.id}">Cancelar ataque</button></div>`;
+  /** What can still be changed in an attack on its way, or in soldiers sent to
+   * a place of one's own. */
+  const marchOrders = (m) => {
+    const attack = m.kind === "ataque";
+    // Not if they lost their town, or fought their way through an outpost.
+    const same = state.towns.some(
+      (o) => o.id === m.origin && o.x === m.fx && o.y === m.fy,
+    );
+    if (draft.recall === m.id)
+      return `<div class="recall"><p>Vuelven ${attack ? "sin pelear" : "sin llegar"}. ${same ? `Tardan lo que llevan de viaje: ${sinceTag(m.depart)}` : "Van a un pueblo tuyo por el mejor camino."}</p>
+        <button class="go" data-recall="${m.id}">Sí, que vuelvan</button><button class="quiet" data-keep>${attack ? "Seguir con el ataque" : "Que sigan viaje"}</button></div>`;
+    return `<div class="orders">${attack ? stanceSwitch("march", m.id, m.play, "La dirijo yo") : ""}<button class="quiet" data-halt="${m.id}">${attack ? "Cancelar ataque" : "Que vuelvan"}</button></div>`;
+  };
   /** Days of the season as they are lived in this world. */
   const long = (days) =>
     days % pace()
@@ -1697,16 +1784,20 @@ export function realm({
     else if (name === "food") draft.food = Math.max(0, Math.floor(value) || 0);
     else if (name === "play") draft.play = value === "1";
     else if (
-      /^(province|give|take|amount|sto|oto|ogiven?|oask(ed)?)$/.test(name) ||
+      /^(province|give|take|amount|sto|oto|mto|ogiven?|oask(ed)?)$/.test(
+        name,
+      ) ||
       (name[0] === "n" && name.length === 2)
     )
       draft[name] = Number(value);
     else draft[name] = value;
     if (name === "province") charted();
+    // Another town has other soldiers.
+    if (name === "mto" && draft.move === "traer") draft.troops = [0, 0, 0];
     if (name === "amount")
       board.querySelector("output").textContent = fmt(value * change(town()));
     // Travel time depends on who goes and where.
-    if (/^(t\d|hero|food|pass|sto|oto)$/.test(name)) show();
+    if (/^(t\d|hero|food|pass|sto|oto|mto)$/.test(name)) show();
     else verify();
   };
   board.onsubmit = (e) => {
@@ -1792,6 +1883,29 @@ export function realm({
           kind === "levantar" ? "La guardia salió." : "Salieron las carretas.",
         );
       });
+    if (kind === "mover") {
+      const { from, to } = moving(),
+        { hero, troops } = going(from);
+      return send(
+        {
+          op: "marchar",
+          town: from.id,
+          kind: "refuerzo",
+          x: to.x,
+          y: to.y,
+          troops,
+          hero: !!hero,
+          paso: draft.pass,
+        },
+        () => {
+          draft = nothing();
+          show();
+          // Up there is what is on the way, with how to call them back.
+          board.scrollTop = 0;
+          notice(`La tropa salió hacia ${to.name}.`);
+        },
+      );
+    }
     send(
       {
         op: "marchar",
@@ -1837,7 +1951,15 @@ export function realm({
             }[d.pact],
           ),
       );
-    else if (d.chase) {
+    else if (d.move) {
+      draft = { ...nothing(), move: d.move === draft.move ? "" : d.move };
+      show();
+      board
+        .querySelector(".troop")
+        ?.scrollIntoView({ block: sheet() ? "start" : "nearest" });
+    } else if (d.chase) {
+      // Both forms choose soldiers, so only one is open.
+      if (draft.move) draft = nothing();
       draft.chase = Number(d.chase);
       show();
     } else if (d.deals) {
@@ -1882,7 +2004,7 @@ export function realm({
       draft["n" + d.max] = Math.max(1, Number(d.n));
       show();
     } else if (d.all) {
-      draft.troops[d.all] = t.troops[d.all];
+      draft.troops[d.all] = (moving()?.from ?? t).troops[d.all];
       show();
     } else if (d.fill) {
       const rest = sum(draft.goods) - draft.goods[d.fill];
@@ -2341,6 +2463,7 @@ export function realm({
   root.querySelector("select").onchange = (e) => {
     here = Number(e.target.value);
     area = 0;
+    draft = nothing();
     look(null);
     refresh();
     if (tab === "mapa") chart.go(town().x, town().y);
