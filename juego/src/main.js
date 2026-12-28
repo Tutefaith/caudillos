@@ -62,6 +62,10 @@ import {
 } from "./sonido.js";
 import { DISCORD, playerAccounts } from "./accounts.js";
 import {
+  DRILL,
+  FORMATIONS,
+  formations,
+  infantry,
   POSTURES,
   postures,
   producer,
@@ -115,6 +119,23 @@ const $ = (q) => document.querySelector(q);
 const icon = (name, size = 22) =>
   createElement(name, { width: size, height: size, "stroke-width": 1.7 })
     .outerHTML;
+/** Men seen from above: in line, open and closed. */
+const [inLine, spread, closed] = [
+  [4, 12, 20].flatMap((x) => [9, 15].map((y) => [x, y])),
+  [
+    [3, 4],
+    [21, 4],
+    [12, 12],
+    [3, 20],
+    [21, 20],
+  ],
+  [7.5, 12, 16.5].flatMap((x) => [7.5, 12, 16.5].map((y) => [x, y])),
+].map((men) =>
+  men.map(([cx, cy]) => ["circle", { cx, cy, r: 1.5, fill: "currentColor" }]),
+);
+/** Buttons to choose one thing for the whole selection. */
+const choices = (id, name, list, icons) =>
+  `<div id="${id}" class="choice" role="group" aria-label="${name}">${list.map(([label, whole, what], n) => `<button data-pick="${n}" data-tip="${whole}\n${what}" aria-label="${whole}. ${what}">${icon(icons[n], 16)}${label}</button>`).join("")}</div>`;
 const clock = (t) =>
   [Math.floor(t / 60), Math.floor(t % 60)]
     .map((n) => String(n).padStart(2, "0"))
@@ -136,7 +157,7 @@ $("#hud").innerHTML = `
    <div id="production" hidden></div>
    <div id="info"></div>
    <div id="commands"></div>
-   <div id="posture" role="group" aria-label="Postura" hidden>${POSTURES.map(([label, name, what], mood) => `<button data-mood="${mood}" data-tip="${name}\n${what}" aria-label="${name}. ${what}">${icon([Swords, Shield, Pin, Ban][mood], 16)}${label}</button>`).join("")}</div>
+   <div id="stance" hidden>${choices("posture", "Postura", POSTURES, [Swords, Shield, Pin, Ban])}${choices("shape", "Formación", FORMATIONS, [inLine, spread, closed])}</div>
   </section>
   <div id="hint"></div>
   <aside id="chart"><canvas id="mini" width="400" height="320"></canvas><div id="region"></div><button id="locate" data-tip="Ir a tu comandancia · H">${icon(LocateFixed, 16)}</button></aside>
@@ -385,7 +406,7 @@ function cancel() {
 }
 function select(ids) {
   selected = ids.filter((i) => w[i]);
-  wish.until = 0;
+  for (const kept of STANCE) kept.until = 0;
   dirty = "";
   cancel();
   update();
@@ -453,20 +474,28 @@ function advanceTo(j, x, z) {
   play(2);
   say("ataque", 0.7);
 }
-/** Until the order comes back from the server, what was asked is shown. */
-let wish = { mood: -1, until: 0 };
-function stand(mood) {
+/** What each soldier keeps, and the order that changes it. Until that comes back
+ * from the server, what was asked is shown. */
+const STANCE = [
+  { box: $("#posture"), name: "Postura", op: 11, read: postures, until: 0 },
+  { box: $("#shape"), name: "Formación", op: 12, read: formations, until: 0 },
+];
+function adopt(kept, n) {
   if (paused) return notice("Reanudá la partida para dar órdenes");
-  if (game.act([[11, movable(), 0, mood]])[0] < 0) return;
-  wish = { mood, until: performance.now() + 700 };
+  const changes = kept.read(game, selected).some((v) => v !== n);
+  if (game.act([[kept.op, movable(), 0, n]])[0] < 0) return;
+  Object.assign(kept, { asked: n, until: performance.now() + 700 });
+  if (kept.op === 12 && changes)
+    notice(`${FORMATIONS[n][0]} · Forman en ${DRILL} s`, 1100);
   play();
   update();
 }
-for (const b of document.querySelectorAll("#posture button"))
-  b.onclick = () => {
-    tooltip.hidden = true;
-    stand(Number(b.dataset.mood));
-  };
+for (const kept of STANCE)
+  for (const b of kept.box.children)
+    b.onclick = () => {
+      tooltip.hidden = true;
+      adopt(kept, Number(b.dataset.pick));
+    };
 function idle() {
   const list = game
     .all(game.me)
@@ -794,22 +823,31 @@ $("#groups").onclick = (e) => {
   if (next || (group && long)) keep(Number(next ?? group));
   else if (group) call(Number(group), e.shiftKey);
 };
-/** Marks the posture of the selection. With several, half marks each one. */
+/** Marks what the selection keeps. With several, half marks each one. */
 function stances() {
-  const list = postures(game, selected),
-    box = $("#posture"),
-    asked = performance.now() < wish.until;
-  box.hidden = !list.length;
-  const mixed = !asked && list.length > 1;
-  box.setAttribute("aria-label", mixed ? "Postura mezclada" : "Postura");
-  box.classList.toggle("mixed", mixed);
-  for (const b of box.children) {
-    const mood = Number(b.dataset.mood),
-      on = asked ? mood === wish.mood : list.includes(mood);
-    const state = !on ? "false" : mixed ? "mixed" : "true";
-    if (b.getAttribute("aria-pressed") !== state)
-      b.setAttribute("aria-pressed", state);
+  for (const { box, name, read, asked, until } of STANCE) {
+    const waiting = performance.now() < until,
+      list = waiting ? [asked] : read(game, selected),
+      mixed = list.length > 1;
+    $("#stance").hidden = !list.length;
+    box.setAttribute("aria-label", name + (mixed ? " mezclada" : ""));
+    box.classList.toggle("mixed", mixed);
+    for (const b of box.children) {
+      const on = list.includes(Number(b.dataset.pick));
+      const state = !on ? "false" : mixed ? "mixed" : "true";
+      if (b.getAttribute("aria-pressed") !== state)
+        b.setAttribute("aria-pressed", state);
+    }
   }
+  // Riders have no closed formation.
+  $("#shape").lastChild.hidden = !infantry(game, selected);
+}
+/** Which of those things are mixed, for the panel. */
+function mixture() {
+  const list = STANCE.filter(({ read }) => read(game, selected).length > 1);
+  return list.length > 1
+    ? "Órdenes mezcladas"
+    : list.map(({ name }) => name + " mezclada")[0];
 }
 const mineIcon = icon(Pickaxe, 14),
   healthIcon = icon(Heart, 14);
@@ -832,7 +870,7 @@ function update() {
   const state = [
     game.battle ? [2, 3, 4].map((n) => troops(n).length > 0) : "",
     selected.join(","),
-    postures(game, selected).length > 1,
+    mixture(),
     k,
     w[i + 12],
     w[i + 11] > 0,
@@ -894,8 +932,7 @@ function update() {
       if (team === me)
         $("#info small").textContent = "Caudillo · " + skills[w[h + 9]][0];
     }
-    if (postures(game, selected).length > 1)
-      $("#info small").textContent = "Postura mezclada";
+    if (mixture()) $("#info small").textContent = mixture();
     $("#commands").innerHTML = list
       .map(
         (a) =>
@@ -1850,6 +1887,7 @@ function menu() {
 const command =
   () => `<p>${icon(Users)} <b>Grupos.</b> Seleccioná unidades y tocá + para guardarlas con un número, o apretá N y un número. Tocá el grupo, o su número, para llamarlo. Dos toques llevan la cámara y Mayús lo suma. Mantenelo apretado para cambiar quiénes son.</p>
  <p>${icon(Shield)} <b>Posturas.</b> En Ataque persiguen a quien vean. En Defensiva pelean cerca y vuelven a su lugar. En Mantener no se mueven. En Alto el fuego no atacan solos. Una orden directa de atacar se cumple siempre.</p>
+ <p>${icon(spread)} <b>Formaciones.</b> Abierta contra fusiles y torres: reciben menos daño, pero sufren a los jinetes. Cerrada contra jinetes: aguantan más, pero marchan lento y sufren a los fusiles; es solo para los de a pie. Contra un poco de todo, Línea. Formarse lleva ${DRILL} segundos, así que hacelo antes del choque.</p>
  <p>${icon(Sword)} <b>Avanzar.</b> Con F o el botón, elegí un lugar: marchan peleando con lo que encuentren. La marcha común no se detiene a pelear, y sirve para retirarse.</p>`;
 function guide() {
   if (realm.on || game?.battle) return rules();

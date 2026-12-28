@@ -151,9 +151,14 @@ fn prey(w: [f64], i: u64) -> (u64, f64) {
     let j: u64 = 32
     while j < w[0].to_u64() {
         if w[j] > 0.0 && w[j+1] == 1.0-w[i+1] && (w[j] <= 5.0 || w[j] == 8.0) {
-            // Buildings can wait while there are men to fight.
-            let d = distance(w,i,j)+(if w[j] == 5.0 { 14.0 } else if w[j] == 8.0 { 3.0 } else { 0.0 })
-            if d < reach { reach = d; best = j }
+            // Who is farther in one axis alone cannot be nearer.
+            let dx = w[j+2]-w[i+2]
+            let dz = w[j+3]-w[i+3]
+            if dx < reach && -dx < reach && dz < reach && -dz < reach {
+                // Buildings can wait while there are men to fight.
+                let d = distance(w,i,j)+(if w[j] == 5.0 { 14.0 } else if w[j] == 8.0 { 3.0 } else { 0.0 })
+                if d < reach { reach = d; best = j }
+            }
         }
         j += 24
     }
@@ -202,9 +207,14 @@ fn lieutenant(mut w: [f64], team: f64) {
         i += 24
     }
 }
-fn command_battle(mut w: [f64]) {
+fn command_battle(mut w: [f64], mut aux: [f64]) {
     if w[1] < w[29] { return }
     w[29] = w[1]+1.0
+    // They change formation every ten seconds at most.
+    if w[1].to_u64()%10 < 2 {
+        if w[15] == 1.0 { adapt(mut w,mut aux,0.0) }
+        if w[27] == 1.0 { adapt(mut w,mut aux,1.0) }
+    }
     if w[15] == 1.0 { lieutenant(mut w,0.0) }
     if w[27] == 1.0 && w[2] == 0.0 { lieutenant(mut w,1.0) }
 }
@@ -223,6 +233,7 @@ test "Two lieutenants fight a battle to its end and the larger army wins" {
         aux[IDS+9] = 0.0
         aux[IDS+10] = 5.0
         aux[IDS+11] = 3.0
+        aux[IDS+12] = 0.0
         aux[IDS+13] = 0.0
         deploy(mut w,aux)
         assert soldiers(w,0.0) == 29.0

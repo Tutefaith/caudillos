@@ -18,8 +18,8 @@ fn sold(k: f64) -> bool {
 
 /// Operations: 1 buy k, 2 go or act on a target, 3 halt, 4 set a rally,
 /// 5 clear it, 6 cancel training slot k, 7 surrender, 8 and 9 the command (only
-/// the server gives them), 10 go to a place fighting, 11 take posture k. The next
-/// free one is 12, and servidor/src/motor.ts says which a browser may send.
+/// the server gives them), 10 go to a place fighting, 11 take posture k, 12
+/// stand in formation k. The next free one is 13, and servidor/src/motor.ts says which a browser may send.
 /// Identifiers wait in aux.
 /// Returns 1, or a negative reason with nothing changed.
 @export("issue")
@@ -33,10 +33,14 @@ pub fn issue(mut w: [f64], mut aux: [f64], team: f64, op: u32, count: u32, targe
     if op == 8 || op == 9 {
         if !battle(w) { return -1.0 }
         w[base(team)+11] = if op == 9 { 1.0 } else { 0.0 }
-        // Nobody keeps a posture that whoever leads now did not choose.
+        // Nobody keeps a posture that whoever leads now did not choose. A person
+        // finds them going back to the line; a lieutenant decides by himself.
         let n: u64 = 32
         while n < w[0].to_u64() {
-            if w[n+1] == team && soldier(w,n) { posture(mut w,n,if op == 9 && team == 0.0 { 0.0 } else { 1.0 }) }
+            if w[n+1] == team && soldier(w,n) {
+                posture(mut w,n,if op == 9 && team == 0.0 { 0.0 } else { 1.0 })
+                if op == 8 { w[n+13] = formed(w[n+13]) }
+            }
             n += 24
         }
         return 1.0
@@ -77,6 +81,11 @@ pub fn issue(mut w: [f64], mut aux: [f64], team: f64, op: u32, count: u32, targe
             if soldier(w,unit) { posture(mut w,unit,k); done = 1.0 }
         }
         return done
+    }
+    // Riders are left as they are when the rest of the group closes ranks.
+    if op == 12 {
+        if !(k == 0.0 || k == 1.0 || k == 2.0) { return -1.0 }
+        return if arrange(mut w,mut aux,kept,k) > 0 { 1.0 } else { -1.0 }
     }
     if op == 3 {
         for n in 0..kept {

@@ -1,0 +1,294 @@
+/// How soldiers stand: 0 in line, 1 open, 2 closed. The line gives and takes
+/// nothing. Open, a man is a poor target for a rifle and easy prey for a rider;
+/// closed, the other way round and slower. Changing takes time, and until it
+/// ends only a part of the good and of the bad counts.
+///
+/// Slot 13 of a soldier holds four times his formation plus how formed he is,
+/// from 1 fully open to -1 fully closed, so in line it is 0.
+namespace dominios
+
+/// Seconds from the line to either of the others, and back.
+const DRILL: f64 = 4.0
+/// Part of the damage that the right formation spares. The natural prey, lancers
+/// under fire and riflemen under riders, saves less: one shot or one blow more
+/// is a lot for them, and a formation softens who beats whom but never flips it.
+const OPEN_LANCER: f64 = 0.05
+const OPEN_RIFLE: f64 = 0.3
+const OPEN_RIDER: f64 = 0.1
+const CLOSED_LANCER: f64 = 0.22
+const CLOSED_RIFLE: f64 = 0.15
+/// What the wrong one adds: riders on the open and fire on the closed.
+const AMISS: f64 = 0.15
+const CLOSED_SLOW: f64 = 0.08
+/// Ground between men that march in line, and how much more or less the others.
+const GAP: f64 = 0.94
+const OPEN_GAP: f64 = 0.56
+const CLOSED_GAP: f64 = -0.34
+/// Room that who is open leaves to his own.
+const SPREAD: f64 = 0.9
+
+fn formation(v: f64) -> f64 { if v > 6.0 { 2.0 } else if v > 2.0 { 1.0 } else { 0.0 } }
+fn formed(v: f64) -> f64 { v-4.0*formation(v) }
+fn wider(v: f64) -> f64 {
+    if v > 6.0 { CLOSED_GAP } else if v > 2.0 { OPEN_GAP } else { 0.0 }
+}
+/// Only infantry closes ranks.
+fn drilled(w: [f64], i: u64, k: f64) -> bool { soldier(w,i) && (k != 2.0 || w[i] != 4.0) }
+
+fn dress(mut w: [f64], i: u64, dt: f64) {
+    let v = w[i+13]
+    let base = 4.0*formation(v)
+    let want: f64 = if v > 6.0 { -1.0 } else if v > 2.0 { 1.0 } else { 0.0 }
+    let l = v-base
+    if l < want { l = std.num.min(want,l+dt/DRILL) } else if l > want { l = std.num.max(want,l-dt/DRILL) }
+    w[i+13] = base+l
+}
+/// How much a blow of kind k counts against j for the way he stands. Towers and
+/// the comandancia shoot like riflemen.
+fn exposure(w: [f64], j: u64, k: f64) -> f64 {
+    if w[j+13] == 0.0 || !soldier(w,j) { return 1.0 }
+    let l = formed(w[j+13])
+    let kind = w[j]
+    if k == 4.0 {
+        return 1.0+l*(if l > 0.0 { AMISS } else if kind == 3.0 { CLOSED_RIFLE } else { CLOSED_LANCER })
+    }
+    if k >= 3.0 {
+        let spared = if kind == 2.0 { OPEN_LANCER } else if kind == 3.0 { OPEN_RIFLE } else { OPEN_RIDER }
+        return 1.0-l*(if l > 0.0 { spared } else { AMISS })
+    }
+    1.0
+}
+
+/// Where a soldier stands or is about to stand.
+fn place_x(w: [f64], i: u64) -> f64 { if w[i+22] > 0.0 { w[i+8] } else { w[i+2] } }
+fn place_z(w: [f64], i: u64) -> f64 { if w[i+22] > 0.0 { w[i+9] } else { w[i+3] } }
+/// Changes the formation of those listed in aux from IDS. Each squad of men that
+/// stand together opens or closes around its middle, without changing its shape.
+/// Who is fighting changes where he is. Returns how many could.
+fn arrange(mut w: [f64], mut aux: [f64], count: u64, k: f64) -> u64 {
+    let able: u64 = 0
+    let n: u64 = 0
+    let left: u64 = 0
+    while n < count {
+        let i = aux[IDS+n].to_u64()
+        if drilled(w,i,k) {
+            able += 1
+            if formation(w[i+13]) != k {
+                if w[i+22] > 0.0 || w[i+7] == 0.0 { aux[IDS+left] = i.to_f64(); left += 1 }
+                else { w[i+13] = 4.0*k+formed(w[i+13]) }
+            }
+        }
+        n += 1
+    }
+    // The list is sorted in place: a squad is who is close to someone in it.
+    let from: u64 = 0
+    while from < left {
+        let to = from+1
+        let head = from
+        let mx: f64 = 0.0
+        let mz: f64 = 0.0
+        while head < to {
+            let i = aux[IDS+head].to_u64()
+            let x = place_x(w,i)
+            let z = place_z(w,i)
+            mx += x
+            mz += z
+            n = to
+            while n < left {
+                let j = aux[IDS+n].to_u64()
+                if sq(place_x(w,j)-x)+sq(place_z(w,j)-z) < 5.0 {
+                    aux[IDS+n] = aux[IDS+to]
+                    aux[IDS+to] = j.to_f64()
+                    to += 1
+                }
+                n += 1
+            }
+            head += 1
+        }
+        mx /= (to-from).to_f64()
+        mz /= (to-from).to_f64()
+        while from < to {
+            let i = aux[IDS+from].to_u64()
+            let old = w[i+13]
+            w[i+13] = 4.0*k+formed(old)
+            let much = (GAP+wider(w[i+13]))/(GAP+wider(old))
+            let x = mx+(place_x(w,i)-mx)*much
+            let z = mz+(place_z(w,i)-mz)*much
+            if land(map_of(w),x,z,0.2) {
+                w[i+8] = x
+                w[i+9] = z
+                if w[i+22] == 0.0 { w[i+22] = 3.0 }
+            }
+            from += 1
+        }
+    }
+    able
+}
+
+/// How a side without a person stands, by who it has in front: open if two in
+/// five enemies are riflemen, infantry closed if they are riders and in line
+/// otherwise. What was chosen stays until they are fewer than three in ten.
+fn adapt(mut w: [f64], mut aux: [f64], team: f64) {
+    let fire: f64 = 0.0
+    let horse: f64 = 0.0
+    let all: f64 = 0.0
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if soldier(w,i) && w[i+1] != team {
+            all += 1.0
+            if w[i] == 3.0 { fire += 1.0 }
+            if w[i] == 4.0 { horse += 1.0 }
+        }
+        i += 24
+    }
+    if all == 0.0 { return }
+    fire /= all
+    horse /= all
+    for k in 0..3u64 {
+        let count: u64 = 0
+        i = 32
+        while i < w[0].to_u64() {
+            if soldier(w,i) && w[i+1] == team && count < 248 {
+                let now = formation(w[i+13])
+                let best: f64 = if horse >= fire && horse >= (if now == 2.0 { 0.3 } else { 0.4 }) { if w[i] == 4.0 { 0.0 } else { 2.0 } }
+                    else if fire > horse && fire >= (if now == 1.0 { 0.3 } else { 0.4 }) { 1.0 }
+                    else { 0.0 }
+                if best == k.to_f64() && best != now {
+                    aux[IDS+count] = i.to_f64()
+                    count += 1
+                }
+            }
+            i += 24
+        }
+        if count > 0 { arrange(mut w,mut aux,count,k.to_f64()) }
+    }
+}
+
+test "A formation takes seconds, and only then does it spare what it promises" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for k in 1..3u64 {
+        for slot in mut w { slot = 0.0 }
+        w[0] = 32.0
+        w[8] = 1.0
+        w[20] = 1.0
+        w[28] = 2.0
+        w[30] = 1000.0
+        w[31] = -1.0
+        let i = spawn(mut w,2.0,0.0,0.0,0.0)
+        let rifle = spawn(mut w,3.0,0.0,1.0,0.0)
+        aux[IDS] = i.to_f64()
+        aux[IDS+1] = rifle.to_f64()
+        assert exposure(w,i,3.0) == 1.0 && exposure(w,i,4.0) == 1.0
+        assert issue(mut w,mut aux,0.0,12,2,0,k.to_f64(),0.0,0.0) == 1.0
+        let foe: f64 = if k == 1 { 3.0 } else { 4.0 }
+        let last: f64 = 1.0
+        assert exposure(w,i,foe) == 1.0
+        for n in 0..90u64 {
+            tick(mut w,0.05)
+            assert exposure(w,i,foe) <= last
+            last = exposure(w,i,foe)
+            if n == 30 { assert last > 0.88 }
+        }
+        assert last < (if k == 1 { 0.96 } else { 0.8 })
+        assert exposure(w,i,7.0-foe) > 1.0
+        // Towers and the comandancia are fire; lancers see no difference.
+        assert exposure(w,i,8.0) == exposure(w,i,3.0) && exposure(w,i,5.0) == exposure(w,i,3.0)
+        assert exposure(w,i,2.0) == 1.0
+        // Whoever is the natural prey saves less.
+        assert (exposure(w,rifle,foe) > last) == (k == 2)
+        assert issue(mut w,mut aux,0.0,12,1,0,0.0,0.0,0.0) == 1.0
+        for n in 0..90u64 { tick(mut w,0.05) }
+        assert w[aux[IDS].to_u64()+13] == 0.0
+    }
+}
+test "Riders do not close ranks, nor do they stop the others" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for slot in mut w { slot = 0.0 }
+    w[0] = 32.0
+    w[8] = 1.0
+    w[20] = 1.0
+    w[28] = 2.0
+    w[30] = 1000.0
+    w[31] = -1.0
+    let foot = spawn(mut w,2.0,0.0,0.0,0.0)
+    let rider = spawn(mut w,4.0,0.0,2.0,0.0)
+    let foe = spawn(mut w,2.0,1.0,20.0,0.0)
+    let list = [rider.to_f64(),foot.to_f64(),foe.to_f64()]
+    for k in 0..4u64 {
+        for n in 0..3u64 { aux[IDS+n] = list[n] }
+        assert (issue(mut w,mut aux,0.0,12,3,0,k.to_f64(),0.0,0.0) == 1.0) == (k < 3)
+        assert w[foe+13] == 0.0
+        if k < 3 { assert formation(w[foot+13]) == k.to_f64() }
+        assert formation(w[rider+13]) == (if k == 0 { 0.0 } else { 1.0 })
+        aux[IDS] = rider.to_f64()
+        if k == 2 { assert issue(mut w,mut aux,0.0,12,1,0,2.0,0.0,0.0) < 0.0 }
+    }
+}
+test "Men stand and march farther apart when open and closer when closed" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    let near: f64 = 0.0
+    let slow: f64 = 0.0
+    for k in [2.0f64,0.0f64,1.0f64] {
+        for slot in mut w { slot = 0.0 }
+        w[0] = 32.0
+        w[8] = 1.0
+        w[20] = 1.0
+        w[28] = 2.0
+        w[30] = 1000.0
+        w[31] = -1.0
+        for n in 0..16u64 { spawn(mut w,2.0,0.0,-20.0+(n%4).to_f64(),(n/4).to_f64()) }
+        spawn(mut w,2.0,1.0,30.0,25.0)
+        // Another squad far away does not pull this one.
+        for n in 0..16u64 { aux[IDS+n] = (32+24*n).to_f64() }
+        aux[IDS+16] = spawn(mut w,2.0,0.0,-20.0,18.0).to_f64()
+        issue(mut w,mut aux,0.0,12,17,0,k,0.0,0.0)
+        for n in 0..200u64 { advance(mut w,mut aux,mut g,0.05) }
+        let wide = distance(w,32,32+24*15)
+        assert wide > near*1.2
+        near = wide
+        assert hypot(w[32+24*17+2]+20.0,w[32+24*17+3]-18.0) < 0.1
+        for n in 0..16u64 { aux[IDS+n] = (32+24*n).to_f64() }
+        issue(mut w,mut aux,0.0,2,16,0,0.0,20.0,1.0)
+        for n in 0..120u64 { advance(mut w,mut aux,mut g,0.05) }
+        let middle = (w[34]+w[34+24*15])/2.0
+        if k == 2.0 { slow = middle } else { assert middle > slow+0.5 }
+        for n in 0..500u64 { advance(mut w,mut aux,mut g,0.05) }
+        assert distance(w,32,32+24*15) > near*0.7 && distance(w,32,32+24*15) < near*1.3
+    }
+}
+test "A lieutenant answers to who is in front and does not change his mind" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    for enemy in 2..5u64 {
+        for slot in mut w { slot = 0.0 }
+        w[0] = 32.0
+        w[8] = 1.0
+        w[20] = 1.0
+        w[28] = 2.0
+        w[30] = 1000.0
+        w[31] = -1.0
+        w[15] = 1.0
+        let foot = spawn(mut w,2.0,0.0,-20.0,0.0)
+        let rider = spawn(mut w,4.0,0.0,-20.0,3.0)
+        for n in 0..4u64 { spawn(mut w,enemy.to_f64(),1.0,30.0,n.to_f64()*2.0) }
+        let want: f64 = if enemy == 3 { 1.0 } else if enemy == 4 { 2.0 } else { 0.0 }
+        advance(mut w,mut aux,mut g,0.05)
+        assert formation(w[foot+13]) == want
+        assert formation(w[rider+13]) == (if want == 1.0 { 1.0 } else { 0.0 })
+        // The enemy changes and he takes his time.
+        for n in 0..50u64 { advance(mut w,mut aux,mut g,0.05) }
+        for i in [80u64,104u64,128u64,152u64] { w[i] = 2.0 }
+        for n in 0..60u64 { advance(mut w,mut aux,mut g,0.05) }
+        assert formation(w[foot+13]) == want
+        for n in 0..160u64 { advance(mut w,mut aux,mut g,0.05) }
+        assert formation(w[foot+13]) == 0.0
+        w[foot+13] = 4.0
+        issue(mut w,mut aux,0.0,8,0,0,0.0,0.0,0.0)
+        assert formation(w[foot+13]) == 0.0
+    }
+}

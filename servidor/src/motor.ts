@@ -121,6 +121,7 @@ const ALLOWED: ReadonlyMap<unknown, number> = new Map([
   [SURRENDER, 14],
   [10, 0],
   [11, 3],
+  [12, 2],
 ]);
 
 /** Complete order from a browser, or null when any part is out of range. */

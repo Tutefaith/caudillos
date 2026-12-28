@@ -6,11 +6,19 @@ namespace dominios
 const IDS: u64 = 9001
 fn march(mut w: [f64], aux: [f64], count: u64, j: u64, x: f64, z: f64) {
     let movers: u64 = 0
-    for n in 0..count { if mobile(w,aux[IDS+n].to_u64()) { movers += 1 } }
+    let wide: f64 = 0.0
+    for n in 0..count {
+        let i = aux[IDS+n].to_u64()
+        if mobile(w,i) {
+            movers += 1
+            if w[i] > 1.0 { wide += wider(w[i+13]) }
+        }
+    }
     if movers == 0 { return }
     let cols: u64 = 1
     while cols*cols < movers { cols += 1 }
     let rows = (movers+cols-1)/cols
+    let gap = GAP+wide/movers.to_f64()
     let place: u64 = 0
     for n in 0..count {
         let i = aux[IDS+n].to_u64()
@@ -19,8 +27,8 @@ fn march(mut w: [f64], aux: [f64], count: u64, j: u64, x: f64, z: f64) {
             // Only workers gather, build or repair, and nobody attacks a friend.
             let refuse = j > 0 && (((own || w[j+1] == 2.0) && w[i] != 1.0) || (own && w[j] < 5.0))
             if !refuse {
-                let dx = x+((place%cols).to_f64()-(cols.to_f64()-1.0)/2.0)*0.94
-                let dz = z+((place/cols).to_f64()-(rows.to_f64()-1.0)/2.0)*0.94
+                let dx = x+((place%cols).to_f64()-(cols.to_f64()-1.0)/2.0)*gap
+                let dz = z+((place/cols).to_f64()-(rows.to_f64()-1.0)/2.0)*gap
                 if land(map_of(w),dx,dz,0.2) { send(mut w,i,j,dx,dz,true) }
                 else { send(mut w,i,j,x,z,true) }
             }
@@ -59,6 +67,8 @@ fn errand(w: [f64], i: u64) -> u64 {
 
 /// One decision every six seconds. Returns true when a raid sets out.
 fn command_rival(mut w: [f64], mut aux: [f64]) -> bool {
+    // This list is used up, so it goes before the other.
+    if w[1] >= w[30] { adapt(mut w,mut aux,1.0) }
     let home = first(w,1.0,5.0)
     let hall = first(w,1.0,7.0)
     let fighters: u64 = 0

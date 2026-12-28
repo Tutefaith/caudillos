@@ -55,7 +55,7 @@ const men = ({ w }, team) => {
 };
 
 test("Un navegador sólo puede mandar las órdenes permitidas", () => {
-  for (const op of [1, 2, 3, 4, 5, 6, 7, 10, 11]) {
+  for (const op of [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]) {
     assert.deepEqual(readOrder([op, [32]]), [op, [32], 0, 0, 0, 0]);
   }
   for (const op of [
@@ -63,8 +63,8 @@ test("Un navegador sólo puede mandar las órdenes permitidas", () => {
     0,
     8,
     9,
-    12,
     13,
+    14,
     2.5,
     "8",
     "10",
@@ -78,8 +78,12 @@ test("Un navegador sólo puede mandar las órdenes permitidas", () => {
   for (const mood of [4, -1, 1.5, "1", null]) {
     assert.equal(readOrder([11, [32], 0, mood]), null);
   }
+  assert.equal(readOrder([12, [32], 0, 2])?.[3], 2);
+  for (const formation of [3, -1, 0.5, "1", null]) {
+    assert.equal(readOrder([12, [32], 0, formation]), null);
+  }
 });
-test("El navegador y el servidor dan lo mismo con posturas y avances", () => {
+test("El navegador y el servidor dan lo mismo con posturas, formaciones y avances", () => {
   const field = new Field(setup);
   const game = Game.battle(engine, setup, 0);
   const rand = random(11);
@@ -93,10 +97,11 @@ test("El navegador y el servidor dan lo mismo con posturas y avances", () => {
       const order = readOrder(
         [
           [11, ids, 0, kind],
+          [12, ids, 0, kind % 3],
           [10, ids, 0, 0, ...place],
           [2, ids, 0, 0, ...place],
           [2, ids, men(field, 1)[0] ?? 0],
-        ][Math.floor(rand() * 4)]
+        ][Math.floor(rand() * 5)]
       );
       turn.push([0, order]);
     }

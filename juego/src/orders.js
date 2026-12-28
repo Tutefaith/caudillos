@@ -16,11 +16,38 @@ export const POSTURES = [
     "No atacan aunque les peguen. Con cualquier otra postura vuelve el fuego a discreción.",
   ],
 ];
+/** How they stand, told the same way. */
+export const FORMATIONS = [
+  ["Línea", "Línea", "Sin ventajas ni desventajas."],
+  [
+    "Abierta",
+    "Abierta, en guerrilla",
+    "Menos daño de fusiles y torres, más de los jinetes.",
+  ],
+  [
+    "Cerrada",
+    "Cerrada, en cuadro",
+    "Menos daño de los jinetes, más de fusiles y torres. Marchan más lento. Solo a pie.",
+  ],
+];
+/** Seconds it takes to form, as in the rules. */
+export const DRILL = 4;
+const soldiers = ({ w, me }, ids) =>
+  ids.filter((i) => w[i] > 1 && w[i] <= 4 && w[i + 1] === me);
 /** The postures there are among your soldiers of a selection. */
-export function postures({ w, me }, ids) {
-  const men = ids.filter((i) => w[i] > 1 && w[i] <= 4 && w[i + 1] === me);
-  return [...new Set(men.map((i) => w[i + 12]))].sort();
+export function postures(game, ids) {
+  const men = soldiers(game, ids);
+  return [...new Set(men.map((i) => game.w[i + 12]))].sort();
 }
+/** And the formations, also of those still changing: the slot holds four times
+ * the formation and, up to one more or less, how formed they are. */
+export function formations(game, ids) {
+  const men = soldiers(game, ids);
+  return [...new Set(men.map((i) => Math.round(game.w[i + 13] / 4)))].sort();
+}
+/** Whether somebody there can close ranks, which riders cannot. */
+export const infantry = (game, ids) =>
+  soldiers(game, ids).some((i) => game.w[i] < 4);
 
 export function producer(w, i, me = 0) {
   return !!i && w[i + 1] === me && (w[i] === 5 || w[i] === 7) && !w[i + 11];

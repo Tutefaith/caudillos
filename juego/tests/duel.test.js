@@ -50,6 +50,7 @@ test("Dos navegadores que reciben las mismas órdenes juegan la misma partida", 
         [3, [pick(own)]],
         [10, own.filter(() => rand() < 0.5), 0, 0, x, z],
         [11, own.filter(() => rand() < 0.5), 0, Math.floor(rand() * 4)],
+        [12, own.filter(() => rand() < 0.5), 0, Math.floor(rand() * 3)],
         [4, [pick(halls)], rand() < 0.5 ? pick(any) : 0, 0, x, z],
         [6, [pick(halls)], 0, 1],
       ]);

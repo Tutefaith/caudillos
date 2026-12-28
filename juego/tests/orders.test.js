@@ -2,7 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Game } from "../src/game.js";
-import { intent, postures, producer } from "../src/orders.js";
+import {
+  DRILL,
+  formations,
+  infantry,
+  intent,
+  postures,
+  producer,
+} from "../src/orders.js";
 
 const engine = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
@@ -72,6 +79,31 @@ test("La selección dice qué posturas tiene, sin contar peones ni ajenos", () =
   assert.deepEqual(postures(game, men), [1, 3]);
   assert.deepEqual(postures(game, men.slice(0, 2)), [3]);
 });
+test("La selección dice qué formaciones tiene desde que se piden", () => {
+  const game = new Game(engine),
+    { w } = game,
+    men = game.all(0).filter((i) => w[i] > 1 && w[i] <= 4);
+  const rider = game.cmd(0, 4, 0, -20, 20);
+  assert.deepEqual(formations(game, game.all()), [0]);
+  assert.deepEqual(
+    [infantry(game, men), infantry(game, [rider])],
+    [true, false],
+  );
+  game.act([[12, men, 0, 1]]);
+  assert.deepEqual(formations(game, men), [1]);
+  for (let t = 0; t < 20 * DRILL + 2; t++) game.step();
+  assert(
+    men.every((i) => w[i + 13] === 5),
+    "ya están formados del todo",
+  );
+  // Riders do not close ranks: the rest do and the group is mixed.
+  game.act([[12, [...men, rider], 0, 2]]);
+  for (let t = 0; t < 30 * DRILL; t++) {
+    assert.deepEqual(formations(game, [...men, rider]), [0, 2]);
+    game.step();
+  }
+  assert(game.act([[12, [rider], 0, 2]])[0] < 0);
+});
 test("Una práctica guardada antes de las posturas se abre y sigue como entonces", () => {
   const game = new Game(engine, 0, 1, 1),
     data = Array.from(game.w);
@@ -89,6 +121,7 @@ test("Una práctica guardada antes de las posturas se abre y sigue como entonces
     men = old.all(0).filter((i) => w[i] > 1 && w[i] <= 4);
   // Zero is to attack, which is all there was.
   assert.deepEqual(postures(old, men), [0]);
+  assert.deepEqual(formations(old, men), [0]);
   const goods = [w[4], w[5], w[6], w[7]];
   for (let t = 0; t < 20 * 90; t++) old.step();
   assert(w[4] > goods[0] && w[5] > goods[1], "los peones siguen juntando");

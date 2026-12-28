@@ -7,8 +7,8 @@
 /// 20/21 path waypoint, 22 moving, 23 original order.
 /// In soldiers 12 is the posture (0 attack, 1 defensive, 2 hold, 3 hold fire)
 /// and 8/9 also keep the post they return to. Of them 22 says 1 marching, 2
-/// advancing while they fight, 3 back to the post. Slot 13 of a soldier and
-/// slots 12 and 13 of a worker are free. No others are: 11 must stay at 0.
+/// advancing while they fight, 3 back to the post. 13 is the formation, told in
+/// formaciones.blood. Only 12 and 13 of a worker are free: 11 must stay at 0.
 /// For producers 22 enables a rally, 23 is its target (0 = ground at 8/9).
 /// Keeping rally orders separate from 7 lets a citadel keep firing.
 /// Team header +9 is the talent, +10 the mounted leader generation.
@@ -170,13 +170,15 @@ fn closest(w: [f64], i: u64, reach: f64, leash: f64) -> u64 {
     let best: u64 = 0
     let limit = reach + 0.01
     let x = w[i+2]
+    let z = w[i+3]
     let end = w[0].to_u64()
     while j < end {
         if w[j] > 0.0 && w[j+1] != w[i+1] && w[j+1] < 2.0 && w[j+4] > 0.0 {
             // Most are too far in one axis alone, which spares the root.
             let far = limit+w[j+6]+0.001
             let dx = w[j+2]-x
-            if dx < far && -dx < far {
+            let dz = w[j+3]-z
+            if dx < far && -dx < far && dz < far && -dz < far {
                 let d = distance(w,i,j)-w[j+6]
                 if d < limit && (leash == 0.0 || (harmful(w[j]) && !astray(w,i,j,leash))) {
                     limit = d
@@ -390,7 +392,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 let power: f64 = if k == 1.0 { 4.0 } else if k == 2.0 { 17.0 } else if k == 3.0 { 13.0 } else if k == 4.0 { 26.0 } else if k == 8.0 { 21.0 } else { 9.0 }
                 if (k == 4.0 && civ == 0.0) || (k == 3.0 && civ == 1.0) { power *= 1.35 }
                 if w[h+5] == 2.0 { power *= 1.2 }
-                power *= edge(k,w[j])
+                power *= edge(k,w[j])*exposure(w,j,k)
                 // Battles between armies are fought at a pace a person can lead.
                 if battle(w) { power *= 0.6 }
                 if ranged { shoot(mut w,i,j,power,d) } else { w[j+4] -= power }
@@ -403,6 +405,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
         w[i+22] = 0.0
     }
     if !mobile { return }
+    if k > 1.0 && w[i+13] != 0.0 { dress(mut w,i,dt) }
     let vx: f64 = 0.0
     let vz: f64 = 0.0
     if walking {
@@ -412,6 +415,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
         let speed: f64 = if k == 4.0 { 4.6 } else if k == 1.0 { 2.45 } else { 2.9 }
         if civ == 3.0 { speed *= 1.15 }
         if w[h+9] == 3.0 { speed *= 1.10 }
+        if k > 1.0 && w[i+13] != 0.0 { speed *= 1.0+CLOSED_SLOW*std.num.min(0.0,formed(w[i+13])) }
         vx = speed*dx/d
         vz = speed*dz/d
         w[i+16] = dx/d
@@ -427,18 +431,30 @@ fn act(mut w: [f64], i: u64, dt: f64) {
 fn separate(mut w: [f64], i: u64) {
     let j: u64 = 32
     let end = w[0].to_u64()
+    let x = w[i+2]
+    let z = w[i+3]
+    // Who is open also keeps away, gently, from his own. One step in four will do.
+    let reach = w[i+6]
+    if w[i+13] > 0.0 && w[i] > 1.0 && ((w[1]*20.0).to_u64()+i/24)%4 == 0 { reach += SPREAD*std.num.max(0.0,formed(w[i+13])) }
     while j < end {
-        let room = w[i+6]+w[j+6]
-        let dx = w[i+2]-w[j+2]
-        if dx < room && -dx < room && w[j] > 0.0 && j != i {
-            let d = distance(w,i,j)
-            let overlap = room-d
-            if overlap > 0.0 {
-                let push = if w[j] <= 4.0 { overlap*0.48 } else { overlap }
-                if d > 0.0001 {
-                    w[i+2] += (w[i+2]-w[j+2])*push/d
-                    w[i+3] += (w[i+3]-w[j+3])*push/d
-                } else { w[i+2] += push }
+        let room = reach+w[j+6]
+        let dx = x-w[j+2]
+        if dx < room && -dx < room {
+            let dz = z-w[j+3]
+            if dz < room && -dz < room && w[j] > 0.0 && j != i {
+                let d = distance(w,i,j)
+                let overlap = w[i+6]+w[j+6]-d
+                let push: f64 = 0.0
+                if overlap > 0.0 { push = if w[j] <= 4.0 { overlap*0.48 } else { overlap } }
+                else if d < room && w[j+1] == w[i+1] && w[j] <= 4.0 { push = (room-d)*0.3 }
+                if push > 0.0 {
+                    if d > 0.0001 {
+                        x += dx*push/d
+                        z += dz*push/d
+                    } else { x += push }
+                    w[i+2] = x
+                    w[i+3] = z
+                }
             }
         }
         j += 24
@@ -526,7 +542,7 @@ fn report(mut aux: [f64], what: f64, x: f64, z: f64, k: f64) -> u64 {
 pub fn advance(mut w: [f64], mut aux: [f64], mut g: [u16], dt: f64) -> f64 {
     aux[EVENTS] = 0.0
     if w[2] != 0.0 { return w[2] }
-    if battle(w) { command_battle(mut w) }
+    if battle(w) { command_battle(mut w,mut aux) }
     else if w[1] >= w[29] {
         w[29] = w[1]+6.0
         if command_rival(mut w,mut aux) { report(mut aux,1.0,0.0,0.0,0.0) }

@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-20",
+    title: "Formaciones para la batalla",
+    items: [
+      {
+        title: "Línea, abierta o cerrada",
+        text: "Contra fusiles y torres, abrí a tu gente, sobre todo a los fusileros: reciben menos daño, pero los jinetes les pegan más. Contra jinetes, cerrá filas a pie: aguantan mejor, marchan lento y sufren a los fusiles. Si no sabés, Línea. Formarse lleva unos segundos, así que hacelo antes del choque. También es idea de un jugador, en Discord.",
+        video: AT + "2026-12-28-20-formaciones.mp4",
+        poster: AT + "2026-12-28-20-formaciones.jpg",
+        alt: "En una batalla los fusileros pasan a Abierta y se separan; los lanceros pasan a Cerrada y se juntan hombro con hombro.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-19",
     title: "Buenos Aires llega hasta Bahía Blanca",
     items: [
