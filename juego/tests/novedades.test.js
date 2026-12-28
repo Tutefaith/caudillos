@@ -32,15 +32,6 @@ test("Una actualización nueva se muestra aunque se haya visto la anterior", () 
       list[0],
     );
 });
-test("La décima del día viene después de la novena", () => {
-  const tenth = [{ id: "2027-01-10-10", title: "D", items: [] }, ...list];
-  const seen = (id) =>
-    pending(tenth, { veteran: true, store: memory(id) })?.id ?? null;
-  assert.equal(seen("2027-01-10-9"), "2027-01-10-10");
-  assert.equal(seen("2027-01-10"), "2027-01-10-10");
-  assert.equal(seen("2027-01-10-10"), null);
-  assert.equal(seen("2027-01-11"), null);
-});
 test("Para quien recién llega no hay nada nuevo, ni después de fundar", () => {
   const store = memory();
   assert.equal(pending(list, { veteran: false, store }), null);

@@ -20,14 +20,7 @@ import { Church, FAITHFUL, type Mission } from "./iglesia";
 import { SCORE, Score, seasonDay } from "./marcador";
 import { stumble } from "./metricas";
 import { type Outcome, reckon, rule, type Troops } from "./motor";
-import {
-  elective,
-  levyAge,
-  MAIN,
-  type Realm,
-  seasons,
-  turnOf,
-} from "./mundos";
+import { elective, levyAge, MAIN, type Realm, seasons, turnOf } from "./mundos";
 import {
   beside,
   cellOf,
@@ -4333,7 +4326,8 @@ export class Mundo {
   }
 
   /** The time has come for one of them. It takes what there is, up to what fits
-   * there and in the carts that are free, and nobody goes hungry because of it. */
+   * there and in the carts that are free, and nobody goes hungry or unpaid
+   * because of it. */
   private loadUp(id: number, now: number) {
     const [convoy] = this.rows<Convoy>("SELECT * FROM convoy WHERE id=?", id);
     const { every, loot, owner, pass } = convoy;
@@ -4346,8 +4340,11 @@ export class Mundo {
     }
     this.settle(town, now);
     this.settle(target, now);
-    const eaten = Math.max(0, -this.grow(town, now).rates[0]);
-    const kept = only(0, (eaten * HUNGER) / HOUR);
+    // Bread and wages for a while stay in the town.
+    const { rates } = this.grow(town, now);
+    const kept = goods((r) =>
+      r === 0 || r === 2 ? (Math.max(0, -rates[r]) * HUNGER) / HOUR : 0
+    );
     const there = goods((r) =>
       Math.max(0, Math.min(loot[r], Math.floor(town.res[r] - kept[r])))
     );

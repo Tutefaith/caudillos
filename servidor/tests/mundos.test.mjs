@@ -115,6 +115,8 @@ test("The same account rules in both worlds, each with its towns, pace and side"
   assert.equal(there.era.start, opened);
   assert.equal(there.era.chapter, 4);
   const home = await ana.play({ op: "estado" });
+  // Nobody younger can be called to the war, in any of them.
+  assert.deepEqual([home.leva, there.leva], [14, 14]);
   assert.equal(home.prisa, 1);
   assert.equal(home.era.chapter, 3);
 
