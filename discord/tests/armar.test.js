@@ -108,6 +108,30 @@ test("Arma todo una vez y después no toca nada", async () => {
   assert.equal(again.changes, 0);
 });
 
+test("Cada facción tiene un canal que solo ve su gente", async () => {
+  const { ask, state } = discord();
+  await build(ask, { apply: true, say });
+  const VIEW = String(1n << 10n);
+  const everybody = (c) =>
+    c.permission_overwrites.find((o) => o.id === PLAN.GUILD);
+  for (const [side] of PLAN.FACTIONS) {
+    const role = state.roles.find((r) => r.name === side);
+    const channel = state.channels.find(
+      (c) => c.name === side.toLowerCase().replaceAll(" ", "-"),
+    );
+    assert.equal(everybody(channel).deny, VIEW);
+    const open = channel.permission_overwrites.filter((o) => o.allow !== "0");
+    assert.deepEqual(open.map((o) => o.id).sort(), [BOT, role.id].sort());
+    assert.ok(!state.door.default_channel_ids.includes(channel.id));
+  }
+  // If somebody opens one by mistake, it is closed again.
+  const one = state.channels.find((c) => c.name === "liga-del-interior");
+  one.permission_overwrites = [];
+  const again = await build(ask, { apply: true, say });
+  assert.equal(again.changes, 1);
+  assert.equal(everybody(one).deny, VIEW);
+});
+
 test("Avisa si no ve el canal privado", async () => {
   const { ask, state } = discord({ hidden: true });
   const { notes } = await build(ask, { apply: true, say });

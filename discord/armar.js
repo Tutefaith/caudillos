@@ -99,6 +99,25 @@ export async function build(ask, { apply = false, say = console.log } = {}) {
     },
     { id: me.id, type: 1, allow: String(VIEW | SEND | PIN), deny: "0" },
   ];
+  /** Only one side sees it, besides whoever runs the server. */
+  const reserved = (name) => {
+    const side = roles.find((r) => r.name === name);
+    return [
+      { id: PLAN.GUILD, type: 0, allow: "0", deny: String(VIEW) },
+      { id: me.id, type: 1, allow: String(VIEW | SEND | PIN), deny: "0" },
+      ...(side
+        ? [{ id: side.id, type: 0, allow: String(VIEW), deny: "0" }]
+        : []),
+    ];
+  };
+  const isReserved = (c, name) =>
+    reserved(name).every(({ id, allow, deny }) => {
+      const rule = c.permission_overwrites?.find((o) => o.id === id);
+      const has = (bits, all) => (BigInt(bits ?? 0) & all) === all;
+      return (
+        has(rule?.allow, BigInt(allow) & VIEW) && has(rule?.deny, BigInt(deny))
+      );
+    });
   const isClosed = (c) => {
     const rule = (id) => c.permission_overwrites?.find((o) => o.id === id);
     return (
@@ -136,6 +155,7 @@ export async function build(ask, { apply = false, say = console.log } = {}) {
             parent_id: parent?.id,
             topic: want.topic,
             ...(want.closed && { permission_overwrites: closed() }),
+            ...(want.of && { permission_overwrites: reserved(want.of) }),
             ...(want.kind === "foro" && {
               available_tags: [
                 ...want.tags.map((name) => ({ name, moderated: false })),
@@ -152,8 +172,11 @@ export async function build(ask, { apply = false, say = console.log } = {}) {
       const fix = {};
       if (!parent || old.parent_id !== parent.id) fix.parent_id = parent?.id;
       if (want.topic && old.topic !== want.topic) fix.topic = want.topic;
-      if (want.closed && !isClosed(old)) {
-        const mine = closed();
+      if (
+        (want.closed && !isClosed(old)) ||
+        (want.of && !isReserved(old, want.of))
+      ) {
+        const mine = want.of ? reserved(want.of) : closed();
         fix.permission_overwrites = [
           ...(old.permission_overwrites ?? []).filter(
             (o) => !mine.some((m) => m.id === o.id),
