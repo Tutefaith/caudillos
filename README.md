@@ -229,12 +229,12 @@ gh workflow run caudillos.yml -R ataschz/me
 
 ### La portada
 
-Quien llega por primera vez a caudillos.xyz ve la portada, que cuenta de qué se trata, y no el ingreso. Está en [juego/portada](juego/portada): HTML y CSS, sin el motor ni los dibujos del juego, y se lee también sin JavaScript.
+Quien entra a caudillos.xyz sin una sesión abierta ve la portada, que cuenta de qué se trata. Con la sesión abierta ve el juego. Está en [juego/portada](juego/portada): HTML y CSS, sin el motor ni los dibujos del juego, y se lee también sin JavaScript.
 
 | Dirección | Qué muestra |
 | --- | --- |
-| `/` | La portada a quien es nuevo. El juego a quien ya jugó en ese navegador (cookie `caudillos-juega`), a quien trae una invitación (`?sala=`) y a quien vuelve de Google (`?google=`) |
-| `/jugar` | Siempre el juego. Con `#cuenta` abre directo **Crear cuenta** |
+| `/` | El juego a quien tiene la sesión abierta en ese navegador (cookie `caudillos-juega`) o trae una invitación (`?sala=`). A los demás, la portada |
+| `/login` | El ingreso. Con `#cuenta` abre directo **Crear cuenta**, y con la sesión abierta pasa solo a `/`. `/jugar`, la dirección de antes, lleva acá |
 | `/portada` | Siempre la portada, para verla con la sesión abierta |
 | `/novedades` | Todos los cambios, por fecha |
 

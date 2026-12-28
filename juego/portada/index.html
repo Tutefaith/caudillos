@@ -3,22 +3,6 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Whoever has played in this browser and lost the mark that the server
-         reads goes to the game before anything is painted. -->
-    <script>
-      if (location.pathname === "/")
-        try {
-          var kept = "juega novedades sonido ahorro escala".split(" ");
-          for (var i = 0; i < kept.length && !window.leaving; i++)
-            window.leaving = localStorage.getItem("caudillos-" + kept[i]);
-          if (window.leaving) {
-            document.documentElement.className = "leaving";
-            document.cookie =
-              "caudillos-juega=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure";
-            location.replace("/jugar" + location.search + location.hash);
-          }
-        } catch (e) {}
-    </script>
     <title>
       Caudillos, estrategia online en las guerras civiles argentinas
     </title>
@@ -124,8 +108,8 @@
           todos.
         </p>
         <div class="entrar">
-          <a class="boton" href="/jugar#cuenta">Crear cuenta y jugar</a>
-          <a href="/jugar">Ya tengo cuenta</a>
+          <a class="boton" href="/login#cuenta">Crear cuenta y jugar</a>
+          <a href="/login">Ya tengo cuenta</a>
         </div>
         <small>
           Gratis, en el navegador, sin instalar nada y sin dar tu correo. Está
@@ -443,8 +427,8 @@
     <footer class="cierre">
       <p class="grito">Tu pueblo todavía no tiene nombre</p>
       <div class="entrar">
-        <a class="boton" href="/jugar#cuenta">Crear cuenta y jugar</a>
-        <a href="/jugar">Ya tengo cuenta</a>
+        <a class="boton" href="/login#cuenta">Crear cuenta y jugar</a>
+        <a href="/login">Ya tengo cuenta</a>
       </div>
       <nav aria-label="Pie">
         <a href="/novedades">Novedades</a>

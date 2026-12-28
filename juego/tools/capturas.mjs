@@ -287,7 +287,7 @@ async function play(
     secure: true,
     httpOnly: true,
   });
-  await page.goto(`${origin}/jugar`);
+  await page.goto(`${origin}/login`);
   await page.waitForFunction(
     () =>
       document.querySelector("#loading")?.hidden &&

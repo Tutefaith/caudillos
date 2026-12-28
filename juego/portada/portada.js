@@ -1,10 +1,10 @@
 // What the pages do besides being read: count who comes by a link, notice who
 // already has an account and move the clips that are in sight.
 import { arrive } from "../src/origen.js";
-import { counted, plays } from "../src/puerta.js";
+import { counted, marked, plays } from "../src/puerta.js";
 
 const page = document.documentElement;
-if (!window.leaving) {
+{
   const home = location.pathname === "/",
     from = arrive() || undefined;
   // The game counted arrivals when it opened. Now it is done here, and the
@@ -20,9 +20,9 @@ if (!window.leaving) {
       .then((answer) => answer.json())
       .then(({ user, naming }) => {
         if (!(user || naming)) return;
-        // Has an account from before there was a mark to tell.
+        // The mark was lost, but the session was not.
         plays();
-        if (home) location.replace("/jugar");
+        if (home) location.replace(marked() ? "/" : "/login");
       })
       .catch(() => {});
   }

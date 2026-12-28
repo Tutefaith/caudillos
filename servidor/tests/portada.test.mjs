@@ -6,7 +6,7 @@ import { origin, site } from "./site.mjs";
 const GAME = 'id="field"';
 const LANDING = 'class="cartel"';
 const MARK = "caudillos-juega=1";
-const YEAR = /Max-Age=31536000/;
+const WEEKS = /Max-Age=1209600/;
 const BY_COOKIE = /Cookie/;
 const FIRST = /<time datetime="2026-12-24">/;
 
@@ -38,20 +38,20 @@ test("Newcomers read about the game and players go straight to it", async (t) =>
   await shows("/", LANDING);
   await shows("/?de=x-video", LANDING);
   await shows("/", LANDING, "otra=1; caudillos-juega=10");
-  await shows("/jugar", GAME);
+  await shows("/login", GAME);
   // Invitations and the way back from Google.
   await shows("/?sala=ABCDE", GAME);
-  await shows("/?google=error", GAME);
+  await shows("/login?google=error", GAME);
   await shows("/?google=vinculada", GAME);
-  // Whoever has played, whatever the link says.
-  for (const path of ["/", "/?de=x-video", "/?sala=ABCDE", "/jugar"]) {
+  // Whoever has a session, whatever the link says.
+  for (const path of ["/", "/?de=x-video", "/?sala=ABCDE", "/login"]) {
     await shows(path, GAME, `otra=1; ${MARK}`);
   }
   // And they can still read about it.
   await shows("/portada", LANDING, MARK);
 
   const known = await open("/", MARK);
-  assert.match(known.headers.get("set-cookie"), YEAR);
+  assert.match(known.headers.get("set-cookie"), WEEKS);
   assert.match(known.headers.get("vary"), BY_COOKIE);
   assert.equal((await open("/")).headers.get("set-cookie"), null);
   // What was kept of one page is not taken for the other.
@@ -74,6 +74,10 @@ test("Newcomers read about the game and players go straight to it", async (t) =>
   );
   assert.equal(moved.status, 301);
   assert.equal(moved.headers.get("location"), `${origin}/jugar?sala=ABCDE`);
+  // The address that signing in had before.
+  const before = await open("/jugar?sala=ABCDE");
+  assert.equal(before.status, 302);
+  assert.equal(before.headers.get("location"), `${origin}/login?sala=ABCDE`);
   const old = await open("/dominios?de=x-video");
   assert.equal(old.headers.get("location"), `${origin}/?de=x-video`);
   assert.equal(

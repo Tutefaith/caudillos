@@ -55,7 +55,7 @@ const USER = /^[a-zA-Z0-9_]{3,20}$/;
 export const ORIGIN = "https://caudillos.xyz";
 /** What Cloudflare says when the free quota of the day is over. */
 const SPENT = /free tier|daily (read|write) limit/i;
-const FAILED = `${ORIGIN}/?google=error`;
+const FAILED = `${ORIGIN}/login?google=error`;
 const MAX_BODY = 96 * 1024;
 const ENTRY = new Set(["register", "login", "recover", "google"]);
 const PRIVATE = new Set([
@@ -772,7 +772,9 @@ async function goToGoogle(
   const room = CODE.test(input.code ?? "") ? `sala=${input.code}` : "";
   const trip = {
     body: {
-      callbackURL: `${ORIGIN}/${user ? "?google=vinculada" : room && `?${room}`}`,
+      callbackURL: user
+        ? `${ORIGIN}/?google=vinculada`
+        : `${ORIGIN}/login${room && `?${room}`}`,
       disableRedirect: true,
       errorCallbackURL: room ? `${FAILED}&${room}` : FAILED,
       provider: "google" as const,

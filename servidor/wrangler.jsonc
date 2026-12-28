@@ -8,7 +8,14 @@
   // choose between the game and the page that tells about it.
   "assets": {
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/jugar", "/novedades", "/panel", "/portada"]
+    "run_worker_first": [
+      "/",
+      "/jugar",
+      "/login",
+      "/novedades",
+      "/panel",
+      "/portada"
+    ]
   },
   "routes": [
     { "pattern": "caudillos.xyz", "custom_domain": true },
