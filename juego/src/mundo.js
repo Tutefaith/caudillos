@@ -52,20 +52,28 @@ import {
 } from "./plano.js";
 import { meter } from "./medidor.js";
 import {
+  arranging,
+  clockOf,
+  DAILY,
   distance,
+  EVERY,
   haggling,
   loading,
+  nextTime,
   OPENS,
   partners,
   proposals,
   reach,
+  rhythm,
   room,
+  shortfall,
   taking,
   within,
 } from "./mercado.js";
 import { household, ledger, recruitable, roomAt } from "./poblacion.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { church, SAID } from "./iglesia.js";
+import { stores } from "./reservas.js";
 import { isRaid, raid } from "./naciones.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
@@ -363,7 +371,7 @@ export function realm({
   const peace = () => age()?.reign === OVER;
   /** Somebody else in the Coalition, if this caudillo is in it. */
   const sworn = (user) => !!state.restaurador?.aliados?.includes(user);
-  const slowness = (kinds, hero) => {
+  const slowness = (kinds, hero, t = town()) => {
     const guide = hero ? me().skill : 0;
     const slow = Math.max(
       ...kinds.map((k) => rule(12, k, me().faction, guide)),
@@ -371,7 +379,7 @@ export function realm({
     // The gift of the cities is for soldiers: carts go at their own pace.
     return (
       (slow *
-        times(kinds[0] === 6 ? MAIL : MARCHES) *
+        times(kinds[0] === 6 ? MAIL : MARCHES, t) *
         (kinds[0] === 0 ? 1 : 1 - state.boosts[5])) /
       pace()
     );
@@ -383,7 +391,7 @@ export function realm({
         [x, y],
         camp.avoided(kinds[0] === 0, x, y),
       ),
-      seconds = cost * slowness(kinds, hero);
+      seconds = cost * slowness(kinds, hero, t);
     heading = { x, y, route, seconds };
     return seconds;
   };
@@ -547,6 +555,7 @@ export function realm({
       ...state.deals.map((d) => d.until),
       ...parish.dates(),
       ...offers().map((o) => o.until),
+      ...(state.convoys ?? []).map((c) => c.at),
       ...(state.incoming ?? []).map((m) => m.arrive),
       ...state.towns.flatMap((t) => (t.dry ? [t.dry] : [])),
     ].filter((t) => t > now() - 5000);
@@ -634,6 +643,22 @@ export function realm({
     tile,
     wares,
     works: PLACES,
+  });
+  const depot = stores({
+    cap: (t) => cap(t),
+    carts: (t) => room(rule, t, SHOP),
+    clockTag,
+    crossed: () => camp.crossed(true),
+    fmt,
+    goods: GOODS,
+    hoard: (t) => hoard(t),
+    pace,
+    safe,
+    span,
+    state: () => state,
+    tile,
+    travel: (...a) => travel(...a),
+    wares,
   });
   const folk = peoples({
     get country() {
@@ -1004,7 +1029,7 @@ export function realm({
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
         ${priceTag(t, price)}
         <button class="go" data-do="build" data-price="${price}" ${full ? "disabled" : ""}>${level ? "Ampliar" : "Construir"} <small>${span((rule(2, work, next, t.levels[HOME]) * times(BUILDING, t)) / pace())}</small></button>
-        <p class="why" data-why="${price}">${full ? "Ya tenés dos obras en marcha." : short(t, price)}</p>${reason(BUILDING, t)}`;
+        <p class="why" data-why="${price}">${full ? "Ya tenés dos obras en marcha." : short(t, price)}</p>${reason(BUILDING, t)}${depot.bring(t, price)}`;
     }
     const recruits =
       n === BARRACKS && level ? [2, 3, 4] : n === HOME ? [CART] : [];
@@ -1155,12 +1180,33 @@ export function realm({
         (o) =>
           `<option value="${o.id}" ${o === to ? "selected" : ""}>A ${safe(o.name)}</option>`,
       )
-      .join("")}</select>${cargo(t, to.x, to.y)}</form>`;
+      .join("")}</select>${cargo(t, to.x, to.y)}</form>${convoys(t)}`;
+  }
+  /** Loads that leave a town on their own, while both are still mine. */
+  const convoysOf = (t) =>
+    (state.convoys ?? []).filter(
+      (c) => c.town === t.id && state.towns.some((o) => o.id === c.target),
+    );
+  function convoys(t) {
+    const all = convoysOf(t);
+    return all.length
+      ? `<h3>Envíos programados</h3>${all
+          .map((c) => {
+            const last = shortfall(c);
+            return `<div class="line pledge"><span>${safe(state.towns.find((o) => o.id === c.target).name)}: ${c.loot
+              .flatMap((n, r) => (n ? [amountOf(r, n)] : []))
+              .join(
+                ", ",
+              )}<small>${rhythm(c.every, c.at)}. Sale en ${clockTag(c.at)}</small>${last ? `<small class="why">${last}</small>` : ""}</span><button class="quiet" data-suspend="${c.id}">Cancelar</button></div>`;
+          })
+          .join("")}`
+      : "";
   }
   /** Rows to choose what goes in the carts, and the button. */
   function cargo(t, x, y) {
     const stop = overload(t),
-      seconds = travel([0], x, y);
+      seconds = travel([0], x, y),
+      every = draft.every ?? 0;
     return `${wares
       .map(
         (r, i) =>
@@ -1168,16 +1214,31 @@ export function realm({
       )
       .join(
         "",
-      )}${camp.passage(true)}<p class="why" data-check="enviar">${stop}</p>
-      <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${span(seconds)}</small></button>`;
+      )}<div class="again"><span>Cuándo</span><select name="every" aria-label="Cuándo mandar">${EVERY.map(
+      (n) =>
+        `<option value="${n}" ${n === every ? "selected" : ""}>${n === DAILY ? "Cada día" : n ? rhythm(n) : "Ahora, una vez"}</option>`,
+    ).join(
+      "",
+    )}</select>${every === DAILY ? `<input type="time" name="clock" required aria-label="A qué hora" value="${safe((draft.clock ??= clockOf(now())))}">` : ""}</div>
+      ${every ? `<p>${every === DAILY ? "" : "La primera sale ahora. "}Siguen saliendo aunque cierres el juego. Llevan hasta lo que elegiste: menos si falta o si allá no entra, y nunca lo que tu gente necesita para comer.</p>` : ""}
+      ${camp.passage(true)}<p class="why" data-check="enviar">${stop}</p>
+      <button class="go" ${stop ? "disabled" : ""}>${every ? "Programar" : "Mandar"} <small>${span(seconds)}${every ? " de viaje" : ""}</small></button>`;
   }
   const overload = (t) =>
     sum(draft.goods)
-      ? loading({
-          goods: draft.goods,
-          has: hoard(t),
-          carts: room(rule, t, SHOP),
-        })
+      ? draft.every
+        ? draft.every === DAILY && !nextTime(draft.clock ?? "", now())
+          ? "Elegí a qué hora."
+          : arranging({
+              goods: draft.goods,
+              most: rule(21, t.levels[SHOP]),
+              already: convoysOf(t).length,
+            })
+        : loading({
+            goods: draft.goods,
+            has: hoard(t),
+            carts: room(rule, t, SHOP),
+          })
       : `Elegí qué mandar. En las carretas entran ${fmt(room(rule, t, SHOP))}.`;
   /** Offers of other people, my own and the form to make one. */
   function haggle(t, waiting) {
@@ -1773,6 +1834,7 @@ export function realm({
       ${lines.length ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${roads.length ? `<section><h3>En camino</h3>${roads.join("")}</section>` : ""}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${arrivals(t)}${transfer()}</section>
+      ${depot.brief()}
       ${camp.list()}${folk.list()}${parish.list()}
       <section><h3>Tierra de ${safe(t.name)}</h3><div class="ground">${KINDS.map(
         ({ face, many }, kind) => {
@@ -1874,16 +1936,18 @@ export function realm({
         : focus?.good !== undefined
           ? focus.good === PEOPLE
             ? home.census(town())
-            : home.account(town(), focus.good)
-          : focus?.nation
-            ? folk.card(focus.nation)
-            : focus?.church
-              ? parish.home()
-              : focus?.mission
-                ? parish.card(focus.mission)
-                : focus?.cell
-                  ? cell(focus.cell)
-                  : overview();
+            : home.account(town(), focus.good) + depot.shared(focus.good)
+          : focus?.everything
+            ? depot.everything()
+            : focus?.nation
+              ? folk.card(focus.nation)
+              : focus?.church
+                ? parish.home()
+                : focus?.mission
+                  ? parish.card(focus.mission)
+                  : focus?.cell
+                    ? cell(focus.cell)
+                    : overview();
     chart.folk = focus?.nation;
     board.innerHTML =
       (focus
@@ -1924,7 +1988,7 @@ export function realm({
     else if (name === "food") draft.food = Math.max(0, Math.floor(value) || 0);
     else if (name === "play") draft.play = value === "1";
     else if (
-      /^(province|give|take|amount|sto|oto|mto|ogiven?|oask(ed)?)$/.test(
+      /^(province|give|take|amount|every|sto|oto|mto|ogiven?|oask(ed)?)$/.test(
         name,
       ) ||
       (name[0] === "n" && name.length === 2)
@@ -1937,7 +2001,7 @@ export function realm({
     if (name === "amount")
       board.querySelector("output").textContent = fmt(value * change(town()));
     // Travel time depends on who goes and where.
-    if (/^(t\d|hero|food|pass|sto|oto|mto)$/.test(name)) show();
+    if (/^(t\d|hero|food|pass|sto|oto|mto|every)$/.test(name)) show();
     else verify();
   };
   /** Says at once what so many hands would do, and gives the order when whoever
@@ -1978,10 +2042,14 @@ export function realm({
         take: draft.take ?? 0,
         amount: draft.amount ?? 100,
       });
-    if (kind === "enviar")
+    if (kind === "enviar") {
+      const { every } = draft,
+        daily = every === DAILY;
       return send(
         {
-          op: "enviar",
+          op: every ? "programar" : "enviar",
+          ...(every && { every }),
+          ...(daily && { first: nextTime(draft.clock, now()) }),
           town: t.id,
           to: (
             state.towns.find((o) =>
@@ -1992,12 +2060,20 @@ export function realm({
           paso: draft.pass,
         },
         () => {
-          notice("Salieron las carretas.");
+          notice(
+            daily
+              ? `Listo: salen todos los días a las ${draft.clock}.`
+              : every
+                ? "Listo: se repite solo desde ahora."
+                : "Salieron las carretas.",
+          );
           if (focus.cell) return look(null);
           draft.goods = each(() => 0);
+          draft.every = 0;
           show();
         },
       );
+    }
     if (kind === "licenciar")
       return send(
         { op: "licenciar", town: t.id, troops: going(t).troops },
@@ -2176,7 +2252,24 @@ export function realm({
       look({ cell: at });
     } else if (d.tab) switchTo(d.tab);
     else if (d.good) look({ good: Number(d.good) });
-    else if (d.hire) {
+    else if ("everything" in d) look({ everything: true });
+    else if (d.bring) {
+      // It is counted again: time went by since it was offered.
+      const from = depot
+        .helpers(t, d.price.split(",").map(Number))
+        .find((h) => h.town.id === Number(d.bring));
+      if (!from) return show();
+      send(
+        {
+          op: "enviar",
+          town: from.town.id,
+          to: t.id,
+          goods: from.goods,
+          paso: draft.pass,
+        },
+        () => notice(`Salieron las carretas de ${from.town.name}.`),
+      );
+    } else if (d.hire) {
       const { dataset, max, value } = board.querySelector("[name=hire]");
       hire(
         Number(dataset.good),
@@ -2236,7 +2329,11 @@ export function realm({
       send({ op: "aceptar", town: t.id, offer: Number(d.accept) }, () =>
         notice("Trato hecho. Salieron las carretas."),
       );
-    } else if (d.withdraw)
+    } else if (d.suspend)
+      send({ op: "suspender", convoy: Number(d.suspend) }, () =>
+        notice("Cancelaste el envío. Lo que ya salió llega igual."),
+      );
+    else if (d.withdraw)
       send({ op: "retirar", offer: Number(d.withdraw) }, () =>
         notice("Retiraste el trato y la mercadería volvió al galpón."),
       );

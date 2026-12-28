@@ -3,13 +3,21 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
 import {
+  arranging,
+  clockOf,
+  CONVOYS,
+  DAILY,
+  EVERY,
   haggling,
   loading,
+  nextTime,
   OPENS,
   partners,
   proposals,
   reach,
+  rhythm,
   room,
+  shortfall,
   taking,
   within,
 } from "../src/mercado.js";
@@ -115,4 +123,35 @@ test("Las ofertas a mi nombre van primero, después las más cercanas", () => {
     proposals(offers, [{ id: 7 }, { id: 8 }]).map((o) => o.id),
     [3, 6],
   );
+});
+test("Un envío programado mira lo que entra por viaje y no el galpón", () => {
+  const plan = (goods, already = 0) => arranging({ goods, most: 900, already });
+  assert.equal(plan([0, 900, 0, 0, 0]), "");
+  assert.match(plan([0, 900, 1, 0, 0]), /entran 900, y elegiste 901/);
+  assert.match(plan([0, 1, 0, 0, 0], CONVOYS), /Cancelá uno/);
+});
+test("La hora elegida es la próxima vez que el reloj la marque", () => {
+  const noon = new Date(2026, 11, 28, 12, 0, 0).getTime();
+  const at = (clock) => new Date(nextTime(clock, noon));
+  assert.deepEqual(
+    [at("18:30").getDate(), at("18:30").getHours(), at("18:30").getMinutes()],
+    [28, 18, 30],
+  );
+  assert.equal(at("07:05").getDate(), 29);
+  assert.equal(at("12:00").getDate(), 29);
+  assert.equal(nextTime("", noon), null);
+  assert.equal(clockOf(at("07:05").getTime()), "07:05");
+  assert.equal(EVERY.at(-1), DAILY);
+  assert.equal(rhythm(1), "Cada hora");
+  assert.equal(rhythm(6), "Cada 6 horas");
+  assert.equal(rhythm(DAILY, at("07:05")), "Todos los días a las 07:05");
+});
+test("Cuenta si la última carreta salió con menos", () => {
+  const last = (sent, why) =>
+    shortfall({ loot: [0, 500, 0, 0, 100], sent, why });
+  assert.equal(last(-1, ""), "");
+  assert.equal(last(600, ""), "");
+  assert.match(last(200, "galpon"), /salió con 200: no había más/);
+  assert.match(last(200, "lleno"), /allá no entraba más/);
+  assert.match(last(0, "carretas"), /no salió: faltaban carretas/);
 });

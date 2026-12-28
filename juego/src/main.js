@@ -1655,7 +1655,7 @@ function rules() {
     "Cómo jugar",
     "help",
     `<p>${icon(Castle)} Tu pueblo produce solo, aunque cierres el juego. Entrá un rato, ordená obras y tropa, y volvé después.</p>
- <p>${icon(Pickaxe)} Tocá un edificio para ampliarlo. Podés tener dos obras a la vez. El galpón marca cuánto podés guardar.</p>
+ <p>${icon(Pickaxe)} Tocá un edificio para ampliarlo. Podés tener dos obras a la vez. El galpón marca cuánto podés guardar. Si te falta algo y lo tenés en otro pueblo con mercado, desde la misma obra lo mandás a traer. Tocá un recurso, arriba, para ver cuánto sumás entre todos.</p>
  <p>${icon(Flag)} En el mapa, tocá bandoleros, pueblos o ciudades para atacar. La tropa tarda en llegar y puede volver con recursos. Desde el panel del pueblo la mandás a otro tuyo o la traés, y salís desde ahí.</p>
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
