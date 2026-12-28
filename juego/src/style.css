@@ -2657,6 +2657,21 @@ button.line b {
 .counter > h3 {
   margin-top: 18px;
 }
+/* When the carts leave, and whether they go on doing it */
+.again {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.again select {
+  flex: 1;
+  min-width: 0;
+}
+#board .again input {
+  width: 124px;
+}
 .pledge small {
   display: block;
 }

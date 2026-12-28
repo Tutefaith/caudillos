@@ -29,7 +29,9 @@ export const ORDERS = {
   parlamentar: "Parlamentar",
   postura: "Elegir si dirige",
   pozos: "Cavar pozos",
+  programar: "Programar un envío",
   retirar: "Retirar una oferta",
+  suspender: "Cancelar un envío programado",
   tratar: "Tratar con contrabandistas",
   volver: "Cancelar un ataque",
 };
