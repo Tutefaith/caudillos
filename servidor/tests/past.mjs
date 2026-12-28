@@ -133,7 +133,7 @@ export async function past(t, { factions = [], rows, world }) {
     };
     const play = (n, order, name = world) =>
       ask("orden", { order, seat: seats[n] }, name);
-    return { ask, close: () => now.mf.dispose(), play };
+    return { ask, close: () => now.mf.dispose(), db: now.db, mf: now.mf, play };
   };
   return { alive, write };
 }

@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-10",
+    title: "Traé a tus amigos",
+    items: [
+      {
+        title: "Un link para arrancar juntos",
+        text: "En el menú, Invitar amigos te da tu link. Quien cree su cuenta con él puede sumarse a tu facción y fundar al lado de tu pueblo. Cuando sigue jugando a la semana y ya tiene dos pueblos, sumás para el título de Reclutador, y con cinco, el de Padrino de la causa. Son honores: no dan recursos ni tropa. La idea la trajo Juan en el Discord.",
+        video: AT + "2026-12-28-10-invitar.mp4",
+        poster: AT + "2026-12-28-10-invitar.jpg",
+        alt: "ALT",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-9",
     title: "Los recursos de todos tus pueblos",
     items: [

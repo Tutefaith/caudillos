@@ -73,6 +73,7 @@ const COLUMNS = [
   ["person", "world", "INTEGER NOT NULL DEFAULT 1"],
   ["person", "mentions", "INTEGER NOT NULL DEFAULT 1"],
   ["person", "letters", "TEXT NOT NULL DEFAULT 'todos'"],
+  ["person", "brought", "INTEGER NOT NULL DEFAULT 0"],
 ];
 /** Creates what is missing and keeps everything that was said. */
 export function prepare(sql: Pick<SqlStorage, "exec">) {
@@ -99,6 +100,8 @@ export interface Guest {
   /** The world they come from and its season, or nothing if it is the first of
    * the first. */
   at?: string;
+  /** How many friends they brought to the game. */
+  brought?: number;
   caudillo: { faction: number; first: string; last: string };
   id: string;
   user: string;
@@ -106,6 +109,8 @@ export interface Guest {
 interface Person {
   /** The world on screen: "" is the first one. */
   at: string;
+  /** How many friends they brought to the game. */
+  brought: number;
   /** Their side in that world. */
   faction: number;
   id: string;
@@ -121,6 +126,7 @@ interface Person {
 interface Message {
   at: number;
   author: string;
+  brought?: number;
   faction: number;
   hidden: number;
   id: number;
@@ -191,14 +197,17 @@ export const called = (text: string) => [
     )
   ),
 ];
-/** The side of `p` in a world, as a column. The first is in their own row. */
-const side = (at: string) =>
+/** The side of `p` in a world and whom they brought, as columns. The side in
+ * the first world is in their own row. */
+const side = (at: string) => `${sideIn(at)}, p.brought`;
+const sideIn = (at: string) =>
   REALM.test(at)
     ? `COALESCE((SELECT faction FROM side WHERE person=p.id AND world='${at}'),p.faction) AS faction`
     : "p.faction";
 const seat = (socket: WebSocket): Person =>
   ({
     at: "",
+    brought: 0,
     letters: "todos",
     mentions: 1,
     world: 1,
@@ -302,6 +311,7 @@ export class Charla {
   private enter(request: Request) {
     const {
       at = "",
+      brought = 0,
       caudillo,
       id,
       user,
@@ -311,11 +321,12 @@ export class Charla {
     const name = clean(`${caudillo.first} ${caudillo.last}`);
     const { faction } = caudillo;
     const [row] = this.rows<Omit<Person, "at">>(
-      `INSERT INTO person (id,user,name,faction) VALUES (?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET user=?2, name=?3${at ? "" : ", faction=?4"} RETURNING *`,
+      `INSERT INTO person (id,user,name,faction,brought) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(id) DO UPDATE SET user=?2, name=?3, brought=?5${at ? "" : ", faction=?4"} RETURNING *`,
       id,
       user,
       name,
-      faction
+      faction,
+      brought
     );
     if (at) {
       this.sql.exec(
@@ -874,6 +885,7 @@ export class Charla {
       room: this.label(person, m.room),
       text: m.text,
       user: m.user,
+      ...(m.brought && { brought: m.brought }),
       ...(m.names && { names: m.names.split(",") }),
       ...(m.thread && { thread: m.thread }),
     };

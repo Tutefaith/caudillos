@@ -8,6 +8,12 @@ import { DISCORD } from "./accounts.js";
  * and `open` something of the game, by the name it has in main.js. */
 export const NOTICES = [
   {
+    id: "invitar",
+    title: "Traé a tus amigos",
+    text: "Con tu link arrancan en tu facción y cerca de tu pueblo.",
+    action: { label: "Invitar", open: "invitar" },
+  },
+  {
     id: "discord",
     title: "Sumate al Discord",
     text: "Armá alianzas, avisá errores y proponé ideas.",

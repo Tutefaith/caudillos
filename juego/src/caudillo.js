@@ -1,4 +1,5 @@
-import { civs, skills } from "./game.js";
+import { civs, safe, skills } from "./game.js";
+import { THEM } from "./epoca.js";
 import { livery } from "./world.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -19,17 +20,45 @@ const symbols = [
     )
     .join(""),
 ];
-export function shield(faction, emblem) {
+/** A branch of laurel up each side: short, or up to the top. */
+const laurels = (leaves) =>
+  [1, -1]
+    .map(
+      (side) =>
+        `<g transform="translate(32 36) scale(${side} 1)">${Array.from(
+          { length: leaves },
+          (_, n) => {
+            const at = 78 - n * 21;
+            return `<path transform="rotate(${at}) translate(37 0) rotate(${n % 2 ? -62 : -112})" d="M-1 0Q5 -6 13 0Q5 6 -1 0Z"/>`;
+          },
+        ).join("")}</g>`,
+    )
+    .join("");
+/** `honour` is how many laurels they earned bringing friends: 0, 1 or 2. */
+export function shield(faction, emblem, honour = 0) {
   const field = livery[faction].css,
     ink = faction === 0 || faction === 3 ? "#1d1a17" : "#efe7d6";
-  return `<svg class="shield" viewBox="0 0 64 72" aria-hidden="true"><path d="M4 3H60V36Q60 56 32 70Q4 56 4 36Z" fill="${field}" stroke="#14110f" stroke-width="3"/><g fill="${ink}" transform="translate(32 33) scale(1.05)">${symbols[emblem]}</g></svg>`;
+  const frame = honour ? "-16 -8 96 92" : "0 0 64 72",
+    around = honour
+      ? `<g fill="#d8a24a" stroke="#14110f" stroke-width="1.5">${laurels(honour > 1 ? 7 : 3)}</g>`
+      : "";
+  return `<svg class="shield${honour ? " laureled" : ""}" viewBox="${frame}" aria-hidden="true">${around}<path d="M4 3H60V36Q60 56 32 70Q4 56 4 36Z" fill="${field}" stroke="#14110f" stroke-width="3"/><g fill="${ink}" transform="translate(32 33) scale(1.05)">${symbols[emblem]}</g></svg>`;
 }
 /** The shield of a whole faction, with its own emblem. */
 export const banner = (faction) => shield(faction, [1, 0, 0, 2, 3][faction]);
 
 /** `side` is the faction in the world on screen, once it cannot be changed from
- * here: they already have a town, or it is chosen when arriving there. */
-export function editLeader({ accounts, modal, tile, portrait, done, side }) {
+ * here: they already have a town, or it is chosen when arriving there. `host` is
+ * whoever invited them, whose faction is offered first. */
+export function editLeader({
+  accounts,
+  modal,
+  tile,
+  portrait,
+  done,
+  side,
+  host,
+}) {
   const existing = accounts.player.caudillo;
   const draft = existing
     ? { ...existing }
@@ -40,7 +69,7 @@ export function editLeader({ accounts, modal, tile, portrait, done, side }) {
         portrait: 0,
         emblem: 0,
         skill: 1,
-        faction: 2,
+        faction: host?.faction ?? 2,
       };
   const revision = accounts.player.caudilloRevision;
   const choices = [2, 3, 4, 0, 1];
@@ -49,6 +78,7 @@ export function editLeader({ accounts, modal, tile, portrait, done, side }) {
       "Elegí tu facción",
       "roster",
       `
+      ${host && host.faction !== null ? `<p class="convite"><b>${safe(host.user)}</b>, que te invitó, está con ${THEM[host.faction]}.</p>` : ""}
       <div class="roster-grid">
         <div class="bands">${choices.map((i, n) => `<button data-band="${i}">${banner(i)}<span>${civs[i][0]}<em>${civs[i][2]} · ${n < 3 ? "Federal" : "Unitaria"}</em></span></button>`).join("")}</div>
         <section id="allegiance" aria-live="polite"></section>

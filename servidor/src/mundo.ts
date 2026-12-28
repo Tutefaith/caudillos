@@ -106,6 +106,8 @@ const [WARNING, STAY, DRY, REST, WHIM, FIRST] = [0, 1, 2, 3, 4, 5];
 const CHACO = 30;
 const CITIES = 36;
 const EMPIRE = 24;
+/** How far from whoever invited them a guest may begin. */
+const NEARBY = 10;
 const TOP = 10;
 /** Works that every settlement has in the same place. */
 const WORKS = 10;
@@ -760,6 +762,7 @@ export class Mundo {
   private answer(
     action: string,
     body: {
+      host?: string;
       id: string;
       name: string;
       ids: string[];
@@ -786,8 +789,17 @@ export class Mundo {
         const seat = this.asHere(body.seat);
         this.greet(seat);
         this.trust(seat, body.pass, now);
-        return this.obey(seat, body.order, now);
+        return this.obey(seat, body.order, now, body.host);
       }
+      case "anfitrion":
+        return this.inviter(body.id);
+      case "asentados":
+        return {
+          ids: this.rows<{ owner: string }>(
+            "SELECT owner FROM town WHERE owner IN (SELECT value FROM json_each(?)) GROUP BY owner HAVING COUNT(*)>1",
+            JSON.stringify(body.ids)
+          ).map((t) => t.owner),
+        };
       case "cartel":
         return this.sign(now);
       case "bando":
@@ -1501,7 +1513,12 @@ export class Mundo {
     }
   }
 
-  private obey(seat: Seat, order: Record<string, unknown>, now: number) {
+  private obey(
+    seat: Seat,
+    order: Record<string, unknown>,
+    now: number,
+    host?: string
+  ) {
     const { id } = seat;
     const player = this.player(id) ?? refuse("No encontramos a tu caudillo.");
     const mine = () => {
@@ -1517,7 +1534,7 @@ export class Mundo {
         this.side(seat, order.faction);
         break;
       case "fundacion":
-        this.firstTown(player, order, now);
+        this.firstTown(player, order, now, host);
         break;
       case "construir":
         this.build(mine(), order, now);
@@ -1771,20 +1788,81 @@ export class Mundo {
   private firstTown(
     player: Player,
     order: Record<string, unknown>,
-    now: number
+    now: number,
+    host?: string
   ) {
     if (this.townsOf(player.id).length) {
       refuse("Ya tenés un asentamiento.");
     }
-    const land = order.province;
+    const name = readName(order.name);
+    const [x, y] =
+      order.junto === true
+        ? (this.beside(host) ??
+          refuse(
+            "Ya no queda lugar cerca de quien te invitó. Elegí una provincia."
+          ))
+        : this.placeIn(order.province);
+    const { id } = this.found(player.id, name, x, y, now, true);
+    this.report(player.id, now, { kind: "llegada", place: name, troops: BAND });
+    this.storeHero({
+      ...player,
+      healed: 0,
+      home: id,
+      shield: now + Math.round(SHIELD / this.haste),
+    });
+  }
+
+  /** Where the caudillo of whoever invited them lives. */
+  private homeOf(id: string | undefined) {
+    const host = this.player(id ?? null);
+    const towns = host ? this.townsOf(host.id) : [];
+    return towns.find((t) => t.id === host?.home) ?? towns[0];
+  }
+
+  /** The free place closest to the town of somebody, if there is one near. */
+  private beside(host: string | undefined): [number, number] | undefined {
+    const home = this.homeOf(host);
+    if (!home) {
+      return;
+    }
+    const [cols, rows] = [rule(23, 0), rule(23, 1)];
+    const taken = this.occupied();
+    let spot: [number, number, number] | undefined;
+    for (let y = home.y - NEARBY; y <= home.y + NEARBY; y++) {
+      for (let x = home.x - NEARBY; x <= home.x + NEARBY; x++) {
+        const far = Math.hypot(x - home.x, y - home.y);
+        const inside = x >= 0 && y >= 0 && x < cols && y < rows;
+        if (!inside || far > NEARBY || (spot && far >= spot[0])) {
+          continue;
+        }
+        const land = province(x, y);
+        if (land > 0 && land < EMPIRE && rule(24, x, y) && !taken(x, y)) {
+          spot = [far, x, y];
+        }
+      }
+    }
+    return spot && [spot[1], spot[2]];
+  }
+
+  /** What a guest may know before founding: the faction of whoever invited them,
+   * the province and whether there is room. Never the exact place. */
+  private inviter(id: string) {
+    const home = this.homeOf(id);
+    return {
+      faction: this.player(id)?.leader.faction ?? null,
+      province: home ? province(home.x, home.y) : null,
+      room: Boolean(this.beside(id)),
+    };
+  }
+
+  /** Close to the city of a province, with some room around it. */
+  private placeIn(land: unknown): [number, number] {
     if (!(natural(land, EMPIRE - 1) && land > 0)) {
       return refuse("Elegí una provincia.");
     }
-    const name = readName(order.name);
     const [cx, cy] = [rule(22, land, 0), rule(22, land, 1)];
     const [cols, rows] = [rule(23, 0), rule(23, 1)];
     const taken = this.settled();
-    // Close to the city of the province, with some room around it.
     let spot: [number, number, number] | undefined;
     for (let cell = 0; cell < cols * rows; cell++) {
       const [x, y] = [cell % cols, Math.floor(cell / cols)];
@@ -1800,14 +1878,7 @@ export class Mundo {
     if (!spot) {
       return refuse("No queda lugar en esa provincia. Elegí otra.");
     }
-    const { id } = this.found(player.id, name, spot[1], spot[2], now, true);
-    this.report(player.id, now, { kind: "llegada", place: name, troops: BAND });
-    this.storeHero({
-      ...player,
-      healed: 0,
-      home: id,
-      shield: now + Math.round(SHIELD / this.haste),
-    });
+    return [spot[1], spot[2]];
   }
 
   private found(

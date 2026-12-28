@@ -12,6 +12,14 @@ import engine from "../../reglas/engine.wasm?url&inline";
 import { chat, chatRoom } from "./charla";
 import { christen, googleOptions, hasGoogle, join } from "./google";
 import {
+  bring,
+  broughtBy,
+  hostFor,
+  hostOf,
+  invitations,
+  welcomeBy,
+} from "./invitaciones";
+import {
   arrive,
   credit,
   isStaff,
@@ -80,6 +88,8 @@ const PRIVATE = new Set([
   "vincular",
   "nombre",
   "unir",
+  "anfitrion",
+  "invitar",
 ]);
 const STAFF = new Set([
   "apartar",
@@ -118,6 +128,8 @@ interface Command {
   fresh?: boolean;
   /** The label of the link somebody came by. */
   from?: string;
+  /** The code of the friend who invited them. */
+  invite?: string;
   message?: number;
   name: string;
   order?: Record<string, unknown>;
@@ -311,7 +323,7 @@ interface Player {
 async function profile(env: Bindings, user: Player, load = false) {
   const [row, worlds, keepsakes] = await Promise.all([
     env.DOMINIOS_DB.prepare(
-      'SELECT revision, snapshot, caudillo, caudillo_revision, EXISTS(SELECT 1 FROM staff WHERE staff.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors FROM player WHERE user_id = ?'
+      'SELECT revision, snapshot, caudillo, caudillo_revision, EXISTS(SELECT 1 FROM staff WHERE staff.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors, (SELECT COUNT(*) FROM guest WHERE host_id=player.user_id AND played IS NOT NULL) AS brought FROM player WHERE user_id = ?'
     )
       .bind(user.id)
       .first<{
@@ -321,6 +333,7 @@ async function profile(env: Bindings, user: Player, load = false) {
         caudillo_revision: number;
         staff: number;
         doors: string | null;
+        brought: number;
       }>(),
     signs(env),
     // Nobody stays out of the game because of these.
@@ -344,6 +357,8 @@ async function profile(env: Bindings, user: Player, load = false) {
     worlds,
     // What they took from the seasons that ended.
     keepsakes,
+    // How many friends they brought who really play.
+    brought: row?.brought ?? 0,
     // How this account may enter.
     google: hasGoogle(env) ? row?.doors?.includes("google") : undefined,
     password: row?.doors?.includes("credential"),
@@ -441,7 +456,7 @@ async function enter(
       .run();
   }
   if (action === "register") {
-    credited(env, user.id, input, ctx);
+    await credited(env, user.id, input, ctx);
   }
   return reply(
     { ...(await profile(env, user)), recoveryCode },
@@ -624,7 +639,9 @@ async function playKnown(
   ctx: ExecutionContext
 ) {
   const id = passKey(headers);
-  if (!(id && input.order && typeof input.order === "object")) {
+  // Only the accounts know who invited whom.
+  const alone = input.order && input.order.junto !== true;
+  if (!(id && input.order && typeof input.order === "object" && alone)) {
     return null;
   }
   const { name, order } = input;
@@ -649,13 +666,17 @@ async function playKnown(
   }
 }
 
-/** Nor does knowing which link brought a new account. */
-const credited = (
+/** Which link brought a new account never breaks it either. Only the one of a
+ * friend is waited for: the next page asks for it. */
+async function credited(
   env: Bindings,
   id: string,
-  { from }: Command,
+  { from, invite }: Command,
   ctx: ExecutionContext
-) => ctx.waitUntil(credit(env.DOMINIOS_DB, id, from).catch(() => undefined));
+) {
+  ctx.waitUntil(credit(env.DOMINIOS_DB, id, from).catch(() => undefined));
+  await bring(env.DOMINIOS_DB, id, invite).catch(() => undefined);
+}
 
 /** Counting visits never delays nor breaks the game. */
 function visited(
@@ -702,10 +723,14 @@ async function playWorld(
     return error("Creá tu caudillo para entrar al mundo.");
   }
   try {
+    const host =
+      input.order.junto === true
+        ? (await hostOf(env.DOMINIOS_DB, user.id))?.id
+        : undefined;
     const state = await world<object>(
       env,
       "orden",
-      { order: input.order, pass, seat },
+      { host, order: input.order, pass, seat },
       await place(env, input.world)
     );
     await follow(env, user.id, input);
@@ -868,7 +893,7 @@ async function newcomer(
     if (!(await christen(db, id, input.name))) {
       return error("Ese nombre ya está en uso. Probá con otro.", 409);
     }
-    credited(env, id, input, ctx);
+    await credited(env, id, input, ctx);
     return reply(await profile(env, { id, name: input.name }));
   }
   if (action !== "unir") {
@@ -953,6 +978,14 @@ async function authenticated(
   }
   if (action === "mundos") {
     return doors(env, user);
+  }
+  if (action === "anfitrion") {
+    const seen = await hostFor(env, user.id, input.world);
+    return reply({ ...seen, user: user.name });
+  }
+  if (action === "invitar") {
+    const all = await invitations(env, user.id, input.act);
+    return reply({ ...all, user: user.name });
   }
   if (action === "caudillo") {
     return changeLeader(env, input, user);
@@ -1097,7 +1130,14 @@ async function talkIn(
     ...seat.caudillo,
     faction: faction ?? seat.caudillo.faction,
   };
-  return connect(env.DOMINIOS_CHARLA, chatRoom, {}, { ...seat, at, caudillo });
+  // Nobody stays out of the chat because of this.
+  const brought = await broughtBy(env.DOMINIOS_DB, seat.id).catch(() => 0);
+  return connect(
+    env.DOMINIOS_CHARLA,
+    chatRoom,
+    {},
+    { ...seat, at, brought, caudillo }
+  );
 }
 
 async function enterRoom(request: Request, env: Bindings, url: URL) {
@@ -1157,10 +1197,25 @@ async function enterBattle(request: Request, env: Bindings, url: URL) {
   }
 }
 
-/** What stays open instead of answering once. */
+/** Whoever opens the link of a friend reads who it is, before any account. */
+async function invited(request: Request, env: Bindings, url: URL) {
+  if (!fromOurPage(request, url)) {
+    return error("Solicitud no permitida.", 403);
+  }
+  const key = `convite:${request.headers.get("cf-connecting-ip") ?? "local"}`;
+  if (!(await env.DOMINIOS_LIMIT.limit({ key })).success) {
+    return limited();
+  }
+  const said = await bodyOf(request, true);
+  const found = await welcomeBy(env, said?.code).catch(() => ({ host: null }));
+  return reply({ ...found, user: null });
+}
+
+/** What stays open instead of answering once, and what a friend's link says. */
 const DOORS = new Map([
   ["batalla", enterBattle],
   ["charla", enterChat],
+  ["convite", invited],
   ["duelo", enterRoom],
 ]);
 
