@@ -182,6 +182,11 @@ The voices were made with Piper (art/sonido/voces.py) and these models:
 es_AR-daniela-high, trained on OpenSLR 61 (CC BY-SA 4.0); es_ES-davefx-medium
 (CC0) and es_MX-ald-medium (Unlicense).
 
+The voice that reads the chronicle (public/caudillos/historia/voz) was generated
+with ElevenLabs (elevenlabs.io), its model eleven_v4 and the library voice
+"Abuelo Ramon", under a paid plan with a commercial license. The texts are from
+this game.
+
 public/caudillos/ruidos.mp3 contains noises made by art/sonido/efectos.py and
 fragments, trimmed and filtered, of these recordings from Wikimedia Commons. As
 an adaptation of works under CC BY-SA, that file is available under CC BY-SA 4.0.

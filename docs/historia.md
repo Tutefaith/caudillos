@@ -143,23 +143,23 @@ node juego/tools/papel.mjs              # la mesa y el papel del libro
 
 ## La voz
 
-El libro anda sin audio: las palabras entran al ritmo de alguien que lee. Cuando un capítulo tiene voz, entran cuando la voz las dice.
+Cada capítulo tiene su voz, y las palabras entran cuando la voz las dice. Si a uno le falta, se lee en silencio, al ritmo de alguien que lee.
 
 ```sh
 node juego/tools/narrar.mjs --probar                        # cuenta caracteres y no pide nada
 ELEVENLABS_KEY_FILE=/ruta/a/la/clave node juego/tools/narrar.mjs
-ELEVENLABS_KEY_FILE=/ruta/a/la/clave node juego/tools/narrar.mjs mayo --voz sRJO39TFBL0JSuZYwaTn
+ELEVENLABS_KEY_FILE=/ruta/a/la/clave node juego/tools/narrar.mjs mayo --voz YmwwQQdY9i3i0hBWn1SD
 ```
 
 Sólo pide lo que cambió. Deja los audios en `juego/public/caudillos/historia/voz/` y los tiempos de cada palabra en [juego/art/voz.json](../juego/art/voz.json); las dos cosas se guardan en el repositorio. La clave se lee del archivo y nunca se muestra. Si un texto cambia y su voz no, ese capítulo se lee en silencio y una prueba avisa.
 
-| Voz                      | Identificador          | Por qué                                          |
-| ------------------------ | ---------------------- | ------------------------------------------------ |
-| **Octavio** (la elegida) | `YmwwQQdY9i3i0hBWn1SD` | Narrador argentino, neutro y parejo              |
-| Abuelo Ramón             | `sRJO39TFBL0JSuZYwaTn` | Hombre mayor, argentino, voz gastada y tranquila |
-| Juanma                   | `N6aRe3hk1YqaHDtQpTAH` | Grave, de documental                             |
+| Voz                           | Identificador          | Por qué                                                   |
+| ----------------------------- | ---------------------- | --------------------------------------------------------- |
+| **Abuelo Ramón** (la elegida) | `sRJO39TFBL0JSuZYwaTn` | Hombre mayor, argentino, voz gastada: cuenta con añoranza |
+| Octavio                       | `YmwwQQdY9i3i0hBWn1SD` | Narrador argentino, neutro y parejo                       |
+| Juanma                        | `N6aRe3hk1YqaHDtQpTAH` | Grave, de documental                                      |
 
-Modelo: `eleven_multilingual_v2`, el más parejo en textos largos. Los modelos `v3` y `v4` actúan más, y la herramienta también los sabe pedir.
+Modelo: `eleven_v4`, que sigue indicaciones. El tono de cada página y los silencios están en [juego/tools/tono.mjs](../juego/tools/tono.mjs); el texto que se ve no cambia. Las indicaciones van cortas, porque las largas a veces las lee en voz alta. Lo que vuelve se estira un poco y se lleva al mismo volumen, y para eso hace falta `ffmpeg`. Después de generar conviene pasar los audios por un transcriptor y compararlos con el texto.
 
 **Licencia.** El [plan gratis de ElevenLabs](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) no permite uso comercial y obliga a dar crédito. Cualquier plan pago incluye licencia comercial, y lo generado mientras se paga se puede seguir usando después. Las voces de la biblioteca, por API, también piden un plan pago. No se clona la voz de nadie.
 

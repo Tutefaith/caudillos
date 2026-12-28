@@ -85,7 +85,7 @@ En **Ajustes de la charla** cada uno elige si participa en Mundo, si lo pueden n
 
 ### La Crónica
 
-Cada mundo empieza el 25 de mayo de 1810 y llega a 1880 en noventa días. La fecha se ve arriba, junto al escudo. Cada tres días se abre un capítulo de un libro que cuenta cómo se formó el país, con pinturas y grabados de época. Los anteriores quedan en **Crónica**, en el menú. Cuando termina la partida aparece un epílogo hasta 1983. Las fuentes, las láminas y la voz están explicadas en [docs/historia.md](docs/historia.md).
+Cada mundo empieza el 25 de mayo de 1810 y llega a 1880 en noventa días. La fecha se ve arriba, junto al escudo. Cada tres días se abre un capítulo de un libro que cuenta cómo se formó el país, con pinturas y grabados de época, y lo lee la voz de un viejo. Los anteriores quedan en **Crónica**, en el menú. Cuando termina la partida aparece un epílogo hasta 1983. Las fuentes, las láminas y la voz están explicadas en [docs/historia.md](docs/historia.md).
 
 El calendario todavía no cambia las reglas ni decide un ganador, y no hay alianzas ni avisos fuera del juego.
 
