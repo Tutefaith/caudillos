@@ -682,6 +682,12 @@ const veiled = ([id, x, y, city, , name]: Place) => [
   -1,
 ];
 
+/** Why nobody can be fought where a camp of outlaws used to be. */
+const sacked = (x: number, y: number) =>
+  rule(15, x, y)
+    ? "Ese campamento ya lo saquearon. Los bandoleros van a volver."
+    : "";
+
 export class Mundo {
   private readonly ctx: DurableObjectState;
   private readonly sql: SqlStorage;
@@ -2922,7 +2928,8 @@ export class Mundo {
       ].flatMap(({ at, id: town }) =>
         this.church.stands(town, at) ? [town] : []
       ),
-      cleared: cleared.filter(([x, y]) => sees(eyes, x, y)),
+      // Everybody knows where the camps are, so also which ones are empty.
+      cleared,
       dry,
       influence: this.parishes(all, towns, eyes, now),
       posts: [
@@ -4137,14 +4144,16 @@ export class Mundo {
     }
     const known = this.spot(player, x, y, now);
     if (!(band || rule(14, x, y) || known)) {
-      refuse("Ahí no ves a nadie. Mandá a mirar antes de atacar.");
+      refuse(
+        sacked(x, y) || "Ahí no ves a nadie. Mandá a mirar antes de atacar."
+      );
     }
     if ((target ?? post)?.owner === player.id) {
       refuse(target ? "Ese asentamiento es tuyo." : "Ese puesto es tuyo.");
     }
     if (known === "live") {
       if (!(target || post || band)) {
-        refuse("Ahí no hay a quién atacar.");
+        refuse(sacked(x, y) || "Ahí no hay a quién atacar.");
       }
       const foe = this.player((target ?? post)?.owner ?? null);
       if (!foe) {
