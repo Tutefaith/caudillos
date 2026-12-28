@@ -19,6 +19,7 @@ import {
   VolumeX,
   WheatOff,
   Flag,
+  Handshake,
   LocateFixed,
   BookOpen,
   Home,
@@ -1665,7 +1666,6 @@ function guide() {
  <p>${icon(Swords)} Entrená soldados en el cuartel. Con G los seleccionás a todos y Asaltar para atacar. Completá la movilización en la comandancia para desbloquear jinetes.</p>
  <p>Con − y + cambiás el tamaño de los paneles. Con 0 vuelve al normal.</p>
  <p>C · Caudillo &nbsp; H · Comandancia &nbsp; B · Cuartel &nbsp; I · Peón inactivo<br>Espacio · Pausa &nbsp; Esc · Cancelar o abrir menú</p>
- <p>${icon(WheatOff)} A las ciudades históricas les pasan cosas: hambrunas, epidemias y motines, que las dejan con menos defensa mientras duran, y ferias, donde se cambia mejor. Se anuncian un día antes en el mapa. Desde la ficha de la ciudad podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. La guarnición no pierde a nadie.</p>
  <button id="back" class="primary">Volver</button>`,
   );
   $("#back").onclick = menu;
@@ -1682,6 +1682,8 @@ function rules() {
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
  <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
  <p>${icon(Castle)} Las ciudades históricas se conquistan y le dan ventajas a toda tu facción. Los pueblos sólo se saquean: nadie te puede quitar uno.</p>
+ <p>${icon(WheatOff)} A las ciudades históricas les pasan cosas: hambrunas, epidemias y motines, que las dejan con menos defensa mientras duran, y ferias, donde se cambia mejor. Se anuncian un día antes en el mapa. Desde la ficha de la ciudad podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. La guarnición no pierde a nadie.</p>
+ <p>${icon(Handshake)} También podés comerciar con ellas. Cada una vende lo suyo y compra lo que le falta, y cuanto más te conocen, mejor te pagan. Con 60 de reputación abrís una casa de comercio, que junta lo típico de la ciudad para que lo traigan tus carretas. Si atacás la ciudad, la perdés. Está en la ficha de cada ciudad y en el mercado.</p>
  <p>${icon(BookOpen)} Cada capítulo de la Crónica cambia algo mientras dura, y es igual para todos. La última página del capítulo te dice qué. Al final, la facción que va primera se queda con la aduana y las otras se pueden unir en su contra. Lo ves en Marcador.</p>
  <p>${icon(Church)} La Iglesia no pelea ni se la puede atacar. Visitá sus misiones con un chasqui y dales limosna. Si se llevan bien, te piden una parcela para una capilla: cura a parte de los que caen defendiendo ese pueblo, el caudillo se repone antes ahí y los malones se ven venir con más tiempo. Saquear un pueblo con capilla los ofende.</p>
  <button id="back" class="primary">Volver</button>`,

@@ -80,6 +80,7 @@ import {
 } from "./poblacion.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { church, SAID } from "./iglesia.js";
+import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
 import { stores } from "./reservas.js";
 import { isRaid, raid } from "./naciones.js";
@@ -565,6 +566,7 @@ export function realm({
       ...state.deals.map((d) => d.until),
       ...parish.dates(),
       ...turmoil.dates(),
+      ...trades.dates(),
       ...offers().map((o) => o.until),
       ...(state.convoys ?? []).map((c) => c.at),
       ...(state.incoming ?? []).map((m) => m.arrive),
@@ -759,6 +761,39 @@ export function realm({
     passage: (trade) => camp.passage(trade),
     span,
     tile,
+    town,
+    travel: (...a) => travel(...a),
+    wares,
+  });
+  // Trade with those same cities, and the houses that are opened there.
+  const trades = commerce({
+    get draft() {
+      return draft;
+    },
+    get rule() {
+      return rule;
+    },
+    get state() {
+      return state;
+    },
+    carts: (t) => room(rule, t, SHOP),
+    clockTag,
+    day,
+    fmt,
+    has: (t, r) => has(t, r),
+    icon: (...a) => icon(...a),
+    loot: (goods) => loot(goods),
+    name: (city) =>
+      nameOf(rule(22, city, 0), rule(22, city, 1)).replace(/<[^>]*>/g, ""),
+    now,
+    over: () => peace(),
+    pace,
+    passage: (trade) => camp.passage(trade),
+    plural,
+    priceTag,
+    settled: (x, y) => country.towns.some((o) => o[1] === x && o[2] === y),
+    side: (faction) => civs[faction]?.[0] ?? "Sin facción",
+    span,
     town,
     travel: (...a) => travel(...a),
     wares,
@@ -1208,12 +1243,14 @@ export function realm({
       cambiar: () => trade(t),
       mandar: () => shipping(t),
       tratos: () => haggle(t, waiting),
+      ciudades: () => trades.summary(t),
     }[at]();
     return `${carts < rule(21, level) ? `<div class="step"><span>En las libres entran</span><b>${fmt(carts)}</b></div>` : ""}
       <section class="counter"><div role="group" aria-label="Qué hacer en el mercado">${[
         ["cambiar", "Cambiar"],
         ["mandar", "Mandar"],
         ["tratos", "Tratos"],
+        ["ciudades", "Ciudades"],
       ]
         .map(
           ([id, label]) =>
@@ -1416,8 +1453,10 @@ export function realm({
         Math.min(levied(), callable(town())),
         true,
       );
-    const said = board.querySelector("[data-check]");
-    if (!said) return;
+    // A city may have more than one thing to send to.
+    for (const said of board.querySelectorAll("[data-check]")) recheck(said);
+  }
+  function recheck(said) {
     const { check } = said.dataset,
       stop =
         check === "enviar"
@@ -1426,7 +1465,9 @@ export function realm({
             ? objection(town())
             : check === "socorrer" || check === "feriar"
               ? turmoil.check(check, rule(14, ...focus.cell))
-              : camp.check(check, focus.cell);
+              : check === "comerciar" || check === "acopiar"
+                ? trades.check(check, rule(14, ...focus.cell))
+                : camp.check(check, focus.cell);
     if (said.textContent !== stop) said.textContent = stop;
     said.closest("form").querySelector(".go").disabled = !!stop;
   }
@@ -1513,6 +1554,7 @@ export function realm({
             : "") +
         (city
           ? turmoil.card(city, !!mine) +
+            trades.card(city) +
             cityInfo(city, user || mine) +
             parish.influence(city)
           : "") +
@@ -1687,6 +1729,7 @@ export function realm({
       ${attack ? stance("play", draft.play) : ""}
       ${attack && state.shield > now() && !rule(15, x, y) ? '<p class="why">Si atacás a otra persona se termina tu protección de recién llegado.</p>' : ""}
       ${to ? burden(to, t) : ""}
+      ${attack ? trades.warning(x, y) : ""}
       ${leave(attack ? "Marchar" : "Mandar", seconds)}</form>`;
   }
   /** The button of an army, with how long it takes once somebody is chosen. */
@@ -1897,7 +1940,7 @@ export function realm({
       const what = {
         mangrullo: "A levantar " + m.name,
         puesto: "A levantar " + m.name,
-        abasto: turmoil.load(m) || "Víveres a " + m.name,
+        abasto: carting(m) || "Víveres a " + m.name,
         ataque:
           "Ataque a " +
           (m.to ||
@@ -1911,7 +1954,7 @@ export function realm({
         vuelta: "Vuelta a " + m.to,
         persecucion: "Persecución",
       }[m.kind];
-      return `<div class="line" data-go="${m.x},${m.y}">${icon(Flag, 16)}<span>${safe(what)}${m.kind === "refuerzo" ? `<small>${m.from ? `Desde ${safe(m.from)}: ` : ""}${crew(m)}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}</span>${clockTag(m.arrive)}</div>${m.kind === "ataque" || m.kind === "refuerzo" || turmoil.load(m) ? marchOrders(m) : ""}`;
+      return `<div class="line" data-go="${m.x},${m.y}">${icon(Flag, 16)}<span>${safe(what)}${m.kind === "refuerzo" ? `<small>${m.from ? `Desde ${safe(m.from)}: ` : ""}${crew(m)}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}</span>${clockTag(m.arrive)}</div>${m.kind === "ataque" || m.kind === "refuerzo" || carting(m) ? marchOrders(m) : ""}`;
     });
     for (const m of state.incoming ?? [])
       roads.push(
@@ -1972,11 +2015,12 @@ export function realm({
   }
   const stanceSwitch = (kind, id, on, text) =>
     `<label class="check"><input type="checkbox" data-stance="${kind}" data-id="${id}" ${on ? "checked" : ""}><span>${text}</span></label>`;
+  const carting = (m) => turmoil.load(m) || trades.load(m);
   /** What can still be changed in an attack on its way, or in soldiers sent to
    * a place of one's own. */
   const marchOrders = (m) => {
     const attack = m.kind === "ataque",
-      cart = !!turmoil.load(m);
+      cart = !!carting(m);
     // Not if they lost their town, or fought their way through an outpost.
     const same = state.towns.some(
       (o) => o.id === m.origin && o.x === m.fx && o.y === m.fy,
@@ -2093,6 +2137,11 @@ export function realm({
       });
       return;
     }
+    if (dataset.tax)
+      return send(
+        { op: "gobernar", city: Number(dataset.tax), tax: Number(value) },
+        () => notice("Rige desde ahora."),
+      );
     if (name === "hire") return hire(Number(dataset.good), Number(value));
     if (name[0] === "t" && name.length === 2)
       draft.troops[name[1]] = Math.max(0, Math.floor(value) || 0);
@@ -2245,11 +2294,12 @@ export function realm({
           notice("La tropa salió a cortarles el paso.");
         },
       );
-    if (kind === "socorrer" || kind === "feriar") {
-      const order = turmoil.order(kind, rule(14, x, y));
+    if (/^(socorrer|feriar|comerciar|acopiar)$/.test(kind)) {
+      const panel = /^(socorrer|feriar)$/.test(kind) ? turmoil : trades,
+        order = panel.order(kind, rule(14, x, y));
       if (order)
         send(order[0], () => {
-          draft = nothing();
+          draft = { ...nothing(), fold: draft.fold };
           show();
           notice(order[1]);
         });
@@ -2310,7 +2360,15 @@ export function realm({
     const { dataset: d } = b,
       t = town();
     if (b.classList.contains("back")) look(null);
-    else if (d.side)
+    else if (d.comercio) {
+      const order = trades.press(d);
+      if (!order) return show();
+      send(order[0], () => {
+        delete draft.closing;
+        show();
+        notice(order[1]);
+      });
+    } else if (d.side)
       send({ op: "bando", faction: Number(d.side) }, () => {
         if (accounts.place === MAIN)
           accounts.player.caudillo.faction = state.faction;
@@ -2579,7 +2637,10 @@ export function realm({
     }
     const where = provinces[r.province];
     const theirs =
-      folk.headline(r) ?? parish.headline(r) ?? turmoil.headline(r);
+      folk.headline(r) ??
+      parish.headline(r) ??
+      turmoil.headline(r) ??
+      trades.headline(r);
     if (theirs) return theirs;
     return {
       malon: `${the(r.name ?? "")} ${gang(r.name) ? "van" : "va"} hacia ${place}`,
@@ -2638,6 +2699,7 @@ export function realm({
         folk.detail(r) ||
         parish.detail(r) ||
         turmoil.detail(r) ||
+        trades.detail(r) ||
         `${r.troops && sum(r.troops) ? party(r.troops) : ""}${loot(r.loot)}`
       );
     const row = (name, before, after, hero, fell) =>

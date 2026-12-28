@@ -237,6 +237,12 @@ const EVENTS = {
   partida: "Pueblos que perdieron gente por no pagarle",
   oferta: "Ofertas en el mercado",
   "trato:cerrado": "Tratos cerrados",
+  "trato:ciudad": "Cambios en ciudades",
+  "casa:abierta": "Casas de comercio abiertas",
+  "casa:acopio": "Carretas que salieron solas a una casa",
+  "casa:cerrada": "Casas que cerró su dueño",
+  "casa:clausurada": "Casas que cerró quien gobierna",
+  "casa:perdida": "Casas perdidas por atacar la ciudad",
 };
 function doings(m) {
   const orders = m.tallies.filter(

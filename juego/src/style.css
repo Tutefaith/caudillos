@@ -4339,6 +4339,64 @@ details.pass summary {
   background: var(--tinte);
 }
 
+/* Trade with a historic city: one line each until it is unfolded */
+.traffic {
+  margin: 4px 0 0;
+}
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 0;
+  border-top: 1px solid var(--linea);
+  text-align: left;
+}
+.fold:hover {
+  background: var(--alto);
+}
+.fold > svg {
+  flex: none;
+  color: var(--apagado);
+}
+.fold > span {
+  flex: 1;
+  min-width: 0;
+}
+.fold small,
+.place small {
+  display: block;
+  font-weight: 400;
+}
+.fold > svg:last-child {
+  transition: transform 0.15s;
+}
+.fold[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
+}
+.unfolded {
+  --tinte: #c9a45a;
+  padding: 2px 0 14px;
+}
+.unfolded .fund {
+  position: relative;
+}
+.unfolded .fund s {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--hueso);
+  opacity: 0.45;
+}
+.unfolded .swap .wide {
+  grid-column: 1/-1;
+}
+.unfolded form {
+  margin-top: 14px;
+}
+
 /* What history changes these days */
 #board .epoca {
   padding-left: 10px;

@@ -95,8 +95,24 @@ A las 36 ciudades históricas les pasan cosas que no dependen de quién las gobi
 | **Feria**    | De 24 a 48 h | Se cambia a 95 por cada 100, también desde otro pueblo, con carretas que van y vuelven             |                   |
 
 - **La guarnición no pierde a nadie.** Los que faltan no pelean y vuelven a su puesto cuando termina. Si la ciudad cae mientras tanto, van a otro pueblo de su dueño.
-- **Ayudar.** Cualquiera manda carretas desde un pueblo con mercado, y puede hacerlas volver. Cuando se junta lo que hace falta, la crisis termina, aunque nunca antes de las primeras 6 horas. No da nada a cambio, salvo un parte de agradecimiento. Lo que sobra o llega tarde vuelve.
+- **Ayudar.** Cualquiera manda carretas desde un pueblo con mercado, y puede hacerlas volver. Cuando se junta lo que hace falta, la crisis termina, aunque nunca antes de las primeras 6 horas. A cambio solo hay un parte de agradecimiento y algo de reputación en esa ciudad. Lo que sobra o llega tarde vuelve.
 - **Caseros.** En los últimos tres días de la temporada no empieza ninguna.
+
+### Comerciar con las ciudades
+
+Un camino para quien prefiere comerciar a pelear. Cada ciudad histórica vende algo suyo, como la cal de Paraná o la plata de Potosí, y compra dos cosas que le faltan. Está en la ficha de cada una y en la pestaña **Ciudades** del mercado. Las fuentes, los números y los abusos que se pensaron están en [docs/comercio.md](docs/comercio.md).
+
+| Reputación         | Desde | Cambian a       | Además                    |
+| ------------------ | ----- | --------------- | ------------------------- |
+| **Desconocido**    | 0     | 70 por cada 100 |                           |
+| **Conocido**       | 25    | 78              |                           |
+| **De confianza**   | 60    | 86              | Podés abrir una casa      |
+| **Vecino ilustre** | 85    | 92              | Tu casa junta un 23 % más |
+
+- **La reputación** es una por ciudad y arranca en 10. Sube al cambiar ahí, hasta 6 puntos por día, y al ayudar en una crisis. Baja 30 si atacás la ciudad y 8 si saqueás un pueblo a menos de 8 celdas. Si no entrás, baja muy de a poco y nunca del todo.
+- **La casa de comercio** junta lo típico de la ciudad al ritmo de una obra de nivel 5, hasta lo de un día. Lo traen tus carretas, que pagan peaje como cualquiera, cuando las mandes o solas cada tantas horas. Una por ciudad, y hasta tres según el nivel del mercado: 3, 6 y 9.
+- **Quien gobierna la ciudad** les cobra a todas el mismo impuesto, de 0 a 20 %, y puede cerrar una con 24 horas de aviso. En ese caso vuelven lo guardado y la mitad de lo que costó. Sin caudillo, nadie cobra ni cierra.
+- **Comerciar o conquistar.** Cuando sale tu tropa contra una ciudad, tu casa de ahí cierra y perdés lo que guardaba. El juego lo avisa antes.
 
 ### Pueblos originarios
 
@@ -362,6 +378,7 @@ node discord/armar.js --aplicar
   - [reglas/pueblos.blood](reglas/pueblos.blood): las naciones originarias, su territorio, por dónde se mueve cada toldería según la fecha, quién es aliado de quién y lo que cambia cada trato.
   - [reglas/iglesia.blood](reglas/iglesia.blood): dónde está cada misión, qué mejora o empeora el trato y qué da una capilla.
   - [reglas/ciudades.blood](reglas/ciudades.blood): qué les pasa a las ciudades históricas, cuánto dura, cuánta tropa falta y cuánto hace falta para cortarlo.
+  - [reglas/comercio.blood](reglas/comercio.blood): qué vende y qué compra cada ciudad, cómo sube y baja la reputación, a cuánto cambian y qué cuesta y rinde una casa de comercio.
   - [reglas/country.blood](reglas/country.blood): la tabla del mapa, generada por [juego/tools/mapa.mjs](juego/tools/mapa.mjs) a partir de Natural Earth.
   - [reglas/batalla.blood](reglas/batalla.blood): despliegue de los ejércitos y la IA que manda a la tropa del ausente.
 - El mundo vive en un Durable Object, [mundo.ts](servidor/src/mundo.ts), que sólo se despierta cuando pasa algo. Cada batalla dirigida corre en [otro](servidor/src/batalla.ts), que ejecuta el mismo motor y decide el resultado.
@@ -370,6 +387,7 @@ node discord/armar.js --aplicar
 - [pueblos.ts](servidor/src/pueblos.ts) lleva el trato de cada jugador con cada nación y los malones. Los textos están en [juego/src/naciones.js](juego/src/naciones.js) y las pantallas en [juego/src/pueblos.js](juego/src/pueblos.js), y lo que se dibuja en el mapa en [juego/src/territorios.js](juego/src/territorios.js). Las tolderías no gastan alarmas: su lugar se calcula con el reloj.
 - [iglesia.ts](servidor/src/iglesia.ts) ubica las misiones y lleva el trato y las capillas. Los textos están en [juego/src/misiones.js](juego/src/misiones.js), las pantallas y el dibujo del mapa en [juego/src/iglesia.js](juego/src/iglesia.js). Los dibujos los arma `node tools/iglesia.mjs` con figuras que ya estaban.
 - [ciudades.ts](servidor/src/ciudades.ts) sortea lo que les pasa a las ciudades y anota quién ayudó a cada una. Los textos están en [juego/src/crisis.js](juego/src/crisis.js), y la ficha, los partes y la marca del mapa en [juego/src/ciudades.js](juego/src/ciudades.js).
+- [comercio.ts](servidor/src/comercio.ts) lleva la reputación en cada ciudad, las casas de comercio y los impuestos. Lo guardado en una casa se calcula recién cuando alguien lo mira. Los textos están en [juego/src/trato.js](juego/src/trato.js) y las pantallas en [juego/src/comercio.js](juego/src/comercio.js).
 - [juego/src/mundo.js](juego/src/mundo.js) es la interfaz del mundo y [juego/src/mapa.js](juego/src/mapa.js) dibuja el mapa: el relieve lo pone [juego/src/terreno.js](juego/src/terreno.js) y los nombres, [juego/src/rotulos.js](juego/src/rotulos.js). De qué datos sale el relieve, sus licencias y cómo volver a pintarlo está en [docs/mapa.md](docs/mapa.md).
 - [juego/src/plano.js](juego/src/plano.js) tiene el trazado de cada etapa y [juego/src/vida.js](juego/src/vida.js) mueve a vecinos, animales, carretas y cuadrillas. Es sólo ambientación y no toca las reglas. [juego/src/sonido.js](juego/src/sonido.js) mezcla música, ambiente y voces según lo que está en pantalla. Las imágenes y los sonidos de los pueblos están en [juego/public/caudillos](juego/public/caudillos) y se bajan recién cuando hacen falta.
 - En un duelo, los dos navegadores ejecutan el mismo motor con las mismas órdenes en los mismos turnos de 100 ms. [juego/src/duel.js](juego/src/duel.js) recibe los turnos. La sala es un Durable Object de Cloudflare que [ordena, guarda y reenvía las órdenes](servidor/src/sala.ts), y cada cinco segundos compara las huellas de ambos motores.

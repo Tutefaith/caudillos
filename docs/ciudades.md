@@ -79,7 +79,7 @@ Están en [ciudades.blood](../reglas/ciudades.blood). Son **una decisión de dis
 
 ## Quién ayudó a quién
 
-La tabla `socorro` guarda qué jugador ayudó a qué ciudad, con cuánto alimento u oro y en qué crisis. Queda después de que termina, y se borra con la cuenta. Hoy solo sirve para el parte de agradecimiento.
+La tabla `socorro` guarda qué jugador ayudó a qué ciudad, con cuánto alimento u oro y en qué crisis. Queda después de que termina, y se borra con la cuenta. Sirve para el parte de agradecimiento y suma reputación en esa ciudad: ver [comercio.md](comercio.md).
 
 ## Fuentes
 

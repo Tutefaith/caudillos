@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-16",
+    title: "Hacete un nombre comerciando",
+    items: [
+      {
+        title: "Reputación y casas de comercio",
+        text: "Cada ciudad vende algo suyo, como la cal de Paraná o la plata de Potosí, y compra lo que le falta. Mandale carretas o ayudala en una crisis: cuanto más te conocen, mejor te pagan. Con 60 de reputación abrís una casa de comercio, que junta lo típico de esa ciudad para que lo traigan tus carretas. Si la atacás, la perdés. Está en la ficha de cada ciudad y en el mercado. Fue idea de un jugador.",
+        video: AT + "2026-12-28-16-comercio.mp4",
+        poster: AT + "2026-12-28-16-comercio.jpg",
+        alt: "En la ficha de Paraná se abre la reputación, que es de 72. Se mandan 961 de alimento a cambiar por cal y las carretas salen. Después se abre la casa de comercio, con 2.943 guardados y un envío cada 12 horas.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-15",
     title: "A las ciudades también les pasan cosas",
     items: [

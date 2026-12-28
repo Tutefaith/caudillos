@@ -184,7 +184,7 @@ export function cities(on) {
       <label>${tile(on.goods[good])}<span>${on.wares[good]}</span><input type="number" name="aid" min="1" max="${missing(e)}" value="${amount}"><button type="button" data-aid="${Math.max(0, most)}">de ${fmt(on.has(t, good))}</button></label>
       ${own ? "" : on.passage(true)}<p class="why" data-check="socorrer">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}>${own ? "Dar" : `Mandar <small>${span(seconds)}</small>`}</button>
-      <p class="why">Es una ayuda: no te dan nada a cambio.${own ? "" : " Si llega tarde o sobra, la carga vuelve."}</p></form>`;
+      <p class="why">Es una ayuda: no te dan nada a cambio, pero suma reputación en la ciudad.${own ? "" : " Si llega tarde o sobra, la carga vuelve."}</p></form>`;
   }
   function stall(e) {
     const t = on.town();
