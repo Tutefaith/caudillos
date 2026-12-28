@@ -312,7 +312,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.equal((await ana.ask({ op: "estado" })).threats[0].id, sent.id);
   await ana.ask(recall(sent.id), "no es tuya");
   for (const wrong of [undefined, null, String(sent.id), -1, 1.5, [sent.id]]) {
-    await blas.ask(recall(wrong), "qué ataque");
+    await blas.ask(recall(wrong), "a quiénes");
   }
   await blas.ask(recall(1e9), "ya llegó");
   state = await blas.ask(recall(sent.id));

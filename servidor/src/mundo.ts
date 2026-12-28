@@ -396,6 +396,10 @@ function readName(value: unknown) {
     : refuse("Usá de 2 a 24 letras para el nombre.");
 }
 
+/** Whether a way ends in a town. */
+const leads = (route: Route | undefined, { x, y }: Town) =>
+  route?.at(-3) === x && route.at(-2) === y;
+
 const readPass = (value: unknown): Manner =>
   WAYS.find((way) => way === value) ?? "pagar";
 
@@ -4241,14 +4245,17 @@ export class Mundo {
       },
       this.pace(player, troops, from.hero > 0),
       now,
-      own === home ? back : undefined
+      // Whoever fought their way through an outpost set out from there, so the
+      // way they had walked does not reach their town.
+      own === home && leads(back?.route, own) ? back : undefined
     );
   }
 
-  /** An attack turns round halfway. The road back takes what it had walked. */
+  /** An attack, or soldiers for a place of one's own, turn round halfway. The
+   * road back takes what they had walked. */
   private recall(player: Player, order: Record<string, unknown>, now: number) {
     if (!natural(order.march, 1e12)) {
-      return refuse("Elegí qué ataque cancelar.");
+      return refuse("Elegí a quiénes hacer volver.");
     }
     const [march] = this.rows<March>(
       "SELECT * FROM march WHERE id=?",
@@ -4267,8 +4274,8 @@ export class Mundo {
       this.whistle(march, now);
       return;
     }
-    if (march.kind !== "ataque") {
-      refuse("Solo podés cancelar un ataque.");
+    if (!(march.kind === "ataque" || march.kind === "refuerzo")) {
+      refuse("Solo podés cancelar un ataque o un envío de tropa.");
     }
     const origin = this.town(march.origin);
     if (origin) {

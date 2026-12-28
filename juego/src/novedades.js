@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-6",
+    title: "Mové tu tropa de un pueblo a otro",
+    items: [
+      {
+        title: "Mandar y traer tropa",
+        text: "En el panel del pueblo, Mandar tropa la lleva a otro pueblo o ciudad tuya, y Traer tropa la junta donde estás. Se queda ahí y sale a pelear desde ahí. Si te arrepentís en el camino, la hacés volver.",
+        video: AT + "2026-12-28-6-tropa.mp4",
+        poster: AT + "2026-12-28-6-tropa.jpg",
+        alt: "En el panel de Rincón se toca Mandar tropa, se eligen los lanceros y el caudillo, y salen hacia San Roque. Se ve cuánto les falta para llegar.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-5",
     title: "Doce capítulos más",
     items: [
