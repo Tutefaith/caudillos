@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
@@ -15,6 +16,12 @@ const module = (source) => ({
 });
 registerHooks({
   resolve(name, context, next) {
+    if (name.endsWith(".wasm?url&inline")) {
+      const path = new URL(name, context.parentURL).pathname;
+      return module(
+        `import {readFileSync} from "node:fs"; export default "data:application/wasm;base64,"+readFileSync(${JSON.stringify(path)}).toString("base64")`
+      );
+    }
     if (name.endsWith(".wasm")) {
       const path = new URL(name, context.parentURL).pathname;
       return module(
@@ -31,7 +38,7 @@ registerHooks({
       : next(name, context);
   },
 });
-const { Field, readOrder } = await import("../src/motor.ts");
+const { Field, readOrder, version } = await import("../src/motor.ts");
 const { Batalla } = await import("../src/batalla.ts");
 const engine = new WebAssembly.Module(
   await readFile(new URL(ENGINE, import.meta.url))
@@ -129,13 +136,13 @@ const room = (kept) => {
     },
     {}
   );
-  const enter = (team, player) => {
+  const enter = (team, player, theirs = "vieja", said = []) => {
     let badge = null;
     const socket = {
       close: () => null,
       deserializeAttachment: () => badge,
       readyState: 1,
-      send: () => null,
+      send: (text) => said.push(JSON.parse(text)),
       serializeAttachment: (b) => {
         badge = b;
       },
@@ -144,7 +151,7 @@ const room = (kept) => {
     const seat = { fight: { id: "x", setup, sides: [] }, player, team };
     batalla.enter(
       socket,
-      new Request("https://x/?version=v", {
+      new Request(`https://x/?version=${theirs}`, {
         headers: { "x-seat": encodeURIComponent(JSON.stringify(seat)) },
       })
     );
@@ -175,7 +182,25 @@ test("Tras un reinicio quien vuelve recupera el mando y nadie queda en alto el f
 
   const again = room(kept);
   await again.ready;
-  again.enter(0, "ana");
+  // The engine is another now. Who has the old one is told to reload, and with
+  // the new one she is back in her battle, with all that had happened.
+  const refused = [];
+  again.enter(0, "ana", "vieja", refused);
+  assert.equal(refused.length, 1);
+  assert.equal(refused[0].t, "fin");
+  assert.ok(refused[0].text.includes("Recargá la página"));
+  const now = await version();
+  assert.equal(
+    now,
+    createHash("sha256")
+      .update(await readFile(new URL(ENGINE, import.meta.url)))
+      .digest("hex")
+      .slice(0, 16)
+  );
+  const welcome = [];
+  again.enter(0, "ana", now, welcome);
+  assert.equal(welcome[0].t, "inicio");
+  assert.equal(welcome[0].log.length, 2);
   again.batalla.tick();
   const { w: after } = again.batalla.field;
   assert.deepEqual([after[15], after[27]], [0, 1]);

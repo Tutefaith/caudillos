@@ -1,6 +1,14 @@
 import type { DurableObjectState, WebSocket } from "@cloudflare/workers-types";
 import type { Bindings } from "./cuentas";
-import { command, Field, LEAVE, readOrder, TAKE, type Turn } from "./motor";
+import {
+  command,
+  Field,
+  LEAVE,
+  readOrder,
+  TAKE,
+  type Turn,
+  version,
+} from "./motor";
 import { world } from "./mundo";
 import { realmAt } from "./mundos";
 
@@ -64,6 +72,11 @@ export class Batalla {
       const turns = await ctx.storage.list<Turn>({ prefix: "t" });
       this.log = [...turns].map(([k, turn]) => [Number(k.slice(1)), turn]);
       this.replay();
+      // The restart may bring a new engine, and the battle goes on with it: now
+      // it is for whoever has that one, after reloading the page.
+      if (this.room && !this.room.done) {
+        this.room.version = await version();
+      }
     });
   }
 
@@ -102,14 +115,14 @@ export class Batalla {
     const { fight, player, team } = JSON.parse(
       decodeURIComponent(request.headers.get("x-seat") ?? "null")
     ) as { fight: Fight; player: string; team: number };
-    const version = query.get("version") ?? "";
+    const theirs = query.get("version") ?? "";
     if (!this.room) {
       this.room = {
         ...fight,
         done: false,
         manned: [false, false],
         turn: 0,
-        version,
+        version: theirs,
       };
       this.field = new Field(fight.setup);
       this.ctx.storage.setAlarm(Date.now() + LIMIT);
@@ -119,7 +132,7 @@ export class Batalla {
     if (room.done) {
       return this.refuse(socket, "Esa batalla ya terminó.");
     }
-    if (room.version !== version) {
+    if (room.version !== theirs) {
       return this.refuse(
         socket,
         "Hay una versión nueva del juego. Recargá la página para entrar."

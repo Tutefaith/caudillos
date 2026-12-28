@@ -1,4 +1,5 @@
 import binary from "../../reglas/engine.wasm";
+import file from "../../reglas/engine.wasm?url&inline";
 
 // The same Blood engine the browsers run. Here it prices the world and referees
 // its battles, so nothing a browser says about them has to be believed.
@@ -15,6 +16,18 @@ const engine = () =>
   > & {
     memory: WebAssembly.Memory;
   };
+
+/** The version a browser with this same engine says it has: accounts.js works
+ * it out in the same way. */
+export async function version() {
+  const bytes = Uint8Array.from(atob(file.split(",")[1]), (c) =>
+    c.charCodeAt(0)
+  );
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest).slice(0, 8), (n) =>
+    n.toString(16).padStart(2, "0")
+  ).join("");
+}
 
 let shared: ReturnType<typeof engine> | undefined;
 let page = 0;
