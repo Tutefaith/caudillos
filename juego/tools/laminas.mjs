@@ -16,6 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { GUARDADOS, OBRAS_GUARDADAS } from "../entregas/guardados.js";
 import { CAPITULOS, lamina, OBRAS } from "../src/capitulos.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -213,18 +214,21 @@ console.log(`listo: ${total} KB`);
 
 // Los créditos, para quien quiera revisar de dónde salió cada una.
 const celda = (s) => String(s).replace(/\|/g, "/");
-const filas = CAPITULOS.flatMap((cap) =>
-  cap.paginas.map(({ obra }, i) => {
-    const { autor, titulo, fecha, licencia } = OBRAS[obra];
-    const suya = licencia !== "Dominio público";
-    return `| ${cap.titulo}, ${i + 1} | ${celda(titulo)} | ${celda(autor)} | ${fecha} | ${licencia}${suya ? ", modificada" : ""} | [Commons](${encodeURI(
-      fichas[obra]?.ficha ?? "",
+const creditos = (capitulos, obras) =>
+  capitulos
+    .flatMap((cap) =>
+      cap.paginas.map(({ obra }, i) => {
+        const { autor, titulo, fecha, licencia } = obras[obra];
+        const suya = licencia !== "Dominio público";
+        return `| ${cap.titulo}, ${i + 1} | ${celda(titulo)} | ${celda(autor)} | ${fecha} | ${licencia}${suya ? ", modificada" : ""} | [Commons](${encodeURI(
+          fichas[obra]?.ficha ?? "",
+        )
+          .replace(/%25/g, "%")
+          .replace(/\(/g, "%28")
+          .replace(/\)/g, "%29")}) |`;
+      }),
     )
-      .replace(/%25/g, "%")
-      .replace(/\(/g, "%28")
-      .replace(/\)/g, "%29")}) |`;
-  }),
-);
+    .join("\n");
 fs.writeFileSync(
   path.join(AQUI, "../../docs/laminas.md"),
   `# Las láminas de la Crónica
@@ -233,6 +237,14 @@ Lo escribe [juego/tools/laminas.mjs](../juego/tools/laminas.mjs) a partir de la 
 
 | Página | Obra | Autor | Fecha | Licencia | Ficha |
 | --- | --- | --- | --- | --- | --- |
-${filas.join("\n")}
+${creditos(CAPITULOS, OBRAS)}
+
+## Las que esperan otra entrega
+
+Están en [juego/entregas/laminas](../juego/entregas/guardados.js). El juego todavía no las publica.
+
+| Página | Obra | Autor | Fecha | Licencia | Ficha |
+| --- | --- | --- | --- | --- | --- |
+${creditos(GUARDADOS, OBRAS_GUARDADAS)}
 `,
 );

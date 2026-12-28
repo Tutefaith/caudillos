@@ -16,14 +16,7 @@ import {
 import "@fontsource/unna/latin-400.css";
 import "@fontsource/unna/latin-400-italic.css";
 import voices from "../art/voz.json" with { type: "json" };
-import {
-  CAPITULOS,
-  ficha,
-  lamina,
-  OBRAS,
-  PROLOGO,
-  TEMPORADA,
-} from "./capitulos.js";
+import { CAPITULOS, ficha, lamina, OBRAS, PROLOGO } from "./capitulos.js";
 import { dateOf } from "./cronica.js";
 import { reached, readingPace, voiceOf, words } from "./lectura.js";
 import "./historia.css";
@@ -110,9 +103,9 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
             ? "Menos de una hora"
             : `${Math.ceil(days * 24)} horas`
           : `${Math.ceil(days)} días`;
-    const rest = TEMPORADA - n;
+    const rest = CAPITULOS.length - n;
     return `<li class="falta"><b>${left}</b><span>Falta poco para el próximo capítulo</span></li>
-      ${rest > 1 ? `<li class="resto">Después quedan ${rest - 1} más, hasta 1880.</li>` : ""}`;
+      ${rest > 1 ? `<li class="resto">Después quedan ${rest - 1} más, hasta 1852.</li>` : ""}`;
   }
   function contents() {
     const known = memory().read,
@@ -123,13 +116,12 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
       now > a
         ? `<h3>${title}</h3><ol>${CAPITULOS.slice(a, Math.min(b, now))
             .map((c, i) => row(c, a + i))
-            .join("")}${now <= b && now < TEMPORADA ? soon() : ""}</ol>`
+            .join("")}${now <= b ? soon() : ""}</ol>`
         : "";
     return side(
       "indice",
       `${part("Antes de empezar", 0, PROLOGO)}
-      ${now === PROLOGO ? "" : part("La partida", PROLOGO, TEMPORADA)}
-      ${part("Lo que vino después", TEMPORADA, CAPITULOS.length)}`,
+      ${now === PROLOGO ? "" : part("La partida", PROLOGO, CAPITULOS.length)}`,
     );
   }
   function cover(n) {

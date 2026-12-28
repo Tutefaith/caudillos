@@ -44,11 +44,9 @@ export function remember(store, change) {
 }
 /** The chapter to open by itself, or -1. Whoever never opened the book during
  * the first days starts at its first page, and later on at what is happening:
- * the rest waits in the Crónica. The epilogue comes all at once, and is read
- * from its start. */
-export function due(shown, { begun, prologue, season }) {
+ * the rest waits in the Crónica. */
+export function due(shown, { begun, prologue }) {
   if (begun <= shown) return -1;
-  if (begun > season) return Math.max(shown, season);
   return shown || begun > prologue + 1 ? begun - 1 : 0;
 }
 

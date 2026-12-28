@@ -182,7 +182,8 @@ The voices were made with Piper (art/sonido/voces.py) and these models:
 es_AR-daniela-high, trained on OpenSLR 61 (CC BY-SA 4.0); es_ES-davefx-medium
 (CC0) and es_MX-ald-medium (Unlicense).
 
-The voice that reads the chronicle (public/caudillos/historia/voz) was generated
+The voice that reads the chronicle (public/caudillos/historia/voz
+and entregas/voz) was generated
 with ElevenLabs (elevenlabs.io), its model eleven_v4 and the library voice
 "Abuelo Ramon", under a paid plan with a commercial license. The texts are from
 this game.
@@ -229,7 +230,7 @@ Fabric, leather and wood scans: Poly Haven (https://polyhaven.com), CC0 1.0 Univ
 
 ---
 
-Pictures of the chronicle in juego/public/caudillos/historia
+Pictures of the chronicle in juego/public/caudillos/historia and juego/entregas/laminas
 
 Works from Wikimedia Commons, cropped and tinted. All are in the public domain except these
 seven, whose modified versions keep the licence of the original:

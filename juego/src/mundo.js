@@ -2077,7 +2077,6 @@ export function realm({
       day,
       pace: pace(),
       prologue: rule(71, 0),
-      season: rule(71, rule(73) - 1),
       rule,
     };
   }

@@ -113,7 +113,7 @@ export const UPDATES = [
       },
       {
         title: "La historia, capítulo a capítulo",
-        text: "La partida arranca en mayo de 1810 y llega a 1880 en noventa días. Cada tres días se abre un capítulo. Tocá la fecha para leer la crónica.",
+        text: "La partida arranca en mayo de 1810 y llega a 1852 en noventa días. Cada cuatro o cinco días se abre un capítulo. Tocá la fecha para leer la crónica.",
         video: AT + "2026-12-27-2-libro.mp4",
         poster: AT + "2026-12-27-2-libro.jpg",
         alt: "Un libro antiguo abierto en el capítulo de Artigas: el texto aparece de a poco, se da vuelta la página y se ve otra lámina.",

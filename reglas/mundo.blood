@@ -30,38 +30,35 @@ const WORK: [f64; 12] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,6
 /// Comandancia level that each building asks for.
 const NEEDS: [f64; 12] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0,1.0]
 
-/// The calendar of a season: ninety real days that go from May 1810 to the end
-/// of 1880. Each chapter of the chronicle has a historic date and a day of the
-/// season. In between the dates run evenly, so some months fly and others stay.
-/// The first three came before the season and are there from its first day. The
-/// same dates are in juego/src/capitulos.js, and a test compares them.
-const CHAPTERS: u64 = 31
-const EPILOGUE: u64 = 7
+/// The calendar of a season: ninety real days that go from May 1810 to February
+/// 1852, when Rosas falls. Each chapter of the chronicle has a historic date and
+/// a day of the season. In between the dates run evenly, so some months fly and
+/// others stay. The first three came before the season and are there from its
+/// first day. Caseros begins with the last three. The same dates are in
+/// juego/src/capitulos.js, and a test compares them.
+const CHAPTERS: u64 = 22
 const SEASON: f64 = 90.0
-const STARTS: [f64; 31] = [
+const STARTS: [f64; 22] = [
     0.0,0.0,0.0,
-    3.0,6.0,9.0,12.0,15.0,18.0,21.0,
-    24.0,27.0,30.0,33.0,36.0,39.0,42.0,
-    45.0,48.0,51.0,54.0,57.0,60.0,63.0,
-    66.0,69.0,72.0,75.0,78.0,81.0,86.0
+    3.0,7.5,12.0,17.0,21.5,26.0,31.0,
+    35.5,40.0,45.0,49.5,54.0,59.0,63.5,
+    68.0,73.0,77.5,82.0,87.0
 ]
-const DATES: [f64; 31] = [
+const DATES: [f64; 22] = [
     17760801.0,18060627.0,18100525.0,
     18101107.0,18120823.0,18130203.0,18150629.0,18160709.0,18170212.0,18200201.0,
     18210617.0,18260208.0,18270220.0,18281213.0,18300225.0,18310104.0,18350216.0,
-    18380328.0,18401001.0,18430216.0,18451120.0,18520203.0,18530501.0,18610917.0,
-    18631112.0,18650501.0,18700301.0,18700411.0,18720301.0,18790525.0,18800920.0
+    18380328.0,18401001.0,18430216.0,18451120.0,18520203.0
 ]
-const LAST: f64 = 18801231.0
+const LAST: f64 = 18520220.0
 /// Months since the year zero, with the day as a fraction.
 fn months(date: f64) -> f64 {
     let year = std.f64.floor(date/10000.0)
     let month = std.f64.floor((date-year*10000.0)/100.0)
     year*12.0+month-1.0+(date-year*10000.0-month*100.0-1.0)/31.0
 }
-/// How many chapters have begun. The epilogue opens at once, at the end.
+/// How many chapters have begun.
 fn chapter(day: f64) -> u64 {
-    if day >= SEASON { return CHAPTERS+EPILOGUE }
     let n: u64 = 3
     while n < CHAPTERS && STARTS[n] <= day { n += 1 }
     n
@@ -597,7 +594,7 @@ test "Raids grow with the settlement and smugglers beat the shop" {
     assert vacant(spot-row*COLS.to_f64(),row)
 }
 
-test "The years go by without ever going back and the season ends in 1880" {
+test "The years go by without ever going back and the season ends at Caseros" {
     let last = moment(0.0)
     assert last == months(18100525.0)
     let began: u64 = 3
@@ -611,9 +608,9 @@ test "The years go by without ever going back and the season ends in 1880" {
         assert chapter(day) >= began
         began = chapter(day)
     }
-    assert std.f64.floor(moment(1000.0)/12.0) == 1880.0
+    assert std.f64.floor(moment(1000.0)/12.0) == 1852.0
     assert chapter(SEASON-0.01) == CHAPTERS
-    assert chapter(SEASON) == CHAPTERS+EPILOGUE
+    assert chapter(SEASON) == CHAPTERS
     // Something new every two to five days, and each one on its own date.
     for n in 3..CHAPTERS {
         assert STARTS[n]-STARTS[n-1] >= 2.0 && STARTS[n]-STARTS[n-1] <= 5.0

@@ -2,14 +2,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
-import {
-  CAPITULOS,
-  ficha,
-  lamina,
-  OBRAS,
-  PROLOGO,
-  TEMPORADA,
-} from "../src/capitulos.js";
+import { CAPITULOS, ficha, lamina, OBRAS, PROLOGO } from "../src/capitulos.js";
+import { GUARDADOS, OBRAS_GUARDADAS } from "../entregas/guardados.js";
 import { dateOf, dayOf, due, memory, remember } from "../src/cronica.js";
 import { reached, readingPace, voiceOf, words } from "../src/lectura.js";
 
@@ -26,25 +20,24 @@ const shelf = () => {
 };
 
 test("The chapters begin when the rules of the world say", () => {
-  assert.equal(TEMPORADA, 31);
+  assert.equal(CAPITULOS.length, 22);
   assert.equal(rule(71, 0), PROLOGO);
   assert.equal(rule(71, rule(73)), CAPITULOS.length);
   CAPITULOS.forEach((c, n) => {
     const [year, month, day] = c.fecha;
-    if (c.epilogo) return assert.ok(n >= TEMPORADA && c.dia === undefined);
     assert.equal(rule(72, n), c.dia, c.id);
     assert.equal(rule(74, n), year * 10_000 + month * 100 + day, c.id);
     assert.equal(rule(71, c.dia), Math.max(PROLOGO, n + 1), c.id);
   });
 });
 
-test("The date goes from May 1810 to the end of 1880", () => {
+test("The date goes from May 1810 to February 1852", () => {
   const date = (day) => dateOf(rule(70, day));
   assert.equal(date(0), "mayo de 1810");
-  assert.equal(date(15), "julio de 1816");
-  assert.equal(date(57), "febrero de 1852");
-  assert.equal(date(89.99), "diciembre de 1880");
-  assert.equal(date(5000), "diciembre de 1880");
+  assert.equal(date(21.5), "julio de 1816");
+  assert.equal(date(87), "febrero de 1852");
+  assert.equal(date(89.99), "febrero de 1852");
+  assert.equal(date(5000), "febrero de 1852");
   const era = { start: 1000 };
   assert.equal(dayOf(era, 1000 + 86_400_000 * 2), 2);
   assert.equal(dayOf(era, 1000 + 3_600_000, 24), 1);
@@ -53,16 +46,13 @@ test("The date goes from May 1810 to the end of 1880", () => {
 
 test("The texts can be read aloud, and last what a page lasts", () => {
   const ids = new Set();
-  for (const { id, epilogo, paginas, titulo, epoca, lugar } of CAPITULOS) {
+  for (const { id, paginas, titulo, epoca, lugar } of CAPITULOS) {
     assert.ok(!ids.has(id) && /^[a-z-]+$/.test(id));
     ids.add(id);
     assert.ok(titulo && epoca && lugar);
     const long = paginas.reduce((n, p) => n + words(p.texto).length, 0);
-    if (epilogo) assert.ok(long >= 55 && long <= 130, `${id}: ${long}`);
-    else {
-      assert.equal(paginas.length, 3);
-      assert.ok(long >= 90 && long <= 130, `${id}: ${long}`);
-    }
+    assert.equal(paginas.length, 3);
+    assert.ok(long >= 90 && long <= 130, `${id}: ${long}`);
     for (const { texto } of paginas) {
       // A voice says "mil ochocientos diez" better than "1810".
       assert.ok(!/[\d()/&%°"]/.test(texto), texto);
@@ -144,7 +134,7 @@ test("Without a voice the words come in one after another", () => {
 });
 
 test("A new chapter opens by itself once", () => {
-  const at = (begun) => ({ begun, prologue: PROLOGO, season: TEMPORADA });
+  const at = (begun) => ({ begun, prologue: PROLOGO });
   // Who comes on the first days reads from the start; later, what is new.
   assert.equal(due(0, at(3)), 0);
   assert.equal(due(0, at(4)), 0);
@@ -153,9 +143,8 @@ test("A new chapter opens by itself once", () => {
   assert.equal(due(4, at(4)), -1);
   assert.equal(due(5, at(9)), 8);
   assert.equal(due(9, at(4)), -1);
-  assert.equal(due(30, at(38)), 31);
-  assert.equal(due(0, at(38)), 31);
-  assert.equal(due(38, at(38)), -1);
+  assert.equal(due(20, at(22)), 21);
+  assert.equal(due(22, at(22)), -1);
   const store = shelf();
   assert.deepEqual(memory(store), { shown: 0, read: [] });
   assert.ok(remember(store, { shown: 4 }));
@@ -175,4 +164,23 @@ test("A new chapter opens by itself once", () => {
 test("The list has room for the years of each chapter", () => {
   for (const { epoca } of CAPITULOS)
     assert.ok(epoca.replace(/^.* de (?=\d{4}$)/, "").length <= 11, epoca);
+});
+
+test("The chapters of the next releases are kept whole and out of the game", () => {
+  const voices = JSON.parse(readFileSync("entregas/voz.json", "utf8")),
+    checked = JSON.parse(readFileSync("tools/laminas.json", "utf8"));
+  assert.equal(GUARDADOS.length, 16);
+  for (const chapter of GUARDADOS) {
+    const { id, paginas } = chapter;
+    assert.ok(!CAPITULOS.some((c) => c.id === id), id);
+    assert.ok(existsSync("entregas/voz/" + voices[id].archivo), id);
+    assert.ok(
+      !existsSync("public/caudillos/historia/voz/" + voices[id].archivo),
+    );
+    paginas.forEach(({ obra }, n) => {
+      assert.equal(checked[obra].archivo, OBRAS_GUARDADAS[obra].archivo);
+      assert.ok(existsSync(`entregas/laminas/${id}-${n + 1}.webp`), id);
+      assert.ok(voiceOf(chapter, n, voices), `${id}, page ${n + 1}`);
+    });
+  }
 });

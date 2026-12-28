@@ -1,6 +1,6 @@
 # La historia del mundo
 
-Cada mundo arranca el 25 de mayo de 1810, con la Primera Junta recién jurada, y llega a fines de 1880 en noventa días. En el camino se abren los capítulos de un libro que cuenta cómo se formó el país. Este documento explica cómo funciona, de dónde sale cada cosa y qué falta decidir.
+Cada mundo arranca el 25 de mayo de 1810, con la Primera Junta recién jurada, y llega a febrero de 1852, a la batalla de Caseros, en noventa días. En el camino se abren los capítulos de un libro que cuenta cómo se formó el país. Este documento explica cómo funciona, de dónde sale cada cosa y qué falta decidir.
 
 ## El calendario
 
@@ -14,46 +14,46 @@ Cada mundo arranca el 25 de mayo de 1810, con la Primera Junta recién jurada, y
 
 - El día 0 es la primera vez que esta versión corre en un mundo. Reiniciar o publicar de nuevo no lo mueve.
 - Para que un mundo nuevo empiece en otro momento, `DOMINIOS_MAYO` lleva la fecha de su 25 de mayo de 1810 en milisegundos. Sólo se lee si el mundo todavía no tiene una guardada.
-- Los años no pasan parejos: cada capítulo tiene su día y su fecha, y entre dos capítulos el tiempo corre derecho. Hay uno nuevo cada tres días.
+- Los años no pasan parejos: cada capítulo tiene su día y su fecha, y entre dos capítulos el tiempo corre derecho. Hay uno nuevo cada cuatro o cinco días.
 - El servidor sabe por qué capítulo va: `era(ahora)` devuelve `{ chapter, start }`, y viaja en la respuesta de `mundo`. Hoy no cambia ninguna regla.
-- Pasado el día 90 el calendario queda en diciembre de 1880 y se abre el epílogo.
+- Caseros abre los últimos tres días. Pasado el día 90 el calendario queda en febrero de 1852.
 
-| Día | Capítulo                                                                                                  | Fecha histórica                  |
-| --: | --------------------------------------------------------------------------------------------------------- | -------------------------------- |
-|   0 | El Virreinato                                                                                             | 1776                             |
-|   0 | Las invasiones inglesas                                                                                   | 27 de junio de 1806              |
-|   0 | Mayo                                                                                                      | 25 de mayo de 1810               |
-|   3 | La revolución sale al camino                                                                              | 7 de noviembre de 1810           |
-|   6 | El Éxodo Jujeño                                                                                           | 23 de agosto de 1812             |
-|   9 | San Lorenzo y la Asamblea                                                                                 | 3 de febrero de 1813             |
-|  12 | Artigas y los Pueblos Libres                                                                              | 29 de junio de 1815              |
-|  15 | La independencia                                                                                          | 9 de julio de 1816               |
-|  18 | El cruce de los Andes                                                                                     | 12 de febrero de 1817            |
-|  21 | Cepeda y el año veinte                                                                                    | 1 de febrero de 1820             |
-|  24 | Güemes                                                                                                    | 17 de junio de 1821              |
-|  27 | Rivadavia                                                                                                 | 8 de febrero de 1826             |
-|  30 | La guerra con el Brasil                                                                                   | 20 de febrero de 1827            |
-|  33 | Dorrego y Lavalle                                                                                         | 13 de diciembre de 1828          |
-|  36 | Paz y Quiroga                                                                                             | 25 de febrero de 1830            |
-|  39 | El Pacto Federal                                                                                          | 4 de enero de 1831               |
-|  42 | Barranca Yaco                                                                                             | 16 de febrero de 1835            |
-|  45 | El bloqueo francés                                                                                        | 28 de marzo de 1838              |
-|  48 | Rosas y la Mazorca                                                                                        | 1 de octubre de 1840             |
-|  51 | La Guerra Grande                                                                                          | 16 de febrero de 1843            |
-|  54 | La Vuelta de Obligado                                                                                     | 20 de noviembre de 1845          |
-|  57 | Caseros                                                                                                   | 3 de febrero de 1852             |
-|  60 | La Constitución                                                                                           | 1 de mayo de 1853                |
-|  63 | Cepeda y Pavón                                                                                            | 17 de septiembre de 1861         |
-|  66 | El Chacho y Varela                                                                                        | 12 de noviembre de 1863          |
-|  69 | La Triple Alianza                                                                                         | 1 de mayo de 1865                |
-|  72 | Cerro Corá                                                                                                | 1 de marzo de 1870               |
-|  75 | López Jordán                                                                                              | 11 de abril de 1870              |
-|  78 | La frontera                                                                                               | marzo de 1872                    |
-|  81 | La Campaña del Desierto                                                                                   | 25 de mayo de 1879               |
-|  86 | Ochenta                                                                                                   | 20 de septiembre de 1880         |
-|  90 | Epílogo: Los barcos · El voto · El primer golpe · El peronismo · La dictadura · Malvinas · Volver a votar | hasta el 10 de diciembre de 1983 |
+|  Día | Capítulo                     | Fecha histórica         |
+| ---: | ---------------------------- | ----------------------- |
+|    0 | El Virreinato                | 1776                    |
+|    0 | Las invasiones inglesas      | 27 de junio de 1806     |
+|    0 | Mayo                         | 25 de mayo de 1810      |
+|    3 | La revolución sale al camino | 7 de noviembre de 1810  |
+|  7,5 | El Éxodo Jujeño              | 23 de agosto de 1812    |
+|   12 | San Lorenzo y la Asamblea    | 3 de febrero de 1813    |
+|   17 | Artigas y los Pueblos Libres | 29 de junio de 1815     |
+| 21,5 | La independencia             | 9 de julio de 1816      |
+|   26 | El cruce de los Andes        | 12 de febrero de 1817   |
+|   31 | Cepeda y el año veinte       | 1 de febrero de 1820    |
+| 35,5 | Güemes                       | 17 de junio de 1821     |
+|   40 | Rivadavia                    | 8 de febrero de 1826    |
+|   45 | La guerra con el Brasil      | 20 de febrero de 1827   |
+| 49,5 | Dorrego y Lavalle            | 13 de diciembre de 1828 |
+|   54 | Paz y Quiroga                | 25 de febrero de 1830   |
+|   59 | El Pacto Federal             | 4 de enero de 1831      |
+| 63,5 | Barranca Yaco                | 16 de febrero de 1835   |
+|   68 | El bloqueo francés           | 28 de marzo de 1838     |
+|   73 | Rosas y la Mazorca           | 1 de octubre de 1840    |
+| 77,5 | La Guerra Grande             | 16 de febrero de 1843   |
+|   82 | La Vuelta de Obligado        | 20 de noviembre de 1845 |
+|   87 | Caseros                      | 3 de febrero de 1852    |
 
-El epílogo termina el día que Alfonsín asume. No juzga presidencias ni nombra a nadie que hoy haga política.
+## Las entregas
+
+La historia sale por partes, para poder contar cada una a fondo.
+
+| Entrega                      | Años        | Qué cuenta                                                       | Escritos |
+| ---------------------------- | ----------- | ---------------------------------------------------------------- | -------: |
+| **1. Unitarios y federales** | 1810 a 1852 | Revolución, independencia, caudillos y Rosas. Es la que se juega |       22 |
+| 2. La organización           | 1852 a 1870 | Constitución, Pavón, el Chacho, Triple Alianza, López Jordán     |        6 |
+| 3. La frontera               | 1870 a 1885 | Un mundo nuevo: la Patagonia, sus pueblos, Campaña del Desierto  |        3 |
+
+Los capítulos de las que faltan, y otros siete que llegan hasta 1983, están escritos, ilustrados y narrados en [juego/entregas](../juego/entregas/guardados.js). El juego no los carga ni los publica. La campaña de Rosas de 1833 también espera a la tercera, para contar ese tema entero.
 
 ## Cuándo se abre el libro
 
@@ -167,25 +167,22 @@ Modelo: `eleven_v4`, que sigue indicaciones. El tono de cada página y los silen
 
 Ninguno está hecho. Todos son chicos, duran lo que dura su capítulo, valen para todos por igual y usan cosas que el juego ya tiene.
 
-| Capítulo                                      | Efecto                                                                                                          | Con qué se hace          |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| La revolución sale al camino                  | Las ciudades históricas del norte tienen un 20 % más de guarnición                                              | Guarnición de ciudades   |
-| El Éxodo Jujeño                               | En el norte, lo que un saqueo se lleva baja a la mitad                                                          | Botín                    |
-| San Lorenzo y la Asamblea · La Triple Alianza | Leva: los cuarteles entrenan un 15 % más rápido y la tropa come un 10 % más                                     | Tiempos y consumo        |
-| El cruce de los Andes                         | Las marchas en Cuyo y Chile tardan un 15 % menos                                                                | Tiempo de marcha         |
-| Cepeda y el año veinte                        | Conquistar una ciudad histórica da el doble de voluntarios                                                      | Premio de ciudades       |
-| El bloqueo francés · Obligado                 | La pulpería cobra un 20 % más y pasan el doble de contrabandistas                                               | Pulpería y evento        |
-| Rosas y la Mazorca                            | Los mangrullos ven más lejos: hay informantes en todos lados                                                    | Niebla                   |
-| La Constitución                               | Tres días sin comisión en el mercado entre jugadores                                                            | Mercado                  |
-| La frontera                                   | Los malones avisan antes, vienen más grandes y dejan más si los rechazás o parlamentás                          | Evento                   |
-| La Campaña del Desierto                       | Se avisa en el mapa que el ejército avanza y los parlamentos se cortan. Nadie gana nada por atacar una toldería | Mapa y `docs/pueblos.md` |
+| Capítulo                      | Efecto                                                                      | Con qué se hace        |
+| ----------------------------- | --------------------------------------------------------------------------- | ---------------------- |
+| La revolución sale al camino  | Las ciudades históricas del norte tienen un 20 % más de guarnición          | Guarnición de ciudades |
+| El Éxodo Jujeño               | En el norte, lo que un saqueo se lleva baja a la mitad                      | Botín                  |
+| San Lorenzo y la Asamblea     | Leva: los cuarteles entrenan un 15 % más rápido y la tropa come un 10 % más | Tiempos y consumo      |
+| El cruce de los Andes         | Las marchas en Cuyo y Chile tardan un 15 % menos                            | Tiempo de marcha       |
+| Cepeda y el año veinte        | Conquistar una ciudad histórica da el doble de voluntarios                  | Premio de ciudades     |
+| El bloqueo francés · Obligado | La pulpería cobra un 20 % más y pasan el doble de contrabandistas           | Pulpería y evento      |
+| Rosas y la Mazorca            | Los mangrullos ven más lejos: hay informantes en todos lados                | Niebla                 |
 
 Convendría empezar por el bloqueo y la leva: se notan, se entienden solos y son dos números.
 
-## Para decidir: quién gana en 1880
+## Para decidir: quién gana en Caseros
 
-1. **La Capital (recomendada).** Cada ciudad histórica da puntos por día a la facción que la tiene. Buenos Aires vale el triple desde el capítulo «Caseros». El día 90 se federaliza: la facción con más puntos escribe la última página, con los nombres de sus tres jugadores que más ciudades sostuvieron.
-2. **El Congreso.** El día 86 cada ciudad histórica manda un diputado de la facción que la gobierna. Gana quien junte la mayoría, y las facciones pueden pactar.
+1. **La Capital (recomendada).** Cada ciudad histórica da puntos por día a la facción que la tiene. Desde Caseros, los últimos tres días, todas valen el triple. El día 90 la facción con más puntos escribe la última página, con los nombres de sus tres jugadores que más ciudades sostuvieron.
+2. **El Congreso.** El día 87 cada ciudad histórica manda un diputado de la facción que la gobierna. Gana quien junte la mayoría, y las facciones pueden pactar.
 3. **Cada uno por lo suyo.** Tres tablas de personas, sin facción: el pueblo más grande, el que más batallas ganó y el que mejor defendió.
 
-También hay que decidir qué pasa el día 91: si el mundo sigue abierto en 1880, si empieza otro el mismo día y qué se lleva cada jugador. La recomendación es dejarlo abierto una semana para leer el epílogo y arrancar otro, conservando el caudillo y un recuerdo de la partida, pero no los pueblos.
+También hay que decidir qué pasa el día 91: si el mundo sigue abierto en 1852, si empieza otro el mismo día y qué se lleva cada jugador. La recomendación es dejarlo abierto una semana para leer el final y arrancar otro, conservando el caudillo y un recuerdo de la partida, pero no los pueblos.

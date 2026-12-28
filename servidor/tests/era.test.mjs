@@ -62,15 +62,14 @@ test("A season begins the first time that a world runs and never again", async (
   assert.deepEqual(tables.era, [{ start: era.start }]);
 });
 
-test("The chapters begin on their day, and the epilogue after the last", async (t) => {
+test("The chapters begin on their day", async (t) => {
   for (const [days, chapter] of [
     [-2, 3],
     [2.99, 3],
     [3.01, 4],
-    [57.5, 22],
-    [89.9, 31],
-    [90.1, 38],
-    [400, 38],
+    [86.9, 21],
+    [87.1, 22],
+    [400, 22],
   ]) {
     const { state } = await world(t, {
       DOMINIOS_MAYO: String(Math.round(Date.now() - days * DAY)),
@@ -81,10 +80,10 @@ test("The chapters begin on their day, and the epilogue after the last", async (
 
 test("A hurried world goes through history just as fast", async (t) => {
   const { state } = await world(t, {
-    DOMINIOS_MAYO: String(Date.now() - 6.2 * 3_600_000),
+    DOMINIOS_MAYO: String(Date.now() - 7.7 * 3_600_000),
     DOMINIOS_PRISA: "24",
   });
-  // Six hours at that pace are six days.
+  // Seven hours and a half at that pace are as many days.
   assert.equal((await state()).era.chapter, 5);
 });
 
