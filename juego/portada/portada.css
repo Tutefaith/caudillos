@@ -648,6 +648,17 @@ nav a:hover {
     height: 60%;
   }
 }
+/* The invitation needs the room of the riders in a low window. */
+@media (max-height: 780px) and (min-width: 761px) {
+  .lema:has(.convite:not([hidden])) ~ .horizonte :is(.luna, .galope) {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (min-width: 761px) {
+  .lema:has(.convite:not([hidden])) small {
+    display: none;
+  }
+}
 @media (max-width: 760px) and (min-height: 521px), (max-width: 560px) {
   .cartel {
     height: auto;
