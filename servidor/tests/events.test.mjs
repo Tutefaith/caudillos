@@ -137,24 +137,27 @@ async function trades(t) {
   state = await wait((s) => s.towns[0].dry, 14);
   const [parched] = state.towns;
   assert.equal(last(state, "sequia").province, 23);
-  const eaten = sum(parched.troops.map((n, i) => n * rule(7, i + 2)));
-  const usual =
-    wet.rates[0] + sum(wet.troops.map((n, i) => n * rule(7, i + 2)));
-  assert.equal(parched.rates[0] + eaten, Math.floor(usual * rule(37, 0)));
+  const eaten = ({ people, troops }) =>
+    people * rule(88) + sum(troops.map((n, i) => n * rule(7, i + 2)));
+  const usual = wet.rates[0] + eaten(wet);
+  assert.equal(
+    parched.rates[0] + eaten(parched),
+    Math.floor(usual * rule(37, 0))
+  );
   assert.deepEqual((await ask({ op: "estado", mapa: true })).map.dry, [
     [23, parched.dry],
   ]);
   state = await ask({ op: "pozos", town });
   assert.equal(state.towns[0].wells, true);
   assert.equal(
-    state.towns[0].rates[0] + eaten,
+    state.towns[0].rates[0] + eaten(state.towns[0]),
     Math.floor(usual * rule(37, 1))
   );
   await ask({ op: "pozos", town }, "ya están");
   state = await wait((s) => !s.towns[0].dry);
   assert.equal(last(state, "lluvia").province, 23);
   assert.equal(state.towns[0].wells, false);
-  assert.equal(state.towns[0].rates[0] + eaten, usual);
+  assert.equal(state.towns[0].rates[0] + eaten(state.towns[0]), usual);
 
   assert.equal((await leave()).res.status, 200);
 }

@@ -190,7 +190,7 @@ export function sheetPage(mine, more, data) {
                 levels = new Map();
               for (const [work, level] of t.works)
                 levels.set(work, [...(levels.get(work) ?? []), level]);
-              return `<article><h4>${safe(t.name)}</h4><small>${t.city ? "Ciudad tomada" : plural(t.works.reduce((n, [, l]) => n + l, 0)) + " de obra"} · ${fmt(troops)} en tropas</small>
+              return `<article><h4>${safe(t.name)}</h4><small>${t.city ? "Ciudad tomada" : plural(t.works.reduce((n, [, l]) => n + l, 0)) + " de obra"} · ${fmt(t.people ?? 0)} aldeanos · ${fmt(troops)} en tropas</small>
                 <p>${[...levels].map(([w, l]) => `${WORKS[w] ?? `Obra ${w}`} <b>${l.join(" y ")}</b>`).join(", ")}</p>
                 <small>${t.res.map((n, r) => `${GOODS[r] ?? `Bien ${r}`} ${fmt(n)}`).join(" · ")}</small></article>`;
             })

@@ -17,10 +17,12 @@ export const WORKS = [
 export const ORDERS = {
   aceptar: "Aceptar una oferta",
   cambiar: "Cambiar en el mercado",
+  conchabar: "Conchabar aldeanos",
   construir: "Construir",
   entrenar: "Entrenar",
   enviar: "Mandar carretas",
   fundacion: "Fundar el primer pueblo",
+  licenciar: "Licenciar tropa",
   marchar: "Marchar",
   nombrar: "Poner nombre",
   ofrecer: "Ofrecer en el mercado",

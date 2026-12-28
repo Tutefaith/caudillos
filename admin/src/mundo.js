@@ -229,6 +229,7 @@ const EVENTS = {
   "evento:trato": "Contrabandistas",
   "evento:sequia": "Sequías",
   conquista: "Ciudades conquistadas",
+  partida: "Pueblos que perdieron gente por no pagarle",
   oferta: "Ofertas en el mercado",
   "trato:cerrado": "Tratos cerrados",
 };

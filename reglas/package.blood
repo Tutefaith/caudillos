@@ -3,6 +3,6 @@ Package {
     entry: "dominios.command"
     src: "."
     caps: []
-    ffi: Ffi { symbols: ["command", "advance", "start", "order", "issue", "deploy", "village", "rule", "reckon", "way"] }
+    ffi: Ffi { symbols: ["command", "advance", "start", "order", "issue", "deploy", "village", "rule", "reckon", "way", "live"] }
     toolchain: "0.0.23"
 }

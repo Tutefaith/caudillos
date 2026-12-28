@@ -1,6 +1,6 @@
 import type { ExecutionContext, Fetcher } from "@cloudflare/workers-types";
 import { chat } from "./charla";
-import { freeTowns, keepCopy } from "./copias";
+import { emptyOld, freeTowns, keepCopy } from "./copias";
 import { accounts, type Bindings, ORIGIN } from "./cuentas";
 import { sweep } from "./google";
 import { forgetSamples, stumble } from "./metricas";
@@ -89,7 +89,11 @@ export default {
   },
   scheduled(_event: unknown, env: Site, ctx: ExecutionContext) {
     // The copy comes first, in case something is freed by mistake.
-    ctx.waitUntil(keepCopy(env).then(() => freeTowns(env)));
+    ctx.waitUntil(
+      keepCopy(env)
+        .then(() => freeTowns(env))
+        .then(() => emptyOld(env))
+    );
     ctx.waitUntil(
       remember(env).catch((cause) =>
         stumble(env.DOMINIOS_DB, `Recuerdos: ${cause}`)

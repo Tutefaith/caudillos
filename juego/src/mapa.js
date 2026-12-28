@@ -88,7 +88,7 @@ export class Chart {
     this.x = this.cols / 2;
     this.y = this.rows / 2;
     this.scale = 0;
-    this.inset = { right: 0, bottom: 0, top: 44 };
+    this.inset = { right: 0, bottom: 0, top: 44, tabs: 0 };
     this.towns = [];
     this.marches = [];
     this.deals = [];
@@ -561,10 +561,12 @@ export class Chart {
   /** Where the scale goes: the corner by the board, or below the date when the
    * board comes from below. */
   ruler(s) {
-    const { right, bottom, top } = this.inset,
-      x = Math.round(innerWidth - right - 8),
-      y = right ? Math.round(innerHeight - bottom - 8) : top + 72;
-    return [x - rule(s).wide - 16, y - 30, x, y];
+    const { right, top, tabs } = this.inset,
+      wide = rule(s).wide + 16,
+      // Next to a column it goes over the tabs: the other corner is for notices.
+      x = right ? 8 : Math.round(innerWidth - 8 - wide),
+      y = right ? Math.round(innerHeight - tabs - 8) : top + 72;
+    return [x, y - 30, x + wide, y];
   }
   /** How far a finger goes, in leagues. */
   measure(s) {

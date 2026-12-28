@@ -57,8 +57,6 @@ export const stage = (levels) => {
   const n = total(levels.slice(0, 10));
   return n < 10 ? 0 : n < 25 ? 1 : n < 45 ? 2 : n < 70 ? 3 : 4;
 };
-export const souls = (levels) =>
-  Math.round(16 + levels.reduce((a, l) => a + 9 * l ** 2.4, 0));
 
 // Free lots, from the plaza outwards, taken as the settlement grows.
 const LOTS = [

@@ -518,6 +518,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 79 { return change(a,b) }
     if op == 80 { return reign(a,b) }
     if op == 81 { return counter(a,b,c) }
+    // Who lives in a settlement and what they cost: see poblacion.blood.
+    if (op >= 82 && op < 90) || (op >= 120 && op < 140) { return folk(op,a,b,c) }
     if op >= 90 && op < 120 { return nations(op,a,b,c,d) }
     if op >= 140 && op < 160 { return church(op,a,b) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
