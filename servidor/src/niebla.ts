@@ -37,6 +37,8 @@ export interface Seen<T> {
 export interface Sightings {
   /** Where each camp of the nations was, and when. */
   camps?: Record<string, { at: number; x: number; y: number }>;
+  /** Which missions of the Church were found. They never move. */
+  missions?: number[];
   posts: Record<string, Seen<Watch>>;
   towns: Record<string, Seen<Place>>;
 }
@@ -115,6 +117,14 @@ function learnCamps(mind: Memory, camps: Sightings["camps"] = {}) {
   }
 }
 
+export function learnMissions(mind: Memory, missions: number[] = []) {
+  if (missions.some((id) => !mind.missions?.includes(id))) {
+    mind.missions = [...new Set([...(mind.missions ?? []), ...missions])];
+    return true;
+  }
+  return false;
+}
+
 /** Whatever has already got home becomes what is known. */
 export function hear(mind: Memory, now: number) {
   const due = mind.news.filter(
@@ -124,8 +134,9 @@ export function hear(mind: Memory, now: number) {
     return false;
   }
   mind.news = mind.news.filter((n) => !due.includes(n));
-  for (const { camps, gone, left, posts, towns } of due) {
+  for (const { camps, gone, left, missions, posts, towns } of due) {
     learnCamps(mind, camps);
+    learnMissions(mind, missions);
     for (const cell of gone) {
       for (const known of [mind.posts, mind.towns]) {
         if (known[cell]?.at < left) {

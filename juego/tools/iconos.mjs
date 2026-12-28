@@ -1,11 +1,12 @@
 // Lays the 176 px icon renders and their livery masks out as 6 x 6 sheets.
 //   node tools/iconos.mjs <renders directory>
+// The last two come from tools/iglesia.mjs, that goes after this one.
 import sharp from "sharp";
 import { existsSync } from "node:fs";
 const dir = process.argv[2] + "/i/",
   N = 176;
 const names =
-  "alimento madera oro piedra peon lancero fusilero jinete comandancia casa cuartel cuartel_b mangrullo granja frutales monte veta cantera galpon pulperia carreta cueros vaqueria posta chasqui puesto atalaya toldos chozas ogas rukas techos lanza".split(
+  "alimento madera oro piedra peon lancero fusilero jinete comandancia casa cuartel cuartel_b mangrullo granja frutales monte veta cantera galpon pulperia carreta cueros vaqueria posta chasqui puesto atalaya toldos chozas ogas rukas techos lanza mision ruinas".split(
     " ",
   );
 const sheet = async (suffix, background, file, options) =>

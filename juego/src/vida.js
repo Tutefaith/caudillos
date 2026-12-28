@@ -152,7 +152,7 @@ export class Life {
     this.clock = 0;
     this.agents = [];
     this.busy = busy;
-    this.pieces = pieces(map, levels, id, this.lots).filter(
+    this.pieces = pieces(map, levels, id, this.lots, o.chapel).filter(
       // Whoever builds clears the ground first.
       (p) =>
         !busy.includes(p.wild) ||
@@ -176,6 +176,10 @@ export class Life {
     this.works();
     this.garrison(troops, hero);
     for (const n of busy) this.scaffold(n);
+    if (o.chapel === 1) {
+      const heap = this.pieces.find((p) => p.name === "obra");
+      if (heap) this.builders(heap, 0.62);
+    }
     // The day is well under way when somebody looks.
     for (let n = 0; n < 160; n++) this.step(0.25);
   }
@@ -387,14 +391,13 @@ export class Life {
         restless: child ? 1.5 : 7,
       });
     }
-    if (s > 1) {
-      const church = this.pieces.find((p) => /iglesia|capilla/.test(p.name));
-      if (church) this.church = [church.x, church.z];
-      if (church)
-        this.add("cura", [church.x + 1, church.z + 3], {
-          go: "errand",
-          restless: 12,
-        });
+    const church = this.pieces.find((p) => /iglesia|capilla/.test(p.name));
+    if (church) {
+      this.church = [church.x, church.z];
+      this.add("cura", [church.x + 1, church.z + 3], {
+        go: "errand",
+        restless: 12,
+      });
     }
     // Animals: many at the beginning, then they move to the outskirts.
     const herd = (kind, n, centre, r, o) => {
@@ -629,7 +632,9 @@ export class Life {
     const [x, z] = SITES[n];
     if (!this.levels[n]) this.pieces.push({ name: "obra", x, z, scale: 0.9 });
     // Next to the walls of a house, or to the heap of a work that starts.
-    const near = this.levels[n] && !FIELDS.includes(n) ? 1 : 0.62;
+    this.builders({ x, z }, this.levels[n] && !FIELDS.includes(n) ? 1 : 0.62);
+  }
+  builders({ x, z }, near) {
     for (const [dx, dz, angle] of [
       [-1.9, 1.7, 2.4],
       [1.5, 2.2, 3.6],

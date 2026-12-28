@@ -328,10 +328,17 @@ const GIRTH = {
   cortadera1: 0.5,
   cortadera2: 0.5,
 };
+// Across the street from the church, where the sick are looked after.
+const ANNEX = [-11.6, 10.7];
+// In front of it, where the bricks wait while it grows.
+const HEAP = [-2.4, 9.6];
 const slim = (name) => /^(arbol|pasto|seco)/.test(name);
 
-/** Everything that stands in the settlement besides the ten buildings. */
-export function pieces(map, levels, seed = 1, lots = FIRST_LAND) {
+/** Where the church stands, across the plaza. */
+export const CHURCH = spot(-6.6, 5.8);
+/** Everything that stands in the settlement besides the ten buildings. With a
+ * `chapel` (see src/misiones.js) the church is there earlier and grows. */
+export function pieces(map, levels, seed = 1, lots = FIRST_LAND, chapel = 0) {
   const s = stage(levels),
     list = [];
   // `wild` is the place a piece belongs to while nobody works there, and null
@@ -354,7 +361,11 @@ export function pieces(map, levels, seed = 1, lots = FIRST_LAND) {
       [-6.2, -4.2],
       [-0.4, -5],
     ].entries())
-      if (n < 2 + Math.floor(total(levels) / 3) && (n < 2 || !levels[6]))
+      if (
+        n < 2 + Math.floor(total(levels) / 3) &&
+        (n < 2 || !levels[6]) &&
+        (n || !chapel)
+      )
         add("toldo", at(...lot), 1, 1.2);
     add("palenque", at(3.7, 1.4), 0.9);
   } else {
@@ -363,9 +374,20 @@ export function pieces(map, levels, seed = 1, lots = FIRST_LAND) {
     add("puesto1", at(-1.8, 6.9), 0.9);
     if (s > 1) add("puesto2", at(0.5, 7.3), 0.9);
     if (s > 2) add("piramide", at(0.3, 4.6), 0.85);
-    if (s > 1) add(s > 2 ? "iglesia" : "capilla", at(-6.6, s > 2 ? 6 : 5.6));
-    else add("toldo", at(-6.8, 5.6), 1, 1.2);
+    if (s < 2 && !chapel) add("toldo", at(-6.8, 5.6), 1, 1.2);
   }
+  // The plot that was given to the Church: first a heap of bricks, then a
+  // chapel where there was none, or a bigger church with room for the sick.
+  const grown = s + (chapel > 1 ? (s < 2 ? 2 - s : 1) : 0);
+  if (grown > 1)
+    add(
+      grown > 2 ? "iglesia" : "capilla",
+      at(-6.6, grown > 2 ? 6 : 5.6),
+      chapel > 1 && s > 2 ? 1.12 : 1,
+    );
+  if (chapel === 1) add("obra", at(...(s < 2 ? [-6.6, 5.6] : HEAP)), 0.8, 1.3);
+  if (chapel > 1 && s > 1) add("teja", at(...ANNEX), 0.86, 1.35);
+
   if (levels[POSTA]) {
     const grown = levels[POSTA] > 5;
     add(grown ? "posta2" : "posta", at(grown ? -7.6 : -7.3, 11.2), 0.8);

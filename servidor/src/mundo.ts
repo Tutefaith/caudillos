@@ -15,6 +15,7 @@ import {
 } from "./camino";
 import { census, DEEDS, deed, type Rows, recall, sheet, weigh } from "./censo";
 import type { Bindings } from "./cuentas";
+import { Church, FAITHFUL, type Mission } from "./iglesia";
 import { SCORE, Score, seasonDay } from "./marcador";
 import { stumble } from "./metricas";
 import { type Outcome, reckon, rule, type Troops } from "./motor";
@@ -26,6 +27,7 @@ import {
   type Eye,
   hear,
   learn,
+  learnMissions,
   type Memory,
   type News,
   nothingKnown,
@@ -51,6 +53,7 @@ import {
   type Camp,
   cutOff,
   FAITH,
+  type Host,
   NATIONS,
   nationOf,
   Peoples,
@@ -448,6 +451,7 @@ CREATE TABLE IF NOT EXISTS era (start INTEGER NOT NULL);
 ${SCORE}
 ${PACT}
 ${BOND}
+${FAITHFUL}
 CREATE TABLE IF NOT EXISTS ${MARK} (at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
 ${DEEDS}
@@ -628,6 +632,7 @@ export class Mundo {
   private readonly calm: boolean;
   private readonly env: Bindings;
   private readonly peoples: Peoples;
+  private readonly church: Church;
   /** The old world and the new one know each other. The rest are alone. */
   private readonly role: "new" | "old" | null;
   /** The new one has everything, or the old one gave it. */
@@ -653,13 +658,15 @@ export class Mundo {
     this.calm = env.DOMINIOS_SUERTE === "calma";
     this.omens = [...(env.DOMINIOS_SUERTE ?? "")].map(Number).filter(Boolean);
     this.sql.exec(SCHEMA);
-    this.peoples = new Peoples({
+    const host: Host = {
       haste: this.haste,
       rows: (query, ...values) => this.rows(query, ...values),
       write: (query, ...values) => {
         this.sql.exec(query, ...values);
       },
-    });
+    };
+    this.peoples = new Peoples(host);
+    this.church = new Church(host);
     ctx.storage.transactionSync(() => this.modernize());
     this.role = (isNamed(NAME) && "new") || (isNamed(BEFORE) && "old") || null;
     this.moved = this.rows(`SELECT 1 FROM ${MARK}`).length > 0;
@@ -784,6 +791,7 @@ export class Mundo {
     this.gains.clear();
     this.score.drop();
     this.reign.drop();
+    this.church.drop();
     this.start = undefined;
     this.news.clear();
     this.minds.clear();
@@ -1020,6 +1028,7 @@ export class Mundo {
     }
     this.lowerFog();
     this.peoples.begin(Date.now());
+    this.church.begin(() => this.occupied());
   }
 
   /** Before the fog everybody saw the whole country. Each caudillo goes on
@@ -1520,6 +1529,9 @@ export class Mundo {
       case "pueblo":
         this.treat(player, mine(), order, now);
         break;
+      case "iglesia":
+        this.worship(player, mine(), order, now);
+        break;
       case "perseguir":
         this.pursue(player, mine(), order, now);
         break;
@@ -1656,6 +1668,7 @@ export class Mundo {
   private crowded(x: number, y: number) {
     return (
       this.postAt(x, y) !== undefined ||
+      this.church.near(x, y) !== undefined ||
       this.outposts().some((p) => within(x, y, p.x, p.y)) ||
       this.rows(
         "SELECT 1 FROM town WHERE x BETWEEN ?1 AND ?2 AND y BETWEEN ?3 AND ?4",
@@ -1684,7 +1697,24 @@ export class Mundo {
         }
       }
     }
+    for (const { x, y } of this.church.missions) {
+      for (let n = 0; n < 9; n++) {
+        taken.add((y + Math.floor(n / 3) - 1) * cols + x + (n % 3) - 1);
+      }
+    }
     return taken;
+  }
+
+  /** The same, with the places that somebody is on the way to settle. */
+  private occupied() {
+    const cols = rule(23, 0);
+    const taken = this.settled();
+    const heading = this.rows<{ x: number; y: number }>(
+      `SELECT x, y FROM march WHERE kind='fundar' OR kind IN (${POST_KINDS.map((k) => `'${k}'`).join()})`
+    );
+    return (x: number, y: number) =>
+      taken.has(y * cols + x) ||
+      heading.some((m) => Math.abs(m.x - x) <= 1 && Math.abs(m.y - y) <= 1);
   }
 
   private firstTown(
@@ -2219,7 +2249,12 @@ export class Mundo {
       const share = near(x, y);
       return share > told && share <= so;
     });
-    if (!(cells.length || camps.length)) {
+    const mind = this.mind(march.owner, now);
+    const missions = this.church.missions.filter(({ id, x, y }) => {
+      const share = near(x, y);
+      return share > told && share <= so && !mind.missions?.includes(id);
+    });
+    if (!(cells.length || camps.length || missions.length)) {
       return;
     }
     // Whatever was seen within a few minutes travels in the same saddlebag.
@@ -2227,7 +2262,6 @@ export class Mundo {
       const [x, y] = cell.split(",").map(Number);
       return near(x, y);
     };
-    const mind = this.mind(march.owner, now);
     const order = [...new Set(cells)].sort((a, b) => when(a) - when(b));
     while (order.length) {
       const end = pass(when(order[0])) + BUNCH / this.haste;
@@ -2246,14 +2280,17 @@ export class Mundo {
       });
       march.trip = { ...march.trip, told: last };
     }
-    if (camps.length) {
-      const last = Math.max(...camps.map(({ x, y }) => near(x, y)));
+    if (camps.length || missions.length) {
+      const last = Math.max(
+        ...[...camps, ...missions].map(({ x, y }) => near(x, y))
+      );
       this.dispatch(march, mind, {
         camps: Object.fromEntries(
           camps.map(({ id, x, y }) => [id, { at: pass(near(x, y)), x, y }])
         ),
         gone: [],
         left: pass(last),
+        missions: missions.map((m) => m.id),
         posts: {},
         towns: {},
       });
@@ -2424,8 +2461,16 @@ export class Mundo {
         this.column(m, id, eyes, lookouts, now)
       ),
       camps: this.camping(eyes, mind, now),
+      // Towns with a chapel, as far as somebody has seen.
+      chapels: [
+        ...live.map(({ place }) => ({ at: now, id: place[0] })),
+        ...remembered.map(({ at, what }) => ({ at, id: what[0] })),
+      ].flatMap(({ at, id: town }) =>
+        this.church.stands(town, at) ? [town] : []
+      ),
       cleared: cleared.filter(([x, y]) => sees(eyes, x, y)),
       dry,
+      influence: this.parishes(all, towns, eyes, now),
       posts: [
         ...[...this.posts().values()]
           .filter((p) => p.owner !== id && sees(eyes, p.x, p.y))
@@ -2444,6 +2489,29 @@ export class Mundo {
         ),
       ],
     };
+  }
+
+  /** Chapels of each faction around the cities that somebody can see or that
+   * are close to a town of theirs. */
+  private parishes(
+    all: { place: Place }[],
+    towns: Town[],
+    eyes: Eye[],
+    now: number
+  ) {
+    const places = all.map(({ place: [id, x, y, , faction] }) => ({
+      faction,
+      id,
+      x,
+      y,
+    }));
+    return all.flatMap(({ place: [, x, y, city] }) =>
+      city &&
+      (sees(eyes, x, y) ||
+        towns.some((t) => Math.hypot(t.x - x, t.y - y) <= rule(151)))
+        ? [[city, ...this.church.influence({ x, y }, places, now)]]
+        : []
+    );
   }
 
   /** The camps in sight, and the others where they were the last time: camp,
@@ -2599,6 +2667,7 @@ export class Mundo {
 
   /** He is back with what he saw. If it is a regular run, he rests first. */
   private dismount(player: Player, march: March, now: number) {
+    this.pilgrim(player, march, now);
     const town = this.town(march.origin);
     if (!(march.trip.mail && town?.owner === player.id && town.riders)) {
       return;
@@ -2856,6 +2925,7 @@ export class Mundo {
     const [least, most] = [rule(55, kind, 0), rule(55, kind, 1)];
     const clear =
       again || known === "" || (known === "live" && this.empty(x, y));
+    this.respect(player, this.church.at(x, y), now);
     if (!(this.firm(x, y) && clear)) {
       refuse("Ahí no hay lugar.");
     }
@@ -2963,6 +3033,7 @@ export class Mundo {
     const ruin = there && !sum(there.troops) ? there : undefined;
     if (
       this.townAt(march.x, march.y) ||
+      this.church.at(march.x, march.y) ||
       (there && !ruin) ||
       (kind === OUTPOST && this.neighbour(player.id, march.x, march.y))
     ) {
@@ -3670,6 +3741,7 @@ export class Mundo {
     if (town.troops[3] < 1) {
       refuse("Necesitás una caravana de colonos en ese asentamiento.");
     }
+    this.respect(player, this.church.near(x, y), now);
     // Neighbours that nobody has seen are a surprise for later.
     if (!rule(24, x, y) || this.neighbours(player, x, y, now)) {
       refuse("Ahí no se puede fundar. Buscá un lugar libre, sin vecinos.");
@@ -4673,6 +4745,7 @@ export class Mundo {
     if (town) {
       this.afterDefence(battle, town, outcome, conquered, now);
     }
+    const parish = this.mercy(battle, town, outcome, now);
     this.takeHome(battle, town, outcome, loot, now);
     const common = {
       ...this.tale(battle, outcome),
@@ -4687,6 +4760,7 @@ export class Mundo {
     if (battle.foeowner && !outsider(battle.foeowner)) {
       this.report(battle.foeowner, now, {
         ...common,
+        nursed: parish.nursed,
         spoils:
           common.raid && town && !outcome.won
             ? this.spoils(battle, town.id)
@@ -4696,7 +4770,12 @@ export class Mundo {
       });
     }
     if (attacker) {
-      this.report(attacker.id, now, { ...common, side: 0, won: outcome.won });
+      this.report(attacker.id, now, {
+        ...common,
+        chapel: parish.sacked,
+        side: 0,
+        won: outcome.won,
+      });
       this.afterAttack(attacker, battle, outcome, { conquered, loot }, now);
     }
   }
@@ -4842,7 +4921,7 @@ export class Mundo {
     } else {
       town.troops = add(town.troops, outcome.foe);
       if (chief && battle.foehero && !outcome.foeHero) {
-        this.storeHero({ ...chief, healed: now + this.wound() });
+        this.storeHero({ ...chief, healed: now + this.wound(town.id, now) });
       }
     }
     this.store(town);
@@ -4918,8 +4997,9 @@ export class Mundo {
     }
   }
 
-  private wound() {
-    return Math.round(WOUND / this.haste);
+  /** How long a caudillo takes to heal, which is less next to a chapel. */
+  private wound(town = 0, now = 0) {
+    return Math.round((WOUND * this.church.healing(town, now)) / this.haste);
   }
 
   /** The leader of a lost city reappears in another settlement. */
@@ -4951,10 +5031,11 @@ export class Mundo {
     if (battle.hero && !outcome.hero) {
       const home = this.town(battle.origin);
       const refuge = home?.owner === attacker.id ? home : undefined;
+      const bed = refuge?.id ?? this.townsOf(attacker.id)[0]?.id ?? 0;
       this.storeHero({
         ...attacker,
-        healed: now + this.wound(),
-        home: refuge?.id ?? this.townsOf(attacker.id)[0]?.id ?? 0,
+        healed: now + this.wound(bed, now),
+        home: bed,
       });
     }
     if (conquered) {
@@ -5110,6 +5191,11 @@ export class Mundo {
     }
   }
 
+  /** How long before it arrives a raid is known about. */
+  private warning(town: Town, now: number) {
+    return this.spell(WARNING) + this.church.warning(town.id, now);
+  }
+
   private raid(player: Player, town: Town, now: number) {
     if (this.heading(town.x, town.y).some((m) => outsider(m.owner))) {
       return false;
@@ -5134,7 +5220,7 @@ export class Mundo {
     }
     const [fx, fy] = [cell % cols, Math.floor(cell / cols)];
     this.threaten(town, now, {
-      arrive: now + this.spell(WARNING),
+      arrive: now + this.warning(town, now),
       depart: now,
       frontier: 0,
       fx,
@@ -5150,7 +5236,7 @@ export class Mundo {
     const { route, ...when } = this.peoples.sally(
       camp,
       town,
-      this.spell(WARNING),
+      this.warning(town, now),
       now
     );
     this.threaten(town, now, {
@@ -5274,6 +5360,129 @@ export class Mundo {
       this.note(harm.broken ? "pueblo:roto" : "pueblo:tierra", now);
       this.report(player.id, now, { ...harm, kind: "agravio", place: name });
     }
+  }
+
+  // The Church ----------------------------------------------------------------
+
+  private knowsOf(owner: string, mission: number, now: number) {
+    return this.mind(owner, now).missions?.includes(mission) === true;
+  }
+
+  /** Nothing is raised where somebody knows that there is a mission. */
+  private respect(player: Player, holy: Mission | undefined, now: number) {
+    if (holy && this.knowsOf(player.id, holy.id, now)) {
+      refuse("Queda pegado a una misión. Buscá un lugar un poco más allá.");
+    }
+  }
+
+  /** Visits, alms and plots for a chapel. */
+  private worship(
+    player: Player,
+    town: Town,
+    order: Record<string, unknown>,
+    now: number
+  ) {
+    const { que } = order;
+    const { alms, value } = this.church.faith(player.id, now);
+    const chapel = this.church.chapel(town.id);
+    const known = this.church.closest(
+      [town],
+      this.church.missions.filter((m) => this.knowsOf(player.id, m.id, now))
+    );
+    const friend = () =>
+      known ?? refuse("Primero mandá un chasqui a alguna misión.");
+    if (que === "visitar") {
+      const goal = this.church.missions.find((m) => m.id === order.mision);
+      const near = this.church.closest(this.townsOf(player.id));
+      if (!(goal && (goal === near || this.knowsOf(player.id, goal.id, now)))) {
+        return refuse("Todavía no sabés de esa misión.");
+      }
+      this.ride(player, town, { x: goal.x, y: goal.y }, now);
+    } else if (que === "limosna") {
+      friend();
+      if (alms > now) {
+        refuse("Ya mandaste una limosna hace poco.");
+      }
+      this.pay(
+        town,
+        goods((r) => rule(147, bulk(town), r))
+      );
+      this.petition(player, this.church.gave(player.id, now), friend().id, now);
+    } else if (que === "capilla") {
+      if (town.city) {
+        refuse("Las ciudades ya tienen sus iglesias.");
+      }
+      if (chapel) {
+        refuse(`En ${town.name} ya hay una capilla.`);
+      }
+      const { id } = friend();
+      if (value < rule(146)) {
+        refuse("Todavía no te conocen tanto como para pedirte una parcela.");
+      }
+      this.pay(
+        town,
+        goods((r) => rule(148, r))
+      );
+      this.church.raise(player.id, town.id, id, now);
+    } else if (que === "quitar") {
+      if (!chapel) {
+        refuse(`En ${town.name} no hay ninguna capilla.`);
+      }
+      this.church.remove(player.id, town.id, now);
+    } else {
+      return refuse("Orden desconocida.");
+    }
+    this.note(`iglesia:${que}`, now);
+  }
+
+  /** A chasqui is back from a mission. */
+  private pilgrim(player: Player, { x, y }: March, now: number) {
+    const mission = this.church.at(x, y);
+    const visit = mission?.open && this.church.visited(player.id, now);
+    if (mission && visit) {
+      this.report(player.id, now, { kind: "mision", mission: mission.id });
+      this.petition(player, visit, mission.id, now);
+    }
+  }
+
+  /** They think well enough of somebody to ask for a plot. */
+  private petition(
+    player: Player,
+    { asks }: { asks: boolean },
+    mission: number,
+    now: number
+  ) {
+    const room = this.townsOf(player.id).some(
+      (t) => !(t.city || this.church.chapel(t.id))
+    );
+    if (asks && room) {
+      this.report(player.id, now, { kind: "parcela", mission });
+    }
+  }
+
+  /** What a chapel does after a battle in its town: some of the fallen come
+   * back, and whoever plundered it is not forgiven. */
+  private mercy(
+    battle: Battle,
+    town: Town | undefined,
+    outcome: Outcome,
+    now: number
+  ): { nursed?: number; sacked?: boolean } {
+    if (!(town && this.church.chapel(town.id))) {
+      return {};
+    }
+    const nursed = this.church.nursed(town.id, battle.foe, outcome.foe, now);
+    if (sum(nursed)) {
+      town.troops = add(town.troops, nursed);
+      this.store(town);
+    }
+    const attacker = this.player(battle.owner);
+    const sacked =
+      outcome.won && attacker !== undefined && this.church.stands(town.id, now);
+    if (sacked) {
+      this.church.sacked(battle.owner, now);
+    }
+    return { nursed: sum(nursed) || undefined, sacked: sacked || undefined };
   }
 
   /** Gifts, treaties, barters and calls for help. */
@@ -5752,6 +5961,7 @@ export class Mundo {
     this.sql.exec("DELETE FROM fate WHERE owner=?", id);
     this.reign.forget(id);
     this.peoples.forget(id);
+    this.church.forget(id);
     this.sql.exec("DELETE FROM happening WHERE owner=?", id);
     this.sql.exec("DELETE FROM hazana WHERE owner=?", id);
     this.seen.delete(id);
@@ -5878,6 +6088,16 @@ export class Mundo {
         this.peoples.camps(now).filter(({ x, y }) => sees(eyes, x, y)),
         now
       );
+      const mind = this.mind(id, now);
+      const found = this.church.missions.filter((m) => sees(eyes, m.x, m.y));
+      if (
+        learnMissions(
+          mind,
+          found.map((m) => m.id)
+        )
+      ) {
+        this.keepInMind(id, mind);
+      }
     }
     const { label, knows } = this.gazetteer(player, towns, now);
     const soon = (a: March, b: March) => a.arrive - b.arrive;
@@ -6014,6 +6234,9 @@ export class Mundo {
       era: this.era(now),
       faction: player?.leader.faction,
       hero: player && { healed: player.healed, home: player.home },
+      iglesia:
+        player &&
+        this.church.view(id, towns, this.mind(id, now).missions ?? [], now),
       limits: {
         mangrullo: [this.standing(id, LOOKOUT), this.limit(LOOKOUT, towns)],
         puesto: [this.standing(id, OUTPOST), this.limit(OUTPOST, towns)],

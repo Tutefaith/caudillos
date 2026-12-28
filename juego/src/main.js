@@ -21,6 +21,7 @@ import {
   Home,
   Hand,
   Castle,
+  Church,
   Pickaxe,
   Heart,
   UserRoundSearch,
@@ -1649,6 +1650,7 @@ function rules() {
  <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
  <p>${icon(Castle)} Las ciudades históricas se conquistan y le dan ventajas a toda tu facción. Los pueblos sólo se saquean: nadie te puede quitar uno.</p>
  <p>${icon(BookOpen)} Cada capítulo de la Crónica cambia algo mientras dura, y es igual para todos. La última página del capítulo te dice qué. Al final, la facción que va primera se queda con la aduana y las otras se pueden unir en su contra. Lo ves en Marcador.</p>
+ <p>${icon(Church)} La Iglesia no pelea ni se la puede atacar. Visitá sus misiones con un chasqui y dales limosna. Si se llevan bien, te piden una parcela para una capilla: cura a parte de los que caen defendiendo ese pueblo, el caudillo se repone antes ahí y los malones se ven venir con más tiempo. Saquear un pueblo con capilla los ofende.</p>
  <button id="back" class="primary">Volver</button>`,
   );
   $("#back").onclick = menu;

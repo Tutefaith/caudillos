@@ -1,0 +1,160 @@
+/// The Church: where its missions, convents and sanctuaries stood, how it gets
+/// on with a caudillo, and what a chapel is worth. The reasons for every place
+/// are in docs/iglesia.md, with their sources.
+///
+/// 1 San Carlos in San Lorenzo, 2 Luján, 3 Sumampa, 4 Renca, 5 Yavi, 6 Itatí,
+/// 7 Yaguarón, 8 San Javier, 9 Salinas of Tarija, 10 Andacollo, 11 San José de
+/// Chiquitos, 12 Copacabana, 13 Santo Domingo Soriano, 14 San Ignacio Miní,
+/// 15 San Miguel.
+///
+/// It takes no side. It has no soldiers, nobody can attack it, and no rule in
+/// here gives goods, people or points.
+namespace dominios
+
+const MISSIONS: f64 = 15.0
+/// Longitude, latitude and what there is: 0 friars, 1 a parish or a sanctuary,
+/// 2 what was left of a town of the Jesuits, where nobody answers.
+const MISSION: [f64; 45] = [
+    -60.735,-32.745,0.0,
+    -59.12,-34.565,1.0,
+    -63.47,-29.38,1.0,
+    -65.36,-32.77,1.0,
+    -65.46,-22.13,1.0,
+    -58.245,-27.27,0.0,
+    -57.28,-25.56,1.0,
+    -59.93,-30.58,0.0,
+    -64.17,-21.52,0.0,
+    -71.08,-30.23,1.0,
+    -60.74,-17.85,1.0,
+    -69.086,-16.166,1.0,
+    -58.32,-33.40,1.0,
+    -55.53,-27.255,2.0,
+    -54.55,-28.55,2.0
+]
+fn mission(n: f64, what: f64) -> f64 {
+    if !(n >= 1.0 && n <= MISSIONS) { return -1.0 }
+    let at = (n.to_u64()-1)*3
+    if what == 0.0 { std.f64.floor(column(MISSION[at])) }
+    else if what == 1.0 { std.f64.floor(line(MISSION[at+1])) }
+    else { MISSION[at+2] }
+}
+
+/// From 0 to 100. Everybody begins in the middle, whatever their faction.
+const MIDDLE: f64 = 50.0
+/// What changes it: 0 a chasqui who visits a mission, 1 alms, 2 a plot given
+/// for a chapel, 3 a chapel taken away, 4 a town with a chapel plundered.
+const WORKS_OF: [f64; 5] = [6.0,8.0,10.0,-30.0,-15.0]
+fn devotion(value: f64, kind: f64) -> f64 {
+    let v = value+(if kind >= 0.0 && kind < 5.0 { WORKS_OF[kind.to_u64()] } else { 0.0 })
+    std.num.max(0.0,std.num.min(100.0,v))
+}
+/// 0 offended, 1 distant, 2 neither, 3 close, 4 very close.
+fn regard(v: f64) -> f64 {
+    if v < 30.0 { 0.0 } else if v < 45.0 { 1.0 } else if v < 60.0 { 2.0 } else if v < 80.0 { 3.0 } else { 4.0 }
+}
+/// The least it has to be: 0 to be asked for a plot, 1 for the chapels that
+/// are already there to go on helping.
+const FAVOUR: [f64; 2] = [60.0,30.0]
+
+/// Alms, in food and gold, from a settlement whose levels add up to `size`.
+fn alms(size: f64, r: u64) -> f64 {
+    tidy((30.0+size*4.0)*(if r == 0 { 1.0 } else if r == 2 { 0.5 } else { 0.0 }),10.0)
+}
+/// A chapel costs the same everywhere.
+const CHAPEL: [f64; 5] = [200.0,500.0,150.0,400.0,0.0]
+/// Hours: 0 between two visits that count, 1 between two alms, 2 to build a chapel.
+const SPELLS: [f64; 3] = [12.0,24.0,12.0]
+/// What a finished chapel does for its town: 0 how much of the usual time a
+/// wounded caudillo needs, 1 which part of the fallen come back after a
+/// defence, 2 how many hours earlier a raid is known about.
+const HELP: [f64; 3] = [0.5,0.15,4.0]
+/// How far from a city a chapel is still part of its surroundings.
+const PARISH: f64 = 14.0
+
+/// The Jesuits were expelled in 1767. Rosas called some of them to Buenos Aires
+/// in August 1836, and in 1843 they had to leave: 0 before, 1 while they were
+/// there, 2 after. It takes the months that the calendar gives.
+fn company(month: f64) -> f64 {
+    if month < 22039.0 { 0.0 } else if month < 22116.0 { 1.0 } else { 2.0 }
+}
+
+fn church(op: u32, a: f64, b: f64) -> f64 {
+    if op == 140 { return MISSIONS }
+    if op == 141 { return mission(a,b) }
+    if op == 142 { return devotion(a,b) }
+    if op == 143 { return regard(a) }
+    if op == 144 { return settle_down(a,MIDDLE,b) }
+    if op == 145 { return MIDDLE }
+    if op == 146 { return if a == 0.0 { FAVOUR[0] } else { FAVOUR[1] } }
+    if op == 147 { return alms(a,b.to_u64()%5) }
+    if op == 148 { return CHAPEL[a.to_u64()%5] }
+    if op == 149 { return if a >= 0.0 && a < 3.0 { SPELLS[a.to_u64()] } else { 0.0 } }
+    if op == 150 { return if a >= 0.0 && a < 3.0 { HELP[a.to_u64()] } else { 0.0 } }
+    if op == 151 { return PARISH }
+    if op == 152 { return company(a) }
+    0.0
+}
+
+test "Every mission has land of its own" {
+    for n in 1..16u64 {
+        let k = n.to_f64()
+        let x = mission(k,0.0)
+        let y = mission(k,1.0)
+        assert tract(x,y)%32 > 0
+        assert city(x,y) == 0.0 && band(x,y) == 0.0
+        // Neither on a camp of the nations nor in its way.
+        for c in 0..29u64 {
+            for t in 0..25u64 {
+                let part = t.to_f64()/24.0
+                let i = c.to_f64()
+                let cx = camp(i,1.0)+(camp(i,3.0)-camp(i,1.0))*part
+                let cy = camp(i,2.0)+(camp(i,4.0)-camp(i,2.0))*part
+                assert std.f64.abs(cx-x)+std.f64.abs(cy-y) > 3.0
+            }
+        }
+        for m in 1..16u64 {
+            if m != n { assert std.f64.abs(mission(m.to_f64(),0.0)-x)+std.f64.abs(mission(m.to_f64(),1.0)-y) > 6.0 }
+        }
+    }
+    assert mission(0.0,0.0) == -1.0 && mission(16.0,0.0) == -1.0
+}
+
+test "The Church is won slowly and lost at once" {
+    // One visit and one gift are not enough. A few days of dealing with it are.
+    assert devotion(MIDDLE,0.0) < FAVOUR[0]
+    assert devotion(devotion(MIDDLE,0.0),1.0) >= FAVOUR[0]
+    // Giving a plot and taking it back is never worth it.
+    assert devotion(devotion(60.0,2.0),3.0) < 60.0
+    assert devotion(3.0,4.0) == 0.0 && devotion(98.0,0.0) == 100.0
+    assert devotion(50.0,7.0) == 50.0
+    // Time takes everybody to the middle and never past it.
+    assert settle_down(80.0,MIDDLE,24.0) == 78.0
+    assert settle_down(20.0,MIDDLE,24.0) == 22.0
+    assert settle_down(80.0,MIDDLE,9000.0) == MIDDLE
+    // Visits alone cannot keep anybody at the top without going there.
+    assert WORKS_OF[0] > SPELLS[0]/FADE
+    assert regard(MIDDLE) == 2.0 && regard(29.0) == 0.0 && regard(80.0) == 4.0
+}
+
+test "What a chapel gives is little and is not goods" {
+    assert HELP[0] >= 0.5 && HELP[0] < 1.0
+    assert HELP[1] > 0.0 && HELP[1] <= 0.2
+    // The warning is still shorter than a day.
+    assert SPANS[0]+HELP[2] < 24.0
+    for r in 0..5u64 {
+        // It fits in the stores of a town that has just begun.
+        assert CHAPEL[r] <= storage(1.0)
+        assert alms(80.0,r) >= alms(10.0,r)
+    }
+    assert alms(20.0,1) == 0.0 && alms(20.0,0) == 110.0
+}
+
+test "The Jesuits come and go with the calendar" {
+    assert company(1810.0*12.0+4.0) == 0.0
+    assert company(1836.0*12.0+6.0) == 0.0
+    assert company(1836.0*12.0+7.0) == 1.0
+    assert company(1842.0*12.0+11.0) == 1.0
+    assert company(1843.0*12.0) == 2.0
+    // The season goes through the three of them.
+    assert company(moment(0.0)) == 0.0 && company(moment(SEASON)) == 2.0
+}

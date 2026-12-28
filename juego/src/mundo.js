@@ -4,6 +4,7 @@
 import {
   Castle,
   ChevronDown,
+  Church,
   Flag,
   Hammer,
   Map as MapIcon,
@@ -40,6 +41,7 @@ import { elective, MAIN, nextSeason } from "./mundos.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { clear } from "./niebla.js";
 import {
+  CHURCH,
   COUNTRY,
   FIELDS,
   paths,
@@ -63,6 +65,7 @@ import {
   within,
 } from "./mercado.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
+import { church, SAID } from "./iglesia.js";
 import { isRaid, raid } from "./naciones.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
@@ -282,9 +285,11 @@ export function realm({
       notice,
       faction: () => me().faction,
     });
-  plots.innerHTML = SITES.map(
-    (_, n) => `<button data-site="${n}"></button>`,
-  ).join("");
+  plots.innerHTML =
+    SITES.map((_, n) => `<button data-site="${n}"></button>`).join("") +
+    "<button data-church hidden></button>";
+  const signs = plots.querySelectorAll("[data-site]"),
+    bell = plots.querySelector("[data-church]");
 
   // Time and numbers --------------------------------------------------------
   const now = () => Date.now() + offset;
@@ -528,6 +533,7 @@ export function realm({
       ...(state.robos ?? []).map((m) => m.arrive),
       ...state.battles.map((b) => b.until),
       ...state.deals.map((d) => d.until),
+      ...parish.dates(),
       ...offers().map((o) => o.until),
       ...(state.incoming ?? []).map((m) => m.arrive),
       ...state.towns.flatMap((t) => (t.dry ? [t.dry] : [])),
@@ -630,6 +636,34 @@ export function realm({
     tile,
     town,
   });
+  // The Church: no soldiers, only a good or a bad word.
+  const parish = church({
+    get country() {
+      return country;
+    },
+    get draft() {
+      return draft;
+    },
+    get rule() {
+      return rule;
+    },
+    get state() {
+      return state;
+    },
+    clockTag,
+    fmt,
+    head: (...a) => head(...a),
+    month: () => rule(70, age()?.day ?? 0),
+    now,
+    pace,
+    priceTag,
+    short,
+    side: (faction) => civs[faction]?.[0] ?? "sin facción",
+    span,
+    tile,
+    town,
+    travel: (...a) => travel(...a),
+  });
 
   // The settlement --------------------------------------------------------------
   function raise() {
@@ -638,7 +672,10 @@ export function realm({
     const doing = jobs(t, "obra").map((j) => j.what),
       crowd = t.troops.slice(0, 3).map((n) => Math.ceil(n / 4) * 4),
       hero = ready(t);
-    const key = [t.id, t.levels, t.land, crowd, hero, doing, !!t.dry].join();
+    const chapel = parish.state(t);
+    const key = [
+      ...[t.id, t.levels, t.land, crowd, hero, doing, !!t.dry, chapel],
+    ].join();
     if (key === villageKey && world.game === village) return;
     const same = village?.town === t.id && world.game === village;
     const camera = [world.x, world.z, world.zoom];
@@ -675,6 +712,7 @@ export function realm({
       hero,
       tint: livery[me().faction].tint,
       busy: doing,
+      chapel,
       solid: village
         .all()
         .map((i) => ({ x: w[i + 2], z: w[i + 3], r: w[i + 6] })),
@@ -755,7 +793,7 @@ export function realm({
     const doing = new Map();
     for (const j of jobs(t, "obra"))
       if (!doing.has(j.what)) doing.set(j.what, j);
-    plots.querySelectorAll("button").forEach((el, n) => {
+    signs.forEach((el, n) => {
       const level = t.levels[n],
         work = workOf(n, t.land),
         job = doing.get(n),
@@ -781,10 +819,36 @@ export function realm({
         );
       }
     });
+    toll(t);
+  }
+  /** The chapel has a sign when there is one, or when they ask for a plot. */
+  function toll(t) {
+    const up = parish.state(t),
+      asked = parish.asked(t);
+    bell.hidden = !up && !asked;
+    if (bell.hidden) return;
+    bell.className = [
+      up ? "" : "empty",
+      up === 1 ? "doing" : "",
+      focus?.church ? "chosen" : "",
+    ].join(" ");
+    const until = parish.chapel(t)?.done;
+    const html = `<b>${up === 1 ? icon(Hammer, 13) : up ? icon(Church, 13) : "+"}</b><span>Capilla</span>${up === 1 ? `<time data-until="${until}">${span(left(until))}</time>` : ""}`;
+    if (bell.dataset.html === `${up}/${until}`) return;
+    bell.dataset.html = `${up}/${until}`;
+    bell.innerHTML = html;
+    bell.setAttribute(
+      "aria-label",
+      ["Capilla, te piden una parcela", "Capilla, en obra", "Capilla"][up],
+    );
   }
   function place() {
     const { levels, land } = town();
-    plots.querySelectorAll("button").forEach((el, n) => {
+    if (!bell.hidden) {
+      const [x, y] = world.screen(CHURCH[0], 3.4, CHURCH[1]);
+      bell.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+    }
+    signs.forEach((el, n) => {
       const [x, y] = world.screen(
         SITES[n][0],
         TALL[workOf(n, land)] * (levels[n] ? 1 : 0.2) + 0.5,
@@ -820,6 +884,9 @@ export function realm({
       Math.hypot(a - x, b - z - TALL[workOf(n, town().land)] * 0.4) -
         (inCountry(n) ? 1.5 : 0),
     ]).sort((a, b) => a[1] - b[1])[0];
+    const temple = village?.life.church,
+      door = temple ? Math.hypot(temple[0] - x, temple[1] - z - 1) : 9;
+    if (door < Math.min(3, near[1])) return look({ church: true });
     look(near[1] < 3 ? { site: near[0] } : null);
   });
   // As in the map: no click after the touch, or it presses the board.
@@ -841,6 +908,7 @@ export function realm({
   plots.onclick = (e) => {
     const site = e.target.closest("[data-site]")?.dataset.site;
     if (site) look({ site: Number(site) });
+    else if (e.target.closest("[data-church]")) look({ church: true });
   };
 
   // The board: whatever is chosen, or how everything goes ------------------------
@@ -1254,7 +1322,13 @@ export function realm({
           : at && !mine
             ? camp.stale(at)
             : "") +
-        (city ? cityInfo(city, user || mine) : "");
+        (city ? cityInfo(city, user || mine) + parish.influence(city) : "") +
+        (mine || at < 0
+          ? ""
+          : parish.sacred(
+              id,
+              user && faction !== me().faction && !sworn(user),
+            ));
       const title = mine?.name ?? name;
       const top = head(
         city ? "comandancia" : "casa",
@@ -1298,6 +1372,7 @@ export function realm({
         army(x, y, "ataque")
       );
     }
+    if (parish.at(x, y)) return parish.place([x, y]);
     const deal = state.deals.find((d) => d.x === x && d.y === y);
     if (deal)
       return `${head("carreta", NOBODY, "Contrabandistas", where(x, y))}
@@ -1338,6 +1413,8 @@ export function realm({
     );
     const kind = richIn(rule, x, y);
     const settle = () => {
+      if (parish.beside(x, y))
+        return "<p>Hay una misión pegada. Buscá un lugar un poco más allá.</p>";
       if (crowded)
         return "<p>Hay un vecino pegado. Buscá un lugar con aire alrededor.</p>";
       if (!t.troops[3])
@@ -1643,7 +1720,7 @@ export function realm({
       ${lines.length ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${roads.length ? `<section><h3>En camino</h3>${roads.join("")}</section>` : ""}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${arrivals(t)}${transfer()}</section>
-      ${camp.list()}${folk.list()}
+      ${camp.list()}${folk.list()}${parish.list()}
       <section><h3>Tierra de ${safe(t.name)}</h3><div class="ground">${KINDS.map(
         ({ face, many }, kind) => {
           const places = placesOf(kind, t.land).length,
@@ -1743,9 +1820,13 @@ export function realm({
         ? building(focus.site)
         : focus?.nation
           ? folk.card(focus.nation)
-          : focus?.cell
-            ? cell(focus.cell)
-            : overview();
+          : focus?.church
+            ? parish.home()
+            : focus?.mission
+              ? parish.card(focus.mission)
+              : focus?.cell
+                ? cell(focus.cell)
+                : overview();
     chart.folk = focus?.nation;
     board.innerHTML =
       (focus
@@ -1959,7 +2040,32 @@ export function realm({
             }[d.pact],
           ),
       );
-    else if (d.move) {
+    else if (d.rite)
+      send(
+        {
+          op: "iglesia",
+          town: t.id,
+          que: d.rite,
+          mision: Number(d.mission) || undefined,
+        },
+        () => {
+          draft = nothing();
+          show();
+          notice(SAID[d.rite]);
+        },
+      );
+    else if (d.mission) {
+      const id = Number(d.mission),
+        seen = parish.marks().find((m) => m.id === id);
+      if (seen) {
+        if (tab !== "mapa") switchTo("mapa");
+        chart.go(seen.x, seen.y);
+        look({ cell: [seen.x, seen.y] });
+      } else look({ mission: id });
+    } else if (d.raze) {
+      draft.raze = Number(d.raze);
+      show();
+    } else if (d.move) {
       draft = { ...nothing(), move: d.move === draft.move ? "" : d.move };
       show();
       board
@@ -2123,7 +2229,7 @@ export function realm({
           : `${safe(r.name)} saqueó ${place}`;
     }
     const where = provinces[r.province];
-    const theirs = folk.headline(r);
+    const theirs = folk.headline(r) ?? parish.headline(r);
     if (theirs) return theirs;
     return {
       malon: `${the(r.name ?? "")} ${gang(r.name) ? "van" : "va"} hacia ${place}`,
@@ -2175,12 +2281,13 @@ export function realm({
     if (r.kind !== "batalla")
       return (
         folk.detail(r) ||
+        parish.detail(r) ||
         `${r.troops && sum(r.troops) ? party(r.troops) : ""}${loot(r.loot)}`
       );
     const row = (name, before, after, hero, fell) =>
       `<tr><th>${name}</th>${before.map((n, i) => `<td>${n ? `${after[i]} <small>de ${n}</small>` : "–"}</td>`).join("")}<td>${hero ? (fell ? "Herido" : "En pie") : "–"}</td></tr>`;
     return `<table><thead><tr><th>Quedaron</th><th>Lanceros</th><th>Fusileros</th><th>Jinetes</th><th>Caudillo</th></tr></thead><tbody>
-      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}`;
+      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}`;
   }
   function paper() {
     news.innerHTML = `<h1>Partes</h1>${
@@ -2221,7 +2328,10 @@ export function realm({
         size: sum(t.levels.slice(0, 10)),
       });
     if (showRich && state.towns.length) rich ??= riches(rule);
-    chart.rich = showRich && state.towns.length ? vacant(rich, towns) : [];
+    chart.rich =
+      showRich && state.towns.length
+        ? vacant(rich, [...towns, ...parish.marks()])
+        : [];
     chart.update({
       towns,
       cleared: country.cleared,
@@ -2238,6 +2348,7 @@ export function realm({
       me: me().faction,
       rides: state.rides,
       camps: state.towns.length ? folk.camps() : [],
+      missions: state.towns.length ? parish.marks() : [],
       sight: state.towns.length ? country.sight : null,
       posts: [
         ...(state.posts ?? []).map((p) => ({

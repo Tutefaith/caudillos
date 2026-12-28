@@ -4,6 +4,7 @@ import { clamp } from "./game.js";
 import { ago, Mist } from "./niebla.js";
 import { isRaid } from "./naciones.js";
 import { mark } from "./senas.js";
+import { shrines } from "./iglesia.js";
 import { nations } from "./territorios.js";
 import { livery, EMPIRE, NOBODY } from "./world.js";
 import { dye, sheets, spot, COLS as SHEET } from "./icons.js";
@@ -98,6 +99,7 @@ export class Chart {
     this.armies = [];
     this.rides = [];
     this.camps = [];
+    this.missions = [];
     this.ring = null; // what would be seen or stopped from a place
     this.preview = null; // the way of whoever is about to be sent
     this.pointers = new Map();
@@ -228,6 +230,7 @@ export class Chart {
       ...this.posts.map((p) => [p.x, p.y, 0.85]),
       ...this.deals.map((d) => [d.x, d.y, 0.8]),
       ...this.camps.map((p) => [p.x, p.y, 0.9]),
+      ...this.missions.map((p) => [p.x, p.y, 0.9]),
       ...(this.scale > 9 ? this.bands : []).map(([a, b]) => [a, b, 1.3]),
       ...(this.scale > RICH ? this.rich : []).map(([a, b]) => [a, b, 1.3]),
     ];
@@ -257,13 +260,14 @@ export class Chart {
     armies = [],
     rides = [],
     camps = [],
+    missions = [],
     sight = null,
   }) {
     this.deals = deals;
     this.dry = new Set(dry.map(([p]) => p));
     this.towns = towns;
     this.marches = marches;
-    Object.assign(this, { posts, armies, rides, camps, sight });
+    Object.assign(this, { posts, armies, rides, camps, missions, sight });
     if (sight) this.mist.lift(sight);
     this.me = me;
     this.province = province;
@@ -430,6 +434,7 @@ export class Chart {
     }
     this.labels = [];
     nations(this, s);
+    shrines(this, s);
     if (this.preview) this.way(this.preview, s);
     this.columns(s);
     for (const p of this.dry) {

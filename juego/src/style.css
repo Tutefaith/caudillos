@@ -3819,6 +3819,13 @@ details.pass summary {
 #board .trespass {
   color: #e8b45c;
 }
+.gives {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 14px;
+}
 .within summary {
   padding: 8px 0;
   cursor: pointer;

@@ -39,6 +39,8 @@ const NAMES = [
   "rukas",
   "techos",
   "lanza",
+  "mision",
+  "ruinas",
 ];
 export const COLS = 6,
   ROWS = 6;

@@ -89,6 +89,17 @@ Quince naciones tienen su territorio en el mapa, cada una con sus tolderías o s
 - **Lo que no se puede.** Ninguna toldería se saquea, se arrasa ni se conquista.
 - **El sur.** Del río Negro para abajo es tierra mapuche, manzanera y tehuelche. Se ve en el mapa y todavía no se puede fundar ahí.
 
+### La Iglesia
+
+Un poder neutral: no tiene tropa, no ataca y nadie la puede atacar. En el mapa hay quince lugares reales, entre conventos, parroquias, santuarios y dos ruinas jesuíticas. Las fuentes, los números y lo que está en duda están en [docs/iglesia.md](docs/iglesia.md).
+
+- **Encontrarla.** Cada misión se ve recién cuando alguien tuyo pasa cerca. De la más próxima a tus pueblos te hablaron, y podés mandarle un chasqui.
+- **El trato.** Va de 0 a 100 y es uno solo con todas. Sube con visitas y limosnas, baja si saqueás un pueblo con capilla, y con el tiempo vuelve al medio.
+- **La parcela.** Con buen trato te piden un lugar para una capilla, una por pueblo. No ocupa tierra ni frena las obras. Podés decir que no sin perder nada, y sacarla después con costo en el trato. Es la misma capilla que se ve en el pueblo.
+- **Para qué sirve.** En ese pueblo el caudillo herido se repone en la mitad del tiempo, vuelve el 15 % de los que caen defendiéndolo y los malones se ven venir 4 horas antes.
+- **Las ciudades.** La ficha de cada ciudad histórica cuenta cuántas capillas tiene cerca cada facción. Por ahora no da ventajas.
+- **Los jesuitas.** Los habían expulsado en 1767. Lo que dejaron aparece como ruinas o como pueblos con otros religiosos.
+
 ### Charla
 
 Los jugadores hablan en **Mundo**, en su **Facción** o en privado, de a dos. Tocando un mensaje se puede reaccionar, responderlo en su propio hilo, silenciar a quien lo escribió o denunciarlo. Con `@nombre` se llama a alguien: le aparece en **Para vos**, junto con las respuestas en sus hilos.
@@ -317,11 +328,13 @@ node discord/armar.js --aplicar
   - [reglas/mundo.blood](reglas/mundo.blood): reglas del mundo (costos, tiempos, marchas, ciudades) y el cálculo de las batallas sin nadie presente. Las usan igual el servidor y el navegador.
   - [reglas/caminos.blood](reglas/caminos.blood): caminos, postas, vados y pasos, cuánto cuesta cada terreno, el mejor camino entre dos lugares y los números de la niebla, los mangrullos, los chasquis y los puestos. La traza sale de [juego/tools/caminos.mjs](juego/tools/caminos.mjs).
   - [reglas/pueblos.blood](reglas/pueblos.blood): las naciones originarias, su territorio, por dónde se mueve cada toldería según la fecha, quién es aliado de quién y lo que cambia cada trato.
+  - [reglas/iglesia.blood](reglas/iglesia.blood): dónde está cada misión, qué mejora o empeora el trato y qué da una capilla.
   - [reglas/country.blood](reglas/country.blood): la tabla del mapa, generada por [juego/tools/mapa.mjs](juego/tools/mapa.mjs) a partir de Natural Earth.
   - [reglas/batalla.blood](reglas/batalla.blood): despliegue de los ejércitos y la IA que manda a la tropa del ausente.
 - El mundo vive en un Durable Object, [mundo.ts](servidor/src/mundo.ts), que sólo se despierta cuando pasa algo. Cada batalla dirigida corre en [otro](servidor/src/batalla.ts), que ejecuta el mismo motor y decide el resultado.
 - El servidor solo manda lo que cada uno sabe: [niebla.ts](servidor/src/niebla.ts) guarda los recuerdos con fecha, [camino.ts](servidor/src/camino.ts) las rutas y [peaje.ts](servidor/src/peaje.ts) lo que pide cada puesto.
 - [pueblos.ts](servidor/src/pueblos.ts) lleva el trato de cada jugador con cada nación y los malones. Los textos están en [juego/src/naciones.js](juego/src/naciones.js) y las pantallas en [juego/src/pueblos.js](juego/src/pueblos.js), y lo que se dibuja en el mapa en [juego/src/territorios.js](juego/src/territorios.js). Las tolderías no gastan alarmas: su lugar se calcula con el reloj.
+- [iglesia.ts](servidor/src/iglesia.ts) ubica las misiones y lleva el trato y las capillas. Los textos están en [juego/src/misiones.js](juego/src/misiones.js), las pantallas y el dibujo del mapa en [juego/src/iglesia.js](juego/src/iglesia.js). Los dibujos los arma `node tools/iglesia.mjs` con figuras que ya estaban.
 - [juego/src/mundo.js](juego/src/mundo.js) es la interfaz del mundo y [juego/src/mapa.js](juego/src/mapa.js) dibuja el mapa: el relieve lo pone [juego/src/terreno.js](juego/src/terreno.js) y los nombres, [juego/src/rotulos.js](juego/src/rotulos.js). De qué datos sale el relieve, sus licencias y cómo volver a pintarlo está en [docs/mapa.md](docs/mapa.md).
 - [juego/src/plano.js](juego/src/plano.js) tiene el trazado de cada etapa y [juego/src/vida.js](juego/src/vida.js) mueve a vecinos, animales, carretas y cuadrillas. Es sólo ambientación y no toca las reglas. [juego/src/sonido.js](juego/src/sonido.js) mezcla música, ambiente y voces según lo que está en pantalla. Las imágenes y los sonidos de los pueblos están en [juego/public/caudillos](juego/public/caudillos) y se bajan recién cuando hacen falta.
 - En un duelo, los dos navegadores ejecutan el mismo motor con las mismas órdenes en los mismos turnos de 100 ms. [juego/src/duel.js](juego/src/duel.js) recibe los turnos. La sala es un Durable Object de Cloudflare que [ordena, guarda y reenvía las órdenes](servidor/src/sala.ts), y cada cinco segundos compara las huellas de ambos motores.
