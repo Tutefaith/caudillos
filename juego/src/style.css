@@ -1715,6 +1715,48 @@ kbd {
 #r-score[hidden] {
   display: none;
 }
+/* Finds a place on the map. */
+#r-find {
+  flex: 0 1 200px;
+  min-width: 124px;
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0 8px;
+  background: var(--hueco);
+  color: var(--apagado);
+}
+#r-find[hidden] {
+  display: none;
+}
+#r-find:focus-within {
+  outline: 2px solid var(--hueso);
+}
+#r-find svg {
+  flex-shrink: 0;
+}
+#r-find input {
+  appearance: none;
+  flex: 1;
+  width: 0;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--hueso);
+  font-size: 14px;
+}
+#r-find input::-webkit-search-cancel-button,
+#r-find input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+#r-find:not([hidden]) + #r-score {
+  margin-left: 0;
+}
 #r-score:not([hidden]) + #r-era {
   margin-left: 0;
 }
@@ -1909,6 +1951,16 @@ kbd {
   background: #e8b45c;
   box-shadow: inset 0 0 0 2px #171411;
 }
+/* Room for the numbers of the columns, EDGE in mapa.js. */
+#realm.charted {
+  --regla: 15px;
+}
+.charted :is(#riches, #r-town, #r-era, #r-score, #r-find, #sources) {
+  translate: 0 var(--baja, 0);
+}
+.charted #riches {
+  --baja: var(--regla);
+}
 
 /* The board */
 #board {
@@ -1978,6 +2030,18 @@ kbd {
 }
 #board .back:hover {
   color: var(--hueso);
+}
+#board .coords {
+  display: block;
+  margin: -6px 0 8px;
+  padding: 2px 0;
+  color: var(--apagado);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#board .coords:hover {
+  color: var(--hueso);
+  text-decoration: underline;
 }
 #board time {
   padding: 0;
@@ -3269,10 +3333,17 @@ button.line b {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 1160px) {
+/* The header also carries the search and the date. */
+@media (max-width: 1440px) {
   #r-score span {
     display: none;
   }
+  #r-stock > button {
+    min-width: 88px;
+    padding: 0 5px;
+  }
+}
+@media (max-width: 1160px) {
   #r-stock > button {
     min-width: 0;
     padding: 0 5px;
@@ -3307,6 +3378,24 @@ button.line b {
     margin-left: auto;
   }
   #realm:has(:is(#news, #talk):not([hidden])) :is(#r-era, #r-score) {
+    display: none;
+  }
+  .charted :is(#r-era, #r-score) {
+    --baja: var(--regla);
+  }
+  /* Beside the rich lands, and only over the map. */
+  #r-find {
+    position: absolute;
+    top: 56px;
+    left: 212px;
+    width: 170px;
+    height: 34px;
+    background: #171411e0;
+  }
+  .charted #r-find {
+    --baja: var(--regla);
+  }
+  #realm:not(.charted) #r-find {
     display: none;
   }
 }
@@ -3373,6 +3462,20 @@ button.line b {
     top: 88px;
     left: 46px;
     height: 32px;
+  }
+  .charted :is(#r-town, #sources) {
+    --baja: var(--regla);
+  }
+  #r-find {
+    top: 88px;
+    left: 184px;
+    width: auto;
+    right: 50px;
+    height: 32px;
+  }
+  /* Smaller, and a phone zooms the whole page in when it is touched. */
+  #r-find input {
+    font-size: 16px;
   }
   #places span {
     display: grid;
@@ -3906,7 +4009,7 @@ details.pass summary {
 
 /* With something chosen there is little map left on a phone */
 @media (max-width: 860px) and (orientation: portrait) {
-  .boarded #riches {
+  .boarded :is(#riches, #r-find) {
     display: none;
   }
 }

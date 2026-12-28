@@ -12,14 +12,16 @@ import {
   Menu,
   MessageSquare,
   ScrollText,
+  Search,
   Shield,
   Sun,
   Swords,
   Users,
   X,
 } from "lucide";
+import { matches, seek, spell } from "./buscador.js";
 import { shield } from "./caudillo.js";
-import { pathfinder } from "./caminos.js";
+import { pathfinder, stops } from "./caminos.js";
 import { Talk } from "./charla.js";
 import { civs, clamp, Game, safe, skills, unitName, wares } from "./game.js";
 import { dateOf, dayOf } from "./cronica.js";
@@ -253,6 +255,7 @@ export function realm({
       <button id="r-leader" data-tip="Tu caudillo"><span class="pennant"></span></button>
       <label id="r-town"><select aria-label="Asentamiento"></select>${icon(ChevronDown, 15)}</label>
       <div id="r-stock">${GOODS.map((g, r) => `<button data-good="${r}">${tile(g)}<span><b></b><small></small></span><i></i></button>`).join("")}<button data-good="${PEOPLE}">${icon(Users, 18)}<span><b></b><small>gente</small></span></button></div>
+      <form id="r-find" role="search" hidden>${icon(Search, 17)}<input name="find" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" list="found" placeholder="Lugar o X, Y" aria-label="Buscar en el mapa: un lugar, o X e Y"><datalist id="found"></datalist></form>
       <button id="r-score" data-tip="El marcador" aria-label="Marcador" hidden>${icon(ListOrdered, 18)}<span>Marcador</span></button>
       <button id="r-era" data-tip="La crónica" hidden><span></span></button>
       <button id="r-menu" aria-label="Menú">${icon(Menu, 20)}</button>
@@ -1322,6 +1325,22 @@ export function realm({
         (country.posts ?? []).find((o) => o[2] === x && o[3] === y)?.[5] ??
         `un lugar de ${provinces[land(x, y)] || "la costa"}`,
     );
+  /** Every place with a name that this caudillo knows, their own first: what is
+   * not on their map is not here either. */
+  const known = () => [
+    ...state.towns,
+    ...(state.posts ?? []),
+    ...country.towns
+      .map(([, x, y, city, , name]) => ({ x, y, city, name }))
+      .sort((a, b) => !!b.city - !!a.city),
+    ...(country.posts ?? []).map(([, , x, y, , name]) => ({ x, y, name })),
+    ...parish.marks(),
+    ...stops.map(([x, y, , name]) => ({ x, y, name })),
+    ...provinces.flatMap((name, p) => {
+      const at = name && chart.centres[p]?.map(Math.floor);
+      return at ? [{ name, x: at[0], y: at[1], wide: true }] : [];
+    }),
+  ];
   /** Several things to do at a place, one at a time. */
   function choices(options) {
     const at = options.find(([id]) => id === draft.counter) ?? options[0];
@@ -1908,7 +1927,11 @@ export function realm({
     board.innerHTML =
       (focus
         ? `<button class="back" aria-label="Cerrar">${icon(X, 18)}</button>`
-        : "") + `<div>${html}</div>`;
+        : "") +
+      (focus?.cell
+        ? `<button class="coords" data-copy="${spell(...focus.cell)}" aria-label="Copiar X ${focus.cell[0]}, Y ${focus.cell[1]}">X ${focus.cell[0]} · Y ${focus.cell[1]}</button>`
+        : "") +
+      `<div>${html}</div>`;
     if (name && kept.type !== "radio" && kept.type !== "checkbox") {
       const input = board.querySelector(`[name="${name}"]`);
       input?.focus();
@@ -2115,6 +2138,14 @@ export function realm({
     const { dataset: d } = b,
       t = town();
     if (b.classList.contains("back")) look(null);
+    else if (d.copy)
+      navigator.clipboard.writeText(d.copy).then(
+        () =>
+          notice(
+            `Copiaste ${d.copy}. Quien lo pegue en el buscador llega acá.`,
+          ),
+        () => notice(`No se pudo copiar. Es ${d.copy}.`),
+      );
     else if (d.side)
       send({ op: "bando", faction: Number(d.side) }, () => {
         if (accounts.place === MAIN)
@@ -2634,6 +2665,9 @@ export function realm({
     const founded = state.towns.length > 0;
     root.classList.toggle("landing", !founded);
     if (!founded && tab !== "mapa") tab = "mapa";
+    // What hangs from the header leaves room for the numbers of the columns.
+    root.classList.toggle("charted", tab === "mapa");
+    finder.hidden = !founded;
     const leader = me();
     document.documentElement.style.setProperty(
       "--divisa",
@@ -2732,6 +2766,29 @@ export function realm({
     if (tab !== "pueblo" && tab !== "mapa") switchTo("pueblo");
     play();
     look(focus?.good === good ? null : { good });
+  };
+  const finder = root.querySelector("#r-find"),
+    asked = finder.elements.find;
+  asked.oninput = () => {
+    const names = matches(asked.value, known()).map((o) => o.name);
+    finder.querySelector("datalist").innerHTML = [...new Set(names)]
+      .slice(0, 8)
+      .map((name) => `<option value="${safe(name)}"></option>`)
+      .join("");
+  };
+  finder.onsubmit = (e) => {
+    e.preventDefault();
+    const at = seek(asked.value, known(), [chart.cols, chart.rows]);
+    if (at.error) {
+      asked.select();
+      return notice(at.error, 4500);
+    }
+    // On a phone the keyboard would hide the place.
+    asked.blur();
+    play();
+    if (tab !== "mapa") switchTo("mapa");
+    chart.go(at.x, at.y, at.wide ? 9 : 18);
+    look(at.wide ? null : { cell: [at.x, at.y] });
   };
   root.querySelector("#riches").onclick = (e) => {
     showRich = !showRich;

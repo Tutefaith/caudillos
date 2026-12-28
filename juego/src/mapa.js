@@ -1,4 +1,5 @@
 import iconSrc from "../art/iconos.webp";
+import { every } from "./buscador.js";
 import { roads, routeOf, stops, whereabouts } from "./caminos.js";
 import { clamp } from "./game.js";
 import { ago, Mist } from "./niebla.js";
@@ -45,6 +46,8 @@ provinces[31] = "Tierra Adentro";
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 const RICH = 11; // from this close the rich lands are marked
 const GRID = 12; // and from this one the cells
+/** Thick of the numbers on the borders: above, the columns; aside, the rows. */
+export const EDGE = [15, 25];
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
 
 const CARTS = new Set(["comercio", "venta", "fundar", "abasto", "puesto"]);
@@ -457,6 +460,7 @@ export class Chart {
     for (const t of [...alone].sort((a, b) => a.y - b.y || a.city - b.city))
       this.settlement(t, s);
     this.plates();
+    this.edges(s);
     this.measure(s);
     this.held = null;
   }
@@ -595,6 +599,40 @@ export class Chart {
       x + wide / 2,
       y - 8,
     );
+  }
+  /** The numbers of the columns, X, and of the rows, Y, along two borders. The
+   * chosen cell always has its own. */
+  edges(s) {
+    const { c } = this,
+      [, , top] = this.box,
+      [tall, wide] = EDGE,
+      [W, H] = [innerWidth, innerHeight];
+    c.fillStyle = "#171411c4";
+    c.fillRect(0, top, W, tall);
+    c.fillRect(0, top + tall, wide, H);
+    c.font = "500 11px Archivo, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const [x0, y0] = this.at(wide, top + tall).map(Math.floor),
+      [x1, y1] = this.at(W, H).map(Math.ceil);
+    const row = (from, to, count, step, chosen, write) => {
+      const first = Math.ceil(Math.max(0, from) / step) * step;
+      c.fillStyle = "#d3c9b5";
+      for (let n = first; n < Math.min(count, to); n += step)
+        // Its neighbours leave room for the chosen one.
+        if (chosen === undefined || Math.abs(n - chosen) >= step) write(n);
+      if (chosen === undefined) return;
+      c.fillStyle = "#ffd98a";
+      write(chosen);
+    };
+    row(x0, x1, this.cols, every(s, 34), this.chosen?.[0], (n) => {
+      const [a] = this.screen(n + 0.5, 0);
+      if (a > wide + 12) c.fillText(String(n), a, top + tall / 2 + 1);
+    });
+    row(y0, y1, this.rows, every(s, 24), this.chosen?.[1], (n) => {
+      const [, b] = this.screen(0, n + 0.5);
+      if (b > top + tall + 8) c.fillText(String(n), wide / 2, b + 1);
+    });
   }
   names(s) {
     const { c } = this;
