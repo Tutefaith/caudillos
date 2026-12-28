@@ -15,7 +15,7 @@ export const UPDATES = [
         text: "En el menú, Invitar amigos te da tu link. Quien cree su cuenta con él puede sumarse a tu facción y fundar al lado de tu pueblo. Cuando sigue jugando a la semana y ya tiene dos pueblos, sumás para el título de Reclutador, y con cinco, el de Padrino de la causa. Son honores: no dan recursos ni tropa. Fue idea de un jugador, en el Discord.",
         video: AT + "2026-12-28-13-invitar.mp4",
         poster: AT + "2026-12-28-13-invitar.jpg",
-        alt: "ALT",
+        alt: "En el menú se toca Invitar amigos y se copia el link. Quien entra con él ve que Juan lo invitó, y su pueblo, Las Flores, queda al lado de Rincón.",
       },
     ],
   },
