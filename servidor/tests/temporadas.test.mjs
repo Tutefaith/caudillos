@@ -146,7 +146,8 @@ async function country(t, days, more = {}) {
   /** `written` is how long ago the world itself says that it began. */
   const move = async (ago, queries = [], written = ago) => {
     await here.mf.dispose();
-    const [first, own] = [ago, written].map((n) => Date.now() - n * DAY);
+    const now = Date.now();
+    const [first, own] = [ago, written].map((n) => now - n * DAY);
     await write([["UPDATE era SET start=?", [own]], ...queries]);
     await open(first, false);
     return first;
