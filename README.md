@@ -82,6 +82,21 @@ Si el malón gana se lleva lo que el galpón no esconde, nunca el pueblo. Si lo 
 
 ![Un malón camino al pueblo](docs/malon.jpg)
 
+### Lo que pasa en las ciudades
+
+A las 36 ciudades históricas les pasan cosas que no dependen de quién las gobierna: unas cinco por semana, repartidas por el mapa, nunca dos a la vez en la misma y con dos semanas de descanso entre una y otra. Se anuncian 24 horas antes y las ve todo el mundo, en el mapa y en la ficha. La ficha no dice quién gobierna ni cuánta tropa hay si no lo sabías. Las fuentes, los números y lo que está en duda están en [docs/ciudades.md](docs/ciudades.md).
+
+| Qué          | Cuánto dura  | Qué cambia en la ciudad                                                                            | Cómo se ayuda     |
+| ------------ | ------------ | -------------------------------------------------------------------------------------------------- | ----------------- |
+| **Hambruna** | De 24 a 48 h | Se defiende con un 20 % menos de tropa y las chacras rinden el 60 %. Más probable donde hay sequía | Mandando alimento |
+| **Epidemia** | De 36 a 60 h | Se defiende con un 15 % menos, produce un 25 % menos y no llega gente nueva                        | Mandando alimento |
+| **Motín**    | De 12 a 18 h | Se defiende con un 30 % menos                                                                      | Mandando oro      |
+| **Feria**    | De 24 a 48 h | Se cambia a 95 por cada 100, también desde otro pueblo, con carretas que van y vuelven             |                   |
+
+- **La guarnición no pierde a nadie.** Los que faltan no pelean y vuelven a su puesto cuando termina. Si la ciudad cae mientras tanto, van a otro pueblo de su dueño.
+- **Ayudar.** Cualquiera manda carretas desde un pueblo con mercado, y puede hacerlas volver. Cuando se junta lo que hace falta, la crisis termina, aunque nunca antes de las primeras 6 horas. No da nada a cambio, salvo un parte de agradecimiento. Lo que sobra o llega tarde vuelve.
+- **Caseros.** En los últimos tres días de la temporada no empieza ninguna.
+
 ### Pueblos originarios
 
 Quince naciones tienen su territorio en el mapa, cada una con sus tolderías o sus aldeas. No son monstruos ni un desastre natural: tienen intereses, aliados y rivales, y cada una te trata según lo que hiciste. Las fuentes, y lo que está en duda, están en [docs/pueblos.md](docs/pueblos.md).
@@ -345,6 +360,7 @@ node discord/armar.js --aplicar
   - [reglas/caminos.blood](reglas/caminos.blood): caminos, postas, vados y pasos, cuánto cuesta cada terreno, el mejor camino entre dos lugares y los números de la niebla, los mangrullos, los chasquis y los puestos. La traza sale de [juego/tools/caminos.mjs](juego/tools/caminos.mjs).
   - [reglas/pueblos.blood](reglas/pueblos.blood): las naciones originarias, su territorio, por dónde se mueve cada toldería según la fecha, quién es aliado de quién y lo que cambia cada trato.
   - [reglas/iglesia.blood](reglas/iglesia.blood): dónde está cada misión, qué mejora o empeora el trato y qué da una capilla.
+  - [reglas/ciudades.blood](reglas/ciudades.blood): qué les pasa a las ciudades históricas, cuánto dura, cuánta tropa falta y cuánto hace falta para cortarlo.
   - [reglas/country.blood](reglas/country.blood): la tabla del mapa, generada por [juego/tools/mapa.mjs](juego/tools/mapa.mjs) a partir de Natural Earth.
   - [reglas/batalla.blood](reglas/batalla.blood): despliegue de los ejércitos y la IA que manda a la tropa del ausente.
 - El mundo vive en un Durable Object, [mundo.ts](servidor/src/mundo.ts), que sólo se despierta cuando pasa algo. Cada batalla dirigida corre en [otro](servidor/src/batalla.ts), que ejecuta el mismo motor y decide el resultado.
@@ -352,6 +368,7 @@ node discord/armar.js --aplicar
 - [poblacion.ts](servidor/src/poblacion.ts) les pone nombre a los números de la población para el servidor. [juego/src/poblacion.js](juego/src/poblacion.js) hace las mismas cuentas en el navegador, para avisar qué va a pasar antes de reclutar o conchabar, y dibuja esos paneles. Desde qué edad se puede llamar a alguien a la guerra lo dice solo [mundos.ts](servidor/src/mundos.ts).
 - [pueblos.ts](servidor/src/pueblos.ts) lleva el trato de cada jugador con cada nación y los malones. Los textos están en [juego/src/naciones.js](juego/src/naciones.js) y las pantallas en [juego/src/pueblos.js](juego/src/pueblos.js), y lo que se dibuja en el mapa en [juego/src/territorios.js](juego/src/territorios.js). Las tolderías no gastan alarmas: su lugar se calcula con el reloj.
 - [iglesia.ts](servidor/src/iglesia.ts) ubica las misiones y lleva el trato y las capillas. Los textos están en [juego/src/misiones.js](juego/src/misiones.js), las pantallas y el dibujo del mapa en [juego/src/iglesia.js](juego/src/iglesia.js). Los dibujos los arma `node tools/iglesia.mjs` con figuras que ya estaban.
+- [ciudades.ts](servidor/src/ciudades.ts) sortea lo que les pasa a las ciudades y anota quién ayudó a cada una. Los textos están en [juego/src/crisis.js](juego/src/crisis.js), y la ficha, los partes y la marca del mapa en [juego/src/ciudades.js](juego/src/ciudades.js).
 - [juego/src/mundo.js](juego/src/mundo.js) es la interfaz del mundo y [juego/src/mapa.js](juego/src/mapa.js) dibuja el mapa: el relieve lo pone [juego/src/terreno.js](juego/src/terreno.js) y los nombres, [juego/src/rotulos.js](juego/src/rotulos.js). De qué datos sale el relieve, sus licencias y cómo volver a pintarlo está en [docs/mapa.md](docs/mapa.md).
 - [juego/src/plano.js](juego/src/plano.js) tiene el trazado de cada etapa y [juego/src/vida.js](juego/src/vida.js) mueve a vecinos, animales, carretas y cuadrillas. Es sólo ambientación y no toca las reglas. [juego/src/sonido.js](juego/src/sonido.js) mezcla música, ambiente y voces según lo que está en pantalla. Las imágenes y los sonidos de los pueblos están en [juego/public/caudillos](juego/public/caudillos) y se bajan recién cuando hacen falta.
 - En un duelo, los dos navegadores ejecutan el mismo motor con las mismas órdenes en los mismos turnos de 100 ms. [juego/src/duel.js](juego/src/duel.js) recibe los turnos. La sala es un Durable Object de Cloudflare que [ordena, guarda y reenvía las órdenes](servidor/src/sala.ts), y cada cinco segundos compara las huellas de ambos motores.

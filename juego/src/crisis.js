@@ -76,8 +76,8 @@ export const HISTORY = {
   [MUTINY]: {
     11: "En enero de 1820 se sublevó acá un batallón de Cazadores de los Andes.",
     14: "En junio de 1814, mientras se negociaba la rendición, se amotinaron los cuerpos de vecinos.",
-    16: "En la Navidad de 1827 se sublevó acá el batallón Voltígeros.",
-    18: "En abril de 1828 se sublevaron los granaderos, y el presidente Sucre fue herido.",
+    16: "El 24 de diciembre de 1827 se sublevó acá un batallón que llevaba meses sin paga.",
+    18: "El 18 de abril de 1828 se sublevó la tropa de un cuartel, y el presidente Sucre fue herido.",
   },
   [FAIR]: {
     8: "En Sumalao, cerca de la ciudad, se hacía una de las ferias de mulas más grandes de América.",

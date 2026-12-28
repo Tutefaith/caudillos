@@ -12,9 +12,9 @@ const KINDS: f64 = 4.0
 /// whether nobody new comes to live there, which of the goods helps (-1 none) and
 /// how likely it is.
 const TROUBLE: [f64; 32] = [
-    24.0,48.0,0.25,0.6,1.0,0.0,0.0,30.0,
-    36.0,60.0,0.2,1.0,0.75,1.0,0.0,20.0,
-    12.0,18.0,0.4,1.0,1.0,0.0,2.0,20.0,
+    24.0,48.0,0.2,0.6,1.0,0.0,0.0,30.0,
+    36.0,60.0,0.15,1.0,0.75,1.0,0.0,20.0,
+    12.0,18.0,0.3,1.0,1.0,0.0,2.0,20.0,
     24.0,48.0,0.0,1.0,1.0,0.0,-1.0,30.0
 ]
 fn trouble(kind: f64, what: u64) -> f64 {
@@ -97,7 +97,7 @@ test "Trouble weakens a city and never empties it" {
     // The mutiny is the worst and the shortest. A fair weakens nobody.
     assert trouble(3.0,2) > trouble(1.0,2) && trouble(1.0,2) > trouble(2.0,2)
     assert trouble(3.0,1) < trouble(1.0,0)
-    assert steady(4.0,48.0) == 48.0 && steady(1.0,48.0) == 36.0
+    assert steady(4.0,48.0) == 48.0 && steady(1.0,48.0) == 38.0
     assert steady(0.0,48.0) == 48.0 && trouble(5.0,2) == 0.0
 }
 
