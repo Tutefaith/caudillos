@@ -7,15 +7,28 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-28-14",
+    id: "2026-12-28-15",
     title: "A las ciudades también les pasan cosas",
     items: [
       {
         title: "Hambrunas, epidemias, motines y ferias",
         text: "Las ciudades históricas ahora tienen problemas propios, sea quien sea que las gobierne. Se anuncian un día antes en el mapa y, mientras duran, se defienden con menos tropa. Podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. En las ferias se cambia mejor. Fue idea de un jugador, en Discord.",
-        video: AT + "2026-12-28-14-ciudades.mp4",
-        poster: AT + "2026-12-28-14-ciudades.jpg",
+        video: AT + "2026-12-28-15-ciudades.mp4",
+        poster: AT + "2026-12-28-15-ciudades.jpg",
         alt: "En el mapa, Buenos Aires tiene la marca de una hambruna. Al tocarla se ve cuánto falta para que termine y cuánto juntaron. Se mandan 700 de alimento desde Santa Fe y las carretas salen por el camino.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-28-14",
+    title: "Traé a tus amigos",
+    items: [
+      {
+        title: "Un link para arrancar juntos",
+        text: "En el menú, Invitar amigos te da tu link. Quien cree su cuenta con él puede sumarse a tu facción y fundar al lado de tu pueblo. Cuando sigue jugando a la semana y ya tiene dos pueblos, sumás para el título de Reclutador, y con cinco, el de Padrino de la causa. Son honores: no dan recursos ni tropa. Fue idea de un jugador, en el Discord.",
+        video: AT + "2026-12-28-14-invitar.mp4",
+        poster: AT + "2026-12-28-14-invitar.jpg",
+        alt: "En el menú se toca Invitar amigos y se copia el link. Quien entra con él ve que Juan lo invitó, y su pueblo, Las Flores, queda al lado de Rincón.",
       },
     ],
   },

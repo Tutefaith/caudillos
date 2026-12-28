@@ -7,6 +7,8 @@ import "./style.css";
 import {
   Copy,
   createElement,
+  MessageCircle,
+  UserPlus,
   Users,
   ChevronDown,
   Pause,
@@ -70,6 +72,7 @@ import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { workshop } from "./taller.js";
 import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
+import { inviting } from "./invitaciones.js";
 import { scoreboard } from "./marcador.js";
 import { newsroom } from "./novedades.js";
 import { phoneNotices } from "./push.js";
@@ -1216,11 +1219,23 @@ const realm = openRealm({
   saving: () => saving,
   idle: () => performance.now() - touched,
 });
+/** The link to bring friends, and who brought the most. */
+const friends = inviting({
+  ask: (act) => accounts.invitations(act),
+  icons: { copy: icon(Copy, 18), send: icon(MessageCircle, 18) },
+  modal,
+  notice,
+  shield,
+});
 /** What reaches the phone with the game closed. */
 const phone = phoneNotices({ accounts, icon, modal });
 noticeCard({
   icon,
-  doors: { celular: () => phone.open(), novedades: () => news.open() },
+  doors: {
+    celular: () => phone.open(),
+    invitar: () => friends.open(),
+    novedades: () => news.open(),
+  },
 });
 /** The score of the season. */
 const table = scoreboard({
@@ -1261,9 +1276,10 @@ const panel = workshop({
         : [["Pantalla", "Entrada"]],
   }),
 });
-const edit = () =>
+const edit = (host) =>
   editLeader({
     accounts,
+    host,
     modal,
     tile,
     portrait,
@@ -1341,7 +1357,7 @@ function newSeason() {
 let arriving = false;
 async function home(report = false) {
   if (!world) loadArt(needsDetail(saving)).catch(() => {});
-  if (!accounts.player.caudillo) return edit();
+  if (!accounts.player.caudillo) return edit(await accounts.host());
   if (invite) {
     const code = invite;
     invite = "";
@@ -1512,6 +1528,7 @@ function settings() {
     "Caudillos",
     "options",
     `<button id="resume" class="primary">${icon(Play)}Continuar</button>
+    <button id="invite">${icon(UserPlus)}Invitar amigos</button>
     <button id="edit-leader">${icon(UserRoundSearch)}Editar caudillo</button>
     ${accounts.render()}
     ${realm.era ? `<button id="score">${icon(ListOrdered)}Marcador</button><button id="chronicle">${icon(BookOpen)}Crónica</button>` : ""}
@@ -1526,7 +1543,8 @@ function settings() {
   if ($("#chronicle"))
     $("#chronicle").onclick = () => book.index()?.catch(unread);
   if ($("#worlds")) $("#worlds").onclick = choose;
-  $("#edit-leader").onclick = edit;
+  $("#edit-leader").onclick = () => edit();
+  $("#invite").onclick = () => friends.open();
   $("#practice").onclick = () => configure();
   bindPreferences(settings);
 }

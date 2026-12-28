@@ -1,9 +1,18 @@
 // What the pages do besides being read: count who comes by a link, notice who
 // already has an account and move the clips that are in sight.
+import { invited, sender } from "../src/convite.js";
 import { arrive } from "../src/origen.js";
 import { counted, marked, plays } from "../src/puerta.js";
 
 const page = document.documentElement;
+invited();
+sender().then((friend) => {
+  if (!friend) return;
+  const note = document.querySelector("#convite");
+  if (!note) return;
+  note.querySelector("b").textContent = friend;
+  note.hidden = false;
+});
 {
   const home = location.pathname === "/",
     from = arrive() || undefined;

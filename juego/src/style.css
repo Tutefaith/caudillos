@@ -167,6 +167,11 @@ svg {
 .pennant .shield {
   width: 30px;
 }
+/* The laurels go up to the edges, so that the emblem stays readable. */
+.pennant .laureled {
+  width: 38px;
+  margin: 0 -4px;
+}
 .pennant .shield > path {
   fill: none;
   stroke: none;
@@ -956,6 +961,120 @@ kbd {
   font-size: 21px;
 }
 
+/* Bringing friends */
+.convite {
+  padding: 10px 12px;
+  background: var(--alto);
+  box-shadow: inset 3px 0 #d8a24a;
+}
+.roster .convite {
+  margin-bottom: 14px;
+}
+#board .convite {
+  margin: 10px 0;
+}
+#board .convite p {
+  margin: 0;
+}
+#board .convite .check {
+  color: var(--hueso);
+  font-weight: 700;
+}
+#board .convite .why {
+  margin-top: 6px;
+  font-size: 13px;
+}
+#dialog.invitar {
+  width: min(480px, 96%);
+}
+.invitar h2 {
+  margin: 20px 0 8px;
+  font-size: 21px;
+}
+#dialog .send {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#dialog .send > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 10px;
+  border-radius: 3px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.send a {
+  color: var(--hueso);
+  background: var(--alto);
+}
+.send a:hover {
+  background: #3a332a;
+}
+#dialog.invitar .how {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--apagado);
+}
+.how button {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.how button:hover {
+  color: var(--hueso);
+}
+.invitar :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.invitar li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--linea);
+  line-height: 1.2;
+}
+.invitar li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.invitar small {
+  font-size: 12px;
+  color: var(--apagado);
+}
+.invitar li span small {
+  display: block;
+}
+.invitar li i {
+  width: 18px;
+  font: 700 20px var(--titulo);
+}
+.invitar li .shield {
+  width: 34px;
+  flex-shrink: 0;
+}
+.invitar .mine {
+  background: var(--alto);
+  box-shadow: inset 3px 0 var(--divisa);
+}
+#talk .laurel {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: #d8a24a;
+}
+
 /* The score of the season */
 #dialog.marcador {
   width: min(520px, 96%);
@@ -1240,15 +1359,6 @@ kbd {
   font-size: 13px;
   color: #d3c9b5;
 }
-#edit-leader {
-  align-self: start;
-  color: var(--apagado);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-#edit-leader:hover {
-  color: var(--hueso);
-}
 .choices {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1408,6 +1518,9 @@ kbd {
   .pennant .shield {
     width: 20px;
   }
+  .pennant .laureled {
+    width: 28px;
+  }
   #faction {
     flex-shrink: 0;
   }
@@ -1473,10 +1586,6 @@ kbd {
   }
   .commander {
     grid-template-columns: 72px 1fr;
-  }
-  #edit-leader {
-    grid-column: 1/-1;
-    justify-self: start;
   }
   #dialog.setup footer {
     flex-direction: column;

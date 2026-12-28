@@ -37,6 +37,7 @@ import {
   VOLUNTEERS,
   WORKS as BUILDING,
 } from "./epoca.js";
+import { honour } from "./invitaciones.js";
 import { elective, MAIN, nextSeason } from "./mundos.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { clear } from "./niebla.js";
@@ -253,7 +254,9 @@ export function realm({
     lag = 0,
     last = 0,
     heard = 0,
-    second = 0;
+    second = 0,
+    // Who invited them, until they have a town.
+    host = null;
   const root = document.createElement("div");
   root.id = "realm";
   root.hidden = true;
@@ -2000,13 +2003,33 @@ export function realm({
       .join(
         "",
       )}</div><p><b>${civs[me().faction][0]}.</b> ${civs[me().faction][1]}</p>`;
+  /** Whoever invited them, and whether to begin next to that town. */
+  const beside = () => !!host?.room && draft.junto !== false;
+  async function invited() {
+    const from = await accounts.host();
+    if (!from || ground !== accounts.place || state?.towns.length) return;
+    host = from;
+    // What they chose meanwhile is worth more.
+    if (draft.province) draft.junto ??= false;
+    show();
+  }
+  function friend() {
+    if (!host) return "";
+    const name = safe(host.user);
+    if (!host.province)
+      return `<p class="convite"><b>${name}</b> te invitó, pero todavía no tiene un pueblo en este mundo.</p>`;
+    return `<div class="convite"><p><b>${name}</b> te invitó. Su pueblo está en ${provinces[host.province]} y está con ${THEM[host.faction]}.</p>
+      ${host.room ? `<label class="check"><input type="checkbox" name="junto" ${beside() ? "checked" : ""}><span>Fundar cerca de ${name}</span></label>` : "<p>Ya no queda lugar cerca. Podés fundar en su provincia.</p>"}
+      ${host.faction === me().faction ? "" : `<p class="why">Vos estás con ${THEM[me().faction]}. ${elective(accounts.realm) ? "Para ir juntos, tocá su escudo acá abajo." : "Para ir juntos, cambiá tu facción antes de fundar: en el menú, Editar caudillo."}</p>`}</div>`;
+  }
   function arrival() {
-    const p = draft.province ?? 1;
+    const p = draft.province ?? host?.province ?? 1;
     return `<h2>Llegaste con un puñado de soldados</h2>
-      <p>Tu caudillo trae seis lanceros y dos fusileros. Elegí dónde plantarte: tocá una provincia en el mapa.</p>
+      <p>Tu caudillo trae seis lanceros y dos fusileros. ${beside() ? "Ponele nombre a tu pueblo, o tocá otra provincia en el mapa." : "Elegí dónde plantarte: tocá una provincia en el mapa."}</p>
       ${age()?.reign === OVER && state.era.next ? `<p class="why"><b>La temporada terminó.</b> ${nextSeason(state.era.next)}</p>` : ""}
+      ${friend()}
       ${elective(accounts.realm) ? banners() : ""}
-      <form data-form="fundacion"><label>Provincia<select name="province">${provinces
+      <form data-form="fundacion"><label${beside() ? " hidden" : ""}>Provincia<select name="province">${provinces
         .map((name, i) =>
           i && i < 24
             ? `<option value="${i}" ${i === p ? "selected" : ""}>${name}</option>`
@@ -2076,7 +2099,10 @@ export function realm({
     else if (name[0] === "g" && name.length === 2)
       draft.goods[name[1]] = Math.max(0, Math.floor(value) || 0);
     else if (/^(hero|mail|refill)$/.test(name)) draft[name] = checked;
-    else if (name === "pass") draft.pass = value;
+    else if (name === "junto") {
+      draft.junto = checked;
+      return show();
+    } else if (name === "pass") draft.pass = value;
     else if (dataset.rule) camp.write(dataset.rule, value);
     else if (name === "food") draft.food = Math.max(0, Math.floor(value) || 0);
     else if (name === "play") draft.play = value === "1";
@@ -2123,7 +2149,13 @@ export function realm({
       [x, y] = focus?.cell ?? [];
     if (kind === "fundacion")
       return send(
-        { op: "fundacion", province: draft.province ?? 1, name: draft.name },
+        {
+          op: "fundacion",
+          name: draft.name,
+          ...(beside()
+            ? { junto: true }
+            : { province: draft.province ?? host?.province ?? 1 }),
+        },
         () => {
           draft = nothing();
           switchTo("pueblo");
@@ -2836,6 +2868,7 @@ export function realm({
     root.querySelector(".pennant").innerHTML = shield(
       leader.faction,
       leader.emblem,
+      honour(accounts.player.brought),
     );
     const select = root.querySelector("select[aria-label='Asentamiento']");
     select.innerHTML = state.towns
@@ -2986,6 +3019,7 @@ export function realm({
           const p = land(x, y);
           if (p && p < 24) {
             draft.province = p;
+            draft.junto = false;
             charted();
             show();
           } else notice("Ahí no podés fundar. Elegí otra provincia.");
@@ -3001,7 +3035,9 @@ export function realm({
       root.hidden = false;
       try {
         await ask({ op: "estado" });
+        host = null;
         switchTo(state.towns.length ? (report ? "partes" : "pueblo") : "mapa");
+        if (!state.towns.length) invited();
         const who = accounts.player.user + " " + accounts.place;
         if (speaker !== who) {
           talk.close();
