@@ -2433,9 +2433,11 @@ export function realm({
       right: low ? 0 : column(),
       bottom: low ? 56 + (state.towns.length ? 0 : board.offsetHeight) : 0,
       top: 44,
+      tabs: root.querySelector("#tabs").offsetHeight,
     };
-    sources.style.right = `${chart.inset.right + 8}px`;
-    sources.style.bottom = low ? "auto" : "42px";
+    sources.style.right = low ? "8px" : "auto";
+    sources.style.left = low ? "auto" : "8px";
+    sources.style.bottom = low ? "auto" : `${chart.inset.tabs + 42}px`;
     sources.style.top = low ? "120px" : "auto";
     // Newcomers see the whole country before choosing.
     if (!state.towns.length && !chart.moved) chart.scale = chart.least;

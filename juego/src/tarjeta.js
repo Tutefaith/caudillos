@@ -86,7 +86,7 @@ export function noticeCard({
     if (!list.length) return card.replaceChildren();
     const { title, text, action } = list[at];
     card.innerHTML = small
-      ? `<button type="button" data-do="show" aria-label="Ver avisos" data-tip="Avisos">${icon(Megaphone, 20)}</button>`
+      ? `<button type="button" data-do="show" aria-label="Ver avisos" aria-expanded="false">${icon(Megaphone, 22)}<span>Avisos</span></button>`
       : `<header><h2>${title}</h2><button type="button" data-do="hide" aria-label="Minimizar">${icon(Minus, 18)}</button><button type="button" data-do="close" aria-label="Cerrar este aviso">${icon(X, 18)}</button></header>
       <p>${text}</p>
       ${
@@ -114,8 +114,6 @@ export function noticeCard({
     } else {
       marks = shrink(what === "hide", notices, marks, store);
       at = 0;
-      // The hint of the button that has just gone.
-      document.querySelector("#tooltip").hidden = true;
     }
     draw({ hide: "show", show: "hide" }[what] ?? what);
   };
