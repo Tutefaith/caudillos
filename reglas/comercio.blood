@@ -1,0 +1,184 @@
+/// Trade with the historic cities: how well a caudillo is known in each one,
+/// what every city sells and buys, and the houses that merchants open there.
+/// What each city was known for is in docs/comercio.md, with its sources.
+///
+/// There is no new good: what is typical of a city is one of the five. Nothing
+/// in here gives troops, points or any advantage in battle, and to change goods
+/// always costs something.
+namespace dominios
+
+/// What each city sells: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
+const TYPICAL: [f64; 36] = [
+    4.0,1.0,3.0,1.0,4.0,0.0,1.0,0.0,0.0,2.0,0.0,0.0,4.0,4.0,1.0,1.0,0.0,0.0,2.0,0.0,3.0,0.0,0.0,4.0,0.0,2.0,
+    2.0,0.0,3.0,1.0,0.0,4.0,4.0,0.0,2.0,0.0
+]
+/// The two goods that it buys.
+const SHORTAGE: [f64; 72] = [
+    1.0,3.0, 0.0,3.0, 0.0,1.0, 0.0,3.0, 0.0,1.0, 3.0,4.0, 2.0,3.0, 1.0,4.0, 1.0,4.0,
+    0.0,1.0, 1.0,4.0, 1.0,4.0, 0.0,1.0, 1.0,3.0, 3.0,4.0, 0.0,4.0, 1.0,4.0, 1.0,4.0,
+    0.0,4.0, 2.0,4.0, 0.0,1.0, 1.0,4.0, 3.0,4.0, 0.0,3.0, 3.0,4.0, 0.0,4.0,
+    0.0,1.0, 1.0,3.0, 0.0,1.0, 0.0,3.0, 1.0,4.0, 1.0,3.0, 1.0,3.0, 3.0,4.0, 0.0,1.0, 1.0,3.0
+]
+fn sells(n: f64) -> f64 {
+    if !(n >= 1.0 && n <= CITIES.to_f64()) { return -1.0 }
+    TYPICAL[n.to_u64()-1]
+}
+fn buys(n: f64, r: f64) -> bool {
+    if !(n >= 1.0 && n <= CITIES.to_f64()) { return false }
+    let at = (n.to_u64()-1)*2
+    SHORTAGE[at] == r || SHORTAGE[at+1] == r
+}
+
+/// From 0 to 100. Nobody knows who has just arrived.
+const STRANGER: f64 = 10.0
+/// Where each rung begins: a stranger, somebody known, somebody they trust and
+/// a neighbour of note.
+const RUNGS: [f64; 4] = [0.0,25.0,60.0,85.0]
+/// What a city gives of its own for each unit, on each rung.
+const PRICE: [f64; 4] = [0.7,0.78,0.86,0.92]
+fn rung(v: f64) -> f64 {
+    let n: u64 = 3
+    while n > 0 && v < RUNGS[n] { n -= 1 }
+    n.to_f64()
+}
+fn deal_of(v: f64) -> f64 { PRICE[rung(v).to_u64()] }
+
+/// Points that a city can still give for trade: this much in a day, no more
+/// than that at once, and the better they know somebody the more it takes.
+const WELCOME: f64 = 6.0
+fn patience(left: f64, hours: f64) -> f64 { std.num.min(WELCOME,left+WELCOME*std.num.max(0.0,hours)/24.0) }
+fn praise(v: f64, units: f64, left: f64) -> f64 {
+    std.num.max(0.0,std.num.min(left,std.num.min(100.0-v,units/(80.0+3.0*v))))
+}
+/// Points for what was given to a city in trouble, in all.
+fn thanks(units: f64) -> f64 { std.num.min(15.0,std.num.max(0.0,units)/80.0) }
+/// What is lost: 0 by attacking the city, 1 by plundering a town close to it.
+const HARM: [f64; 2] = [30.0,8.0]
+/// Cells around a city where a plundered town is its business too.
+const CLOSE_BY: f64 = 8.0
+/// Little by little they forget, down to three quarters of the best it ever was,
+/// and an old quarrel is forgotten too. Hours for each point.
+const FORGET: f64 = 48.0
+const LASTING: f64 = 0.75
+fn memory(v: f64, best: f64, hours: f64) -> f64 {
+    let floor = std.num.max(STRANGER,best*LASTING)
+    let step = std.num.max(0.0,hours)/FORGET
+    if v > floor { std.num.max(floor,v-step) } else { std.num.min(floor,v+step) }
+}
+
+/// The house. For the first, the second and the third one: the level that some
+/// mercado needs, and how much more it costs.
+const LICENCE: [f64; 3] = [3.0,6.0,9.0]
+const DEARER: [f64; 3] = [1.0,1.5,2.0]
+const HOUSE: [f64; 5] = [0.0,2400.0,1200.0,1800.0,600.0]
+const MOST: f64 = 3.0
+fn licences(shop: f64) -> f64 {
+    let n: u64 = 0
+    while n < 3 && shop >= LICENCE[n] { n += 1 }
+    n.to_f64()
+}
+fn house(n: f64, r: u64) -> f64 {
+    if !(n >= 1.0 && n <= MOST) || r > 4 { return -1.0 }
+    HOUSE[r]*DEARER[n.to_u64()-1]
+}
+/// Units per hour, as much as a work of an intermediate level.
+const YIELD: f64 = 140.0
+fn output(v: f64) -> f64 { if rung(v) >= 3.0 { 160.0 } else { YIELD } }
+/// While there is famine, epidemic or mutiny, and for whoever helped.
+const SLACK: [f64; 2] = [0.5,0.8]
+/// 0 hours to build it, 1 hours of work that fit in its store, 2 hours of
+/// notice before it is closed, 3 share of the cost that is given back, 4 and 5
+/// the highest and the usual tax, in hundredths.
+const LEASE: [f64; 6] = [12.0,24.0,24.0,0.5,20.0,10.0]
+
+fn trade(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 200 { return sells(a) }
+    if op == 201 { return if buys(a,b) { 1.0 } else { 0.0 } }
+    if op == 202 { return STRANGER }
+    if op == 203 { return rung(a) }
+    if op == 204 { return if a >= 0.0 && a < 4.0 { RUNGS[a.to_u64()] } else { 101.0 } }
+    if op == 205 { return deal_of(a) }
+    if op == 206 { return memory(a,b,c) }
+    if op == 207 { return patience(a,b) }
+    if op == 208 { return praise(a,b,c) }
+    if op == 209 { return thanks(a) }
+    if op == 210 { return if a >= 0.0 && a < 2.0 { HARM[a.to_u64()] } else { 0.0 } }
+    if op == 211 { return CLOSE_BY }
+    if op == 212 { return licences(a) }
+    if op == 213 { return house(a,b.to_u64()) }
+    if op == 214 { return output(a) }
+    if op == 215 { return if a > 0.0 { SLACK[1] } else { SLACK[0] } }
+    if op == 216 { return if a >= 0.0 && a < 6.0 { LEASE[a.to_u64()] } else { 0.0 } }
+    if op == 217 { return if a >= 1.0 && a <= MOST { LICENCE[a.to_u64()-1] } else { 99.0 } }
+    if op == 218 { return MOST }
+    0.0
+}
+
+test "Every city sells one thing and buys two others" {
+    for n in 1..CITIES+1 {
+        let c = n.to_f64()
+        assert sells(c) >= 0.0 && sells(c) <= 4.0
+        assert !buys(c,sells(c))
+        let many: u64 = 0
+        for r in 0..5u64 { if buys(c,r.to_f64()) { many += 1 } }
+        assert many == 2
+    }
+    assert sells(0.0) == -1.0 && sells(37.0) == -1.0 && !buys(0.0,0.0)
+    // Potosí sells its silver.
+    assert sells(19.0) == 2.0
+}
+
+test "No way round the cities and the shops makes anything" {
+    // The best that can be got for one unit, whoever changes it.
+    let best = FAIR
+    for r in 0..4u64 {
+        assert PRICE[r] < FAIR
+        if r > 0 { assert PRICE[r] > PRICE[r-1] && RUNGS[r] > RUNGS[r-1] }
+    }
+    for l in 1..11u64 { assert counter(l.to_f64(),40.0,1.0) <= FAIR }
+    assert best*best < 1.0 && deal_of(100.0)*best < 1.0
+    // Who has just arrived gets less than at a good shop of their own.
+    assert deal_of(STRANGER) < counter(10.0,40.0,0.0)
+}
+
+test "They get to know somebody little by little" {
+    let v = STRANGER
+    let days: f64 = 0.0
+    while v < RUNGS[2] && days < 60.0 {
+        v += praise(v,1500.0,WELCOME)
+        days += 1.0
+    }
+    assert days >= 8.0 && days <= 14.0
+    // The same load in ten trips is not worth more than in one.
+    let once = praise(40.0,800.0,WELCOME)
+    let w: f64 = 40.0
+    for i in 0..10u64 { w += praise(w,80.0,WELCOME) }
+    assert w-40.0 <= once
+    assert praise(99.5,9000.0,6.0) == 0.5 && praise(100.0,9000.0,6.0) == 0.0
+    assert patience(0.0,12.0) == WELCOME/2.0 && patience(5.0,999.0) == WELCOME
+    assert thanks(400.0) == 5.0 && thanks(99999.0) == 15.0
+}
+
+test "What was built lasts and what was broken heals" {
+    assert memory(80.0,80.0,480.0) == 70.0
+    assert memory(80.0,80.0,99999.0) == 60.0
+    assert memory(30.0,30.0,99999.0) == 22.5 && memory(12.0,12.0,99999.0) == STRANGER
+    assert memory(0.0,0.0,96.0) == 2.0 && memory(0.0,0.0,99999.0) == STRANGER
+    // Somebody trusted who leaves for a week keeps the rung with a bit to spare.
+    assert rung(memory(64.0,64.0,168.0)) == 2.0
+}
+
+test "A house is like an intermediate work and never pays to close" {
+    assert YIELD >= harvest(0.0,3.0,0.0,0.0,0.0) && output(100.0) <= harvest(0.0,4.0,0.0,0.0,0.0)
+    assert licences(2.0) == 0.0 && licences(3.0) == 1.0 && licences(8.0) == 2.0 && licences(10.0) == 3.0
+    let sum: f64 = 0.0
+    for r in 0..5u64 {
+        sum += house(1.0,r)
+        assert house(2.0,r) >= house(1.0,r) && house(3.0,r) >= house(2.0,r)
+    }
+    assert sum == 6000.0 && house(4.0,1) == -1.0 && house(0.0,1) == -1.0
+    // It takes more than a day and a half to pay for itself.
+    assert sum/output(0.0) > 36.0
+    assert LEASE[3] < 1.0 && LEASE[5] <= LEASE[4] && LEASE[4] <= 25.0
+    assert SLACK[0] < SLACK[1] && SLACK[1] < 1.0
+}

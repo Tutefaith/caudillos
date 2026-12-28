@@ -134,6 +134,11 @@ export class Fortunes {
       : undefined;
   }
 
+  /** All that happened there lately, and what was announced. */
+  lately(city: number) {
+    return this.all().filter((f) => f.city === city);
+  }
+
   /** The last that happened in a city, even if it is over by now. */
   last(city: number) {
     return this.all()
@@ -290,6 +295,10 @@ export class Fortunes {
       this.aids.set(event, given);
     }
     return given;
+  }
+
+  helped(event: number, owner: string) {
+    return this.aid(event).has(owner);
   }
 
   helpers({ id }: Fortune) {
