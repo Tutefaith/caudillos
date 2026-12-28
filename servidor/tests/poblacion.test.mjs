@@ -218,23 +218,30 @@ test("Hired hands get more out of a work while they are paid", async (t) => {
 });
 
 test("An army that cannot be paid goes home, and it is told once", async (t) => {
-  const { dump, edit, look, wait } = await open(
+  // An hour of this world is three seconds, and a report counts for a day.
+  const HASTE = 1200;
+  const BEAT = HOUR / HASTE;
+  const { dump, edit, look } = await open(
     t,
     [row(1, 0, { troops: [80, 60, 60, 1] }), row(2, 0)],
-    36_000
+    HASTE
   );
+  const armed = ({ towns: [{ troops }] }) => sum(troops.slice(0, 3));
   // In the days of grace everybody stays, even with an empty chest.
-  await edit("UPDATE town SET res='[0,0,0,0,0]' WHERE id=1");
-  await sleep(300);
+  await edit(
+    `UPDATE town SET res='[0,0,0,0,0]', at=${Date.now() - 5 * BEAT} WHERE id=1`
+  );
   assert.deepEqual((await look()).towns[0].troops, [80, 60, 60, 1]);
-  await edit(`UPDATE town SET calm=0, res='[0,0,0,0,0]', at=${Date.now()}`);
-  const settled = ({ towns: [{ rates }] }) => rates[0] >= 0 && rates[2] >= 0;
-  await wait(settled);
-  await sleep(300);
+  await edit(
+    `UPDATE town SET calm=0, res='[0,0,0,0,0]', at=${Date.now() - 2 * BEAT}`
+  );
+  const some = armed(await look());
+  assert.ok(some > 150 && some < 200, `${some}`);
+  await edit(`UPDATE town SET at=${Date.now() - 100 * BEAT} WHERE id=1`);
   const state = await look();
   const [town, calm] = state.towns;
-  const left = sum(town.troops.slice(0, 3));
-  assert.ok(left > 0 && left < 200, `${left}`);
+  const left = armed(state);
+  assert.ok(left > 0 && left < some, `${left}`);
   // The carts are of those who are leaving to settle somewhere else.
   assert.equal(town.troops[3], 1);
   assert.deepEqual(calm.troops, [10, 4, 2, 1]);
