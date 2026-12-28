@@ -7,15 +7,28 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-28-12",
+    id: "2026-12-28-13",
     title: "Quiénes viven en tus pueblos",
     items: [
       {
         title: "Edades, sueldos y comida",
-        text: "Ahora se ve cuántas mujeres, hombres, chicos y mayores hay. La tropa sale solo de los hombres de 18 a 49 años. Los peones también cobran, y si falta comida la gente muere. Hay más lugar y tus pueblos ya se llenaron: no perdiste tropa ni recursos. Por 48 horas nadie pasa hambre ni se va. Tocá la gente, arriba, para ver las cuentas.",
-        video: AT + "2026-12-28-12-edades.mp4",
-        poster: AT + "2026-12-28-12-edades.jpg",
+        text: "Ahora se ve cuántas mujeres, hombres, chicos y mayores hay. La tropa sale de los hombres de 18 a 49 años. Los peones también cobran, y si falta comida la gente muere. Hay más lugar y tus pueblos ya se llenaron: no perdiste tropa ni recursos. Por 48 horas nadie pasa hambre ni se va. Tocá la gente, arriba, para ver las cuentas.",
+        video: AT + "2026-12-28-13-edades.mp4",
+        poster: AT + "2026-12-28-13-edades.jpg",
         alt: "En el panel de la gente de Rincón se ve una pirámide con las mujeres a la izquierda y los hombres a la derecha, y la tropa marcada con rayas. Después se abre el cuartel con los hombres que quedan para reclutar.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-28-12",
+    title: "Toda tu tropa en una lista",
+    items: [
+      {
+        title: "Quiénes son y dónde están",
+        text: "Al lado de los recursos de todos tus pueblos ahora está la tropa: cuántos lanceros, fusileros, jinetes y carretas de colonos hay en cada uno, cuántos se están entrenando, cuántos están en camino y dónde quedó tu caudillo. Tocá un pueblo para ir. También la pidieron en el Discord.",
+        video: AT + "2026-12-28-12-tropa.mp4",
+        poster: AT + "2026-12-28-12-tropa.jpg",
+        alt: "En el panel de Rincón se abre la tabla de recursos de tres pueblos y se pasa a la de tropa. Al tocar San Roque, el juego va a ese pueblo.",
       },
     ],
   },

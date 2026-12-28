@@ -655,9 +655,12 @@ export function realm({
     carts: (t) => room(rule, t, SHOP),
     clockTag,
     crossed: () => camp.crossed(true),
+    draft: () => draft,
     fmt,
     goods: GOODS,
     hoard: (t) => hoard(t),
+    leader: () => `${me().first} ${me().last}`,
+    now,
     pace,
     safe,
     span,
@@ -2290,8 +2293,11 @@ export function realm({
       look({ cell: at });
     } else if (d.tab) switchTo(d.tab);
     else if (d.good) look({ good: Number(d.good) });
-    else if ("everything" in d) look({ everything: true });
-    else if (d.bring) {
+    else if (d.everything) {
+      look({ everything: true });
+      draft.counter = d.everything;
+      show();
+    } else if (d.bring) {
       // It is counted again: time went by since it was offered.
       const from = depot
         .helpers(t, d.price.split(",").map(Number))
