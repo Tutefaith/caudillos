@@ -8,6 +8,7 @@ import {
 } from "lucide";
 import { civs, maps } from "./game.js";
 import { meter } from "./medidor.js";
+import { chosen, keep, kept, MAIN } from "./mundos.js";
 import { arrive, origin, settle } from "./origen.js";
 import { at, forgets, leaves, marked, plays, seen } from "./puerta.js";
 
@@ -58,6 +59,10 @@ export function playerAccounts({
 
   let player = null,
     busy = false,
+    // The world they are in, among the open ones.
+    place = MAIN,
+    // The one they asked for, also in a browser that cannot remember it.
+    picked = kept(),
     // Whether this server lets people in with Google, and whether who came
     // from there still has to choose a name.
     google = false,
@@ -74,6 +79,7 @@ export function playerAccounts({
           chat: data.chat,
           google: data.google,
           password: data.password,
+          worlds: data.worlds ?? [],
         }
       : null;
     badge.querySelector("span").textContent = player?.user ?? "Cuenta";
@@ -430,7 +436,24 @@ export function playerAccounts({
         done();
       }),
     engine: () => request("engine", { name: player.user }),
-    world: (order) => request("mundo", { name: player.user, order }, false),
+    world: (order) =>
+      request("mundo", { name: player.user, order, world: place }, false),
+    /** How each open world goes. */
+    signs: async () =>
+      (await request("mundos", { name: player.user }, false)).open,
+    /** Whether they have to say first which world they go to. */
+    get undecided() {
+      const world = chosen(player.worlds, picked);
+      place = world?.id ?? MAIN;
+      return !world && player.worlds.length > 0;
+    },
+    get place() {
+      return place;
+    },
+    move(id) {
+      keep(id);
+      picked = place = id;
+    },
     /** Leaves a sample of how the game runs. Nobody waits for the answer. */
     pulse(sample) {
       if (!player) return;

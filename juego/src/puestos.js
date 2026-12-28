@@ -19,11 +19,12 @@ const total = (list) => list.reduce((a, b) => a + b, 0);
 /** Food that some soldiers go through in a day. */
 export const daily = (rule, troops) =>
   Math.ceil(total(troops.map((n, i) => n * rule(7, i + 2))) * 24);
-/** Days that some food lasts them, in words. */
-export function lasting(rule, food, troops) {
+/** Days that some food lasts them, in words. In a fast world they eat faster
+ * too: food for a week is gone in half of one. */
+export function lasting(rule, food, troops, pace = 1) {
   const each = daily(rule, troops);
   if (!each) return "";
-  const days = food / each;
+  const days = food / each / pace;
   return days < 1.5
     ? `${Math.max(1, Math.round(days * 24))} horas`
     : `${Math.round(days)} días`;
@@ -109,7 +110,7 @@ export function outposts(on) {
       ${
         stop
           ? `<p class="why">${stop}</p>${t.levels[POSTA] ? "" : `<button class="quiet" data-site="${POSTA}">Ver la posta</button>`}`
-          : `<label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4)} horas</span></label>
+          : `<label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas</span></label>
         <button class="go" data-ride="${x},${y}">Mandar <small>ida y vuelta ${span(seconds)}</small></button>`
       }</section>`;
   }
@@ -242,7 +243,7 @@ export function outposts(on) {
       stop = verdict(kind, x, y),
       price = ruin ? [0, 0, 0, 0, 0] : cost(kind);
     price[FOOD] += draft.food;
-    const wait = lasting(rule, draft.food, troops),
+    const wait = lasting(rule, draft.food, troops, on.pace()),
       seconds = kinds.length ? on.travel(kinds, x, y) : 0;
     return `<form data-form="levantar" class="army"><h3>${ruin ? "Volver a ocuparlo" : `Levantar un ${CALLED[kind]}`} desde ${safe(t.name)}</h3>
       <p>${
@@ -326,15 +327,16 @@ export function outposts(on) {
     );
     const each = daily(rule, p.troops);
     draft.food ??= Math.min(p.refill || each * 7, Math.floor(most));
-    const stop = resupply(p, t);
+    const stop = resupply(p, t),
+      lasts = lasting(rule, draft.food, p.troops, on.pace());
     return `${head}
       <div class="step"><span>Víveres para</span><b>${on.clockTag(p.until)}</b></div>
-      <div class="step"><span>Quedan ${fmt(p.food)} de ${fmt(most)}<small>Comen ${fmt(each)} por día</small></span></div>
+      <div class="step"><span>Quedan ${fmt(p.food)} de ${fmt(most)}<small>Comen ${fmt(each * on.pace())} por día</small></span></div>
       ${p.kind === PUESTO ? till(p, t) : ""}
       <h3>De guardia</h3>${on.party(p.troops)}
       ${coming.map((m) => `<div class="line">${tile("carreta")}<span>${fmt(m.loot[FOOD])} de alimento en camino</span>${on.clockTag(m.arrive)}</div>`).join("")}
       <form data-form="abastecer" class="army"><h3>Mandar víveres desde ${safe(t.name)}</h3>
-        <label>${tile("alimento")}<span>Alimento</span><input type="number" name="food" min="1" max="${most}" value="${draft.food}"><small>${lasting(rule, draft.food, p.troops) && `para ${lasting(rule, draft.food, p.troops)}`}</small></label>
+        <label>${tile("alimento")}<span>Alimento</span><input type="number" name="food" min="1" max="${most}" value="${draft.food}"><small>${lasts && `para ${lasts}`}</small></label>
         <label class="check"><input type="checkbox" name="refill" ${(draft.refill ?? p.refill > 0) ? "checked" : ""}><span>Mandar lo mismo cada vez que les quede para medio día</span></label>
         <p class="why" data-check="abastecer">${stop}</p>
         <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${span(on.travel([0], p.x, p.y))}</small></button></form>

@@ -781,6 +781,63 @@ kbd {
 #volume {
   grid-column: 1 / -1;
 }
+/* The worlds, to choose one */
+.doors {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.doors li {
+  padding: 14px 0;
+  border-top: 1px solid var(--linea);
+}
+.doors li > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+#dialog .doors h3 {
+  margin: 0;
+}
+.doors small,
+.doors p {
+  color: var(--apagado);
+}
+#dialog .doors p {
+  margin: 4px 0 0;
+}
+#dialog .doors .mine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--hueso);
+}
+.doors .shield {
+  width: 18px;
+}
+#dialog .doors button {
+  margin-top: 12px;
+}
+.banners {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin: 10px 0 6px;
+}
+#board .banners button {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 6px 0;
+  background: var(--alto);
+}
+#board .banners button[aria-pressed="true"] {
+  background: var(--hueso);
+}
+.banners .shield {
+  width: 28px;
+}
 .switches {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -21,6 +21,7 @@ import { pathfinder } from "./caminos.js";
 import { Talk } from "./charla.js";
 import { civs, clamp, Game, safe, skills, unitName, wares } from "./game.js";
 import { dateOf, dayOf } from "./cronica.js";
+import { MAIN } from "./mundos.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { clear } from "./niebla.js";
 import {
@@ -242,7 +243,8 @@ export function realm({
     news = root.querySelector("#news"),
     field = $("#field");
   // Another person may have entered since: their rooms are not these.
-  let speaker = "";
+  let speaker = "",
+    ground = ""; // the world on screen
   const talk = new Talk({
       change(what) {
         if (!state || root.hidden) return;
@@ -268,7 +270,12 @@ export function realm({
   // Time and numbers --------------------------------------------------------
   const now = () => Date.now() + offset;
   const town = () => state?.towns.find((t) => t.id === here) ?? state?.towns[0];
-  const me = () => accounts.player.caudillo;
+  // Whoever has a caudillo has the same one everywhere, but each world knows
+  // with which faction.
+  const me = () => {
+    const leader = accounts.player.caudillo;
+    return { ...leader, faction: state?.faction ?? leader.faction };
+  };
   const pace = () => state.prisa || 1;
   const left = (t) => (t - now()) / 1000;
   const cap = (t) => rule(4, t.levels[STORE]);
@@ -416,11 +423,14 @@ export function realm({
     const wantsMap =
       tab === "mapa" &&
       (moved || Date.now() - countryAt > 25_000 || order.op !== "estado");
+    const from = accounts.place;
     const fresh = await accounts.world({
       ...order,
       mapa: wantsMap || !countryAt,
       en: tab,
     });
+    // They went to another world meanwhile: this is no longer what they see.
+    if (from !== accounts.place) return state;
     const first = !state;
     if (!first) announce(state, fresh);
     state = fresh;
@@ -1082,7 +1092,7 @@ export function realm({
         .join("")}</select>
       <p class="why" data-check="ofrecer">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}>Proponer ${to ? `<small>${span(travel([0], to.x, to.y))} de carreta</small>` : ""}</button>
-      <p>${to ? `${safe(to.name)} tiene que tener un mercado en nivel ${OPENS}. ` : ""}Lo que das sale del galpón y queda en las carretas hasta dos días. Si nadie lo toma, vuelve.</p></form>`;
+      <p>${to ? `${safe(to.name)} tiene que tener un mercado en nivel ${OPENS}. ` : ""}Lo que das sale del galpón y queda en las carretas hasta ${long(2)}. Si nadie lo toma, vuelve.</p></form>`;
   }
   /** Checks again what is being typed, without drawing the form again. */
   function verify() {
@@ -1526,10 +1536,28 @@ export function realm({
       ? `<div class="recall"><p>Vuelven sin pelear. Tardan lo que llevan de viaje: ${sinceTag(m.depart)}</p>
         <button class="go" data-recall="${m.id}">Sí, que vuelvan</button><button class="quiet" data-keep>Seguir con el ataque</button></div>`
       : `<div class="orders">${stanceSwitch("march", m.id, m.play, "La dirijo yo")}<button class="quiet" data-halt="${m.id}">Cancelar ataque</button></div>`;
+  /** Days of the season as they are lived in this world. */
+  const long = (days) =>
+    days % pace()
+      ? `${(days * 24) / pace()} horas`
+      : plural(days / pace(), "día", "días");
+  /** The faction for this world, until the first town. */
+  const banners = () =>
+    `<div class="banners" role="group" aria-label="Facción en este mundo">${[
+      2, 3, 4, 0, 1,
+    ]
+      .map(
+        (n) =>
+          `<button data-side="${n}" aria-pressed="${n === me().faction}" aria-label="${civs[n][0]}" title="${civs[n][0]}">${shield(n, me().emblem)}</button>`,
+      )
+      .join(
+        "",
+      )}</div><p><b>${civs[me().faction][0]}.</b> ${civs[me().faction][1]}</p>`;
   function arrival() {
     const p = draft.province ?? 1;
     return `<h2>Llegaste con un puñado de soldados</h2>
       <p>Tu caudillo trae seis lanceros y dos fusileros. Elegí dónde plantarte: tocá una provincia en el mapa.</p>
+      ${accounts.place === MAIN ? "" : banners()}
       <form data-form="fundacion"><label>Provincia<select name="province">${provinces
         .map((name, i) =>
           i && i < 24
@@ -1539,7 +1567,7 @@ export function realm({
         .join("")}</select></label>
       <label>Nombre del pueblo<input name="name" minlength="2" maxlength="24" required autocomplete="off" value="${safe(draft.name ?? "")}" placeholder="Fortín Esperanza"></label>
       <button class="go">Fundar</button></form>
-      <p class="why">El mundo sigue aunque cierres el juego. En cualquier provincia tu primer pueblo tiene la misma tierra. Los primeros tres días nadie puede atacarte.</p>`;
+      <p class="why">El mundo sigue aunque cierres el juego. En cualquier provincia tu primer pueblo tiene la misma tierra. Durante ${long(3)} nadie puede atacarte.</p>`;
   }
   function show() {
     if (!state) return;
@@ -1716,6 +1744,7 @@ export function realm({
     const { dataset: d } = b,
       t = town();
     if (b.classList.contains("back")) look(null);
+    else if (d.side) send({ op: "bando", faction: Number(d.side) });
     else if (d.nation) {
       const n = Number(d.nation),
         { x, y } = lands(chart)[n - 1];
@@ -2263,6 +2292,16 @@ export function realm({
     if (tab === "charla") page.draw();
   });
 
+  /** Another world: nothing of the one before is of any use. */
+  function forget() {
+    state = undefined;
+    country = { towns: [], cleared: [], dry: [], posts: [], armies: [] };
+    countryAt = here = area = 0;
+    draft = nothing();
+    focus = heading = null;
+    tab = "pueblo";
+    if (chart) chart.moved = 0;
+  }
   return {
     get on() {
       return !root.hidden;
@@ -2286,6 +2325,8 @@ export function realm({
         chart.clock = now;
       }
       villageKey = "";
+      if (ground !== accounts.place) forget();
+      ground = accounts.place;
       document.body.classList.add("reign");
       document.body.classList.remove("entry", "fighting", "boarded");
       focus = null;
@@ -2293,17 +2334,20 @@ export function realm({
       try {
         await ask({ op: "estado" });
         switchTo(state.towns.length ? (report ? "partes" : "pueblo") : "mapa");
-        if (speaker !== accounts.player.user) {
+        const who = accounts.player.user + " " + accounts.place;
+        if (speaker !== who) {
           talk.close();
           talk.reset();
           page.forget();
-          speaker = accounts.player.user;
+          speaker = who;
         }
         const chat = accounts.player.chat;
         root.querySelector("[data-tab=charla]").hidden = !chat;
         if (chat)
           talk.open(
-            location.origin.replace(/^http/, "ws") + "/api/dominios/charla",
+            location.origin.replace(/^http/, "ws") +
+              "/api/dominios/charla?mundo=" +
+              accounts.place,
           );
       } catch (err) {
         root.hidden = true;
@@ -2329,6 +2373,10 @@ export function realm({
     },
     get era() {
       return age();
+    },
+    /** The faction they have in this world. */
+    get faction() {
+      return state?.faction;
     },
     get leaderLocked() {
       return !!state?.towns.length;

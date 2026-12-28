@@ -128,12 +128,14 @@ export class Duel {
 /** A battle of the persistent world. The server runs it too, and its word is
  * final: a browser that drifts away starts over from the log. */
 export class Siege extends Duel {
-  constructor({ id, ...rest }) {
-    super({ ...rest, code: id });
+  // `world` goes in `map`, that these battles do not use: the first connection
+  // leaves from the constructor of the class above.
+  constructor({ id, world, ...rest }) {
+    super({ ...rest, code: id, map: world });
     this.marks = new Map();
   }
   door() {
-    return ["batalla", { id: this.code }];
+    return ["batalla", { id: this.code, mundo: this.map }];
   }
   receive(m) {
     if (Array.isArray(m)) return this.turn(...m);

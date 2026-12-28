@@ -36,6 +36,7 @@ import {
   ChartColumn,
   Megaphone,
   AtSign,
+  Globe,
 } from "lucide";
 
 import {
@@ -51,6 +52,7 @@ import { DISCORD, playerAccounts } from "./accounts.js";
 import { producer, intent, productionPanel } from "./orders.js";
 import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
+import { doors, MAIN, shelf } from "./mundos.js";
 import { meter } from "./medidor.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { workshop } from "./taller.js";
@@ -1128,6 +1130,8 @@ const unread = () => notice("No se pudo abrir el libro");
 const book = chronicle({
   icon,
   era: () => realm.era,
+  // Each world is at its own moment, and has its own pages to be read.
+  store: () => shelf(accounts.place),
   enter() {
     modal("Crónica", "libro", "");
     $("#veil").hidden = true;
@@ -1217,7 +1221,61 @@ const panel = workshop({
   }),
 });
 const edit = () =>
-  editLeader({ accounts, modal, tile, portrait, done: () => home() });
+  editLeader({
+    accounts,
+    modal,
+    tile,
+    portrait,
+    done: () => home(),
+    side:
+      realm.on && (realm.leaderLocked || accounts.place !== MAIN)
+        ? realm.faction
+        : undefined,
+  });
+/** To choose a world: the first time that there is more than one, and from the
+ * menu. */
+async function choose() {
+  const { worlds, caudillo } = accounts.player,
+    inside = realm.on;
+  modal("Mundos", "options worlds", "<p>Mirando cómo va cada uno…</p>");
+  const mine = $("#dialog").firstChild;
+  try {
+    const [signs, { rule }] = await Promise.all([
+      accounts.signs(),
+      getEngine(),
+    ]);
+    // Something else took the screen while they answered.
+    if (!mine.isConnected) return;
+    modal(
+      "Mundos",
+      "options worlds",
+      doors(worlds, signs, {
+        emblem: caudillo.emblem,
+        here: inside ? accounts.place : "",
+        now: Date.now(),
+        rule,
+      }),
+    );
+  } catch (err) {
+    if (mine.isConnected)
+      modal(
+        "Mundos",
+        "options worlds",
+        '<p></p><button id="again" class="primary">Probar de nuevo</button>',
+      );
+    if ($("#dialog.worlds p")) $("#dialog.worlds p").textContent = err.message;
+    if ($("#again")) $("#again").onclick = choose;
+    return;
+  }
+  for (const b of document.querySelectorAll("#dialog [data-world]"))
+    b.onclick = () => {
+      const { world: id } = b.dataset;
+      if (inside && id === accounts.place) return close();
+      accounts.move(id);
+      realm.close();
+      home();
+    };
+}
 let arriving = false;
 async function home(report = false) {
   if (!world) loadArt(needsDetail(saving)).catch(() => {});
@@ -1228,6 +1286,7 @@ async function home(report = false) {
     return openRoom({ code });
   }
   leaveRoom();
+  if (accounts.undecided) return choose();
   news.left();
   book.left();
   game = w = null;
@@ -1264,6 +1323,7 @@ async function siege(id) {
     realm.close();
     room = new Siege({
       id,
+      world: accounts.place,
       version: engine.version,
       on: {
         begin: (info) => takeField(id, info),
@@ -1392,12 +1452,14 @@ function settings() {
     <button id="edit-leader">${icon(UserRoundSearch)}Editar caudillo</button>
     ${accounts.render()}
     ${realm.era ? `<button id="chronicle">${icon(BookOpen)}Crónica</button>` : ""}
+    ${accounts.player.worlds.length > 1 ? `<button id="worlds">${icon(Globe)}Mundos</button>` : ""}
     <button id="practice">${icon(Swords)}Practicar una batalla</button>
     ${preferences()}`,
   );
   $("#resume").onclick = close;
   if ($("#chronicle"))
     $("#chronicle").onclick = () => book.index()?.catch(unread);
+  if ($("#worlds")) $("#worlds").onclick = choose;
   $("#edit-leader").onclick = edit;
   $("#practice").onclick = () => configure();
   bindPreferences(settings);

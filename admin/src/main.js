@@ -66,7 +66,12 @@ async function open() {
   }
   if (!session.staff) return lost();
   document.title = "Panel de Caudillos";
-  page.innerHTML = `<header><h1>Panel de Caudillos</h1><span role="status">Contando…</span><button id="copy">Bajar respaldo</button><button id="again" disabled>Actualizar</button><nav aria-label="Secciones">${PARTS.filter(
+  // Everything is of one world, except the accounts and what people report.
+  const worlds = (session.worlds ?? []).filter(
+    ({ opens }) => opens !== null && opens <= Date.now(),
+  );
+  let world;
+  page.innerHTML = `<header><h1>Panel de Caudillos</h1><span role="status">Contando…</span>${worlds.length > 1 ? `<select id="which" aria-label="Mundo">${worlds.map((w) => `<option value="${w.id}">${w.name}</option>`).join("")}</select>` : ""}<button id="copy">Bajar respaldo</button><button id="again" disabled>Actualizar</button><nav aria-label="Secciones">${PARTS.filter(
     ([, name]) => name,
   )
     .map(([id, name]) => `<a href="#${id}">${name}</a>`)
@@ -80,7 +85,7 @@ async function open() {
     view = { span: 7, sort: "days", up: false, q: "", all: false, who: "" };
   let quick, slow, people, more;
   const call = (action, body) =>
-    ask(action, { name: session.user, ...body }).catch((err) => {
+    ask(action, { name: session.user, world, ...body }).catch((err) => {
       if (err.status === 401 || err.status === 404) lost();
       throw err;
     });
@@ -232,6 +237,15 @@ async function open() {
       for (const o of all) o.disabled = false;
     }
   };
+  if (part("which"))
+    part("which").onchange = async (e) => {
+      world = e.target.value;
+      view.who = "";
+      more = null;
+      status.textContent = "Contando…";
+      await crowd();
+      await count();
+    };
   again.onclick = () => {
     crowd(true);
     count(true);
@@ -241,12 +255,12 @@ async function open() {
     copy.disabled = true;
     status.textContent = "Copiando el mundo…";
     try {
-      const data = await ask("respaldo", { name: session.user }),
+      const data = await ask("respaldo", { name: session.user, world }),
         link = document.createElement("a");
       link.href = URL.createObjectURL(
         new Blob([JSON.stringify(data)], { type: "application/json" }),
       );
-      link.download = `caudillos-${new Date(data.at).toISOString().slice(0, 16).replace(/[T:]/g, "-")}.json`;
+      link.download = `caudillos-${world ? world + "-" : ""}${new Date(data.at).toISOString().slice(0, 16).replace(/[T:]/g, "-")}.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
       const { town = [], player = [] } = data.tables;

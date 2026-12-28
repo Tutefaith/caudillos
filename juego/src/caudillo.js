@@ -25,7 +25,9 @@ export function shield(faction, emblem) {
   return `<svg class="shield" viewBox="0 0 64 72" aria-hidden="true"><path d="M4 3H60V36Q60 56 32 70Q4 56 4 36Z" fill="${field}" stroke="#14110f" stroke-width="3"/><g fill="${ink}" transform="translate(32 33) scale(1.05)">${symbols[emblem]}</g></svg>`;
 }
 
-export function editLeader({ accounts, modal, tile, portrait, done }) {
+/** `side` is the faction in the world on screen, once it cannot be changed from
+ * here: they already have a town, or it is chosen when arriving there. */
+export function editLeader({ accounts, modal, tile, portrait, done, side }) {
   const existing = accounts.player.caudillo;
   const draft = existing
     ? { ...existing }
@@ -75,7 +77,7 @@ export function editLeader({ accounts, modal, tile, portrait, done }) {
       existing ? "Editá tu caudillo" : "Creá tu caudillo",
       "roster",
       `
-    <button id="back-bands" type="button">${civs[draft.faction][0]}. Cambiar facción</button>
+    ${side === undefined ? `<button id="back-bands" type="button">${civs[draft.faction][0]}. Cambiar facción</button>` : `<p>${civs[side][0]}</p>`}
     <form id="leader-form">
       <div class="roster-grid">
         <section>
@@ -90,7 +92,7 @@ export function editLeader({ accounts, modal, tile, portrait, done }) {
             .map(([skill], i) => `<option value="${i + 1}">${skill}</option>`)
             .join("")}</select>
           <div id="talent" aria-live="polite"></div>
-          <div class="emblems">Escudo ${motifs.map((title, i) => `<button type="button" title="${title}" aria-label="${title}" data-emblem="${i}">${shield(draft.faction, i)}</button>`).join("")}</div>
+          <div class="emblems">Escudo ${motifs.map((title, i) => `<button type="button" title="${title}" aria-label="${title}" data-emblem="${i}">${shield(side ?? draft.faction, i)}</button>`).join("")}</div>
         </section>
       </div>
       <div id="account-status" role="status"></div>
@@ -109,7 +111,7 @@ export function editLeader({ accounts, modal, tile, portrait, done }) {
     $("#talent").textContent = skills[draft.skill][1];
     function preview() {
       $(".likeness").innerHTML =
-        portrait(draft.portrait) + shield(draft.faction, draft.emblem);
+        portrait(draft.portrait) + shield(side ?? draft.faction, draft.emblem);
       for (const field of ["portrait", "emblem"]) {
         form.querySelectorAll("[data-" + field + "]").forEach((b) => {
           const choice = Number(b.dataset[field]);
@@ -122,7 +124,7 @@ export function editLeader({ accounts, modal, tile, portrait, done }) {
       }
     }
     preview();
-    $("#back-bands").onclick = factions;
+    if ($("#back-bands")) $("#back-bands").onclick = factions;
     $("#leave-editor").onclick = existing ? done : accounts.profile;
     form.onsubmit = (e) => {
       e.preventDefault();
