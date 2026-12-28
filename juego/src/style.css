@@ -2446,6 +2446,100 @@ button.line:hover {
 button.line b {
   font-variant-numeric: tabular-nums;
 }
+/* What there is in all the towns */
+.bring .offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bring .offer > div:first-child {
+  min-width: 0;
+  font-size: 13px;
+}
+.bring .offer small {
+  display: block;
+}
+.bring .offer .party {
+  gap: 2px 10px;
+}
+.bring .offer .party .tile {
+  width: 24px;
+}
+#board .bring .offer .go {
+  width: auto;
+  flex-shrink: 0;
+  margin-top: 0;
+}
+.summed {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: 100%;
+  padding: 8px 0;
+  border-top: 1px solid var(--linea);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.summed:hover {
+  background: var(--alto);
+}
+.summed span {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.summed .tile,
+.stores .tile {
+  width: 26px;
+}
+.stores .tile {
+  margin-left: auto;
+}
+.stores {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.stores td,
+.stores thead th {
+  padding: 0 2px 8px;
+  text-align: right;
+}
+.stores td small {
+  display: block;
+  font-size: 11px;
+  color: var(--apagado);
+}
+.stores td.full {
+  color: #e8b45c;
+}
+.stores td small.falling {
+  color: #ef8a72;
+}
+.stores tbody {
+  border-top: 1px solid var(--linea);
+}
+.stores tbody th {
+  padding: 8px 0 4px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--apagado);
+}
+.stores tbody th button {
+  padding: 4px 0;
+  font-weight: 600;
+  color: var(--hueso);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stores .all td {
+  font-weight: 700;
+}
+.stores .all td small {
+  font-weight: 400;
+}
 #board input:not([type="checkbox"], [type="radio"], [type="range"]),
 #board select {
   width: 100%;
