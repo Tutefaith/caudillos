@@ -19,6 +19,8 @@ interface Ground {
   levels: number[];
   name: string;
   owner: string | null;
+  /** Villagers, since there are any. */
+  people?: number;
   res: number[];
   troops: number[];
   x: number;
@@ -105,7 +107,8 @@ export function weigh(
   }
 }
 
-/** The whole world in numbers, leaving some accounts out of them. */
+/** The whole world in numbers, leaving some accounts out of them. Settlements are
+ * counted as they were the last time something happened in them. */
 export function census(rows: Rows, since: string, out: string[], now: number) {
   const apart = new Set(out);
   const deeds = new Map<string, Deeds>();
@@ -199,8 +202,13 @@ export function census(rows: Rows, since: string, out: string[], now: number) {
 }
 export type Census = ReturnType<typeof census>;
 
-/** What one caudillo has built, for the page of a player. */
-export function sheet(rows: Rows, id: string) {
+/** What one caudillo has built, for the page of a player. `now` brings each
+ * settlement up to this moment. */
+export function sheet(
+  rows: Rows,
+  id: string,
+  now: (town: Ground) => void = () => undefined
+) {
   const [chief] = rows<{ faction: number; name: string; shield: number }>(
     "SELECT shield, json_extract(leader,'$.faction') AS faction, json_extract(leader,'$.first')||' '||json_extract(leader,'$.last') AS name FROM player WHERE id=?",
     id
@@ -208,15 +216,19 @@ export function sheet(rows: Rows, id: string) {
   return {
     chief: chief ?? null,
     towns: rows<Ground>("SELECT * FROM town WHERE owner=? ORDER BY id", id).map(
-      (t) => ({
-        city: t.city > 0,
-        name: t.name,
-        res: t.res.map(Math.floor),
-        troops: t.troops,
-        works: works(t),
-        x: t.x,
-        y: t.y,
-      })
+      (t) => {
+        now(t);
+        return {
+          city: t.city > 0,
+          name: t.name,
+          people: t.people ?? 0,
+          res: t.res.map(Math.floor),
+          troops: t.troops,
+          works: works(t),
+          x: t.x,
+          y: t.y,
+        };
+      }
     ),
   };
 }

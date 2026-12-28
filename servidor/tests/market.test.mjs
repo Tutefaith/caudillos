@@ -392,7 +392,10 @@ test("A city that falls keeps what it was offering", async (t) => {
   });
   const state = await wait(1, (s) => s.towns.length === 2);
   const won = state.towns.find((x) => x.city === city);
-  assert.deepEqual(won.res.slice(1), [PLENTY, PLENTY, PLENTY, HIDES]);
+  const [, wood, gold, ...rest] = won.res;
+  assert.deepEqual([wood, ...rest], [PLENTY, PLENTY, HIDES]);
+  // Whoever took it has to pay them from the first day.
+  assert.ok(gold <= PLENTY && gold > PLENTY / 2, gold);
   assert.equal(won.carts, CARTS);
   assert.deepEqual(state.offers, []);
   const { data } = await raw("respaldo");

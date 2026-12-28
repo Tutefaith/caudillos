@@ -1,8 +1,7 @@
 // Soldiers between settlements of the same person: from where to where, who is
 // on the way and whether there is room for them. The server decides.
-const HOME = 0,
-  HOUSES = 6,
-  FOOD = 0;
+const FOOD = 0,
+  GOLD = 2;
 const total = (list) => list.reduce((a, b) => a + b, 0);
 
 /** Which settlement they leave and which one they go to. `way` is "mandar",
@@ -33,16 +32,19 @@ export const coming = (marches, { x, y }) =>
 /** What will be missing where they arrive. They stay all the same, so this only
  * warns. Those who set out from there already have their place and their food. */
 export function strain({ rule, to, troops, marches }) {
-  if (!total(troops)) return { crowded: false, hungry: false, places: 0 };
+  if (!total(troops))
+    return { broke: false, crowded: false, hungry: false, places: 0 };
   const guests = coming(marches, to).filter((m) => m.origin !== to.id);
   const eat = (list) => total(list.map((n, i) => n * rule(7, i + 2)));
+  const earn = (list) => total(list.map((n, i) => n * rule(87, i + 2)));
   const places = Math.max(
     0,
-    rule(6, to.levels[HOUSES], to.levels[HOME]) -
-      to.mouths -
-      total(guests.map((m) => total(m.troops))),
+    to.room - to.people - to.mouths - total(guests.map((m) => total(m.troops))),
   );
   return {
+    broke:
+      to.rates[GOLD] - total(guests.map((m) => earn(m.troops))) - earn(troops) <
+      0,
     crowded: total(troops) > places,
     hungry:
       to.rates[FOOD] - total(guests.map((m) => eat(m.troops))) - eat(troops) <

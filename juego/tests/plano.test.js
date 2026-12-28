@@ -8,7 +8,6 @@ import {
   paths,
   pieces,
   SITES,
-  souls,
   spot,
   stage,
   workOf,
@@ -56,11 +55,8 @@ test("Un asentamiento crece hasta metrópoli, y con él su gente", () => {
   const seen = [1, 2, 4, 6, 8].map((n) => stage(levels(n)));
   assert.deepEqual(seen, [1, 1, 2, 3, 4]);
   assert.equal(stage([1, 1, 0, 0, 0, 1, 0, 0, 0, 0]), 0);
-  let before = 0,
-    people = 0;
+  let people = 0;
   for (let n = 1; n <= 10; n++) {
-    assert(souls(levels(n)) > before);
-    before = souls(levels(n));
     const crowd = life(1, levels(n)).agents.filter(
       (a) => a.go === "errand",
     ).length;

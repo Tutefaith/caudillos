@@ -16,7 +16,9 @@ const town = (id, troops, more = {}) => ({
   troops,
   levels: [1, 0, 0, 0, 0, 0, 0],
   mouths: troops.reduce((a, b) => a + b, 0),
-  rates: [100, 0, 0, 0, 0],
+  people: 10,
+  room: 30,
+  rates: [100, 0, 100, 0, 0],
   ...more,
 });
 const march = (more = {}) => ({
@@ -66,11 +68,12 @@ test("Se ve la tropa que viene a cada pueblo, y sólo la tropa", () => {
   );
 });
 test("Avisa si allá no hay lugar o no alcanza la comida", () => {
-  const room = rule(6, 0, 1),
-    to = town(1, [room - 5, 0, 0, 0]);
+  // Ten villagers and fifteen lancers leave room for five more.
+  const to = town(1, [15, 0, 0, 0]);
   const ask = (troops, marches = [], more = {}) =>
     strain({ rule, to: { ...to, ...more }, troops, marches });
   assert.deepEqual(ask([5, 0, 0]), {
+    broke: false,
     crowded: false,
     hungry: false,
     places: 5,
@@ -80,10 +83,15 @@ test("Avisa si allá no hay lugar o no alcanza la comida", () => {
   assert.equal(ask([3, 0, 0], [march()]).places, 2);
   assert.equal(ask([3, 0, 0], [march()]).crowded, true);
   assert.equal(ask([3, 0, 0], [march({ origin: 1 })]).places, 5);
-  const rates = [rule(7, 2) * 3, 0, 0, 0, 0];
+  const rates = [rule(7, 2) * 3, 0, 100, 0, 0];
   assert.equal(ask([3, 0, 0], [], { rates }).hungry, false);
   assert.equal(ask([4, 0, 0], [], { rates }).hungry, true);
   assert.equal(ask([1, 0, 0], [march()], { rates }).hungry, true);
+  // They have to be paid there too.
+  const poor = [100, 0, rule(87, 2) * 3, 0, 0];
+  assert.equal(ask([3, 0, 0], [], { rates: poor }).broke, false);
+  assert.equal(ask([4, 0, 0], [], { rates: poor }).broke, true);
+  assert.equal(ask([0, 0, 2], [], { rates: poor }).broke, true);
   // A caudillo alone neither eats nor needs a house.
   assert.equal(ask([0, 0, 0], [], { rates: [-9, 0, 0, 0, 0] }).hungry, false);
 });

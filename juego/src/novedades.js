@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-7",
+    title: "Tus pueblos ahora tienen gente",
+    items: [
+      {
+        title: "Aldeanos, conchabados y soldados",
+        text: "Los soldados salen de tus aldeanos y cobran en oro. Con los que sobran podés conchabar gente en una obra, que es tomarla a sueldo para que rinda más. Si reclutás de más, faltan brazos en el campo. Ya tenés tus pueblos llenos, y por 48 horas nadie se va por falta de paga. Tocá la gente, arriba, para ver las cuentas.",
+        video: AT + "2026-12-28-7-gente.mp4",
+        poster: AT + "2026-12-28-7-gente.jpg",
+        alt: "En la chacra de Rincón se suman conchabados y se ve cuánto alimento más dan y cuánto oro cobran. Después se abre el panel de la gente.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-6",
     title: "Mové tu tropa de un pueblo a otro",
     items: [
