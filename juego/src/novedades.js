@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-3",
+    title: "Escondé el panel y mirá más pueblo",
+    items: [
+      {
+        title: "Una flecha para el panel",
+        text: "Tocá la flecha del borde, o la P en el teclado, y el panel se esconde: queda más lugar para el pueblo, el campo y el mapa. Vuelve con la ficha de lo que toques y se va al cerrarla. Si te atacan o hay una batalla para dirigir, la flecha te avisa. La idea salió del Discord.",
+        video: AT + "2026-12-29-3-panel.mp4",
+        poster: AT + "2026-12-29-3-panel.jpg",
+        alt: "Se toca la flecha del borde y el panel de la derecha se esconde: el pueblo pasa al centro y ocupa toda la pantalla. Al tocar el cuartel, el panel vuelve con su ficha, y al cerrarla se esconde otra vez.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-2",
     title: "Quién trabaja en tu pueblo",
     items: [

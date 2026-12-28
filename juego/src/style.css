@@ -1918,8 +1918,14 @@ kbd {
   text-decoration: underline;
 }
 #realm {
+  /* What the board takes from the right, which is nothing while it is away. */
+  --ancho: 312px;
+  --tapa: var(--ancho);
   position: absolute;
   inset: 0;
+}
+#realm.folded {
+  --tapa: 0px;
 }
 #realm button,
 #realm select,
@@ -2254,7 +2260,7 @@ kbd {
 #places {
   position: absolute;
   top: 56px;
-  left: calc(50% - 156px);
+  left: calc(50% - var(--tapa) / 2);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -2337,7 +2343,7 @@ kbd {
   right: 0;
   top: 45px;
   bottom: 0;
-  width: 312px;
+  width: var(--ancho);
   padding: 16px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -2346,6 +2352,101 @@ kbd {
   box-shadow: 0 0 12px #0008;
   pointer-events: auto;
   touch-action: pan-y;
+  transition: translate 0.18s ease-out;
+}
+/* Away: out of the screen, and also of the keyboard. */
+.folded #board {
+  translate: 100% 0;
+  visibility: hidden;
+  box-shadow: none;
+  transition:
+    translate 0.18s ease-in,
+    visibility 0s 0.18s;
+}
+/* The tab that puts it away, on its edge, and what cannot wait. */
+#asa {
+  position: absolute;
+  top: calc(50% - 6px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  translate: calc(-1 * var(--tapa)) 0;
+  transition: translate 0.18s ease-out;
+}
+#asa button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 1px solid #0c0a08;
+  border-right: 0;
+}
+#asa button:focus-visible {
+  outline-offset: -3px;
+}
+#r-fold {
+  width: 26px;
+  height: 56px;
+  background: var(--panel);
+  box-shadow: -2px 0 7px #0006;
+  color: var(--apagado);
+}
+#r-fold:hover {
+  background: var(--alto);
+  color: var(--hueso);
+}
+/* A finger needs more than what is seen. */
+#r-fold::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -18px;
+}
+.folded #r-fold svg {
+  rotate: 180deg;
+}
+#r-signal {
+  min-width: 64px;
+  min-height: 56px;
+  align-content: center;
+  gap: 2px;
+  padding: 5px 7px;
+  background: var(--panel);
+  box-shadow: -2px 2px 7px #0006;
+  font-size: 12px;
+  line-height: 1.2;
+}
+#r-signal svg {
+  color: #e8b45c;
+}
+#r-signal:hover {
+  background: var(--alto);
+}
+#r-signal.danger {
+  background: #8c2a1d;
+  font-weight: 700;
+}
+#r-signal.danger:hover {
+  background: #a03323;
+}
+#r-signal.danger svg {
+  color: inherit;
+}
+#r-signal time {
+  font-variant-numeric: tabular-nums;
+}
+#r-signal b {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 9px;
+  background: var(--hueso);
+  color: var(--tinta);
+}
+#board .urgent {
+  margin-bottom: 14px;
+  padding-right: 24px;
 }
 #board.busy {
   cursor: progress;
@@ -3285,7 +3386,7 @@ button.line b {
 /* Reports */
 #news {
   position: absolute;
-  inset: 45px 312px 0 0;
+  inset: 45px var(--tapa) 0 0;
   padding: 28px 36px 100px;
   overflow: auto;
   background: var(--tinta);
@@ -3355,7 +3456,7 @@ button.line b {
 /* Talking: rooms above, lines and where to write below */
 #talk {
   position: absolute;
-  inset: 45px 312px 0 0;
+  inset: 45px var(--tapa) 0 0;
   display: flex;
   flex-direction: column;
   padding: 0 0 65px;
@@ -4030,12 +4131,12 @@ button.line b {
   #r-score {
     position: absolute;
     top: 96px;
-    right: 320px;
+    right: calc(var(--tapa) + 8px);
     height: 32px;
     background: #171411d0;
   }
   #r-era {
-    right: 362px;
+    right: calc(var(--tapa) + 50px);
     padding: 0 9px;
     font-size: 15px;
   }
@@ -4167,7 +4268,7 @@ button.line b {
   /* Next to the board, which is a column there. */
   #r-era,
   #r-score {
-    right: 276px;
+    right: calc(var(--tapa) + 6px);
   }
   #r-find {
     right: auto;
@@ -4209,8 +4310,59 @@ button.line b {
     inset: 45px 0 56px;
     padding: 20px 16px 40px;
   }
-  #news ~ #board {
+  /* It goes down behind the tabs, and comes at once under the finger. */
+  #board,
+  #asa {
     transition: none;
+  }
+  .folded #board {
+    translate: 0 100%;
+  }
+  #asa {
+    top: auto;
+    right: auto;
+    bottom: 56px;
+    left: 8px;
+    flex-direction: row;
+    translate: 0 calc(-1 * var(--tablero, 0px));
+  }
+  .folded #asa {
+    translate: none;
+    transition: translate 0.18s ease-in;
+  }
+  #asa button {
+    border-width: 1px 1px 0;
+    border-color: #4a4136;
+  }
+  #r-fold {
+    width: 56px;
+    height: 30px;
+    box-shadow: 0 -2px 7px #0006;
+  }
+  #r-fold::before {
+    inset: -16px 0 0 -8px;
+  }
+  #r-fold svg {
+    rotate: 90deg;
+  }
+  .folded #r-fold {
+    height: 44px;
+  }
+  .folded #r-fold::before {
+    inset: 0 0 0 -8px;
+  }
+  .folded #r-fold svg {
+    rotate: -90deg;
+  }
+  #asa #r-signal {
+    display: flex;
+    min-height: 44px;
+    gap: 6px;
+    padding: 0 12px;
+  }
+  #r-signal b {
+    left: auto;
+    right: -7px;
   }
   #talk {
     inset: 45px 0 56px;
@@ -4229,14 +4381,27 @@ button.line b {
     padding-left: 16px;
     padding-right: 16px;
   }
-  #realm:has(:is(#news, #talk):not([hidden])) #board {
+  #realm:has(:is(#news, #talk):not([hidden])) :is(#board, #asa) {
     display: none;
   }
 }
 @media (max-width: 860px) and (orientation: landscape) {
+  #realm {
+    --ancho: 270px;
+  }
   #board {
-    width: 270px;
     padding: 12px;
+  }
+  /* Between the date and the notices. */
+  #asa {
+    top: 138px;
+  }
+  #r-signal {
+    min-height: 52px;
+  }
+  .folded #news,
+  .folded #talk :is(.lines, .sheet, form, .state, .closed) {
+    padding-right: 76px;
   }
   #tabs button {
     width: 84px;
@@ -4248,7 +4413,7 @@ button.line b {
     padding: 16px 16px 70px;
   }
   #talk {
-    inset: 45px 270px 0 0;
+    inset: 45px var(--tapa) 0 0;
     padding-bottom: 53px;
   }
   #talk .bar {
@@ -4900,7 +5065,9 @@ details.pass summary {
    Only over the town and the map, and never with something else to attend to. */
 #tarjeta {
   position: absolute;
-  right: 312px;
+  right: 0;
+  translate: calc(-1 * var(--tapa)) 0;
+  transition: translate 0.18s ease-out;
   bottom: 0;
   width: 268px;
   padding: 2px 14px 14px;
@@ -4991,11 +5158,12 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   }
 }
 @media (max-width: 860px) and (orientation: landscape) {
-  #tarjeta {
-    right: 270px;
-  }
   #tarjeta:not(.chica) {
+    right: 44px;
     bottom: 53px;
+  }
+  .folded:has(#r-signal:not([hidden])) #tarjeta:not(.chica) {
+    display: none;
   }
   #tarjeta.chica button {
     width: 84px;
@@ -5015,6 +5183,7 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   #tarjeta:not(.chica) {
     right: env(safe-area-inset-right, 0px);
     bottom: calc(56px + var(--tablero, 32%));
+    translate: none;
     width: 248px;
     padding: 0 12px 12px;
   }
@@ -5030,7 +5199,11 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
     gap: 2px;
     font-size: 11px;
   }
-  .boarded #tarjeta {
+  .folded #tarjeta {
+    bottom: 56px;
+  }
+  .boarded #tarjeta,
+  .folded:has(#r-signal:not([hidden])) #tarjeta:not(.chica) {
     display: none;
   }
 }
