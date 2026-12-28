@@ -9,6 +9,7 @@ import { betterAuth } from "better-auth";
 import { isAPIError } from "better-auth/api";
 import { username } from "better-auth/plugins/username";
 import engine from "../../reglas/engine.wasm?url&inline";
+import { settings } from "./avisos";
 import { chat, chatRoom } from "./charla";
 import { christen, googleOptions, hasGoogle, join } from "./google";
 import {
@@ -74,6 +75,7 @@ const PRIVATE = new Set([
   "delete",
   "engine",
   "caudillo",
+  "avisos",
   "mundo",
   "mundos",
   "pulso",
@@ -124,6 +126,8 @@ interface Command {
   caudilloRevision?: number;
   code?: string;
   days?: number;
+  /** Where the browser of a phone is told things. */
+  device?: unknown;
   /** Count again now, instead of what was counted a moment ago. */
   fresh?: boolean;
   /** The label of the link somebody came by. */
@@ -141,6 +145,8 @@ interface Command {
   season?: number;
   /** The landing has counted this visit already. */
   seen?: boolean;
+  /** What that phone wants to hear about. */
+  wants?: unknown;
   /** The player a page of the panel is about. */
   who?: string;
   /** The world it is about. Without one, the first. */
@@ -921,6 +927,35 @@ async function newcomer(
     : error("Esa cuenta ya tiene otro Google vinculado.", 409);
 }
 
+/** What to tell the phone they are using. */
+async function devices(env: Bindings, input: Command, user: Player) {
+  const state = await settings(env, user.id, input);
+  return state
+    ? reply({ ...state, user: user.name })
+    : error("Este navegador no puede recibir avisos del juego.");
+}
+
+/** What only needs to know who asks. */
+const TASKS: Record<
+  string,
+  (env: Bindings, input: Command, user: Player) => Promise<Response>
+> = {
+  anfitrion: async (env, input, user) =>
+    reply({
+      ...(await hostFor(env, user.id, input.world)),
+      user: user.name,
+    }),
+  avisos: devices,
+  caudillo: (...all) => changeLeader(...all),
+  invitar: async (env, input, user) =>
+    reply({
+      ...(await invitations(env, user.id, input.act)),
+      user: user.name,
+    }),
+  mundos: (env, _, user) => doors(env, user),
+  save: saveGame,
+};
+
 async function authenticated(
   env: Bindings,
   action: string,
@@ -976,22 +1011,9 @@ async function authenticated(
     const { expiresAt } = session.session;
     return playWorld(env, input, user, passOf(headers, expiresAt));
   }
-  if (action === "mundos") {
-    return doors(env, user);
-  }
-  if (action === "anfitrion") {
-    const seen = await hostFor(env, user.id, input.world);
-    return reply({ ...seen, user: user.name });
-  }
-  if (action === "invitar") {
-    const all = await invitations(env, user.id, input.act);
-    return reply({ ...all, user: user.name });
-  }
-  if (action === "caudillo") {
-    return changeLeader(env, input, user);
-  }
-  if (action === "save") {
-    return saveGame(env, input, user);
+  const task = TASKS[action];
+  if (task) {
+    return task(env, input, user);
   }
   return reply(await profile(env, user, action === "load"));
 }

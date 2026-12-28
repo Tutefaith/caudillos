@@ -3,6 +3,7 @@ import type {
   SqlStorage,
   SqlStorageValue,
 } from "@cloudflare/workers-types";
+import { type Notice, notify } from "./avisos";
 import type { Fight, Side } from "./batalla";
 import {
   backwards,
@@ -17,8 +18,9 @@ import { census, DEEDS, deed, type Rows, recall, sheet, weigh } from "./censo";
 import type { Bindings } from "./cuentas";
 import { Church, FAITHFUL, type Mission } from "./iglesia";
 import { SCORE, Score, seasonDay } from "./marcador";
+import { stumble } from "./metricas";
 import { type Outcome, reckon, rule, type Troops } from "./motor";
-import { elective, type Realm, seasons, turnOf } from "./mundos";
+import { elective, MAIN, type Realm, seasons, turnOf } from "./mundos";
 import {
   beside,
   cellOf,
@@ -138,6 +140,10 @@ const HIDES = 4;
 const DEALER = 3;
 const OFFERS = 5;
 const OPEN = 48 * HOUR;
+/** Loads that each market may have going out on their own. */
+const CONVOYS = 5;
+/** Hours between two of them. The last one goes out at the same time every day. */
+const EVERY = [1, 2, 3, 4, 6, 8, 12, 24];
 /** Kinds of post, as in rules 53 to 56. */
 const LOOKOUT = 1;
 const OUTPOST = 2;
@@ -153,6 +159,27 @@ const OLD_SIGHT = 25;
 const PICTURE = 60_000;
 /** What a town that existed before the hides finds in its store. */
 const OLD_HIDES = 600;
+
+/** With the game open, a page says so every half a minute at least. */
+const GLANCE = 45_000;
+/** Between one notice about a store and the next. */
+const SPARE = 6 * HOUR;
+/** How the works and the goods are called in a notice. */
+const WORK_NAMES = [
+  "Comandancia",
+  "Chacra",
+  "Aserradero",
+  "Mina",
+  "Cantera",
+  "Galpón",
+  "Casas",
+  "Cuartel",
+  "Mangrullo",
+  "Mercado",
+  "Vaquería",
+  "Posta",
+];
+const GOOD_NAMES = ["alimento", "madera", "oro", "piedra", "cueros"];
 
 type Army = [number, number, number, number];
 type Goods = [number, number, number, number, number];
@@ -245,6 +272,8 @@ interface March {
   play: number;
   /** The way it follows. Those who left before the roads have none. */
   trip: {
+    /** One of the loads that leave again and again. Nobody is told of each. */
+    auto?: boolean;
     /** Somebody who goes back as soon as they rest. */
     mail?: boolean;
     /** Milliseconds that each cell of open ground takes. */
@@ -342,6 +371,22 @@ interface Stall extends Happening {
   levels: number[];
   name: string;
   user: string;
+}
+/** Goods that leave for another town of the same person again and again. */
+interface Convoy {
+  /** When the next one leaves. */
+  at: number;
+  every: number;
+  id: number;
+  loot: Goods;
+  owner: string;
+  pass: string;
+  /** How much the last one took, or -1 if none has left. */
+  sent: number;
+  target: number;
+  town: number;
+  /** What kept the last one from taking everything. */
+  why: "" | "carretas" | "galpon" | "lleno";
 }
 interface Job {
   done: number;
@@ -474,7 +519,11 @@ CREATE INDEX IF NOT EXISTS happening_owner ON happening (owner);
 CREATE INDEX IF NOT EXISTS happening_town ON happening (town);
 CREATE INDEX IF NOT EXISTS happening_land ON happening (province);
 CREATE INDEX IF NOT EXISTS happening_kind ON happening (kind);
+CREATE TABLE IF NOT EXISTS convoy (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, town INTEGER NOT NULL, target INTEGER NOT NULL, loot TEXT NOT NULL, every INTEGER NOT NULL, at INTEGER NOT NULL, pass TEXT NOT NULL, sent INTEGER NOT NULL, why TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS convoy_at ON convoy (at);
+CREATE INDEX IF NOT EXISTS convoy_owner ON convoy (owner);
 CREATE TABLE IF NOT EXISTS era (start INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS lleno (town INTEGER PRIMARY KEY, goods TEXT NOT NULL, at INTEGER NOT NULL);
 ${SCORE}
 ${PACT}
 ${BOND}
@@ -607,6 +656,10 @@ export class Mundo {
   private readonly guests = new Map<string, { seat: Seat; until: number }>();
   /** Where each one was last seen. Only for the staff, and never stored. */
   private readonly seen = new Map<string, Sight>();
+  /** What has to reach the phones, once what it tells is stored. */
+  private outbox: Notice[] = [];
+  /** Attacks that somebody already heard about, and when. */
+  private readonly alerts = new Map<string, number>();
   /** Rows read since it woke up. The plan of the server pays for them. */
   private reads = 0;
   private picture:
@@ -624,6 +677,8 @@ export class Mundo {
   private gates: Map<number, { post: number; t: number }> | undefined;
   /** What each caudillo remembers of what is out of sight. */
   private readonly minds = new Map<string, Memory>();
+  /** The next load that leaves on its own, or null if there is none. */
+  private convoy: Due | null | undefined;
   /** The offers of every market, until one of them changes. */
   private stalls: Stall[] | undefined;
   /** The points of each faction, and who gave them. */
@@ -702,10 +757,12 @@ export class Mundo {
       // Either everything an order does is stored, or nothing is.
       if (now < this.next) {
         this.ctx.storage.transactionSync(() => this.run(now));
+        this.send();
       }
       const result = this.ctx.storage.transactionSync(() =>
         this.answer(action, body as never, now)
       );
+      this.send();
       return Response.json(result ?? {});
     } catch (cause) {
       // What was undone must not be remembered.
@@ -719,7 +776,24 @@ export class Mundo {
     }
   }
 
+  /** What was told goes out to the phones. The world does not wait for it. */
+  private send() {
+    const { outbox, realm } = this;
+    if (!outbox.length) {
+      return;
+    }
+    this.outbox = [];
+    const other = realm && realm.id !== MAIN ? realm : undefined;
+    this.ctx.waitUntil(
+      notify(this.env, outbox, other).catch((cause) =>
+        stumble(this.env.DOMINIOS_DB, `Avisos: ${cause}`).catch(() => undefined)
+      )
+    );
+  }
+
   private forgetAll() {
+    this.outbox = [];
+    this.alerts.clear();
     this.gains.clear();
     this.score.drop();
     this.reign.drop();
@@ -731,6 +805,7 @@ export class Mundo {
     this.picture = undefined;
     this.roster = undefined;
     this.watches = undefined;
+    this.convoy = undefined;
     this.stalls = undefined;
   }
 
@@ -752,6 +827,7 @@ export class Mundo {
     }
     try {
       this.ctx.storage.transactionSync(() => this.run(Date.now()));
+      this.send();
     } catch (cause) {
       this.forgetAll();
       throw cause;
@@ -830,6 +906,8 @@ export class Mundo {
         return sheet(this.reader, body.id, (town) =>
           this.grow(town as Town, now)
         );
+      case "galpones":
+        return this.storesOf(body.ids, now);
       case "cierre":
         return { next: this.next };
       case "recuerdos":
@@ -1132,7 +1210,11 @@ export class Mundo {
 
   /** The first thing that has to be done about whatever is kept in memory. */
   private errand() {
-    let first: Due | undefined;
+    this.convoy ??=
+      this.rows<Due>(
+        "SELECT 'convoy' AS kind, id, at AS t FROM convoy ORDER BY at LIMIT 1"
+      )[0] ?? null;
+    let first = this.convoy ?? undefined;
     for (const { due, id } of this.posts().values()) {
       if (!first || due < first.t) {
         first = { id: String(id), kind: "post", t: due };
@@ -1188,6 +1270,8 @@ export class Mundo {
       this.turn(Number(id), t);
     } else if (kind === "happening") {
       this.pass(Number(id), t);
+    } else if (kind === "convoy") {
+      this.loadUp(Number(id), t);
     } else if (kind === "fate") {
       this.visit(id, t);
     } else {
@@ -1389,12 +1473,117 @@ export class Mundo {
       if (job.what === SHOP) {
         this.stalls = undefined;
       }
+      this.boast(town, job);
     } else if (job.kind === "chasqui") {
       town.riders += 1;
     } else {
       town.troops[job.what - 2] += 1;
     }
     this.store(town);
+  }
+
+  // What reaches a phone -------------------------------------------------------
+
+  /** Whoever has the game open sees it there. */
+  private isHere(id: string, now: number) {
+    return now - (this.seen.get(id)?.at ?? 0) < GLANCE;
+  }
+
+  /** Somebody set out against a town or a post, or turned towards it. */
+  private alert(id: number) {
+    const march = this.marches().get(id);
+    if (march?.kind !== "ataque") {
+      return;
+    }
+    const { arrive, owner, x, y } = march;
+    const place = this.townAt(x, y) ?? this.postAt(x, y);
+    if (!place?.owner || place.owner === owner) {
+      return;
+    }
+    // Sending an army and calling it back must not keep a phone ringing.
+    const key = `${owner} ${place.owner} ${cellOf(x, y)}`;
+    const now = Date.now();
+    if (now - (this.alerts.get(key) ?? 0) < BUNCH) {
+      return;
+    }
+    if (this.alerts.size > GUESTS) {
+      this.alerts.clear();
+    }
+    this.alerts.set(key, now);
+    this.outbox.push({
+      at: arrive,
+      body: `${this.player(owner)?.user ?? alias(owner)}. Llegada: {hora}.`,
+      kind: "ataque",
+      owner: place.owner,
+      tag: `ataque-${id}`,
+      title: `Viene un ataque a ${place.name}`,
+    });
+  }
+
+  private boast(town: Town, job: Job) {
+    const now = Date.now();
+    // After a while without the world, what ended long ago is not news.
+    if (town.owner && !this.isHere(town.owner, now) && now - job.done < HOUR) {
+      this.outbox.push({
+        body: `Nivel ${town.levels[job.what]}. Ya podés empezar otra obra.`,
+        kind: "obra",
+        owner: town.owner,
+        tag: `obra-${town.id}`,
+        title: `${WORK_NAMES[workOf(town.land, job.what)]} de ${town.name}: obra terminada`,
+      });
+    }
+  }
+
+  /** Looks at the stores of those who asked, and tells what filled up since the
+   * last time. */
+  private storesOf(ids: string[], now: number) {
+    for (const id of ids) {
+      const news = this.townsOf(id).flatMap((town) => {
+        const full = this.filled(town, this.isHere(id, now), now);
+        return full.length
+          ? `${town.name}: ${full.map((r) => GOOD_NAMES[r]).join(", ")}.`
+          : [];
+      });
+      if (news.length) {
+        this.outbox.push({
+          body: news.join(" "),
+          kind: "galpon",
+          owner: id,
+          tag: "galpon",
+          title:
+            news.length > 1 ? "Se llenaron galpones" : "Se llenó el galpón",
+        });
+      }
+    }
+  }
+
+  /** The goods that do not fit any more in a store, if there is one its owner
+   * was not told about. What they saw with their own eyes is not told. */
+  private filled(town: Town, isSeen: boolean, now: number): number[] {
+    this.grow(town, now);
+    const cap = rule(4, town.levels[STORE]);
+    const full = town.res.flatMap((v, r) => (v >= cap ? [r] : []));
+    const [row] = this.rows<{ at: number; goods: string }>(
+      "SELECT goods, at FROM lleno WHERE town=?",
+      town.id
+    );
+    const { at, goods: before } = row ?? { at: 0, goods: "[]" };
+    const known: number[] = JSON.parse(before);
+    const isNews = !isSeen && full.some((r) => !known.includes(r));
+    // Several goods fill up one after the other: they are told together. Nor
+    // does it ring each time that a little is spent.
+    if (isNews && now - at < SPARE) {
+      return [];
+    }
+    if (JSON.stringify(full) !== before) {
+      this.sql.exec(
+        "INSERT INTO lleno (town,goods,at) VALUES (?1,?2,?3) ON CONFLICT(town) DO UPDATE SET goods=?2, at=?3",
+        town.id,
+        JSON.stringify(full),
+        isNews ? now : at
+      );
+    }
+    return isNews ? full : [];
   }
 
   // Orders --------------------------------------------------------------------
@@ -1553,6 +1742,12 @@ export class Mundo {
         break;
       case "enviar":
         this.trade(player, mine(), order, now);
+        break;
+      case "programar":
+        this.schedule(player, mine(), order, now);
+        break;
+      case "suspender":
+        this.suspend(id, order);
         break;
       case "cambiar":
         this.exchange(player, mine(), order, now);
@@ -2110,7 +2305,7 @@ export class Mundo {
     back?: { lasts: number; mail?: boolean; route: Route }
   ) {
     const side = this.player(march.owner)?.leader.faction;
-    const { paid, pass, prey } = march.trip ?? {};
+    const { auto, paid, pass, prey } = march.trip ?? {};
     // Whoever goes after somebody already counted the times they live in.
     const pace = prey
       ? plain
@@ -2143,6 +2338,7 @@ export class Mundo {
           back?.lasts ?? Math.round((cost * pace * 1000) / this.haste)
         ),
       JSON.stringify({
+        auto,
         mail: back?.mail,
         pace: Math.round((pace * 1000) / this.haste),
         paid,
@@ -2153,6 +2349,7 @@ export class Mundo {
       })
     );
     this.track(id);
+    this.alert(id);
     return id;
   }
 
@@ -2936,6 +3133,7 @@ export class Mundo {
       id
     );
     this.track(id);
+    this.alert(id);
   }
 
   /** A chasqui is called back, or stops doing his run. */
@@ -3914,12 +4112,8 @@ export class Mundo {
     );
   }
 
-  private trade(
-    player: Player,
-    town: Town,
-    order: Record<string, unknown>,
-    now: number
-  ) {
+  /** Another town of the same person, and what to take there. */
+  private cargo(player: Player, town: Town, order: Record<string, unknown>) {
     const target = natural(order.to, 1e9) ? this.town(order.to) : undefined;
     if (!target || target.owner !== player.id || target.id === town.id) {
       return refuse("Elegí otro asentamiento tuyo.");
@@ -3934,20 +4128,41 @@ export class Mundo {
     if (!(naturals(load, YIELDS.length, 1e6) && sum(load))) {
       return refuse("Elegí cuánto mandar.");
     }
+    return { load: load as Goods, target };
+  }
+
+  private trade(
+    player: Player,
+    town: Town,
+    order: Record<string, unknown>,
+    now: number
+  ) {
+    const { load, target } = this.cargo(player, town, order);
     this.haul(town, sum(load));
-    this.pay(town, load);
+    this.ship(player, town, target, load, { pass: readPass(order.paso) }, now);
+  }
+
+  private ship(
+    player: Player,
+    town: Town,
+    target: Town,
+    loot: Goods,
+    trip: March["trip"],
+    now: number
+  ) {
+    this.pay(town, loot);
     this.depart(
       {
         fx: town.x,
         fy: town.y,
         hero: 0,
         kind: "comercio",
-        loot: load as Goods,
+        loot,
         name: "",
         origin: town.id,
         owner: player.id,
         play: 0,
-        trip: { pass: readPass(order.paso) },
+        trip,
         troops: [0, 0, 0, 0],
         x: target.x,
         y: target.y,
@@ -3955,6 +4170,136 @@ export class Mundo {
       rule(12, 0, player.leader.faction, 0),
       now
     );
+  }
+
+  // Loads that leave on their own ---------------------------------------------
+
+  /** Hours of the clock on the wall, which are the same in every world. */
+  private spaced(hours: number) {
+    return Math.round((hours * HOUR) / this.rush);
+  }
+
+  /** From now on some goods leave every few hours, the first ones at once, or
+   * every day at the time they ask for. */
+  private schedule(
+    player: Player,
+    town: Town,
+    order: Record<string, unknown>,
+    now: number
+  ) {
+    const { load, target } = this.cargo(player, town, order);
+    const { every, first = now } = order;
+    if (!EVERY.some((n) => n === every)) {
+      return refuse("Elegí cada cuánto mandar.");
+    }
+    if (
+      !natural(first, Number.MAX_SAFE_INTEGER) ||
+      first < now - this.spaced(24) ||
+      first > now + this.spaced(24)
+    ) {
+      return refuse("Elegí a qué hora mandar.");
+    }
+    const most = rule(21, town.levels[SHOP]);
+    if (!town.levels[SHOP] || sum(load) > most) {
+      refuse(
+        town.levels[SHOP]
+          ? `En tus carretas entran ${most} por viaje.`
+          : "Necesitás un mercado."
+      );
+    }
+    const others = this.convoysOf(player.id).filter((c) => c.town === town.id);
+    if (others.length >= CONVOYS) {
+      refuse(`Ese mercado ya tiene ${CONVOYS} envíos programados.`);
+    }
+    // A clock that is behind asks for a time that has just gone by.
+    const start = first < now - 60_000 ? first + this.spaced(24) : first;
+    const [{ id }] = this.rows<{ id: number }>(
+      "INSERT INTO convoy (owner,town,target,loot,every,at,pass,sent,why) VALUES (?,?,?,?,?,?,?,-1,'') RETURNING id",
+      player.id,
+      town.id,
+      target.id,
+      JSON.stringify(load),
+      every as number,
+      Math.max(start, now),
+      readPass(order.paso)
+    );
+    this.convoy = undefined;
+    if (start <= now) {
+      this.loadUp(id, now);
+    }
+  }
+
+  private dropConvoy(id: number) {
+    this.sql.exec("DELETE FROM convoy WHERE id=?", id);
+    this.convoy = undefined;
+  }
+
+  private convoysOf(owner: string) {
+    return this.rows<Convoy>(
+      "SELECT * FROM convoy WHERE owner=? ORDER BY id",
+      owner
+    );
+  }
+
+  private suspend(owner: string, order: Record<string, unknown>) {
+    const found = this.convoysOf(owner).find((c) => c.id === order.convoy);
+    if (!found) {
+      return refuse("Ese envío ya no está.");
+    }
+    this.dropConvoy(found.id);
+  }
+
+  /** What still fits in the store of a town, with what is on its way there.
+   * Whatever is over that would be lost. */
+  private space(town: Town) {
+    const cap = rule(4, town.levels[STORE]);
+    const coming = this.heading(town.x, town.y)
+      .filter((m) => m.kind === "comercio" || m.kind === "venta")
+      .reduce((all, { loot }) => add(all, loot), nothing());
+    return goods((r) => Math.max(0, Math.floor(cap - town.res[r] - coming[r])));
+  }
+
+  /** The time has come for one of them. It takes what there is, up to what fits
+   * there and in the carts that are free, and nobody goes hungry because of it. */
+  private loadUp(id: number, now: number) {
+    const [convoy] = this.rows<Convoy>("SELECT * FROM convoy WHERE id=?", id);
+    const { every, loot, owner, pass } = convoy;
+    const player = this.player(owner);
+    const town = this.town(convoy.town);
+    const target = this.town(convoy.target);
+    if (!player || town?.owner !== owner || target?.owner !== owner) {
+      this.dropConvoy(id);
+      return;
+    }
+    this.settle(town, now);
+    this.settle(target, now);
+    const eaten = Math.max(0, -this.grow(town, now).rates[0]);
+    const kept = only(0, (eaten * HUNGER) / HOUR);
+    const there = goods((r) =>
+      Math.max(0, Math.min(loot[r], Math.floor(town.res[r] - kept[r])))
+    );
+    const space = this.space(target);
+    const fit = goods((r) => Math.min(there[r], space[r]));
+    const part = Math.min(1, this.carts(town) / Math.max(1, sum(fit)));
+    const load = goods((r) => Math.floor(fit[r] * part));
+    let why: Convoy["why"] = sum(there) < sum(loot) ? "galpon" : "";
+    if (part < 1) {
+      why = "carretas";
+    } else if (sum(fit) < sum(there)) {
+      why = "lleno";
+    }
+    this.sql.exec(
+      "UPDATE convoy SET at=?, sent=?, why=? WHERE id=?",
+      now + this.spaced(every),
+      sum(load),
+      why,
+      id
+    );
+    this.convoy = undefined;
+    if (sum(load)) {
+      const trip = { auto: true, pass: readPass(pass) };
+      this.ship(player, town, target, load, trip, now);
+    }
   }
 
   /** What the carts of a market can still take. Those on the road, and those
@@ -4448,7 +4793,10 @@ export class Mundo {
     if (march.hero) {
       this.storeHero({ ...player, home: town.id });
     }
-    if (march.kind === "comercio" || march.kind === "refuerzo") {
+    if (
+      (march.kind === "comercio" && !march.trip.auto) ||
+      march.kind === "refuerzo"
+    ) {
       this.report(player.id, now, {
         kind: march.kind,
         loot: march.loot,
@@ -5459,6 +5807,7 @@ export class Mundo {
       JSON.stringify(march.trip)
     );
     this.track(id);
+    this.alert(id);
   }
 
   // The nations -----------------------------------------------------------------
@@ -6131,6 +6480,8 @@ export class Mundo {
     this.peoples.forget(id);
     this.church.forget(id);
     this.sql.exec("DELETE FROM happening WHERE owner=?", id);
+    this.sql.exec("DELETE FROM convoy WHERE owner=?", id);
+    this.convoy = undefined;
     this.sql.exec("DELETE FROM hazana WHERE owner=?", id);
     this.seen.delete(id);
     this.sql.exec("DELETE FROM player WHERE id=?", id);
@@ -6386,6 +6737,7 @@ export class Mundo {
     return {
       alarms,
       battles,
+      convoys: this.convoysOf(id).map(({ owner: _, pass: __, ...c }) => c),
       deals: this.rows<Happening>(
         "SELECT * FROM happening WHERE kind='trato' AND owner=?",
         id

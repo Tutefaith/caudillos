@@ -9,9 +9,10 @@ import {
 import { answered, invitation, invited as called, sender } from "./convite.js";
 import { civs, maps, safe } from "./game.js";
 import { meter } from "./medidor.js";
-import { chosen, keep, keepsake, kept, MAIN } from "./mundos.js";
+import { asked, chosen, keep, keepsake, kept, MAIN } from "./mundos.js";
 import { arrive, origin, settle } from "./origen.js";
 import { at, forgets, leaves, marked, plays, seen } from "./puerta.js";
+import { silence } from "./push.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -63,7 +64,7 @@ export function playerAccounts({
     // The world they are in, among the open ones.
     place = MAIN,
     // The one they asked for, also in a browser that cannot remember it.
-    picked = kept(),
+    picked = asked() ?? kept(),
     // Whether this server lets people in with Google, and whether who came
     // from there still has to choose a name.
     google = false,
@@ -313,6 +314,7 @@ export function playerAccounts({
       run(async () => {
         const result = await request(action, body);
         if (remove) {
+          await silence();
           leaves();
           notice("Cuenta eliminada");
           return;
@@ -420,12 +422,16 @@ export function playerAccounts({
         "Vas a tener que iniciar sesión de nuevo. Los cambios sin guardar se perderán.",
         "Cerrar sesión",
         async () => {
+          await silence(devices);
           await request("logout", { name: player.user });
           leaves();
           notice("Sesión cerrada");
         },
       );
   }
+  /** What this device is told with the game closed. */
+  const devices = (body) =>
+    request("avisos", { name: player.user, ...body }, false);
   const realmAt = () =>
     player.worlds.find((w) => w.id === place) ?? { id: place, season: 1 };
   badge.onclick = profile;
@@ -474,6 +480,7 @@ export function playerAccounts({
         });
         done();
       }),
+    devices,
     engine: () => request("engine", { name: player.user }),
     world: (order) =>
       request(

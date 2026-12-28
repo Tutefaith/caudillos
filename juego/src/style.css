@@ -167,6 +167,11 @@ svg {
 .pennant .shield {
   width: 30px;
 }
+/* The laurels go up to the edges, so that the emblem stays readable. */
+.pennant .laureled {
+  width: 38px;
+  margin: 0 -4px;
+}
 .pennant .shield > path {
   fill: none;
   stroke: none;
@@ -781,6 +786,49 @@ kbd {
 #volume {
   grid-column: 1 / -1;
 }
+/* What reaches the phone */
+.told-of {
+  margin: 4px 0 16px;
+  padding-left: 20px;
+}
+.told-of li {
+  margin: 8px 0;
+  line-height: 1.45;
+}
+.wants {
+  margin: 4px 0 14px;
+}
+#dialog .wants label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--linea);
+  color: var(--hueso);
+  cursor: pointer;
+}
+#dialog .wants label > * {
+  margin: 0;
+}
+#dialog .wants input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--hueso);
+}
+.wants small {
+  display: block;
+  margin-top: 2px;
+  color: var(--apagado);
+}
+#dialog #push-status {
+  margin: 14px 0 0;
+}
+#dialog #push-status:empty {
+  display: none;
+}
 /* The worlds, to choose one */
 .doors {
   margin: 14px 0 0;
@@ -1019,9 +1067,10 @@ kbd {
   box-shadow: inset 3px 0 var(--divisa);
 }
 #talk .laurel {
+  display: inline-block;
   width: 14px;
   height: 14px;
-  margin-left: 3px;
+  margin-right: 4px;
   vertical-align: -2px;
   color: #d8a24a;
 }
@@ -1468,6 +1517,9 @@ kbd {
   }
   .pennant .shield {
     width: 20px;
+  }
+  .pennant .laureled {
+    width: 28px;
   }
   #faction {
     flex-shrink: 0;
@@ -2692,6 +2744,21 @@ button.line b {
 }
 .counter > h3 {
   margin-top: 18px;
+}
+/* When the carts leave, and whether they go on doing it */
+.again {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.again select {
+  flex: 1;
+  min-width: 0;
+}
+#board .again input {
+  width: 124px;
 }
 .pledge small {
   display: block;

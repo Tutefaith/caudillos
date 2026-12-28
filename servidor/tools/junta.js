@@ -24,6 +24,7 @@ cpSync(at("../juego/public/caudillos"), at("public/caudillos"), {
   recursive: true,
 });
 for (const file of [
+  "avisos.js",
   "favicon.ico",
   "manifest.webmanifest",
   "privacidad.html",

@@ -1,11 +1,13 @@
 import type { ExecutionContext, Fetcher } from "@cloudflare/workers-types";
+import { keepers } from "./avisos";
 import { chat } from "./charla";
 import { emptyOld, freeTowns, keepCopy } from "./copias";
 import { accounts, type Bindings, ORIGIN } from "./cuentas";
 import { sweep } from "./google";
 import { countGuests } from "./invitaciones";
 import { forgetSamples, stumble } from "./metricas";
-import { remember } from "./temporadas";
+import { world } from "./mundo";
+import { opened, remember } from "./temporadas";
 
 // biome-ignore lint/performance/noBarrelFile: Cloudflare finds these classes here.
 export { Batalla } from "./batalla";
@@ -67,6 +69,17 @@ async function file(request: Request, env: Site) {
   return missing;
 }
 
+/** Everything else has its moment, but a store fills up little by little. */
+const OFTEN = "*/10 * * * *";
+async function lookAtStores(env: Site) {
+  const ids = await keepers(env);
+  if (ids.length) {
+    for (const realm of await opened(env)) {
+      await world(env, "galpones", { ids }, realm);
+    }
+  }
+}
+
 export default {
   fetch(request: Request, env: Site, ctx: ExecutionContext) {
     const url = new URL(request.url);
@@ -88,7 +101,15 @@ export default {
     }
     return file(request, env);
   },
-  scheduled(_event: unknown, env: Site, ctx: ExecutionContext) {
+  scheduled(event: { cron: string }, env: Site, ctx: ExecutionContext) {
+    if (event.cron === OFTEN) {
+      ctx.waitUntil(
+        lookAtStores(env).catch((cause) =>
+          stumble(env.DOMINIOS_DB, `Galpones: ${cause}`)
+        )
+      );
+      return;
+    }
     // The copy comes first, in case something is freed by mistake.
     ctx.waitUntil(
       keepCopy(env)

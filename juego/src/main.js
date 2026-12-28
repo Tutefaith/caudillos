@@ -39,6 +39,7 @@ import {
   ChartColumn,
   Megaphone,
   AtSign,
+  BellRing,
   Globe,
   ListOrdered,
   Shield,
@@ -73,6 +74,7 @@ import { ending } from "./epoca.js";
 import { inviting } from "./invitaciones.js";
 import { scoreboard } from "./marcador.js";
 import { newsroom } from "./novedades.js";
+import { phoneNotices } from "./push.js";
 import { noticeCard } from "./tarjeta.js";
 import { Rig } from "./camara.js";
 import {
@@ -1216,10 +1218,6 @@ const realm = openRealm({
   saving: () => saving,
   idle: () => performance.now() - touched,
 });
-noticeCard({
-  icon,
-  doors: { invitar: () => friends.open(), novedades: () => news.open() },
-});
 /** The link to bring friends, and who brought the most. */
 const friends = inviting({
   ask: (act) => accounts.invitations(act),
@@ -1227,6 +1225,16 @@ const friends = inviting({
   modal,
   notice,
   shield,
+});
+/** What reaches the phone with the game closed. */
+const phone = phoneNotices({ accounts, icon, modal });
+noticeCard({
+  icon,
+  doors: {
+    celular: () => phone.open(),
+    invitar: () => friends.open(),
+    novedades: () => news.open(),
+  },
 });
 /** The score of the season. */
 const table = scoreboard({
@@ -1368,6 +1376,7 @@ async function home(report = false) {
   try {
     await realm.open(report);
     $("#loading").hidden = true;
+    phone.mend();
     // Whoever comes back from a battle wants its report, not the news.
     if (!report && !mode && !newSeason()) news.greet(realm.leaderLocked);
     // One thing at a time: with news on screen, the new chapter waits.
@@ -1524,9 +1533,11 @@ function settings() {
     ${realm.era ? `<button id="score">${icon(ListOrdered)}Marcador</button><button id="chronicle">${icon(BookOpen)}Crónica</button>` : ""}
     ${accounts.player.worlds.length > 1 ? `<button id="worlds">${icon(Globe)}Mundos</button>` : ""}
     <button id="practice">${icon(Swords)}Practicar una batalla</button>
+    <button id="phone">${icon(BellRing)}Avisos en el celular</button>
     ${preferences()}`,
   );
   $("#resume").onclick = close;
+  $("#phone").onclick = () => phone.open();
   if ($("#score")) $("#score").onclick = () => table.open();
   if ($("#chronicle"))
     $("#chronicle").onclick = () => book.index()?.catch(unread);
