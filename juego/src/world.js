@@ -623,6 +623,11 @@ export class World {
   pulse(x, z, color) {
     this.fx.push({ type: "pulse", x, z, t: 0, life: 0.6, color });
   }
+  /** Where an advance goes: two rings that open and stay longer. */
+  target(x, z) {
+    for (const size of [0.45, 1])
+      this.fx.push({ type: "target", x, z, t: 0, life: 1.3, size });
+  }
   puff(x, y, z, o) {
     if (this.fx.length > 420) return;
     this.fx.push({
@@ -1241,7 +1246,10 @@ export class World {
       }
       if (f.type === "pulse")
         this.ring(f.x, f.z, 0.95 - u * 0.65, f.color, 1 - u * u);
-      else if (f.type === "flash") {
+      else if (f.type === "target") {
+        const wide = f.size * (0.7 + 0.3 * Math.min(1, u * 5));
+        this.ring(f.x, f.z, wide, [0.95, 0.55, 0.16], 1 - u ** 3);
+      } else if (f.type === "flash") {
         const r = f.size ?? 0.62;
         this.disc(f.x, f.y, f.z, r, r * 0.8, [1, 0.72, 0.3], 1.3 * (1 - u), 4);
       } else if (f.type === "ember") {

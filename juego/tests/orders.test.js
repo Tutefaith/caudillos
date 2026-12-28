@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Game } from "../src/game.js";
-import { intent, producer } from "../src/orders.js";
+import { intent, postures, producer } from "../src/orders.js";
 
 const engine = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
@@ -54,4 +54,47 @@ test("Una partida restaurada conserva destino y producción independientes en ca
   assert.equal(w[worker + 7], tree);
   assert.equal(w[lancer + 8], -20);
   assert.equal(w[lancer + 9], 22);
+});
+
+test("La selección dice qué posturas tiene, sin contar peones ni ajenos", () => {
+  const game = new Game(engine),
+    { w } = game,
+    men = game.all(0).filter((i) => w[i] > 1 && w[i] <= 4);
+  assert.deepEqual(postures(game, game.all()), [1]);
+  assert.deepEqual(
+    postures(
+      game,
+      game.all(0).filter((i) => w[i] === 1),
+    ),
+    [],
+  );
+  game.act([[11, men.slice(0, 2), 0, 3]]);
+  assert.deepEqual(postures(game, men), [1, 3]);
+  assert.deepEqual(postures(game, men.slice(0, 2)), [3]);
+});
+test("Una práctica guardada antes de las posturas se abre y sigue como entonces", () => {
+  const game = new Game(engine, 0, 1, 1),
+    data = Array.from(game.w);
+  for (let i = 32; i < data[0]; i += 24)
+    if (data[i] && data[i] <= 4) data[i + 12] = data[i + 13] = 0;
+  const { aiTime, raid, round } = game;
+  const old = Game.restore(engine, {
+    civ: 0,
+    map: 1,
+    enemy: 1,
+    data,
+    ai: { aiTime, raid, round },
+  });
+  const { w } = old,
+    men = old.all(0).filter((i) => w[i] > 1 && w[i] <= 4);
+  // Zero is to attack, which is all there was.
+  assert.deepEqual(postures(old, men), [0]);
+  const goods = [w[4], w[5], w[6], w[7]];
+  for (let t = 0; t < 20 * 90; t++) old.step();
+  assert(w[4] > goods[0] && w[5] > goods[1], "los peones siguen juntando");
+  // In defence from now on, they stay where they are and not in a corner.
+  const alive = men.filter((i) => w[i]);
+  old.act([[11, alive, 0, 1]]);
+  for (const i of alive)
+    assert(Math.hypot(w[i + 8] - w[i + 2], w[i + 9] - w[i + 3]) < 0.01);
 });

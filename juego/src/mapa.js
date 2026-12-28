@@ -1,4 +1,5 @@
 import iconSrc from "../art/iconos.webp";
+import { every } from "./buscador.js";
 import { roads, routeOf, stops, whereabouts } from "./caminos.js";
 import { clamp } from "./game.js";
 import { ago, Mist } from "./niebla.js";
@@ -46,6 +47,8 @@ provinces[31] = "Tierra Adentro";
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 const RICH = 11; // from this close the rich lands are marked
 const GRID = 12; // and from this one the cells
+/** Thick of the numbers on the borders: above, the columns; aside, the rows. */
+export const EDGE = [15, 25];
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
 
 const CARTS = new Set(["comercio", "venta", "fundar", "abasto", "puesto"]);
@@ -462,6 +465,7 @@ export class Chart {
       this.settlement(t, s);
     turmoil(this, s);
     this.plates();
+    this.edges(s);
     this.measure(s);
     this.held = null;
   }
@@ -563,14 +567,14 @@ export class Chart {
       size * 1.16,
     );
   }
-  /** Where the scale goes: the corner by the board, or below the date when the
-   * board comes from below. */
+  /** Where the scale goes: the corner by the board, or below the date, the score
+   * and the sources when the board comes from below. */
   ruler(s) {
     const { right, top, tabs } = this.inset,
       wide = rule(s).wide + 16,
       // Next to a column it goes over the tabs: the other corner is for notices.
       x = right ? 8 : Math.round(innerWidth - 8 - wide),
-      y = right ? Math.round(innerHeight - tabs - 8) : top + 72;
+      y = right ? Math.round(innerHeight - tabs - 8) : top + 144;
     return [x, y - 30, x + wide, y];
   }
   /** How far a finger goes, in leagues. */
@@ -600,6 +604,40 @@ export class Chart {
       x + wide / 2,
       y - 8,
     );
+  }
+  /** The numbers of the columns, X, and of the rows, Y, along two borders. The
+   * chosen cell always has its own. */
+  edges(s) {
+    const { c } = this,
+      [, , top] = this.box,
+      [tall, wide] = EDGE,
+      [W, H] = [innerWidth, innerHeight];
+    c.fillStyle = "#171411c4";
+    c.fillRect(0, top, W, tall);
+    c.fillRect(0, top + tall, wide, H);
+    c.font = "500 11px Archivo, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const [x0, y0] = this.at(wide, top + tall).map(Math.floor),
+      [x1, y1] = this.at(W, H).map(Math.ceil);
+    const row = (from, to, count, step, chosen, write) => {
+      const first = Math.ceil(Math.max(0, from) / step) * step;
+      c.fillStyle = "#d3c9b5";
+      for (let n = first; n < Math.min(count, to); n += step)
+        // Its neighbours leave room for the chosen one.
+        if (chosen === undefined || Math.abs(n - chosen) >= step) write(n);
+      if (chosen === undefined) return;
+      c.fillStyle = "#ffd98a";
+      write(chosen);
+    };
+    row(x0, x1, this.cols, every(s, 34), this.chosen?.[0], (n) => {
+      const [a] = this.screen(n + 0.5, 0);
+      if (a > wide + 12) c.fillText(String(n), a, top + tall / 2 + 1);
+    });
+    row(y0, y1, this.rows, every(s, 24), this.chosen?.[1], (n) => {
+      const [, b] = this.screen(0, n + 0.5);
+      if (b > top + tall + 8) c.fillText(String(n), wide / 2, b + 1);
+    });
   }
   names(s) {
     const { c } = this;

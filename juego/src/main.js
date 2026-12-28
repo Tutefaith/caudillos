@@ -45,6 +45,10 @@ import {
   Globe,
   ListOrdered,
   Shield,
+  Sword,
+  Pin,
+  Ban,
+  Plus,
 } from "lucide";
 
 import {
@@ -57,7 +61,14 @@ import {
   wanted,
 } from "./sonido.js";
 import { DISCORD, playerAccounts } from "./accounts.js";
-import { producer, intent, productionPanel } from "./orders.js";
+import {
+  POSTURES,
+  postures,
+  producer,
+  intent,
+  productionPanel,
+} from "./orders.js";
+import { Groups, digit } from "./grupos.js";
 import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
 import {
@@ -121,10 +132,11 @@ $("#hud").innerHTML = `
    <div id="controls"><time>00:00</time><button id="pause" data-tip="Pausa · Espacio">${icon(Pause, 17)}</button><button id="speed" data-tip="Velocidad de juego">1×</button><button id="menu" data-tip="Menú · Esc">${icon(Menu, 20)}</button><span id="alpha">Alpha</span></div>
   </header>
   <section id="console">
-   <div id="squad" hidden></div>
+   <div id="ranks" hidden><div id="groups" role="group" aria-label="Grupos"></div><div id="squad" hidden></div></div>
    <div id="production" hidden></div>
    <div id="info"></div>
    <div id="commands"></div>
+   <div id="posture" role="group" aria-label="Postura" hidden>${POSTURES.map(([label, name, what], mood) => `<button data-mood="${mood}" data-tip="${name}\n${what}" aria-label="${name}. ${what}">${icon([Swords, Shield, Pin, Ban][mood], 16)}${label}</button>`).join("")}</div>
   </section>
   <div id="hint"></div>
   <aside id="chart"><canvas id="mini" width="400" height="320"></canvas><div id="region"></div><button id="locate" data-tip="Ir a tu comandancia · H">${icon(LocateFixed, 16)}</button></aside>
@@ -143,6 +155,9 @@ let world,
   paused = false,
   mode = "entry",
   building = 0,
+  aiming = false, // choosing where to advance
+  arming = 0, // until when the next number keeps a group
+  groups = new Groups(),
   keys = new Set(),
   drag = null,
   pointer = [0, 0],
@@ -285,6 +300,7 @@ function start(match, saved = false) {
   rig.stop();
   setMood("batalla");
   selected = game.battle ? troops() : [game.bases[me]];
+  groups = new Groups(game.id ?? link?.code);
   hover = 0;
   dirty = "";
   timeAccumulator = 0;
@@ -357,6 +373,8 @@ function notice(text, timeout = 2600) {
 }
 function cancel() {
   building = 0;
+  arming = 0;
+  aim(false);
   world?.preview(0);
   $("#notice").classList.remove("show");
   $("#dragbox").hidden = true;
@@ -367,6 +385,7 @@ function cancel() {
 }
 function select(ids) {
   selected = ids.filter((i) => w[i]);
+  wish.until = 0;
   dirty = "";
   cancel();
   update();
@@ -379,6 +398,75 @@ function center(i) {
   rig.go(w[i + 2], w[i + 3]);
   select([i]);
 }
+/** Which of a group are still yours to command. */
+const recall = (n) => groups.call(n, w).filter((i) => w[i + 1] === game.me);
+let recent = [0, 0];
+/** Calls a group. Twice in a row, the camera goes to it too. */
+function call(n, add = false) {
+  const ids = recall(n);
+  if (!ids.length) return notice("El grupo " + n + " está vacío", 1400);
+  const now = performance.now(),
+    twice = recent[0] === n && now - recent[1] < 400;
+  recent = [n, now];
+  select(add ? [...new Set([...movable(), ...ids])] : ids);
+  if (!twice || add) return;
+  escort = null;
+  const mean = (k) => ids.reduce((sum, i) => sum + w[i + k], 0) / ids.length;
+  rig.go(mean(2), mean(3));
+}
+const movable = () =>
+  selected.filter((i) => w[i] && w[i] <= 4 && w[i + 1] === game.me);
+function keep(n) {
+  arming = 0;
+  const ids = movable();
+  if (!ids.length) return notice("Seleccioná unidades para armar un grupo");
+  if (!n) return notice("Ya tenés los nueve grupos ocupados");
+  groups.keep(n, ids, w);
+  notice("Grupo " + n + " · " + ids.length, 1200);
+  play();
+  update();
+}
+/** The next click says where to advance. */
+function aim(on) {
+  if (on && !soldiers(selected))
+    return notice("Seleccioná soldados para avanzar");
+  if (on) cancel();
+  aiming = on;
+  $("#commands [data-key=F]")?.setAttribute("aria-pressed", on);
+  if (on) {
+    notice("Avanzar peleando · Elegí el lugar", 0);
+    play();
+  }
+}
+function advanceTo(j, x, z) {
+  // On an enemy, it is an order to attack him.
+  if (j && w[j + 1] === 1 - game.me) {
+    cancel();
+    return order(j, x, z);
+  }
+  if (paused) return notice("Reanudá la partida para dar órdenes");
+  if (!game.land(x, z, 0.2)) return notice("Destino inaccesible");
+  cancel();
+  game.act([[10, movable(), 0, 0, x, z]]);
+  world.target(x, z);
+  notice("Avanzan peleando", 850);
+  play(2);
+  say("ataque", 0.7);
+}
+/** Until the order comes back from the server, what was asked is shown. */
+let wish = { mood: -1, until: 0 };
+function stand(mood) {
+  if (paused) return notice("Reanudá la partida para dar órdenes");
+  if (game.act([[11, movable(), 0, mood]])[0] < 0) return;
+  wish = { mood, until: performance.now() + 700 };
+  play();
+  update();
+}
+for (const b of document.querySelectorAll("#posture button"))
+  b.onclick = () => {
+    tooltip.hidden = true;
+    stand(Number(b.dataset.mood));
+  };
 function idle() {
   const list = game
     .all(game.me)
@@ -450,6 +538,13 @@ const descriptions = [
   "Fuente de piedra.",
   "Desbloquea jinetes y aumenta el ataque un 20 %.",
 ];
+const forward = () => ({
+  label: "Avanzar",
+  key: "F",
+  image: icon(Sword, 24),
+  tip: "Avanzar peleando\nMarchan al lugar que elijas y enfrentan lo que encuentren.",
+  run: () => aim(!aiming),
+});
 /** In a battle there is nothing to buy: only men to move. */
 function manoeuvres() {
   const { me } = game,
@@ -469,6 +564,7 @@ function manoeuvres() {
       });
   }
   list.push(
+    forward(),
     {
       label: "Todos",
       image: icon(Swords, 24),
@@ -605,6 +701,7 @@ function actions(i) {
         add("Asaltar", icon(Flag, 24), "Atacar la comandancia enemiga", () =>
           order(game.bases[1 - game.me], 0, 0),
         );
+      if (k !== 1) list.push(forward());
     }
   }
   if (k !== 1 || w[i + 1] !== game.me) {
@@ -642,6 +739,78 @@ function tally() {
     el.innerHTML = html;
   }
 }
+/** The groups that are kept, and a place for the next one. */
+function ranks() {
+  const mine = movable(),
+    list = groups.all(w),
+    next = mine.length ? groups.free(w) : 0,
+    box = $("#groups");
+  const now = mine.join();
+  const html =
+    list
+      .map(({ n, ids, kind }) => {
+        const on = ids.join() === now,
+          who = `Grupo ${n}: ${ids.length}, sobre todo ${names[kind].toLowerCase()}`;
+        return `<button data-group="${n}" aria-pressed="${on}" aria-label="${who}. Mantené apretado para guardar la selección acá." data-tip="Grupo ${n}\nClic para seleccionarlo, dos para ir hasta él. Mantené apretado para guardar la selección acá."><small>${n}</small>${tile(kind, game.skins[game.me])}<b>${ids.length}</b></button>`;
+      })
+      .join("") +
+    (next
+      ? `<button data-new="${next}" aria-label="Guardar la selección como grupo ${next}" data-tip="Guardar la selección como grupo ${next}\nCon el teclado: N y un número.">${icon(Plus, 16)}${list.length ? "" : "Grupo"}</button>`
+      : "");
+  // Rebuilding a button under a finger would lose its press.
+  if (box.dataset.html !== html && !pressing) {
+    const had = box.contains(document.activeElement)
+      ? document.activeElement.dataset
+      : null;
+    box.dataset.html = html;
+    box.innerHTML = html;
+    if (had)
+      box
+        .querySelector(`[data-group="${had.group ?? had.new}"]`)
+        ?.focus({ preventScroll: true });
+  }
+  $("#ranks").hidden = !html && $("#squad").hidden;
+}
+// Touching a group calls it. Holding it keeps the selection there. The clock of
+// the finger counts, and not a timer that a slow machine would run late.
+let pressing = 0,
+  held = false;
+const HOLD = 480;
+$("#groups").onpointerdown = (e) => {
+  held = false;
+  pressing = e.button || !e.target.closest("[data-group]") ? 0 : e.timeStamp;
+};
+$("#groups").onpointerup = (e) => {
+  held = !!pressing && e.timeStamp - pressing >= HOLD;
+  pressing = 0;
+};
+$("#groups").onpointerleave = $("#groups").onpointercancel = () =>
+  (pressing = 0);
+$("#groups").onclick = (e) => {
+  const { group, new: next } = e.target.closest("button")?.dataset ?? {},
+    long = held && e.detail > 0;
+  held = false;
+  tooltip.hidden = true;
+  if (next || (group && long)) keep(Number(next ?? group));
+  else if (group) call(Number(group), e.shiftKey);
+};
+/** Marks the posture of the selection. With several, half marks each one. */
+function stances() {
+  const list = postures(game, selected),
+    box = $("#posture"),
+    asked = performance.now() < wish.until;
+  box.hidden = !list.length;
+  const mixed = !asked && list.length > 1;
+  box.setAttribute("aria-label", mixed ? "Postura mezclada" : "Postura");
+  box.classList.toggle("mixed", mixed);
+  for (const b of box.children) {
+    const mood = Number(b.dataset.mood),
+      on = asked ? mood === wish.mood : list.includes(mood);
+    const state = !on ? "false" : mixed ? "mixed" : "true";
+    if (b.getAttribute("aria-pressed") !== state)
+      b.setAttribute("aria-pressed", state);
+  }
+}
 const mineIcon = icon(Pickaxe, 14),
   healthIcon = icon(Heart, 14);
 function update() {
@@ -663,6 +832,7 @@ function update() {
   const state = [
     game.battle ? [2, 3, 4].map((n) => troops(n).length > 0) : "",
     selected.join(","),
+    postures(game, selected).length > 1,
     k,
     w[i + 12],
     w[i + 11] > 0,
@@ -675,7 +845,8 @@ function update() {
   if (state !== dirty) {
     dirty = state;
     const list = actions(i);
-    hotkeys = list;
+    // The letters go in order. Who has one of its own does not take another.
+    hotkeys = list.filter((a) => !a.key);
     const civ = game.civs[team],
       isLeader = k === 4 && selected.length === 1 && i === game.leader(team),
       face =
@@ -723,10 +894,12 @@ function update() {
       if (team === me)
         $("#info small").textContent = "Caudillo · " + skills[w[h + 9]][0];
     }
+    if (postures(game, selected).length > 1)
+      $("#info small").textContent = "Postura mezclada";
     $("#commands").innerHTML = list
       .map(
-        (a, j) =>
-          `<button class="${a.dim ? "dim" : ""}"><span>${a.image}</span><em>${a.label}</em><kbd>${"QERTYU"[j]}</kbd></button>`,
+        (a) =>
+          `<button class="${a.dim ? "dim" : ""}"${a.key ? ` data-key="${a.key}" aria-pressed="${aiming}"` : ""}><span>${a.image}</span><em>${a.label}</em><kbd>${a.key ?? "QERTYU"[hotkeys.indexOf(a)]}</kbd></button>`,
       )
       .join("");
     document.querySelectorAll("#commands button").forEach((el, j) => {
@@ -740,7 +913,9 @@ function update() {
   if (k) {
     let a = selected.reduce((sum, j) => sum + Math.max(0, w[j + 4]), 0),
       b = selected.reduce((sum, j) => sum + w[j + 5], 0);
-    const progress = w[i + 12]
+    // In a soldier that slot is his posture.
+    const making = k > 4 && w[i + 12];
+    const progress = making
       ? 1 - w[i + 13] / game.cmd(4, w[i + 12])
       : w[i + 11]
         ? 1 - w[i + 11] / game.cmd(4, k)
@@ -750,11 +925,11 @@ function update() {
     $(".life span").style.background = progress === null ? "" : "#d8b066";
     const hp =
       progress !== null
-        ? (w[i + 12] ? names[w[i + 12]] : "Construyendo") +
+        ? (making ? names[making] : "Construyendo") +
           " · " +
           Math.floor(progress * 100) +
           " %" +
-          (w[i + 14] && w[i + 12]
+          (w[i + 14] && making
             ? "  +" + w.slice(i + 14, i + 18).filter(Boolean).length
             : "")
         : (k >= 9 ? mineIcon : healthIcon) +
@@ -766,6 +941,8 @@ function update() {
       $(".hp").innerHTML = hp;
     }
   }
+  ranks();
+  stances();
   chart();
 }
 const healthBars = new Map();
@@ -909,7 +1086,11 @@ function minimap(e) {
       .map((i) => [i, Math.hypot(w[i + 2] - x, w[i + 3] - z)])
       .filter(([i, d]) => d < Math.max(1.25, w[i + 6]))
       .sort((a, b) => a[1] - b[1])[0]?.[0];
+    if (aiming) return cancel();
     order(j || 0, x, z);
+  } else if (aiming) {
+    dragMini = false;
+    advanceTo(0, x, z);
   } else {
     escort = null;
     rig.go(x, z);
@@ -935,7 +1116,7 @@ field.onpointerdown = (e) => {
   const x = e.clientX,
     y = e.clientY;
   if (e.button === 2) {
-    if (building) {
+    if (building || aiming) {
       cancel();
       return;
     }
@@ -961,6 +1142,17 @@ function inBox(x, y, a, b) {
     return (sx - x) * (sx - a) <= 0 && (sy - y) * (sy - b) <= 0;
   });
 }
+const ADVANCE = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" stroke-linecap="round"><g stroke="#14100d" stroke-width="5"><circle cx="16" cy="16" r="9"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/></g><g stroke="#f28c28" stroke-width="2.4"><circle cx="16" cy="16" r="9"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/></g></svg>')}") 16 16, crosshair`;
+const cursor = () =>
+  aiming
+    ? ADVANCE
+    : building
+      ? "crosshair"
+      : hover
+        ? "pointer"
+        : edge.some(Boolean)
+          ? "move"
+          : "default";
 field.onpointermove = (e) => {
   if (mode || realm.on || rig.move(e)) return;
   const x = e.clientX,
@@ -973,7 +1165,7 @@ field.onpointermove = (e) => {
     edge = [velocity(x, innerWidth), velocity(y, innerHeight)];
   }
   hover = world.hit(x, y);
-  field.style.cursor = building ? "crosshair" : hover ? "pointer" : "default";
+  field.style.cursor = cursor();
   if (!drag) return;
   const dx = x - drag.x,
     dy = y - drag.y;
@@ -982,7 +1174,7 @@ field.onpointermove = (e) => {
     // A finger always trembles a little when it only wants to tap.
     if (rig.held) rig.drag(x, y);
     else if (Math.hypot(dx, dy) > (drag.touch ? 6 : 1)) rig.grab(x, y);
-  } else if (!building) {
+  } else if (!building && !aiming) {
     if (Math.hypot(dx, dy) < 6) {
       previewIds = null;
       $("#dragbox").hidden = true;
@@ -1020,7 +1212,7 @@ window.onpointerup = (e) => {
     j = world.hit(a, b),
     [tx, tz] = world.point(a, b);
   if (Math.hypot(x - a, y - b) > 6) {
-    if (pan || building) return;
+    if (pan || building || aiming) return;
     const ids = inBox(x, y, a, b);
     select(
       e.shiftKey
@@ -1033,6 +1225,7 @@ window.onpointerup = (e) => {
         : ids,
     );
   } else if (pan && !touch) return;
+  else if (aiming) advanceTo(j, tx, tz);
   else if (building) {
     if (!game.valid(building, tx, tz)) {
       notice("Elegí terreno libre para construir");
@@ -1653,6 +1846,11 @@ function menu() {
       }
     };
 }
+/** What is the same in a battle and in practice. */
+const command =
+  () => `<p>${icon(Users)} <b>Grupos.</b> Seleccioná unidades y tocá + para guardarlas con un número, o apretá N y un número. Tocá el grupo, o su número, para llamarlo. Dos toques llevan la cámara y Mayús lo suma. Mantenelo apretado para cambiar quiénes son.</p>
+ <p>${icon(Shield)} <b>Posturas.</b> En Ataque persiguen a quien vean. En Defensiva pelean cerca y vuelven a su lugar. En Mantener no se mueven. En Alto el fuego no atacan solos. Una orden directa de atacar se cumple siempre.</p>
+ <p>${icon(Sword)} <b>Avanzar.</b> Con F o el botón, elegí un lugar: marchan peleando con lo que encuentren. La marcha común no se detiene a pelear, y sirve para retirarse.</p>`;
 function guide() {
   if (realm.on || game?.battle) return rules();
   modal(
@@ -1664,6 +1862,7 @@ function guide() {
  <p>${icon(Pickaxe)} Mandá peones a una granja, frutales, monte, oro o piedra. Poné varios en una obra para acelerarla. Las casas aumentan tu límite hasta 60.</p>
  <p>${icon(Flag)} Seleccioná la comandancia o un cuartel y hacé clic derecho para fijar el destino de las próximas unidades. Los peones pueden ir directo a trabajar o reparar. Clic en un puesto de la cola para cancelarlo. Mayús + clic entrena hasta cinco.</p>
  <p>${icon(Swords)} Entrená soldados en el cuartel. Con G los seleccionás a todos y Asaltar para atacar. Completá la movilización en la comandancia para desbloquear jinetes.</p>
+ ${command()}
  <p>Con − y + cambiás el tamaño de los paneles. Con 0 vuelve al normal.</p>
  <p>C · Caudillo &nbsp; H · Comandancia &nbsp; B · Cuartel &nbsp; I · Peón inactivo<br>Espacio · Pausa &nbsp; Esc · Cancelar o abrir menú</p>
  <button id="back" class="primary">Volver</button>`,
@@ -1681,6 +1880,7 @@ function rules() {
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
  <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
+ ${command()}
  <p>${icon(Castle)} Las ciudades históricas se conquistan y le dan ventajas a toda tu facción. Los pueblos sólo se saquean: nadie te puede quitar uno.</p>
  <p>${icon(WheatOff)} A las ciudades históricas les pasan cosas: hambrunas, epidemias y motines, que las dejan con menos defensa mientras duran, y ferias, donde se cambia mejor. Se anuncian un día antes en el mapa. Desde la ficha de la ciudad podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. La guarnición no pierde a nadie.</p>
  <p>${icon(Handshake)} También podés comerciar con ellas. Cada una vende lo suyo y compra lo que le falta, y cuanto más te conocen, mejor te pagan. Con 60 de reputación abrís una casa de comercio, que junta lo típico de la ciudad para que lo traigan tus carretas. Si atacás la ciudad, la perdés. Está en la ficha de cada ciudad y en el mercado.</p>
@@ -1866,12 +2066,15 @@ window.onkeydown = (e) => {
       keys.add(k);
     return;
   }
+  // With Ctrl or Alt they change tabs in many browsers, also while held down.
+  if (game && !realm.on && !mode && digit(e)) e.preventDefault();
   if (!game || e.repeat || accounts.busy || !$("#loading").hidden) return;
   if (k === "escape") {
     if (mode) {
       if (w[2]) menu();
       else close();
-    } else if (building || drag) cancel();
+    } else if (building || aiming || drag || performance.now() < arming)
+      cancel();
     else menu();
     return;
   }
@@ -1887,11 +2090,29 @@ window.onkeydown = (e) => {
     notice("Tamaño de interfaz · " + uiScale + " %", 1100);
     return;
   }
+  // Not every browser lets go of Ctrl or Alt with a number. N and then the
+  // number works in all of them.
+  const n = digit(e);
+  if (n) {
+    if (performance.now() < arming || e.ctrlKey || e.metaKey || e.altKey)
+      keep(n);
+    else call(n, e.shiftKey);
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   keys.add(k);
   if (k === " ") {
     e.preventDefault();
     pause();
   }
+  if (k === "n") {
+    if (!movable().length)
+      return notice("Seleccioná unidades para armar un grupo");
+    cancel();
+    arming = performance.now() + 4000;
+    notice("Guardar grupo · Tocá un número del 1 al 9", 4000);
+  }
+  if (k === "f") aim(!aiming);
   if (k === "c") {
     const id = game.leader();
     if (id) center(id);
@@ -2041,13 +2262,7 @@ function turn(t) {
     }
     if (onField && !drag && !mode) {
       hover = world.hit(...pointer);
-      field.style.cursor = building
-        ? "crosshair"
-        : hover
-          ? "pointer"
-          : edge.some(Boolean)
-            ? "move"
-            : "default";
+      field.style.cursor = cursor();
     }
     world.adapt(gap, t, budgetOf(battlePace(saving)));
     world.draw(
@@ -2067,6 +2282,7 @@ function turn(t) {
         drag,
         previewIds?.length ?? 0,
         building,
+        aiming,
       );
     if (t > refresh) {
       update();

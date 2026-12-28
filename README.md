@@ -20,6 +20,7 @@ Llegás con seis lanceros y dos fusileros, elegís provincia y fundás tu pueblo
 - **Mercado.** Cambia un recurso por otro, manda carretas entre tus pueblos, una vez o solas cada tantas horas o a una hora fija, y, desde el nivel 3, hace tratos con los vecinos. A los de tu facción les llegás desde el doble de lejos. Podés pedir hasta el doble de lo que das, y lo que nadie acepta vuelve a los dos días.
 - **Todo lo tuyo en una lista.** Con más de un pueblo, el panel muestra la suma de recursos y de tropa. Al tocarla se ve lo que hay en cada uno, y la tropa que está en camino, de guardia, en batalla o entrenando. Si te falta algo para una obra, ofrece traerlo de los que lo tengan, con lo que tarda cada uno. El pueblo que manda se guarda un día de comida y de sueldos si gasta más de lo que le entra. Las cuentas están en [juego/src/reservas.js](juego/src/reservas.js).
 - **Mapa.** El Virreinato del Río de la Plata, Chile y el sur del Imperio del Brasil. Hay bandoleros para saquear, 36 ciudades históricas y lugar para miles de pueblos. No se puede fundar en tierras del Imperio.
+- **Coordenadas y buscador.** Cada casillero tiene su X, que crece hacia el este, y su Y, que crece hacia el sur. Los números están en los bordes del mapa. En el buscador ponés «120, 85» o el nombre de un lugar y, con Enter, el mapa va ahí. Al tocar un casillero, sus coordenadas se copian para pasárselas a alguien. Por nombre aparece solo lo que ya conocés: la niebla vale también para el buscador. Está en [juego/src/buscador.js](juego/src/buscador.js).
 - **Ciudades históricas.** Tienen guarnición y se conquistan. Le dan recursos y voluntarios a quien las tiene, y una ventaja a toda su facción.
 - **Invitar amigos.** Cada jugador tiene un link, en el menú. Quien crea su cuenta con él puede elegir la misma facción y fundar en el lugar libre más cercano al pueblo de quien lo invitó, hasta diez casilleros. Una invitación cuenta cuando el amigo sigue jugando a la semana y ya tiene dos pueblos; se revisa cada noche. Da un título y laureles en el escudo y en la charla, nunca recursos ni tropa. El servidor lo lleva en [servidor/src/invitaciones.ts](servidor/src/invitaciones.ts).
 - **Pueblos.** Se saquean, pero nadie te puede quitar uno. Los primeros tres días nadie puede atacarte, salvo que ataques vos a otra persona. No se puede atacar a alguien de la misma facción.
@@ -221,6 +222,10 @@ Desde la comandancia podés entrenar peones y ordenar la movilización. La movil
 | Añadir o quitar unidades                                | Mayús y clic                                                                               |
 | Elegir un tipo dentro del grupo                         | Clic en su retrato encima del panel de selección                                           |
 | Seleccionar las unidades visibles del mismo tipo        | Doble clic                                                                                 |
+| Guardar un grupo del 1 al 9                             | N y el número, el botón +, o mantener apretado un grupo que ya existe                      |
+| Llamar a un grupo                                       | Su número o un toque. Dos seguidos llevan la cámara y Mayús lo suma a lo seleccionado      |
+| Avanzar peleando                                        | F, o Avanzar, y clic en el lugar                                                           |
+| Cambiar la postura                                      | Botones Ataque, Defensiva, Mantener y Alto el fuego                                        |
 | Mover, atacar, recoger, terminar una obra o reparar     | Clic derecho sobre el destino                                                              |
 | Desplazar la cámara                                     | Llevar el mouse al borde, arrastrar con el botón central, usar el minimapa, WASD o flechas |
 | Acercar y alejar                                        | Rueda del mouse, hacia donde apunta, o dos dedos                                           |
@@ -228,6 +233,19 @@ Desde la comandancia podés entrenar peones y ordenar la movilización. La movil
 | Caudillo, comandancia, cuartel, ejército, peón inactivo | C, H, B, G, I                                                                              |
 | Acciones de la selección                                | Q, E, R, T, Y                                                                              |
 | Pausa, ayuda y menú                                     | Espacio, F1 y Esc                                                                          |
+
+Ctrl, Cmd o Alt y un número también guardan un grupo, si el navegador no usa esas teclas para cambiar de pestaña. N y el número anda en todos.
+
+La postura dice qué hace cada soldado por su cuenta:
+
+| Postura           | Qué hace                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| Ataque            | Persigue a quien vea, hasta donde sea                                                  |
+| Defensiva         | Sale a pelear cerca y vuelve a su lugar si el enemigo se aleja o cae. Es la de entrada |
+| Mantener posición | No se mueve y pelea con quien tenga a tiro                                             |
+| Alto el fuego     | No ataca, ni aunque le peguen. Con cualquier otra postura vuelve el fuego a discreción |
+
+Una orden directa de atacar se cumple en cualquier postura, y al terminar se quedan ahí. **Avanzar** marcha a un lugar y pelea con lo que encuentra en el camino. La marcha común no se detiene a pelear, así que también sirve para retirarse. Cuando manda la IA, el que ataca avanza peleando y el que defiende cuida su línea cerca de los muros.
 
 En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Gráficos** elige entre completos, a 60 cuadros por segundo; livianos, a 30 y con menos detalle; y mínimos, a 10 en el pueblo y 20 en batalla, sin humo ni pájaros. Tras 20 segundos sin tocar nada, el pueblo baja a 10 cuadros y vuelve apenas movés el mouse o tocás la pantalla. Si el equipo no alcanza, el juego baja la nitidez y, en último caso, pasa solo a los livianos. Lo que elijas a mano se respeta. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**, y **Volumen** regula todo junto. Todas las preferencias quedan guardadas en este navegador.
 
@@ -392,6 +410,7 @@ node discord/armar.js --aplicar
 - [juego/src/plano.js](juego/src/plano.js) tiene el trazado de cada etapa y [juego/src/vida.js](juego/src/vida.js) mueve a vecinos, animales, carretas y cuadrillas. Es sólo ambientación y no toca las reglas. [juego/src/sonido.js](juego/src/sonido.js) mezcla música, ambiente y voces según lo que está en pantalla. Las imágenes y los sonidos de los pueblos están en [juego/public/caudillos](juego/public/caudillos) y se bajan recién cuando hacen falta.
 - En un duelo, los dos navegadores ejecutan el mismo motor con las mismas órdenes en los mismos turnos de 100 ms. [juego/src/duel.js](juego/src/duel.js) recibe los turnos. La sala es un Durable Object de Cloudflare que [ordena, guarda y reenvía las órdenes](servidor/src/sala.ts), y cada cinco segundos compara las huellas de ambos motores.
 - La interfaz es JavaScript. [juego/src/game.js](juego/src/game.js) guarda los nombres y conecta la memoria del motor. [juego/src/main.js](juego/src/main.js) maneja los paneles, el guardado y las órdenes. [juego/src/shore.js](juego/src/shore.js) repite la forma de la orilla solo para dibujar los mapas antes de cargar el motor, y una prueba comprueba que coincida.
+- [juego/src/grupos.js](juego/src/grupos.js) guarda los grupos, que no salen del navegador. Las posturas están en `quarry`, en game.blood, y qué órdenes puede mandar un navegador, en [servidor/src/motor.ts](servidor/src/motor.ts).
 - [juego/src/orders.js](juego/src/orders.js) presenta las colas y los destinos. [juego/src/icons.js](juego/src/icons.js) tiñe retratos e íconos con el color de cada facción.
 - [juego/src/world.js](juego/src/world.js) dibuja el campo con WebGL 2 y sin bibliotecas: un plano para el terreno y una sola llamada para todos los sprites. [juego/src/terrain.js](juego/src/terrain.js) genera el suelo, los caminos, el agua y la vegetación de cada mapa.
 - [juego/src/figuras.js](juego/src/figuras.js) dibuja a la gente y los animales como modelos con esqueleto, a los cuadros que dé la pantalla. El acuerdo entre modelos y dibujo está en [docs/figuras.md](docs/figuras.md).

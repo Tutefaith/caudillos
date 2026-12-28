@@ -247,7 +247,7 @@ time {
   left: 0;
   bottom: 0;
   display: grid;
-  grid-template-columns: 236px auto;
+  grid-template-columns: 236px auto auto;
   background: var(--panel);
   border-top: 1px solid #4a4136;
   border-right: 1px solid #0c0a08;
@@ -358,7 +358,45 @@ kbd {
 .dim > :not(kbd) {
   opacity: 0.4;
 }
-#squad,
+/* What a soldier does on his own. A column of its own, or a row if there is no
+ * width for it. */
+#posture:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  width: 124px;
+  background: var(--panel);
+  border-left: 1px solid var(--hueco);
+}
+#posture button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  color: var(--apagado);
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 var(--divisa);
+}
+#posture button:hover {
+  color: var(--hueso);
+  background: var(--alto);
+}
+#posture button:not([aria-pressed="false"]) {
+  color: var(--hueso);
+  box-shadow: inset 3px 0 var(--divisa);
+}
+#posture button[aria-pressed="true"] {
+  background: #3a332a;
+}
+#posture.mixed button[aria-pressed="mixed"] {
+  box-shadow: inset 1px 0 var(--apagado);
+}
+#commands button[aria-pressed="true"] {
+  background: #3a332a;
+  box-shadow: inset 0 -3px #f28c28;
+}
+#ranks,
 #production {
   grid-column: 1/-1;
   display: flex;
@@ -366,6 +404,80 @@ kbd {
   gap: 4px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--hueco);
+}
+#ranks {
+  gap: 14px;
+  min-width: 0;
+}
+#squad:not([hidden]) {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+#groups {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#groups button {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 32px;
+  padding: 0 7px 0 13px;
+  background: var(--alto);
+  border-radius: 3px;
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-x;
+}
+#groups button:hover {
+  background: #3a332a;
+}
+#groups button:focus-visible {
+  outline-offset: -2px;
+}
+#groups button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--hueso);
+}
+/* It fills up while it is held, until it is time to let go. */
+#groups [data-group]:after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #f28c28;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+#groups [data-group]:active:after {
+  transform: none;
+  transition: transform 0.36s linear 0.12s;
+}
+#groups small {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  color: var(--apagado);
+  font: 700 11px var(--texto);
+}
+#groups .tile {
+  width: 26px;
+}
+#groups b {
+  font-variant-numeric: tabular-nums;
+}
+#groups [data-new] {
+  padding: 0 9px;
+  background: none;
+  box-shadow: inset 0 0 0 1px #4a4136;
+  color: var(--apagado);
 }
 #squad button {
   display: flex;
@@ -1448,6 +1560,23 @@ kbd {
   #console {
     grid-template-columns: 206px auto;
   }
+  #posture:not([hidden]) {
+    grid-column: 1/-1;
+    flex-direction: row;
+    width: auto;
+    border: 0;
+    border-top: 1px solid var(--hueco);
+  }
+  #posture button {
+    justify-content: center;
+    height: 32px;
+  }
+  #posture button:not([aria-pressed="false"]) {
+    box-shadow: inset 0 -2px var(--divisa);
+  }
+  #posture.mixed button[aria-pressed="mixed"] {
+    box-shadow: inset 0 -1px var(--apagado);
+  }
   .portrait {
     width: 60px;
   }
@@ -1464,14 +1593,14 @@ kbd {
     right: 0;
   }
   #info {
-    min-height: 62px;
+    min-height: 52px;
     padding: 6px 10px;
     order: 1;
     border-top: 0;
     border-bottom: 3px solid var(--divisa);
   }
   .portrait {
-    width: 46px;
+    width: 40px;
   }
   .details h2 {
     font-size: 16px;
@@ -1482,6 +1611,36 @@ kbd {
   #commands {
     order: 2;
     border: 0;
+  }
+  #ranks {
+    padding: 4px 8px;
+    gap: 8px;
+  }
+  #squad button {
+    gap: 2px;
+    padding-right: 4px;
+  }
+  #squad .tile {
+    width: 26px;
+  }
+  /* The panel has more rows now, so this one takes two lines and not four. */
+  .details:not(.idle) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .details:not(.idle) small {
+    text-align: right;
+  }
+  #posture:not([hidden]) {
+    order: 1;
+    border-top: 0;
+  }
+  #posture button {
+    height: 38px;
+    padding: 0 4px;
+    gap: 5px;
   }
   #commands button {
     flex: 1;
@@ -1594,7 +1753,7 @@ kbd {
 }
 @media (max-height: 480px) and (min-width: 621px) {
   #console {
-    grid-template-columns: 190px 1fr;
+    grid-template-columns: 180px 1fr auto;
   }
   #info {
     order: 0;
@@ -1603,10 +1762,30 @@ kbd {
     border-bottom: 0;
     border-top: 3px solid var(--divisa);
   }
+  .details:not(.idle) {
+    display: block;
+  }
+  .details:not(.idle) small {
+    display: none;
+  }
+  /* There is hardly any height, so the postures go beside the orders. */
+  #posture:not([hidden]) {
+    order: 3;
+    grid-column: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 232px;
+    border: 0;
+    border-left: 1px solid var(--hueco);
+  }
+  #posture button {
+    height: auto;
+    min-height: 30px;
+  }
   #commands button > span {
     height: 32px;
   }
-  #squad,
+  #ranks,
   #production {
     padding: 3px 10px;
   }
@@ -1867,6 +2046,48 @@ kbd {
 #r-score[hidden] {
   display: none;
 }
+/* Finds a place on the map. */
+#r-find {
+  flex: 0 1 200px;
+  min-width: 124px;
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0 8px;
+  background: var(--hueco);
+  color: var(--apagado);
+}
+#r-find[hidden] {
+  display: none;
+}
+#r-find:focus-within {
+  outline: 2px solid var(--hueso);
+}
+#r-find svg {
+  flex-shrink: 0;
+}
+#r-find input {
+  appearance: none;
+  flex: 1;
+  width: 0;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--hueso);
+  font-size: 14px;
+}
+#r-find input::-webkit-search-cancel-button,
+#r-find input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+#r-find:not([hidden]) + #r-score {
+  margin-left: 0;
+}
 #r-score:not([hidden]) + #r-era {
   margin-left: 0;
 }
@@ -2061,6 +2282,16 @@ kbd {
   background: #e8b45c;
   box-shadow: inset 0 0 0 2px #171411;
 }
+/* Room for the numbers of the columns, EDGE in mapa.js. */
+#realm.charted {
+  --regla: 15px;
+}
+.charted :is(#riches, #r-town, #r-era, #r-score, #r-find, #sources) {
+  translate: 0 var(--baja, 0);
+}
+.charted #riches {
+  --baja: var(--regla);
+}
 
 /* The board */
 #board {
@@ -2130,6 +2361,18 @@ kbd {
 }
 #board .back:hover {
   color: var(--hueso);
+}
+#board .coords {
+  display: block;
+  margin: -6px 0 8px;
+  padding: 2px 0;
+  color: var(--apagado);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#board .coords:hover {
+  color: var(--hueso);
+  text-decoration: underline;
 }
 #board time {
   padding: 0;
@@ -3569,10 +3812,17 @@ button.line b {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 1160px) {
+/* The header also carries the search and the date. */
+@media (max-width: 1400px) {
   #r-score span {
     display: none;
   }
+  #r-stock > button {
+    min-width: 88px;
+    padding: 0 5px;
+  }
+}
+@media (max-width: 1160px) {
   #r-stock > button {
     min-width: 0;
     padding: 0 5px;
@@ -3607,6 +3857,24 @@ button.line b {
     margin-left: auto;
   }
   #realm:has(:is(#news, #talk):not([hidden])) :is(#r-era, #r-score) {
+    display: none;
+  }
+  .charted :is(#r-era, #r-score) {
+    --baja: var(--regla);
+  }
+  /* Beside the rich lands, and only over the map. */
+  #r-find {
+    position: absolute;
+    top: 56px;
+    left: 212px;
+    width: 170px;
+    height: 34px;
+    background: #171411e0;
+  }
+  .charted #r-find {
+    --baja: var(--regla);
+  }
+  #realm:not(.charted) #r-find {
     display: none;
   }
 }
@@ -3674,6 +3942,20 @@ button.line b {
     left: 46px;
     height: 32px;
   }
+  .charted #r-town {
+    --baja: var(--regla);
+  }
+  #r-find {
+    top: 88px;
+    left: 184px;
+    width: auto;
+    right: 50px;
+    height: 32px;
+  }
+  /* Smaller, and a phone zooms the whole page in when it is touched. */
+  #r-find input {
+    font-size: 16px;
+  }
   #places span {
     display: grid;
     padding: 0 10px;
@@ -3696,6 +3978,10 @@ button.line b {
   #r-era,
   #r-score {
     right: 276px;
+  }
+  #r-find {
+    right: auto;
+    width: 170px;
   }
 }
 @media (max-width: 860px) and (orientation: portrait) {
@@ -4206,8 +4492,11 @@ details.pass summary {
 
 /* With something chosen there is little map left on a phone */
 @media (max-width: 860px) and (orientation: portrait) {
-  .boarded #riches {
+  .boarded :is(#riches, #r-find) {
     display: none;
+  }
+  .charted #sources {
+    --baja: var(--regla);
   }
 }
 

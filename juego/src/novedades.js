@@ -7,15 +7,41 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-28-16",
+    id: "2026-12-28-18",
     title: "Hacete un nombre comerciando",
     items: [
       {
         title: "Reputación y casas de comercio",
         text: "Cada ciudad vende algo suyo, como la cal de Paraná o la plata de Potosí, y compra lo que le falta. Mandale carretas o ayudala en una crisis: cuanto más te conocen, mejor te pagan. Con 60 de reputación abrís una casa de comercio, que junta lo típico de esa ciudad para que lo traigan tus carretas. Si la atacás, la perdés. Está en la ficha de cada ciudad y en el mercado. Fue idea de un jugador.",
-        video: AT + "2026-12-28-16-comercio.mp4",
-        poster: AT + "2026-12-28-16-comercio.jpg",
+        video: AT + "2026-12-28-18-comercio.mp4",
+        poster: AT + "2026-12-28-18-comercio.jpg",
         alt: "En la ficha de Paraná se abre la reputación, que es de 72. Se mandan 961 de alimento a cambiar por cal y las carretas salen. Después se abre la casa de comercio, con 2.943 guardados y un envío cada 12 horas.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-28-17",
+    title: "Más mando en la batalla",
+    items: [
+      {
+        title: "Grupos, posturas y avanzar peleando",
+        text: "Guardá tu tropa en grupos y llamala con un toque. Elegí si persigue, defiende su lugar, no se mueve o no abre fuego. Y con Avanzar marcha peleando con lo que encuentre. Está todo en Cómo jugar. La idea la trajo un jugador en Discord.",
+        video: AT + "2026-12-28-17-mando.mp4",
+        poster: AT + "2026-12-28-17-mando.jpg",
+        alt: "En una batalla se guardan los lanceros y los fusileros en dos grupos. Los fusileros quedan en Mantener; los lanceros reciben la orden de avanzar peleando y marchan hacia el enemigo.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-28-16",
+    title: "Coordenadas y buscador en el mapa",
+    items: [
+      {
+        title: "Poné un lugar y el mapa va ahí",
+        text: "Cada casillero tiene ahora su X y su Y: los números están en los bordes del mapa. En el buscador ponés las coordenadas, como 120, 85, o el nombre de un lugar que conozcas, y con Enter el mapa se centra ahí. Al tocar un casillero ves sus coordenadas, y con otro toque las copiás para pasárselas a alguien. La idea la trajo un jugador en el Discord.",
+        video: AT + "2026-12-28-16-mapa.mp4",
+        poster: AT + "2026-12-28-16-mapa.jpg",
+        alt: "En el buscador de arriba se escribe cordoba y el mapa se centra en esa ciudad. Después se escribe 136, 197 y el mapa va a ese casillero, con sus números marcados en los bordes.",
       },
     ],
   },

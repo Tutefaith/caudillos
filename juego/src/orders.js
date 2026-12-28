@@ -1,5 +1,27 @@
 import { names } from "./game.js";
 
+/** What a soldier does on his own, in the order of the rules: what fits in the
+ * panel, its whole name and what it means. */
+export const POSTURES = [
+  ["Ataque", "Ataque", "Persiguen a quien vean, hasta donde sea."],
+  ["Defensiva", "Defensiva", "Pelean cerca y vuelven a su lugar."],
+  [
+    "Mantener",
+    "Mantener posición",
+    "No se mueven. Pelean con quien tengan a tiro.",
+  ],
+  [
+    "Alto el fuego",
+    "Alto el fuego",
+    "No atacan aunque les peguen. Con cualquier otra postura vuelve el fuego a discreción.",
+  ],
+];
+/** The postures there are among your soldiers of a selection. */
+export function postures({ w, me }, ids) {
+  const men = ids.filter((i) => w[i] > 1 && w[i] <= 4 && w[i + 1] === me);
+  return [...new Set(men.map((i) => w[i + 12]))].sort();
+}
+
 export function producer(w, i, me = 0) {
   return !!i && w[i + 1] === me && (w[i] === 5 || w[i] === 7) && !w[i + 11];
 }
@@ -88,7 +110,17 @@ export function productionPanel({ tile, flag, close, notice, update, paused }) {
         };
     }
   }
-  function track(game, world, selected, hover, pointer, drag, count, building) {
+  function track(
+    game,
+    world,
+    selected,
+    hover,
+    pointer,
+    drag,
+    count,
+    building,
+    aiming,
+  ) {
     const { w, me } = game,
       i = selected[0],
       rally = producer(w, i, me),
@@ -112,6 +144,7 @@ export function productionPanel({ tile, flag, close, notice, update, paused }) {
     }
     let text;
     if (building) text = "Clic para construir · Esc para cancelar";
+    else if (aiming) text = "Clic para avanzar peleando · Esc para cancelar";
     else if (drag?.pan) text = "Soltá para dejar de mover la cámara";
     else if (drag) text = "Unidades en el recuadro · " + count;
     else if (!i || w[i + 1] !== me || (!rally && w[i] > 4))

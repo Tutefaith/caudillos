@@ -205,6 +205,10 @@ export class Batalla {
       this.missing[team] = here ? 0 : this.missing[team] + TURN;
       if (here !== room.manned[team] && (here || this.missing[team] > GRACE)) {
         room.manned[team] = here;
+        // After a restart its lieutenant was about to take over.
+        this.pending = this.pending.filter(
+          ([owner, [op]]) => !(owner === team && here && op === LEAVE)
+        );
         this.pending.unshift([team, command(here ? TAKE : LEAVE)]);
       }
     }
