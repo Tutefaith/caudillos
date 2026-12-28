@@ -25,8 +25,8 @@ const SALIDA =
 const INDICE = process.env.NARRAR_INDICE || path.join(AQUI, "../art/voz.json");
 const SERVIDOR = process.env.ELEVENLABS_URL || "https://api.elevenlabs.io";
 
-/** «Abuelo Ramón»: un hombre viejo, rioplatense, de voz cálida y gastada. */
-const VOZ = "sRJO39TFBL0JSuZYwaTn";
+/** «Octavio»: un narrador argentino, neutro y parejo. */
+const VOZ = "YmwwQQdY9i3i0hBWn1SD";
 const MODELO = "eleven_multilingual_v2";
 const FORMATO = "mp3_44100_64";
 /** Pausado y parejo, que se note que cuenta y no que actúa. */

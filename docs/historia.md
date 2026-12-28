@@ -148,16 +148,16 @@ El libro anda sin audio: las palabras entran al ritmo de alguien que lee. Cuando
 ```sh
 node juego/tools/narrar.mjs --probar                        # cuenta caracteres y no pide nada
 ELEVENLABS_KEY_FILE=/ruta/a/la/clave node juego/tools/narrar.mjs
-ELEVENLABS_KEY_FILE=/ruta/a/la/clave node juego/tools/narrar.mjs mayo --voz YmwwQQdY9i3i0hBWn1SD
+ELEVENLABS_KEY_FILE=/ruta/a/la/clave node juego/tools/narrar.mjs mayo --voz sRJO39TFBL0JSuZYwaTn
 ```
 
 Sólo pide lo que cambió. Deja los audios en `juego/public/caudillos/historia/voz/` y los tiempos de cada palabra en [juego/art/voz.json](../juego/art/voz.json); las dos cosas se guardan en el repositorio. La clave se lee del archivo y nunca se muestra. Si un texto cambia y su voz no, ese capítulo se lee en silencio y una prueba avisa.
 
-| Voz                           | Identificador          | Por qué                                          |
-| ----------------------------- | ---------------------- | ------------------------------------------------ |
-| **Abuelo Ramón** (la elegida) | `sRJO39TFBL0JSuZYwaTn` | Hombre mayor, argentino, voz gastada y tranquila |
-| Octavio                       | `YmwwQQdY9i3i0hBWn1SD` | Narrador argentino, más neutro y parejo          |
-| Juanma                        | `N6aRe3hk1YqaHDtQpTAH` | Grave, de documental                             |
+| Voz                      | Identificador          | Por qué                                          |
+| ------------------------ | ---------------------- | ------------------------------------------------ |
+| **Octavio** (la elegida) | `YmwwQQdY9i3i0hBWn1SD` | Narrador argentino, neutro y parejo              |
+| Abuelo Ramón             | `sRJO39TFBL0JSuZYwaTn` | Hombre mayor, argentino, voz gastada y tranquila |
+| Juanma                   | `N6aRe3hk1YqaHDtQpTAH` | Grave, de documental                             |
 
 Modelo: `eleven_multilingual_v2`, el más parejo en textos largos. Los modelos `v3` y `v4` actúan más, y la herramienta también los sabe pedir.
 
