@@ -9,29 +9,53 @@ const HOUSES = 6,
   STORE = 5,
   FOOD = 0,
   GOLD = 2,
-  CART = 5;
+  CART = 5,
+  LANCER = 2;
 /** Numbers that a settlement takes in the memory of the rules. */
-const LIFE = 64;
+const LIFE = 96;
 const FIVE = [0, 1, 2, 3, 4];
+/** The groups of age and sex, as the rules count them: the women first in each
+ * pair. After them comes the part of a person each is owed. */
+const GROUPS = 10,
+  YOUNG = 4,
+  LADS = 5,
+  MEN = 7;
+const AGES = ["0 a 9", "10 a 13", "14 a 17", "18 a 49", "50 y más"];
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 /** Levels of the works that give each of the goods. */
 const crops = (t, levels = t.levels) =>
   FIVE.map((r) => sum(placesOf(r, t.land).map((n) => levels[n])));
 
+/** The villagers of each group. */
+export const folkOf = (t) => t.folk.slice(0, GROUPS);
+/** Soldiers of a place, wherever they are. They are counted among its men. */
+const soldiers = (t) => t.mouths - (t.wagons ?? 0);
+
 /** Makes the sums of a settlement as it is now, or as it would be with other
- * `hands`, with `recruits` of each kind [lancers, riflemen, riders, carts], and
- * with those who are still in `training` already at their posts. */
+ * `hands`, with `recruits` of each kind [lancers, riflemen, riders, carts], who
+ * are men unless they are `lads`, and with those who are still in `training`
+ * already at their posts. */
 export function ledger(module) {
   const { memory, live, rule } = new WebAssembly.Instance(module).exports,
     page = memory.grow(1) * 65_536;
-  return (t, { hands, recruits = [0, 0, 0, 0], training = false } = {}) => {
+  return (
+    t,
+    { hands, lads = false, recruits = [0, 0, 0, 0], training = false } = {},
+  ) => {
     const queued = [0, 0, 0, 0];
     if (training)
       for (const j of t.jobs)
         if (j.kind === "tropa") queued[j.what - 2] += j.qty;
     const extra = recruits.map((n, i) => n + queued[i]);
-    const taken = sum(recruits.map((n, i) => n * rule(89, i + 2, 0, 0, 0, 0)));
-    const people = t.people - taken;
+    const from = lads ? LADS : MEN;
+    const folk = t.folk.map((n, g) =>
+      g < GROUPS
+        ? n -
+          recruits[3] * rule(127, g, 0, 0, 0, 0) -
+          (g === from ? sum(recruits.slice(0, 3)) : 0)
+        : n,
+    );
+    const people = sum(folk.slice(0, GROUPS));
     const a = new Float64Array(memory.buffer, page, LIFE);
     a.fill(0);
     a.set([
@@ -49,6 +73,8 @@ export function ledger(module) {
       t.rations + extra[3] * rule(7, CART, 0, 0, 0, 0),
       t.wages,
     ]);
+    a[35] = (t.wagons ?? 0) + recruits[3];
+    a.set(folk, 64);
     live(page, LIFE);
     const needed = a[55],
       at = [...a.slice(50, 55)];
@@ -60,13 +86,19 @@ export function ledger(module) {
       /** Hired hands that are working, for each of the goods. */
       hands: at,
       needed,
-      covered: Math.min(people, needed),
-      /** Villagers with nothing to do. */
-      idle: Math.max(0, people - needed - sum(at)),
-      /** Part of the harvest that is left when hands are missing. */
-      share: rule(85, people, needed, 0, 0, 0),
+      /** Villagers who are old enough to work, and not too old. */
+      able: a[84],
+      covered: Math.min(a[84], needed),
+      /** Those of them with nothing to do. */
+      idle: Math.max(0, a[84] - needed - sum(at)),
+      /** Part of the harvest that is left when hands or wages are missing. */
+      share: a[85],
+      /** Part of the peons who are paid. */
+      honest: a[87],
       eaten: { people: a[56], troops: a[57] },
-      paid: { hands: a[58], troops: a[59] },
+      paid: { hands: a[58], troops: a[59], peons: a[86] },
+      /** What everybody leaves in shops and taxes. */
+      duties: a[88],
     };
   };
 }
@@ -75,17 +107,28 @@ export function roomAt(rule, t, site, level) {
   const levels = t.levels.with(site, level);
   return rule(82, levels[HOUSES], levels[HOME], sum(crops(t, levels)));
 }
+/** Peons that the works of a good need. */
+export const peonsFor = (rule, t, good) => rule(124, crops(t)[good]);
 /** Hired hands that fit in the works of a good. */
 export const jobsFor = (rule, t, good) => rule(84, crops(t)[good]);
-/** How many of a kind can be recruited, as far as people go. */
+/** How many of a kind can be recruited: soldiers from among the men, and carts
+ * from among the families. */
 export const recruitable = (rule, t, kind) =>
-  Math.max(0, Math.floor((t.people - rule(120, 0)) / rule(89, kind)));
-/** Villagers who come to live in an hour: none if there is no room, or nothing
- * for them to eat. */
+  kind === CART
+    ? Math.min(
+        ...folkOf(t).flatMap((n, g) =>
+          rule(127, g) ? [Math.floor(n / rule(127, g))] : [],
+        ),
+      )
+    : t.folk[MEN];
+/** Boys who could be called to the war, and only when no men are left. */
+export const callable = (t) => (t.folk[MEN] ? 0 : t.folk[LADS]);
+/** People who come to live in an hour: none if there is no room, or nothing for
+ * them to eat. */
 export function arriving(rule, t, sums) {
   if (t.res[FOOD] <= 0 && sums.net[FOOD] < 0) return 0;
   const bread = Math.max(
-    sums.needed - t.people,
+    sums.needed - sums.able,
     Math.floor(sums.net[FOOD] / rule(88) + 1e-6),
   );
   return Math.max(
@@ -126,39 +169,87 @@ export function household({
   const row = (name, value, note = "") =>
     `<div class="step"><span>${name}${note ? `<small>${note}</small>` : ""}</span><b>${value}</b></div>`;
   const lacking = (s) => {
-    const n = Math.ceil(s.needed - s.covered);
-    return n > 0
-      ? `<p class="why">${n === 1 ? "Falta un peón" : `Faltan ${fmt(n)} peones`}: todo el pueblo rinde un ${Math.round((1 - s.share) * 100)} % menos.</p>`
+    const n = Math.ceil(s.needed - s.covered),
+      why = [
+        n > 0 && (n === 1 ? "Falta un peón" : `Faltan ${fmt(n)} peones`),
+        s.honest < 0.995 &&
+          "No hay oro para todos los peones, y el que no cobra trabaja a media fuerza",
+      ].filter(Boolean);
+    return why.length
+      ? `<p class="why">${why.join(". ")}: todo el pueblo rinde un ${Math.round((1 - s.share) * 100)} % menos.</p>`
       : "";
   };
-  /** Until when nobody leaves for lack of pay. */
+  /** Until when nobody leaves for lack of pay, or dies of hunger. */
   const calm = (t) => Math.max(t.calm, state().shield);
-  const ending = (t) =>
-    calm(t) > now()
-      ? `Hasta dentro de ${clockTag(calm(t))} no se va nadie. Después, la tropa que no cobra o no come vuelve a su casa.`
-      : "Cuando no quede, la tropa se va yendo de a poco.";
+  const ending = (t, good) => {
+    const then = good
+      ? "paran los conchabados, los peones trabajan a media fuerza y la tropa se va yendo"
+      : "la gente empieza a morir de hambre y la tropa se va yendo";
+    return calm(t) > now()
+      ? `Hasta dentro de ${clockTag(calm(t))} nadie se va ni pasa hambre. Después, si no queda, ${then}.`
+      : `Cuando no quede, ${then}.`;
+  };
 
   const growth = (t, s) => {
     const n = arriving(rule(), t, s) * pace();
+    if (t.barred > now())
+      return `Por la leva de muchachos no viene nadie hasta dentro de ${clockTag(t.barred)}.`;
     if (t.people + t.mouths >= t.room)
       return "Está lleno. Para que venga más gente, ampliá las casas.";
     return n
-      ? `${n === 1 ? "Llega un aldeano" : `Llegan ${fmt(n)} aldeanos`} por hora mientras haya lugar y comida.`
+      ? `${n === 1 ? "Llega una persona" : `Llegan ${fmt(n)} personas`} por hora mientras haya lugar y comida.`
       : "No viene nadie más: no alcanza el alimento.";
   };
+  /** Everybody by age, the women on one side and the men on the other. It is a
+   * table with a bar behind each number, so it can also be read aloud. */
+  function pyramid(t) {
+    const folk = folkOf(t),
+      armed = soldiers(t),
+      most = Math.max(1, ...folk.with(MEN, folk[MEN] + armed));
+    const bar = (n, look) =>
+      n ? `<i class="${look}" style="width:${(n / most) * 100}%"></i>` : "";
+    const rows = AGES.map((age, n) => {
+      const [women, men] = [folk[n * 2], folk[n * 2 + 1]],
+        away = n * 2 + 1 === MEN ? armed : 0;
+      return `<tr><td><b>${fmt(women)}</b><span>${bar(women, "women")}</span></td><th scope="row">${age}</th><td><span>${bar(men, "men")}${bar(away, "men armed")}</span><b>${fmt(men + away)}</b>${away ? `<em>, ${fmt(away)} en la tropa</em>` : ""}</td></tr>`;
+    }).reverse();
+    return `<table class="pyramid"><caption>Cuántas personas hay de cada edad</caption>
+      <thead><tr><th scope="col">Mujeres</th><th scope="col">Años</th><th scope="col">Hombres</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+      ${armed ? `<p class="key"><i class="men armed"></i>${fmt(armed)} ${armed === 1 ? "está" : "están"} en la tropa, también en camino o entrenando</p>` : ""}`;
+  }
+  /** Who can work, in words. */
+  function able(t) {
+    const [girls, lads, women, men] = folkOf(t).slice(YOUNG, MEN + 1),
+      young = girls + lads;
+    const all = [
+      women && plural(women, "mujer", "mujeres"),
+      men && plural(men, "hombre", "hombres"),
+      young && `${fmt(young)} de 14 a 17 años`,
+    ].filter(Boolean);
+    const missing = men < rule()(125, MEN, t.people + t.mouths) / 3;
+    return all.length
+      ? `Pueden trabajar ${all.length > 1 ? `${all.slice(0, -1).join(", ")} y ${all.at(-1)}` : all[0]}.${missing && women ? " Con tantos hombres en la guerra, las mujeres sostienen el campo y el pueblo." : ""}`
+      : "No queda nadie en edad de trabajar.";
+  }
   function census(t) {
-    const s = sums()(t);
+    const s = sums()(t),
+      young = sum(folkOf(t).slice(0, YOUNG));
     return `<header>${tile("casa")}<div><h2>La gente</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
-      ${row("Aldeanos sin tarea", fmt(s.idle))}
-      ${row("Peones", `${fmt(s.covered)} de ${fmt(s.needed)}`, "Trabajan las obras. No cobran.")}
-      ${row("Conchabados", fmt(sum(s.hands)), "Aldeanos a sueldo, para que una obra rinda más.")}
-      ${row("Tropa", fmt(t.mouths), "También la que está en camino o entrenando.")}
-      ${lacking(s)}
+      ${pyramid(t)}
       <p>${growth(t, s)}</p>
-      <section><h3>Cada hora</h3>
-      <button class="line" data-good="${FOOD}">${tile(goods[FOOD])}<span>Comen</span><b>${each(s.eaten.people + s.eaten.troops)}</b></button>
-      <button class="line" data-good="${GOLD}">${tile(goods[GOLD])}<span>Cobran</span><b>${each(s.paid.hands + s.paid.troops)}</b></button></section>
-      <p>Los soldados salen de los aldeanos. Si reclutás de más, faltan brazos en el campo.</p>`;
+      <section><h3>Trabajan</h3>
+      ${row("Peones", `${fmt(s.covered)} de ${fmt(s.needed)}`, "Cuidan las obras.")}
+      ${row("Conchabados", fmt(sum(s.hands)), "A sueldo, para que una obra rinda más.")}
+      ${row("Sin tarea", fmt(s.idle))}
+      ${lacking(s)}
+      <p>${able(t)}</p></section>
+      <section><h3>Comen por hora</h3>
+      <button class="line" data-good="${FOOD}">${tile(goods[FOOD])}<span>El pueblo${young ? "<small>Hasta los 13 años, media ración</small>" : ""}</span><b>${each(s.eaten.people)}</b></button>
+      ${s.eaten.troops ? row("La tropa", each(s.eaten.troops)) : ""}</section>
+      <section><h3>Cobran por hora</h3>
+      <button class="line" data-good="${GOLD}">${tile(goods[GOLD])}<span>Los peones</span><b>${each(s.paid.peons)}</b></button>
+      ${s.paid.hands ? row("Los conchabados", each(s.paid.hands)) : ""}
+      ${s.paid.troops ? row("La tropa", each(s.paid.troops)) : ""}</section>`;
   }
   /** Everything that comes in and goes out of a good. */
   function account(t, r) {
@@ -170,12 +261,13 @@ export function household({
     const out = [
       ...(r === FOOD
         ? [
-            ["Comen los aldeanos", s.eaten.people],
+            ["Come el pueblo", s.eaten.people],
             ["Come la tropa", s.eaten.troops],
           ]
         : []),
       ...(r === GOLD
         ? [
+            ["Cobran los peones", s.paid.peons],
             ["Cobran los conchabados", s.paid.hands],
             ["Cobra la tropa", s.paid.troops],
           ]
@@ -188,12 +280,13 @@ export function household({
     return `<header>${tile(goods[r])}<div><h2>${wares[r]}</h2><small>${fmt(kept)} en el galpón, entran ${fmt(limit)}.</small></div></header>
       ${row("Dan las obras", signed(bare.gross[r]))}
       ${more * pace() >= 0.5 ? row("Suman los conchabados", signed(more)) : ""}
+      ${r === GOLD && s.duties * pace() >= 0.5 ? row("Compras e impuestos", signed(s.duties), "Lo que deja la gente del pueblo.") : ""}
       ${out.map(([name, n]) => row(name, signed(-n))).join("")}
-      <div class="step total"><span>Queda por hora</span><b>${signed(net)}</b></div>
+      <div class="step total"><span>Queda por hora<small>${signed(net * 24)} por día</small></span><b>${signed(net)}</b></div>
       ${lacking(s)}
       <p>${
         net < -0.01
-          ? `${kept < 1 ? "Ya no queda nada." : `Se termina en ${span((kept / -net / pace()) * 3600)}.`} ${ending(t)}`
+          ? `${kept < 1 ? "Ya no queda nada." : `Se termina en ${span((kept / -net / pace()) * 3600)}.`} ${r === FOOD || r === GOLD ? ending(t, r) : ""}`
           : kept >= limit
             ? "El galpón está lleno: lo que entra se pierde."
             : net > 0.01
@@ -218,8 +311,8 @@ export function household({
       out = count - Math.floor(s.hands[good] + 0.01);
     const why = !out
       ? ""
-      : t.people - s.needed < sum(hands)
-        ? `No alcanzan los aldeanos: trabajan ${fmt(s.hands[good] + 0.01)}.`
+      : s.able - s.needed < sum(hands)
+        ? `No alcanza la gente: trabajan ${fmt(s.hands[good] + 0.01)}.`
         : `No alcanza el oro: trabajan ${fmt(s.hands[good] + 0.01)}.`;
     return `<b>${fmt(count)} de ${fmt(jobsFor(rule(), t, good))}</b>${
       more.length
@@ -232,19 +325,20 @@ export function household({
     const most = jobsFor(rule(), t, good);
     if (!most) return "";
     const s = sums()(t),
-      peons = Math.floor(most * (s.needed ? s.covered / s.needed : 1) + 0.01);
-    return `<section class="crew">${row(`Peones ${works[good].at}`, `${fmt(peons)} de ${fmt(most)}`)}
+      all = peonsFor(rule(), t, good),
+      peons = Math.floor(all * (s.needed ? s.covered / s.needed : 1) + 0.01);
+    return `<section class="crew">${row(`Peones ${works[good].at}`, `${fmt(peons)} de ${fmt(all)}`, `Cada uno cobra ${fmt(rule()(87, 0) * pace())} de oro por hora.`)}
       ${lacking(s)}
-      <h3>Conchabados</h3><p>Son aldeanos a sueldo. Trabajan a la par de los peones y ${works[good].the} ${works[good].many ? "rinden" : "rinde"} hasta la mitad más.</p>
+      <h3>Conchabados</h3><p>Cobran más que un peón. Trabajan a la par de los peones y ${works[good].the} ${works[good].many ? "rinden" : "rinde"} hasta la mitad más.</p>
       <div class="hire"><button data-hire="-1" aria-label="Sacar un conchabado">−</button><input type="range" name="hire" data-good="${good}" min="0" max="${most}" value="${count}" aria-label="Conchabados ${works[good].at}"><button data-hire="1" aria-label="Sumar un conchabado">+</button></div>
       <p class="deal" aria-live="polite">${deal(t, good, count)}</p></section>`;
   }
   /** What recruiting some of a kind brings, before it is done. */
-  function toll(t, kind, count) {
+  function toll(t, kind, count, lads = false) {
     const recruits = [0, 0, 0, 0];
     recruits[kind - 2] = count;
     const before = sums()(t, { training: true }),
-      after = sums()(t, { recruits, training: true });
+      after = sums()(t, { lads, recruits, training: true });
     const food = count * rule()(7, kind),
       gold = count * rule()(87, kind),
       many = count > 1;
@@ -263,21 +357,49 @@ export function household({
       ),
     ].filter(Boolean);
     const costs = `${each(food)} de alimento${gold ? ` y ${many ? "cobran" : "cobra"} ${each(gold)} de oro` : ""} por hora.`;
-    return `${kind === CART ? `${many ? "Se llevan" : "Se lleva"} ${fmt(count * rule()(89, CART))} aldeanos. ` : ""}${many ? "Comen" : "Come"} ${costs}${warnings.length ? ` <b>${warnings.join(" ")}</b>` : ""}`;
+    const men = t.folk[MEN] - count;
+    const who =
+      kind === CART
+        ? `${many ? "Se llevan familias" : "Se lleva una familia"}: ${fmt(count * rule()(89, CART))} personas. `
+        : lads
+          ? ""
+          : `${men ? `En el pueblo ${men === 1 ? "queda un hombre" : `quedan ${fmt(men)} hombres`}` : "En el pueblo no quedan hombres"} de 18 a 49 años. `;
+    return `${who}${many ? "Comen" : "Come"} ${costs}${warnings.length ? ` <b>${warnings.join(" ")}</b>` : ""}`;
   }
   /** A town that spends more than it makes, while there is time to do something. */
   function alarm(t, visiting) {
     const s = sums()(t),
       stock = [has(t, FOOD), 0, has(t, GOLD)],
       soon = shortages(s, stock).filter(
-        ({ hours }) => calm(t) > now() || hours / pace() < 24,
+        ({ good, hours }) =>
+          calm(t) > now() || hours / pace() < (good === FOOD ? 48 : 24),
       );
     if (!soon.length) return "";
     const what = soon.map(({ good }) => wares[good].toLowerCase()).join(" ni ");
     const [{ good, hours }] = soon.sort((a, b) => a.hours - b.hours);
     return `<section class="alarm event">${icon}<div><h3>En ${safe(t.name)} no alcanza el ${what}</h3>
-      <small>${hours * 60 < 1 ? "Ya no queda." : `Entra menos de lo que se gasta: se acaba en ${span((hours / pace()) * 3600)}.`} ${ending(t)}</small>
+      <small>${hours * 60 < 1 ? "Ya no queda." : `Entra menos de lo que se gasta: se acaba en ${span((hours / pace()) * 3600)}.`} ${ending(t, good)}</small>
       ${visiting ? `<button class="go" data-visit="${t.id}">Ir a ${safe(t.name)}</button>` : `<button class="go" data-good="${good}">Ver en qué se gasta</button>${sum(t.troops.slice(0, 3)) && t.levels[7] ? '<button class="quiet" data-site="7">Licenciar tropa en el cuartel</button>' : ""}`}</div></section>`;
   }
-  return { account, alarm, census, crew, deal, toll };
+  /** What a caudillo can do when there are no men left. It tells everything it
+   * costs before asking for the order, and asks twice. */
+  function lastResort(t, { count, least, sure, time }) {
+    const most = Math.min(50, callable(t));
+    if (!(most && least)) return "";
+    const many = Math.min(count, most),
+      lower = 50 - rule()(142, 50, 5);
+    return `<section class="last"><h3>La leva de muchachos</h3>
+      <p>En ${safe(t.name)} no quedan hombres de 18 a 49 años. Como último recurso podés llamar a los muchachos de ${least} a 17. Hay ${fmt(callable(t))}.</p>
+      <ul><li>Solo van de lanceros y tardan el doble en estar listos: ${time} cada uno.</li>
+      <li>El trato con la Iglesia baja ${fmt(lower)} puntos.</li>
+      <li>Por ${span((rule()(128) / pace()) * 3600)} no viene nadie a vivir al pueblo.</li>
+      <li>Su lugar tarda varios días en volver a llenarse.</li></ul>
+      ${
+        sure
+          ? `<p><b>${many === 1 ? "Se va un muchacho" : `Se van ${fmt(many)} muchachos`} a la guerra. No se puede deshacer.</b></p><div class="sure"><button class="go" data-do="leva">Confirmar la leva</button><button class="quiet" data-do="noleva">No llamarlos</button></div>`
+          : `<div class="count"><input type="number" name="leva" min="1" max="${most}" value="${many}" aria-label="Cantidad de muchachos"><span></span><button class="go" data-do="llamar">Llamarlos</button></div>`
+      }
+      <p class="why" data-levy>${toll(t, LANCER, many, true)}</p></section>`;
+  }
+  return { account, alarm, census, crew, deal, lastResort, toll };
 }

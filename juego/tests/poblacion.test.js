@@ -4,9 +4,11 @@ import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
 import {
   arriving,
+  callable,
   household,
   jobsFor,
   ledger,
+  peonsFor,
   recruitable,
   roomAt,
   shortages,
@@ -18,88 +20,131 @@ const module = new WebAssembly.Module(
 const rule = rulebook(module),
   sums = ledger(module);
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} ${b}`);
-/** Works of level 2 for the four goods, which need 16 villagers. */
-const town = (more = {}) => ({
-  id: 1,
-  name: "Rincón",
-  land: [0, 1, 2, 3, 4, 4],
-  levels: [3, 2, 2, 2, 2, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  gives: [100, 80, 60, 80, 0],
-  meat: 0,
-  sky: 1,
-  res: [500, 500, 500, 500, 500],
-  hands: [0, 0, 0, 0, 0],
-  people: 30,
-  troops: [10, 4, 2, 0],
-  mouths: 16,
-  rations: 0,
-  wages: 0,
-  room: 80,
-  calm: 0,
-  jobs: [],
-  ...more,
-});
+const [LADS, MEN] = [5, 7];
+/** Fifty women, thirty men and forty who are too young or too old. */
+const FOLK = [10, 10, 5, 5, 5, 5, 50, 30, 3, 2];
+const total = (list) => list.reduce((a, b) => a + b, 0);
+/** Works of level 2 for the four goods, which need 32 villagers. */
+const town = (more = {}) => {
+  const folk = more.folk ?? FOLK;
+  return {
+    id: 1,
+    name: "Rincón",
+    land: [0, 1, 2, 3, 4, 4],
+    levels: [3, 2, 2, 2, 2, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    gives: [100, 80, 60, 80, 0],
+    meat: 0,
+    sky: 1,
+    res: [500, 500, 500, 500, 500],
+    hands: [0, 0, 0, 0, 0],
+    people: total(folk),
+    troops: [10, 4, 2, 0],
+    mouths: 16,
+    wagons: 0,
+    rations: 0,
+    wages: 0,
+    room: 200,
+    calm: 0,
+    barred: 0,
+    jobs: [],
+    ...more,
+    // The server also sends the part of a person each group is owed.
+    folk: [...folk, ...new Array(10).fill(0)],
+  };
+};
+const but = (changes) => FOLK.map((n, g) => changes[g] ?? n);
+const BREAD = rule(88),
+  DUTY = rule(130);
 
 test("Las cuentas del pueblo cierran", () => {
   const s = sums(town());
-  assert.deepEqual([s.needed, s.covered, s.idle, s.share], [16, 16, 14, 1]);
+  assert.equal(s.people, 125);
+  // Neither the thirty youngest nor the five oldest work.
+  assert.deepEqual(
+    [s.able, s.needed, s.covered, s.idle, s.share],
+    [90, 32, 32, 58, 1],
+  );
   assert.deepEqual(s.gross, [100, 80, 60, 80, 0]);
   const eaten = 10 * rule(7, 2) + 4 * rule(7, 3) + 2 * rule(7, 4);
-  assert.deepEqual(s.eaten, { people: 15, troops: eaten });
+  near(s.eaten.people, (95 + 30 * rule(131)) * BREAD);
+  assert.equal(s.eaten.troops, eaten);
   assert.equal(s.paid.troops, 18);
-  near(s.net[0], 100 - 15 - eaten);
-  near(s.net[2], 60 - 18);
+  assert.equal(s.paid.peons, 32 * rule(87, 0));
+  near(s.duties, 125 * DUTY);
+  near(s.net[0], 100 - s.eaten.people - eaten);
+  near(s.net[2], 60 + 125 * DUTY - 32 - 18);
 });
 test("Conchabar rinde más, cuesta oro y no puede con quien no está", () => {
   const t = town();
   assert.equal(jobsFor(rule, t, 0), 4);
+  assert.equal(peonsFor(rule, t, 0), 8);
   assert.equal(jobsFor(rule, t, 4), 0);
   const s = sums(t, { hands: [4, 0, 0, 0, 0] });
   assert.equal(s.gross[0], 150);
   assert.equal(s.paid.hands, 4 * rule(87, 1));
-  assert.equal(s.idle, 10);
-  // Sixteen look after the works, so there are only two left.
-  assert.equal(
-    sums(town({ people: 18 }), { hands: [4, 0, 0, 0, 0] }).hands[0],
-    2,
-  );
+  assert.equal(s.idle, 54);
+  // Children do not count, however many there are.
+  const few = town({ folk: [40, 40, 0, 0, 0, 0, 34, 0, 9, 9] });
+  assert.equal(sums(few, { hands: [4, 0, 0, 0, 0] }).hands[0], 2);
   // Asking what would happen changes nothing.
   assert.deepEqual(t, town());
 });
-test("Reclutar saca aldeanos y se sabe qué se pierde", () => {
+test("Sin oro el peón trabaja a media fuerza y nunca a cero", () => {
+  const s = sums(town({ res: [500, 500, 0, 500, 500], wages: 90 }));
+  assert.equal(s.honest, 0);
+  assert.equal(s.share, rule(85, 32 * rule(132), 32));
+  assert.ok(s.share > 0.5);
+});
+test("Reclutar saca hombres y se sabe qué se pierde", () => {
   const t = town();
-  assert.equal(recruitable(rule, t, 2), 25);
+  assert.equal(recruitable(rule, t, 2), 30);
+  // A cart takes a family, and there have to be enough of every age.
   assert.equal(recruitable(rule, t, 5), 5);
-  assert.equal(recruitable(rule, town({ people: 3 }), 2), 0);
-  const s = sums(t, { recruits: [22, 0, 0, 0] });
-  assert.deepEqual([s.people, s.covered, s.share], [8, 8, rule(85, 8, 16)]);
-  assert.equal(s.gross[1], 80 * s.share);
-  assert.equal(s.paid.troops, 18 + 22);
+  assert.equal(recruitable(rule, town({ folk: but({ [MEN]: 2 }) }), 5), 0);
+  const s = sums(t, { recruits: [30, 0, 0, 0] });
+  assert.deepEqual([s.people, s.able, s.share], [95, 60, 1]);
+  assert.equal(s.paid.troops, 18 + 30);
+  const cart = sums(t, { recruits: [0, 0, 0, 1] });
+  assert.equal(cart.people, 125 - rule(89, 5));
+  const women = town({ folk: but({ 6: 10 }) });
+  const less = sums(women, { recruits: [22, 0, 0, 0] });
+  assert.deepEqual([less.covered, less.share], [28, rule(85, 28, 32)]);
+  assert.equal(less.gross[1], 80 * less.share);
   // Those who are still training will have to be paid too.
   const training = town({ jobs: [{ kind: "tropa", what: 4, qty: 3 }] });
   assert.equal(sums(training).paid.troops, 18);
   assert.equal(sums(training, { training: true }).paid.troops, 24);
+});
+test("A los muchachos solo se los puede llamar cuando no quedan hombres", () => {
+  assert.equal(callable(town()), 0);
+  const t = town({ folk: but({ [MEN]: 0 }) });
+  assert.equal(callable(t), 5);
+  const s = sums(t, { lads: true, recruits: [3, 0, 0, 0] });
+  assert.deepEqual([s.people, s.able], [92, 57]);
+  assert.equal(t.folk[LADS], 5);
 });
 test("Llega gente mientras haya lugar y qué comer", () => {
   const come = (more) => {
     const t = town(more);
     return arriving(rule, t, sums(t));
   };
-  assert.equal(come(), rule(83, 80));
-  assert.equal(come({ people: 64 }), 0);
-  assert.equal(come({ people: 62 }), 2);
-  assert.equal(come({ rations: 70 }), 0);
+  assert.equal(come(), rule(83, 200));
+  assert.equal(come({ room: 141 }), 0);
+  assert.equal(come({ room: 143 }), 2);
+  assert.equal(come({ rations: 90 }), 0);
   // Those who are needed to work the land always come.
-  assert.equal(come({ rations: 90, people: 14 }), 2);
+  const few = [0, 0, 0, 0, 0, 0, 30, 0, 0, 0];
+  assert.equal(come({ rations: 90, folk: few }), 2);
   assert.equal(come({ rations: 200, res: [0, 0, 9, 0, 0] }), 0);
-  assert.equal(
-    roomAt(rule, town(), 6, 4) - roomAt(rule, town(), 6, 3) > 0,
-    true,
-  );
+  assert.ok(roomAt(rule, town(), 6, 4) > roomAt(rule, town(), 6, 3));
 });
 test("Avisa lo que se gasta de más y cuánto dura", () => {
   assert.deepEqual(shortages(sums(town()), [500, 0, 500]), []);
-  const [gold, ...rest] = shortages(sums(town({ wages: 92 })), [500, 0, 500]);
+  // Fifty more than what comes in.
+  const [gold, ...rest] = shortages(
+    sums(town({ wages: 60 + 125 * DUTY - 50 + 50 })),
+    [500, 0, 500],
+  );
   assert.deepEqual([gold.good, gold.hours, rest.length], [2, 10, 0]);
 });
 
@@ -137,66 +182,122 @@ test("Antes de reclutar dice lo que cuesta y lo que se pierde", () => {
     { toll } = panels();
   assert.equal(
     words(toll(t, 2, 1)),
-    "Come 2 de alimento y cobra 1 de oro por hora.",
+    "En el pueblo quedan 29 hombres de 18 a 49 años. Come 2 de alimento y cobra 1 de oro por hora.",
   );
   assert.match(
-    words(toll(t, 2, 22)),
-    /Van a faltar 8 peones: el pueblo va a producir un 3\d % menos/,
+    words(toll(t, 2, 29)),
+    /queda un hombre de 18 a 49 años\. Comen/,
+  );
+  assert.match(words(toll(t, 2, 30)), /no quedan hombres de 18 a 49 años/);
+  assert.match(
+    words(toll(town({ folk: but({ 6: 10 }) }), 2, 30)),
+    /Van a faltar 12 peones: el pueblo va a producir un \d+ % menos/,
   );
   assert.match(
-    words(toll(town({ hands: [4, 0, 0, 0, 0] }), 2, 12)),
+    words(toll(town({ folk: but({ 6: 0 }), hands: [4, 0, 0, 0, 0] }), 2, 6)),
     /2 conchabados dejan su trabajo/,
   );
   assert.match(
-    words(toll(town({ wages: 40 }), 4, 4)),
-    /El oro va a quedar en −6 por hora/,
+    words(toll(town({ wages: 60 }), 4, 4)),
+    // The four of them also stop buying in the shops.
+    /El oro va a quedar en −10 por hora/,
   );
-  assert.match(words(toll(t, 5, 1)), /^Se lleva 5 aldeanos\. Come/);
+  assert.match(
+    words(toll(t, 5, 1)),
+    /^Se lleva una familia: 12 personas\. Come/,
+  );
+});
+test("La pirámide muestra a todos y marca a la tropa entre los hombres", () => {
+  const html = panels().census(town()),
+    text = words(html);
+  assert.match(text, /141 habitantes en Rincón\. Hay lugar para 200\./);
+  // The oldest go on top, the women first and then the men.
+  assert.match(
+    text,
+    /Mujeres Años Hombres 3 50 y más 2 50 18 a 49 46, 16 en la tropa 5 14 a 17 5 5 10 a 13 5 10 0 a 9 10 /,
+  );
+  assert.match(text, /16 están en la tropa/);
+  assert.match(text, /Peones[^.]+\. 32 de 32/);
+  assert.match(
+    text,
+    /Pueden trabajar 50 mujeres, 30 hombres y 10 de 14 a 17 años/,
+  );
+  assert.doesNotMatch(text, /las mujeres sostienen/);
+  assert.match(html, /<caption>.+<\/caption>/);
+  assert.equal(html.match(/<th scope="row">/g).length, 5);
+  const war = town({ folk: but({ [MEN]: 2 }) });
+  assert.match(words(panels().census(war)), /las mujeres sostienen el campo/);
+  // The carts of settlers are not soldiers.
+  const cart = town({ mouths: 17, wagons: 1 });
+  assert.match(words(panels().census(cart)), /16 están en la tropa/);
+  assert.match(
+    words(panels().census(town({ barred: 5000 }))),
+    /Por la leva de muchachos no viene nadie hasta dentro de 5000/,
+  );
+});
+test("La leva dice todo lo que cuesta antes de confirmar", () => {
+  const { lastResort } = panels();
+  const ask = { count: 2, least: 14, sure: false, time: "4 min" };
+  assert.equal(lastResort(town(), ask), "");
+  const t = town({ folk: but({ [MEN]: 0 }) });
+  const html = lastResort(t, ask),
+    text = words(html);
+  assert.match(text, /muchachos de 14 a 17\. Hay 5\./);
+  assert.match(text, /Solo van de lanceros y tardan el doble/);
+  assert.match(text, /El trato con la Iglesia baja 10 puntos/);
+  assert.match(text, /Por 48 h no viene nadie/);
+  assert.doesNotMatch(html, /data-do="leva"|<img/);
+  const sure = lastResort(t, { ...ask, count: 9, sure: true });
+  assert.match(words(sure), /Se van 5 muchachos a la guerra\. No se puede/);
+  assert.match(sure, /data-do="leva"/);
+  // Nor when there are none left, or this world does not allow it.
+  assert.equal(lastResort(town({ folk: but({ 5: 0, 7: 0 }) }), ask), "");
+  assert.equal(lastResort(t, { ...ask, least: undefined }), "");
 });
 test("El desglose del oro y del alimento dice lo que entra y lo que se paga", () => {
   const t = town({ hands: [4, 0, 0, 0, 0] }),
-    { account, census, crew } = panels();
+    { account, crew } = panels();
   const gold = words(account(t, 2));
   assert.match(gold, /Dan las obras \+60/);
+  assert.match(gold, /Compras e impuestos.+\+50/);
   assert.match(
     gold,
-    /Cobran los conchabados −16 Cobra la tropa −18 Queda por hora \+26/,
+    /Cobran los peones −32 Cobran los conchabados −16 Cobra la tropa −18 Queda por hora \+1056 por día \+44/,
   );
   const food = words(account(t, 0));
   assert.match(
     food,
-    /Dan las obras \+100 Suman los conchabados \+50 Comen los aldeanos −15 Come la tropa −\d+/,
+    /Dan las obras \+100 Suman los conchabados \+50 Come el pueblo −33 Come la tropa −\d+/,
   );
-  assert.match(
-    words(census(t)),
-    /46 habitantes en Rincón\. Hay lugar para 80\./,
-  );
-  assert.match(words(crew(t, 0)), /Peones en las obras 4 de 4/);
+  assert.match(words(crew(t, 0)), /Peones en las obras.+ 8 de 8/);
   assert.match(
     words(crew(t, 0)),
     /4 de 4 Dan 50 de alimento más por hora\. Cobran 16 de oro/,
   );
   assert.equal(crew(t, 4), "");
   // A world that goes faster says what comes in by the hour of the clock.
-  assert.match(
-    words(panels(t, { pace: 4 }).account(t, 2)),
-    /Queda por hora \+104/,
-  );
+  assert.match(words(panels(t, { pace: 4 }).account(t, 2)), /por día \+176/);
 });
 test("La alarma respeta los días de gracia y no molesta de más", () => {
-  const poor = { wages: 92 },
+  const poor = { wages: 110 },
     { alarm } = panels();
   assert.equal(alarm(town()), "");
   assert.match(
     words(alarm(town(poor))),
-    /no alcanza el oro.*se acaba en 10 h\. Cuando no quede, la tropa se va yendo/,
+    /no alcanza el oro.*se acaba en 10 h\. Cuando no quede, paran los conchabados/,
   );
   // With stores for many days it can wait, except while there is time to change.
   const rich = town({ ...poor, res: [9000, 0, 9000, 0, 0] });
   assert.equal(alarm(rich), "");
   assert.match(
     words(alarm({ ...rich, calm: 5000 })),
-    /Hasta dentro de 5000 no se va nadie/,
+    /Hasta dentro de 5000 nadie se va ni pasa hambre/,
   );
   assert.match(alarm({ ...town(poor), name: "<b>" }, true), /&lt;b>/);
+  // Hunger is told two days before.
+  const hungry = town({ rations: 90, res: [1800, 0, 9000, 0, 0] });
+  assert.match(
+    words(alarm(hungry)),
+    /no alcanza el alimento.*se acaba en 3\d h.*morir de hambre/,
+  );
 });
