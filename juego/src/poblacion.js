@@ -236,14 +236,14 @@ export function household({
     const s = sums()(t),
       young = sum(folkOf(t).slice(0, YOUNG));
     return `<header>${tile("casa")}<div><h2>La gente</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
-      ${pyramid(t)}
-      <p>${growth(t, s)}</p>
-      <section><h3>Trabajan</h3>
+      <section><h3>Trabajan ${fmt(s.covered + sum(s.hands))}</h3>
       ${row("Peones", `${fmt(s.covered)} de ${fmt(s.needed)}`, "Cuidan las obras.")}
       ${row("Conchabados", fmt(sum(s.hands)), "A sueldo, para que una obra rinda más.")}
       ${row("Sin tarea", fmt(s.idle))}
       ${lacking(s)}
       <p>${able(t)}</p></section>
+      ${pyramid(t)}
+      <p>${growth(t, s)}</p>${roomier(t)}
       <section><h3>Comen por hora</h3>
       <button class="line" data-good="${FOOD}">${tile(goods[FOOD])}<span>El pueblo${young ? "<small>Hasta los 13 años, media ración</small>" : ""}</span><b>${each(s.eaten.people)}</b></button>
       ${s.eaten.troops ? row("La tropa", each(s.eaten.troops)) : ""}</section>
@@ -313,7 +313,9 @@ export function household({
     const why = !out
       ? ""
       : s.able - s.needed < sum(hands)
-        ? `No alcanza la gente: trabajan ${fmt(s.hands[good] + 0.01)}.`
+        ? s.able - s.needed < 1
+          ? "Hoy no trabaja ninguno. Empiezan solos cuando sobre gente."
+          : `No alcanza la gente: trabajan ${fmt(s.hands[good] + 0.01)}.`
         : `No alcanza el oro: trabajan ${fmt(s.hands[good] + 0.01)}.`;
     return `<b>${fmt(count)} de ${fmt(jobsFor(rule(), t, good))}</b>${
       more.length
@@ -321,18 +323,43 @@ export function household({
         : `<span>${count ? "" : `Cada uno cobra ${fmt(rule()(87, 1) * pace())} de oro por hora.`}</span>`
     }${why ? `<span class="lack">${why}</span>` : ""}`;
   }
+  /** How many people are left to be hired, and how to get more of them. */
+  function spare(t, s, good) {
+    const left = Math.max(0, Math.floor(s.able - s.needed)),
+      others = sum(t.hands) - t.hands[good],
+      reach = Math.max(0, left - others);
+    const sums = `De ${plural(t.people + t.mouths, "habitante", "habitantes")}, ${fmt(s.able)} pueden trabajar. Las obras piden ${plural(s.needed, "peón", "peones")}: ${
+      left
+        ? `${left === 1 ? "sobra" : "sobran"} ${fmt(left)}`
+        : "no queda nadie"
+    } para conchabar${left && others ? `, y en otras obras ya pediste ${fmt(others)}` : ""}.`;
+    return { left, reach, sums };
+  }
+  /** What another level of the houses brings, when it is room that is missing. */
+  function roomier(t) {
+    const level = t.levels[HOUSES],
+      more = roomAt(rule(), t, HOUSES, level + 1) - t.room;
+    if (level >= 10 || t.room - t.people - t.mouths >= more) return "";
+    const fit = [4, 5, 6, 7].reduce((n, g) => n + rule()(125, g, more), 0);
+    return `<button class="houses" data-site="${HOUSES}"><b>Ir a las casas</b><small>Un nivel más da lugar a ${fmt(more)} personas: unas ${fmt(fit)} pueden trabajar.</small></button>`;
+  }
   /** Who works in a kind of work, and how many are hired to get more of it. */
   function crew(t, good, count = t.hands[good]) {
     const most = jobsFor(rule(), t, good);
     if (!most) return "";
     const s = sums()(t),
       all = peonsFor(rule(), t, good),
-      peons = Math.floor(all * (s.needed ? s.covered / s.needed : 1) + 0.01);
+      peons = Math.floor(all * (s.needed ? s.covered / s.needed : 1) + 0.01),
+      { left, reach, sums: tally } = spare(t, s, good),
+      short = reach < most;
     return `<section class="crew">${row(`Peones ${works[good].at}`, `${fmt(peons)} de ${fmt(all)}`, `Cada uno cobra ${fmt(rule()(87, 0) * pace())} de oro por hora.`)}
       ${lacking(s)}
       <h3>Conchabados</h3><p>Cobran más que un peón. Trabajan a la par de los peones y ${works[good].the} ${works[good].many ? "rinden" : "rinde"} hasta la mitad más.</p>
-      <div class="hire"><button data-hire="-1" aria-label="Sacar un conchabado">−</button><input type="range" name="hire" data-good="${good}" min="0" max="${most}" value="${count}" aria-label="Conchabados ${works[good].at}"><button data-hire="1" aria-label="Sumar un conchabado">+</button></div>
-      <p class="deal" aria-live="polite">${deal(t, good, count)}</p></section>`;
+      <p class="tally">${tally}</p>
+      <div class="hire"><button data-hire="-1" aria-label="Sacar un conchabado">−</button><span class="${left ? "" : "off"}" style="--reach:${Math.min(1, reach / most)}"><input type="range" name="hire" data-good="${good}" min="0" max="${most}" value="${count}" ${left ? "" : "disabled"} aria-label="Conchabados ${works[good].at}">${left && short ? "<i></i>" : ""}</span><button data-hire="1" ${left ? "" : "disabled"} aria-label="Sumar un conchabado">+</button></div>
+      ${left && short ? `<p class="mark">La marca es hasta donde alcanza la gente de hoy: ${fmt(reach)}.</p>` : ""}
+      <p class="deal" aria-live="polite">${deal(t, good, count)}</p>
+      ${short ? `<p>${growth(t, s)}</p>${roomier(t)}` : ""}</section>`;
   }
   /** What recruiting some of a kind brings, before it is done. */
   function toll(t, kind, count, lads = false) {

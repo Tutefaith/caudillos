@@ -2086,8 +2086,13 @@ export function realm({
       ${host.room ? `<label class="check"><input type="checkbox" name="junto" ${beside() ? "checked" : ""}><span>Fundar cerca de ${name}</span></label>` : "<p>Ya no queda lugar cerca. Podés fundar en su provincia.</p>"}
       ${host.faction === me().faction ? "" : `<p class="why">Vos estás con ${THEM[me().faction]}. ${elective(accounts.realm) ? "Para ir juntos, tocá su escudo acá abajo." : "Para ir juntos, cambiá tu facción antes de fundar: en el menú, Editar caudillo."}</p>`}</div>`;
   }
+  /** The province they chose, and the one that has the closest free place when
+   * there is none left there: 0 if there is none anywhere. */
+  const chosen = () => draft.province ?? host?.province ?? 1;
+  const beyond = () => (beside() ? undefined : country.full?.[chosen()]);
   function arrival() {
-    const p = draft.province ?? host?.province ?? 1;
+    const p = chosen(),
+      near = beyond();
     return `<h2>Llegaste con un puñado de soldados</h2>
       <p>Tu caudillo trae seis lanceros y dos fusileros. ${beside() ? "Ponele nombre a tu pueblo, o tocá otra provincia en el mapa." : "Elegí dónde plantarte: tocá una provincia en el mapa."}</p>
       ${age()?.reign === OVER && state.era.next ? `<p class="why"><b>La temporada terminó.</b> ${nextSeason(state.era.next)}</p>` : ""}
@@ -2096,12 +2101,13 @@ export function realm({
       <form data-form="fundacion"><label${beside() ? " hidden" : ""}>Provincia<select name="province">${provinces
         .map((name, i) =>
           i && i < 24
-            ? `<option value="${i}" ${i === p ? "selected" : ""}>${name}</option>`
+            ? `<option value="${i}" ${i === p ? "selected" : ""}>${name}${country.full?.[i] === undefined ? "" : " (sin lugar)"}</option>`
             : "",
         )
         .join("")}</select></label>
+      ${near === undefined ? "" : `<p class="full"><b>No queda lugar en ${provinces[p]}.</b> ${near ? `El lugar libre más cercano está en otra provincia: ${provinces[near]}. Podés fundar ahí o elegir otra.` : "Elegí otra provincia."}</p>`}
       <label>Nombre del pueblo<input name="name" minlength="2" maxlength="24" required autocomplete="off" value="${safe(draft.name ?? "")}" placeholder="Fortín Esperanza"></label>
-      <button class="go">Fundar</button></form>
+      <button class="go" ${near === 0 ? "disabled" : ""}>${near ? `Fundar en ${provinces[near]}` : "Fundar"}</button></form>
       <p class="why">El mundo sigue aunque cierres el juego. En cualquier provincia tu primer pueblo tiene la misma tierra. Durante ${long(3)} nadie puede atacarte.</p>`;
   }
   function show() {
@@ -2227,13 +2233,19 @@ export function realm({
           name: draft.name,
           ...(beside()
             ? { junto: true }
-            : { province: draft.province ?? host?.province ?? 1 }),
+            : { province: chosen(), ...(beyond() && { vecina: beyond() }) }),
         },
         () => {
           draft = nothing();
           switchTo("pueblo");
         },
-      );
+      ).then(async (done) => {
+        if (done || busy || state.towns.length) return;
+        // The last place may have just gone: look again where there is room.
+        countryAt = 0;
+        await ask({ op: "estado" }, true).catch(() => {});
+        show();
+      });
     if (kind === "nombrar")
       return send({ op: "nombrar", town: t.id, name: draft.name ?? t.name });
     if (kind === "cambiar")

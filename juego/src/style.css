@@ -2839,8 +2839,58 @@ kbd {
   font-size: 20px;
   line-height: 1;
 }
-.hire button:hover {
+.hire button:hover:enabled {
   background: #3a332a;
+}
+.hire button:disabled {
+  opacity: 0.35;
+}
+.hire span {
+  position: relative;
+  display: block;
+}
+.hire .off {
+  opacity: 0.35;
+}
+/* How far today's people reach. The thumb is 16px wide. */
+.hire i {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: calc(8px + (100% - 16px) * var(--reach));
+  width: 2px;
+  margin-left: -1px;
+  background: #e8b45c;
+  pointer-events: none;
+}
+#board .tally {
+  color: var(--hueso);
+  font-variant-numeric: tabular-nums;
+}
+#board .mark {
+  color: #e8b45c;
+  font-size: 13px;
+}
+.houses {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--alto);
+  border-radius: 3px;
+  text-align: left;
+}
+.houses:hover {
+  background: #3a332a;
+}
+.houses small {
+  color: var(--apagado);
+  font-size: 13px;
+  line-height: 1.4;
+}
+#board .full {
+  padding-left: 10px;
+  border-left: 2px solid #e8b45c;
 }
 .hire input {
   width: 100%;

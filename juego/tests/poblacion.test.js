@@ -286,6 +286,40 @@ test("El desglose del oro y del alimento dice lo que entra y lo que se paga", ()
   // A world that goes faster says what comes in by the hour of the clock.
   assert.match(words(panels(t, { pace: 4 }).account(t, 2)), /por día \+176/);
 });
+test("Antes de conchabar dice cuánta gente sobra", () => {
+  const { crew, census } = panels();
+  // Ninety can work and the works need thirty-two.
+  const some = crew(town(), 0);
+  assert.match(
+    words(some),
+    /De 141 habitantes, 90 pueden trabajar\. Las obras piden 32 peones: sobran 58 para conchabar\./,
+  );
+  assert.doesNotMatch(some, /disabled|class="mark"|data-site/);
+  // Those already asked for elsewhere leave less for this one.
+  const elsewhere = crew(town({ hands: [0, 56, 0, 0, 0] }), 0);
+  assert.match(words(elsewhere), /en otras obras ya pediste 56\./);
+  assert.match(words(elsewhere), /alcanza la gente de hoy: 2\./);
+  assert.match(elsewhere, /--reach:0\.5/);
+  // With nobody left it cannot be raised, but it can be lowered.
+  const folk = [0, 0, 0, 0, 0, 0, 30, 0, 0, 0];
+  const none = crew(town({ folk, hands: [3, 0, 0, 0, 0] }), 0);
+  assert.match(words(none), /no queda nadie para conchabar\./);
+  assert.match(words(none), /Hoy no trabaja ninguno\. Empiezan solos/);
+  assert.match(none, /<input type="range"[^>]+disabled/);
+  assert.match(none, /data-hire="1" disabled/);
+  assert.doesNotMatch(none, /data-hire="-1" disabled/);
+  // The houses help when it is room that is missing.
+  assert.doesNotMatch(none, /data-site="6"/);
+  const full = town({ folk, room: 46 });
+  assert.match(
+    words(crew(full, 0)),
+    /Está lleno\..+Un nivel más da lugar a \d+ personas: unas \d+ pueden trabajar\./,
+  );
+  assert.match(crew(full, 0), /data-site="6"/);
+  // Who has something to do comes first when looking at the people.
+  const all = words(census(town({ hands: [4, 0, 0, 0, 0] })));
+  assert.match(all, /Trabajan 36 Peones.+Sin tarea 54.+Mujeres Años/);
+});
 test("La alarma respeta los días de gracia y no molesta de más", () => {
   const poor = { wages: 110 },
     { alarm } = panels();

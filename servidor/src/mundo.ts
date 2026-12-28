@@ -469,6 +469,28 @@ const lots = (kind: (n: number) => number) =>
   Array.from({ length: LOTS }, (_, n) => kind(n));
 const bare = () => new Array(PLACES - WORKS).fill(0);
 const province = (x: number, y: number) => rule(13, x, y) % 32;
+interface Meadow {
+  cell: number;
+  land: number;
+  x: number;
+  y: number;
+}
+let everyMeadow: Meadow[] | undefined;
+/** Every cell of the provinces where a town fits. The land never changes. */
+const meadows = () => {
+  if (!everyMeadow) {
+    const [cols, rows] = [rule(23, 0), rule(23, 1)];
+    everyMeadow = [];
+    for (let cell = 0; cell < cols * rows; cell++) {
+      const [x, y] = [cell % cols, Math.floor(cell / cols)];
+      const land = province(x, y);
+      if (land > 0 && land < EMPIRE && rule(24, x, y)) {
+        everyMeadow.push({ cell, land, x, y });
+      }
+    }
+  }
+  return everyMeadow;
+};
 /** Cells between two places when one can go across. */
 const reachOf = (dx: number, dy: number) =>
   Math.max(Math.abs(dx), Math.abs(dy));
@@ -2148,7 +2170,7 @@ export class Mundo {
           refuse(
             "Ya no queda lugar cerca de quien te invitó. Elegí una provincia."
           ))
-        : this.placeIn(order.province);
+        : this.placeIn(order.province, order.vecina);
     const { id } = this.found(player.id, name, x, y, now, true);
     this.report(player.id, now, { kind: "llegada", place: name, troops: BAND });
     this.storeHero({
@@ -2202,20 +2224,46 @@ export class Mundo {
     };
   }
 
-  /** Close to the city of a province, with some room around it. */
-  private placeIn(land: unknown): [number, number] {
+  /** The provinces with no room left, and which other one has the free place
+   * closest to the city of each. */
+  private brimming() {
+    const taken = this.settled();
+    const free = meadows().filter(({ cell }) => !taken.has(cell));
+    const open = new Set(free.map(({ land }) => land));
+    const near: Record<number, number> = {};
+    for (let land = 1; land < EMPIRE; land++) {
+      if (open.has(land)) {
+        continue;
+      }
+      const [cx, cy] = [rule(22, land, 0), rule(22, land, 1)];
+      let least = Number.POSITIVE_INFINITY;
+      near[land] = 0;
+      for (const place of free) {
+        const far = Math.hypot(place.x - cx, place.y - cy);
+        if (far < least) {
+          least = far;
+          near[land] = place.land;
+        }
+      }
+    }
+    return near;
+  }
+
+  /** Close to the city of a province, with some room around it. When the
+   * province is full, in the one `beyond` it that they agreed to. */
+  private placeIn(land: unknown, beyond?: unknown): [number, number] {
     if (!(natural(land, EMPIRE - 1) && land > 0)) {
       return refuse("Elegí una provincia.");
     }
     const [cx, cy] = [rule(22, land, 0), rule(22, land, 1)];
-    const [cols, rows] = [rule(23, 0), rule(23, 1)];
     const taken = this.settled();
+    const free = meadows().filter(({ cell }) => !taken.has(cell));
+    const own = free.filter((place) => place.land === land);
+    const places = own.length
+      ? own
+      : free.filter((place) => place.land === beyond);
     let spot: [number, number, number] | undefined;
-    for (let cell = 0; cell < cols * rows; cell++) {
-      const [x, y] = [cell % cols, Math.floor(cell / cols)];
-      if (province(x, y) !== land || taken.has(cell) || !rule(24, x, y)) {
-        continue;
-      }
+    for (const { x, y } of places) {
       const far = Math.hypot(x - cx, y - cy);
       const rank = far + Math.random() * 12 + (far < 5 ? 99 : 0);
       if (!spot || rank < spot[0]) {
@@ -2991,6 +3039,7 @@ export class Mundo {
         armies: [],
         cleared: [],
         dry,
+        full: this.brimming(),
         posts: [],
         sight: [],
         towns: all.flatMap(({ place }) => (place[3] ? [veiled(place)] : [])),
@@ -3031,6 +3080,7 @@ export class Mundo {
       // Everybody knows where the camps are, so also which ones are empty.
       cleared,
       dry,
+      full: towns.length ? undefined : this.brimming(),
       influence: this.parishes(all, towns, eyes, now),
       posts: [
         ...[...this.posts().values()]
