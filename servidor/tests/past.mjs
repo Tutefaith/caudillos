@@ -113,12 +113,12 @@ export async function past(t, { factions = [], rows, world }) {
     ),
     ...rows.map(([table, row]) => insert(table, row)),
   ]);
-  const alive = async (bindings = {}) => {
+  const alive = async (bindings = {}, outside = undefined) => {
     const now = await site(
       { after: (f) => t.after(() => f().catch(() => undefined)) },
       { DOMINIOS_SUERTE: "calma", ...bindings },
       150,
-      undefined,
+      outside,
       { durableObjectsPersist: folder }
     );
     const worlds = await now.mf.getDurableObjectNamespace("DOMINIOS_MUNDO");
@@ -133,7 +133,7 @@ export async function past(t, { factions = [], rows, world }) {
     };
     const play = (n, order, name = world) =>
       ask("orden", { order, seat: seats[n] }, name);
-    return { ask, close: () => now.mf.dispose(), play };
+    return { ask, close: () => now.mf.dispose(), db: now.db, play };
   };
   return { alive, write };
 }

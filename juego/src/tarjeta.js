@@ -8,6 +8,12 @@ import { DISCORD } from "./accounts.js";
  * and `open` something of the game, by the name it has in main.js. */
 export const NOTICES = [
   {
+    id: "celular",
+    title: "Avisos en el celular",
+    text: "Enterate cuando te atacan, termina una obra o se llena el galpón.",
+    action: { label: "Elegir los avisos", open: "celular" },
+  },
+  {
     id: "discord",
     title: "Sumate al Discord",
     text: "Armá alianzas, avisá errores y proponé ideas.",

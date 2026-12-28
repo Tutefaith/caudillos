@@ -3,6 +3,7 @@ import type {
   SqlStorage,
   SqlStorageValue,
 } from "@cloudflare/workers-types";
+import { type Notice, notify } from "./avisos";
 import type { Fight, Side } from "./batalla";
 import {
   backwards,
@@ -17,8 +18,9 @@ import { census, DEEDS, deed, type Rows, recall, sheet, weigh } from "./censo";
 import type { Bindings } from "./cuentas";
 import { Church, FAITHFUL, type Mission } from "./iglesia";
 import { SCORE, Score, seasonDay } from "./marcador";
+import { stumble } from "./metricas";
 import { type Outcome, reckon, rule, type Troops } from "./motor";
-import { elective, type Realm, seasons, turnOf } from "./mundos";
+import { elective, MAIN, type Realm, seasons, turnOf } from "./mundos";
 import {
   beside,
   cellOf,
@@ -155,6 +157,27 @@ const OLD_SIGHT = 25;
 const PICTURE = 60_000;
 /** What a town that existed before the hides finds in its store. */
 const OLD_HIDES = 600;
+
+/** With the game open, a page says so every half a minute at least. */
+const GLANCE = 45_000;
+/** Between one notice about a store and the next. */
+const SPARE = 6 * HOUR;
+/** How the works and the goods are called in a notice. */
+const WORK_NAMES = [
+  "Comandancia",
+  "Chacra",
+  "Aserradero",
+  "Mina",
+  "Cantera",
+  "Galpón",
+  "Casas",
+  "Cuartel",
+  "Mangrullo",
+  "Mercado",
+  "Vaquería",
+  "Posta",
+];
+const GOOD_NAMES = ["alimento", "madera", "oro", "piedra", "cueros"];
 
 type Army = [number, number, number, number];
 type Goods = [number, number, number, number, number];
@@ -498,6 +521,7 @@ CREATE TABLE IF NOT EXISTS convoy (id INTEGER PRIMARY KEY AUTOINCREMENT, owner T
 CREATE INDEX IF NOT EXISTS convoy_at ON convoy (at);
 CREATE INDEX IF NOT EXISTS convoy_owner ON convoy (owner);
 CREATE TABLE IF NOT EXISTS era (start INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS lleno (town INTEGER PRIMARY KEY, goods TEXT NOT NULL, at INTEGER NOT NULL);
 ${SCORE}
 ${PACT}
 ${BOND}
@@ -630,6 +654,10 @@ export class Mundo {
   private readonly guests = new Map<string, { seat: Seat; until: number }>();
   /** Where each one was last seen. Only for the staff, and never stored. */
   private readonly seen = new Map<string, Sight>();
+  /** What has to reach the phones, once what it tells is stored. */
+  private outbox: Notice[] = [];
+  /** Attacks that somebody already heard about, and when. */
+  private readonly alerts = new Map<string, number>();
   /** Rows read since it woke up. The plan of the server pays for them. */
   private reads = 0;
   private picture:
@@ -727,10 +755,12 @@ export class Mundo {
       // Either everything an order does is stored, or nothing is.
       if (now < this.next) {
         this.ctx.storage.transactionSync(() => this.run(now));
+        this.send();
       }
       const result = this.ctx.storage.transactionSync(() =>
         this.answer(action, body as never, now)
       );
+      this.send();
       return Response.json(result ?? {});
     } catch (cause) {
       // What was undone must not be remembered.
@@ -744,7 +774,24 @@ export class Mundo {
     }
   }
 
+  /** What was told goes out to the phones. The world does not wait for it. */
+  private send() {
+    const { outbox, realm } = this;
+    if (!outbox.length) {
+      return;
+    }
+    this.outbox = [];
+    const other = realm && realm.id !== MAIN ? realm : undefined;
+    this.ctx.waitUntil(
+      notify(this.env, outbox, other).catch((cause) =>
+        stumble(this.env.DOMINIOS_DB, `Avisos: ${cause}`).catch(() => undefined)
+      )
+    );
+  }
+
   private forgetAll() {
+    this.outbox = [];
+    this.alerts.clear();
     this.gains.clear();
     this.score.drop();
     this.reign.drop();
@@ -778,6 +825,7 @@ export class Mundo {
     }
     try {
       this.ctx.storage.transactionSync(() => this.run(Date.now()));
+      this.send();
     } catch (cause) {
       this.forgetAll();
       throw cause;
@@ -846,6 +894,8 @@ export class Mundo {
         return sheet(this.reader, body.id, (town) =>
           this.grow(town as Town, now)
         );
+      case "galpones":
+        return this.storesOf(body.ids, now);
       case "cierre":
         return { next: this.next };
       case "recuerdos":
@@ -1411,12 +1461,117 @@ export class Mundo {
       if (job.what === SHOP) {
         this.stalls = undefined;
       }
+      this.boast(town, job);
     } else if (job.kind === "chasqui") {
       town.riders += 1;
     } else {
       town.troops[job.what - 2] += 1;
     }
     this.store(town);
+  }
+
+  // What reaches a phone -------------------------------------------------------
+
+  /** Whoever has the game open sees it there. */
+  private isHere(id: string, now: number) {
+    return now - (this.seen.get(id)?.at ?? 0) < GLANCE;
+  }
+
+  /** Somebody set out against a town or a post, or turned towards it. */
+  private alert(id: number) {
+    const march = this.marches().get(id);
+    if (march?.kind !== "ataque") {
+      return;
+    }
+    const { arrive, owner, x, y } = march;
+    const place = this.townAt(x, y) ?? this.postAt(x, y);
+    if (!place?.owner || place.owner === owner) {
+      return;
+    }
+    // Sending an army and calling it back must not keep a phone ringing.
+    const key = `${owner} ${place.owner} ${cellOf(x, y)}`;
+    const now = Date.now();
+    if (now - (this.alerts.get(key) ?? 0) < BUNCH) {
+      return;
+    }
+    if (this.alerts.size > GUESTS) {
+      this.alerts.clear();
+    }
+    this.alerts.set(key, now);
+    this.outbox.push({
+      at: arrive,
+      body: `${this.player(owner)?.user ?? alias(owner)}. Llegada: {hora}.`,
+      kind: "ataque",
+      owner: place.owner,
+      tag: `ataque-${id}`,
+      title: `Viene un ataque a ${place.name}`,
+    });
+  }
+
+  private boast(town: Town, job: Job) {
+    const now = Date.now();
+    // After a while without the world, what ended long ago is not news.
+    if (town.owner && !this.isHere(town.owner, now) && now - job.done < HOUR) {
+      this.outbox.push({
+        body: `Nivel ${town.levels[job.what]}. Ya podés empezar otra obra.`,
+        kind: "obra",
+        owner: town.owner,
+        tag: `obra-${town.id}`,
+        title: `${WORK_NAMES[workOf(town.land, job.what)]} de ${town.name}: obra terminada`,
+      });
+    }
+  }
+
+  /** Looks at the stores of those who asked, and tells what filled up since the
+   * last time. */
+  private storesOf(ids: string[], now: number) {
+    for (const id of ids) {
+      const news = this.townsOf(id).flatMap((town) => {
+        const full = this.filled(town, this.isHere(id, now), now);
+        return full.length
+          ? `${town.name}: ${full.map((r) => GOOD_NAMES[r]).join(", ")}.`
+          : [];
+      });
+      if (news.length) {
+        this.outbox.push({
+          body: news.join(" "),
+          kind: "galpon",
+          owner: id,
+          tag: "galpon",
+          title:
+            news.length > 1 ? "Se llenaron galpones" : "Se llenó el galpón",
+        });
+      }
+    }
+  }
+
+  /** The goods that do not fit any more in a store, if there is one its owner
+   * was not told about. What they saw with their own eyes is not told. */
+  private filled(town: Town, isSeen: boolean, now: number): number[] {
+    this.grow(town, now);
+    const cap = rule(4, town.levels[STORE]);
+    const full = town.res.flatMap((v, r) => (v >= cap ? [r] : []));
+    const [row] = this.rows<{ at: number; goods: string }>(
+      "SELECT goods, at FROM lleno WHERE town=?",
+      town.id
+    );
+    const { at, goods: before } = row ?? { at: 0, goods: "[]" };
+    const known: number[] = JSON.parse(before);
+    const isNews = !isSeen && full.some((r) => !known.includes(r));
+    // Several goods fill up one after the other: they are told together. Nor
+    // does it ring each time that a little is spent.
+    if (isNews && now - at < SPARE) {
+      return [];
+    }
+    if (JSON.stringify(full) !== before) {
+      this.sql.exec(
+        "INSERT INTO lleno (town,goods,at) VALUES (?1,?2,?3) ON CONFLICT(town) DO UPDATE SET goods=?2, at=?3",
+        town.id,
+        JSON.stringify(full),
+        isNews ? now : at
+      );
+    }
+    return isNews ? full : [];
   }
 
   // Orders --------------------------------------------------------------------
@@ -2123,6 +2278,7 @@ export class Mundo {
       })
     );
     this.track(id);
+    this.alert(id);
     return id;
   }
 
@@ -2906,6 +3062,7 @@ export class Mundo {
       id
     );
     this.track(id);
+    this.alert(id);
   }
 
   /** A chasqui is called back, or stops doing his run. */
@@ -5579,6 +5736,7 @@ export class Mundo {
       JSON.stringify(march.trip)
     );
     this.track(id);
+    this.alert(id);
   }
 
   // The nations -----------------------------------------------------------------
