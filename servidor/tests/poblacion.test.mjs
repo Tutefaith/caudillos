@@ -9,6 +9,14 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const near = (a, b) => assert.ok(Math.abs(a - b) <= 1, `${a} ${b}`);
 const rule = await rules();
+/** The usual people, by age and sex, of a place with some soldiers. */
+const usual = (people, soldiers = 0) =>
+  Array.from({ length: 10 }, (_, g) => rule(126, g, people, soldiers));
+const [LADS, MEN] = [5, 7];
+/** The same people, with some groups changed. */
+const but = (people, changes) => usual(people).map((n, g) => changes[g] ?? n);
+const settle = (folk, where = "id=1") =>
+  `UPDATE town SET people=${sum(folk)}, folk='${JSON.stringify(folk)}' WHERE ${where}`;
 
 /** Free cells next to each other, so that they live under the same sky. */
 function* clearings() {
@@ -97,33 +105,27 @@ test("Whoever was here before fills with people and loses nothing", async (t) =>
   const start = Date.now();
   const { edit, look } = await open(t, [
     row(1, 0, { at: start - 2 * HOUR, res: [500, 500, 500, 500, 500] }),
-    // As many soldiers as its houses had room for, and more.
+    // More soldiers than men there would be.
     row(2, 0, { troops: [80, 50, 20, 0] }),
     cityRow(3, 5),
     cityRow(4, 3, { owner: "persona-1" }),
   ]);
-  const { towns } = await look();
+  const { leva, towns } = await look();
   const [home, camp] = towns;
+  assert.equal(leva, 14);
   assert.deepEqual(home.troops, [10, 4, 2, 1]);
   assert.deepEqual(camp.troops, [80, 50, 20, 0]);
   assert.equal(home.room, ROOM);
   assert.equal(home.people, ROOM - 17);
-  // Nobody is thrown out, and there are always enough for the works.
-  assert.equal(camp.people, Math.max(ROOM - 150, rule(84, 8), rule(120, 1)));
+  // The troops were some of its men, and carts take whole families.
+  assert.deepEqual(home.folk.slice(0, 10), usual(ROOM - 17, 16));
+  assert.equal(camp.folk[MEN], 0);
   for (const town of towns) {
     assert.deepEqual(town.hands, NOBODY);
     assert.ok(town.calm >= start + rule(123) * HOUR);
-    // Every work gives what it gave. Only what is eaten and paid is new.
-    const { gives, mouths, people, rates, troops } = town;
-    assert.equal(mouths, sum(troops));
-    const eaten = sum(troops.map((n, i) => n * rule(7, i + 2)));
-    const paid = sum(troops.map((n, i) => n * rule(87, i + 2)));
-    assert.equal(rates[0], gives[0] - eaten - people * rule(88));
-    assert.equal(rates[2], gives[2] - paid);
-    assert.deepEqual(
-      [rates[1], ...rates.slice(3)],
-      [gives[1], ...gives.slice(3)]
-    );
+    assert.equal(sum(town.folk.slice(0, 10)), town.people);
+    assert.ok(town.rates[0] >= 0 || town === camp, "Nobody comes to starve");
+    assert.equal(town.mouths, sum(town.troops));
   }
   // What it gave while there were no wages is put away as it was.
   const gold = home.res[2] - 500;
@@ -132,30 +134,77 @@ test("Whoever was here before fills with people and loses nothing", async (t) =>
   assert.equal(taken.people, taken.room - 5);
 
   // It happens only once.
-  await edit("UPDATE town SET people=33, calm=5 WHERE id=1");
+  await edit(settle(usual(33)), "UPDATE town SET calm=5 WHERE id=1");
   const [again] = (await look()).towns;
   assert.deepEqual([again.people, again.calm], [33, 5]);
 });
 
-test("Soldiers come from the people, and go back to them", async (t) => {
+test("The world of yesterday gets ages, and keeps what it made", async (t) => {
+  const { edit, look } = await open(t, [
+    row(1, 0),
+    row(2, 0, { troops: [0, 0, 0, 0] }),
+    row(3, 0, { troops: [70, 30, 0, 0] }),
+  ]);
+  const { gives } = (await look()).towns[0];
+  const start = Date.now();
+  await edit(
+    `UPDATE town SET at=${start - 5 * HOUR}, calm=0, res='[900,900,900,900,900]'`,
+    "UPDATE town SET people=60, hands='[6,0,0,0,0]' WHERE id=1",
+    "UPDATE town SET people=8 WHERE id=2",
+    "UPDATE town SET people=40 WHERE id=3",
+    "ALTER TABLE town DROP COLUMN folk",
+    "ALTER TABLE town DROP COLUMN barred"
+  );
+  const { towns } = await look();
+  const [home, small, camp] = towns;
+  // Two peons a level who were not paid, and half a ration each.
+  const spent = (op, army) => sum(army.map((n, i) => n * rule(op, i + 2)));
+  const made = (r) => home.res[r] - 900;
+  const close = (a, b) => assert.ok(Math.abs(a - b) < 6, `${a} ${b}`);
+  close(made(0), 5 * (gives[0] * 1.5 - 30 - spent(7, [10, 4, 2, 1])));
+  close(made(1), 5 * gives[1]);
+  close(made(2), 5 * (gives[2] - 24 - spent(87, [10, 4, 2, 1])));
+  assert.deepEqual(home.hands, [6, 0, 0, 0, 0]);
+  assert.deepEqual(home.troops, [10, 4, 2, 1]);
+  assert.deepEqual(camp.troops, [70, 30, 0, 0]);
+  for (const [n, town] of [home, small, camp].entries()) {
+    assert.ok(town.people >= [60, 8, 40][n]);
+    assert.ok(town.people + town.mouths <= town.room);
+    assert.equal(sum(town.folk.slice(0, 10)), town.people);
+    assert.ok(town.calm >= start + rule(123) * HOUR);
+    assert.ok(town.rates[0] >= 0 || town === camp);
+  }
+  // Whoever goes back to the code of yesterday changes only the total.
+  await edit("UPDATE town SET people=31 WHERE id=2");
+  const [, back] = (await look()).towns;
+  assert.deepEqual(back.folk.slice(0, 10), usual(31));
+});
+
+test("Soldiers come from the men, and go back to them", async (t) => {
   const { ask, edit, look } = await open(t, [
     row(1, 0, { troops: [0, 0, 0, 0] }),
     row(2, 0, { troops: [0, 0, 0, 0] }),
   ]);
-  await edit("UPDATE town SET people=25 WHERE id=1");
+  const start = but(100, { [MEN]: 25 });
+  await edit(settle(start));
   const train = (count, refused, what = 2) =>
     ask({ count, op: "entrenar", town: 1, what }, refused);
-  await train(21, "podés reclutar 20");
+  await train(26, "podés reclutar 25");
   let [town] = (await train(8)).towns;
-  assert.deepEqual([town.people, town.mouths], [17, 8]);
-  // A cart takes the families that will live in the new town.
+  assert.equal(town.people, sum(start) - 8);
+  assert.deepEqual([town.folk[MEN], town.mouths], [17, 8]);
+  // A cart takes a family: men, women and children.
+  const before = town.folk;
   [town] = (await train(1, undefined, 5)).towns;
-  assert.deepEqual([town.people, town.mouths], [12, 9]);
-  await train(2, "5 aldeanos", 5);
-  await train(8, "podés reclutar 7");
-  [town] = (await train(7)).towns;
-  assert.equal(town.people, 5);
-  await train(1, "podés reclutar 0");
+  assert.deepEqual([town.people, town.mouths], [sum(start) - 20, 9]);
+  for (let g = 0; g < 10; g++) {
+    assert.equal(town.folk[g], before[g] - rule(127, g));
+  }
+  await train(15, "podés reclutar 14");
+  [town] = (await train(14)).towns;
+  assert.equal(town.folk[MEN], 0);
+  await train(1, "No quedan hombres");
+  await train(1, "familias enteras", 5);
 
   // Sending them away does not make room for more: they came from somewhere.
   await edit("DELETE FROM job", "UPDATE town SET troops='[10,5,3,1]'");
@@ -166,26 +215,71 @@ test("Soldiers come from the people, and go back to them", async (t) => {
   await go([-1, 2, 0], "a quiénes");
   await go([1, 0, 0, 1], "a quiénes");
   [town] = (await go([4, 5, 1])).towns;
-  assert.deepEqual([town.people, ...town.troops], [15, 6, 0, 2, 1]);
+  assert.deepEqual([town.folk[MEN], ...town.troops], [10, 6, 0, 2, 1]);
   const [, other] = (await look()).towns;
-  await ask(
-    {
-      hero: false,
-      kind: "refuerzo",
-      op: "marchar",
-      town: 1,
-      troops: [6, 0, 2],
-      x: other.x,
-      y: other.y,
-    },
-    undefined
-  );
+  await ask({
+    hero: false,
+    kind: "refuerzo",
+    op: "marchar",
+    town: 1,
+    troops: [6, 0, 2],
+    x: other.x,
+    y: other.y,
+  });
   [town] = (await look()).towns;
-  assert.deepEqual([town.people, town.mouths], [15, 9]);
-  await train(11, "podés reclutar 10");
+  assert.deepEqual([town.folk[MEN], town.mouths], [10, 9]);
 });
 
-test("Hired hands get more out of a work while they are paid", async (t) => {
+test("Boys are the last resort, and nobody under fourteen", async (t) => {
+  const { ask, dump, edit, look } = await open(t, [
+    row(1, 0, { troops: [0, 0, 0, 0] }),
+    row(2, 0),
+  ]);
+  const call = (count, leva, refused, more = {}) =>
+    ask({ count, leva, op: "entrenar", town: 1, what: 2, ...more }, refused);
+  await call(1, 14, "Todavía quedan hombres");
+  await edit(settle(but(100, { [LADS]: 6, [MEN]: 0 })));
+  for (const age of [13, 12, 10, 0, -1, "14", null, 14.5, true, 15]) {
+    await call(1, age, "menores de 14");
+  }
+  await call(1, 14, "solo pueden ir de lanceros", { what: 3 });
+  await call(1, 14, "solo pueden ir de lanceros", { what: 5 });
+  await call(7, 14, "quedan 6");
+  await call(0, 14, "cuántos");
+  const faith = async () =>
+    read((await dump()).faith ?? []).find((f) => f.owner === "persona-0");
+  assert.equal(await faith(), undefined, "A refused order costs nothing");
+
+  const now = Date.now();
+  const before = (await look()).towns[0];
+  const [town] = (await call(4, 14)).towns;
+  assert.equal(town.folk[LADS], 2);
+  // Whoever is younger stays at home.
+  assert.deepEqual(town.folk.slice(0, 5), before.folk.slice(0, 5));
+  assert.equal(town.people, before.people - 4);
+  assert.equal(town.mouths, 4);
+  assert.ok(town.barred >= now + rule(128) * HOUR);
+  assert.equal((await faith()).value, rule(142, 50, 5));
+  const { each } = read((await dump()).job).find((j) => j.kind === "tropa");
+  const usually = rule(9, 2, 5) * 1000;
+  assert.ok(each > 1.5 * usually && each < 2.5 * usually, `${each}`);
+
+  // In two days nobody comes, and after that the place fills again.
+  await edit(
+    "DELETE FROM job",
+    `UPDATE town SET at=${now - 40 * HOUR}, barred=${now + 8 * HOUR} WHERE id=1`
+  );
+  const [shunned] = (await look()).towns;
+  assert.equal(shunned.people, town.people);
+  await edit(
+    `UPDATE town SET at=${now - 60 * HOUR}, barred=${now - 40 * HOUR} WHERE id=1`
+  );
+  const [later] = (await look()).towns;
+  assert.ok(later.people > town.people);
+  assert.ok(later.folk[MEN] > 0 && later.folk[LADS] >= 2);
+});
+
+test("Whoever works is paid, and hired hands get more out of a work", async (t) => {
   const { ask, edit } = await open(t, [
     row(1, 0, {
       levels: [5, 3, 0, 2, 1, 6, 4, 6, 0, 5],
@@ -194,27 +288,67 @@ test("Hired hands get more out of a work while they are paid", async (t) => {
   ]);
   const hire = (good, count, refused) =>
     ask({ count, good, op: "conchabar", town: 1 }, refused);
+  // Six levels of works ask for four peons each.
+  const PEONS = rule(124, 6);
+  const DUTY = rule(130);
+  const eaten = ({ folk, people }) =>
+    (people - sum(folk.slice(0, 4)) * (1 - rule(131))) * rule(88);
   await hire(0, 7, "para 6 conchabados");
   await hire(1, 1, "hace falta una obra");
   await hire(5, 1, "a cuántos");
   await hire(0, -1, "a cuántos");
   let [town] = (await hire(0, 6)).towns;
   assert.deepEqual(town.hands, [6, 0, 0, 0, 0]);
-  const food = town.people * rule(88);
-  near(town.rates[0], town.gives[0] * 1.5 - food);
-  assert.equal(town.rates[2], town.gives[2] - 6 * rule(87, 1));
+  near(town.rates[0], town.gives[0] * 1.5 - eaten(town));
+  const gold = ({ gives, people }, hired) =>
+    gives[2] + people * DUTY - PEONS * rule(87, 0) - hired * rule(87, 1);
+  near(town.rates[2], gold(town, 6));
   [town] = (await hire(0, 3)).towns;
-  near(town.rates[0], town.gives[0] * 1.25 - food);
-  // Without spare hands nobody can be hired, and nobody is paid.
-  await edit("UPDATE town SET people=12, hands='[6,0,0,0,0]'");
+  near(town.rates[0], town.gives[0] * 1.25 - eaten(town));
+  near(town.rates[2], gold(town, 3));
+  // Without spare hands nobody can be hired, and nobody is paid for it.
+  const women = (n) => usual(0).map((_, g) => (g === 6 ? n : 0));
+  await edit(settle(women(PEONS)), "UPDATE town SET hands='[6,0,0,0,0]'");
   [town] = (await ask({ op: "estado" })).towns;
-  assert.equal(town.rates[0], town.gives[0] - 12 * rule(88));
-  assert.equal(town.rates[2], town.gives[2]);
+  near(town.rates[0], town.gives[0] - eaten(town));
+  near(town.rates[2], gold(town, 0));
   // And without those a work needs, everything gives less.
-  await edit("UPDATE town SET people=6");
+  await edit(settle(women(12)));
   [town] = (await ask({ op: "estado" })).towns;
-  near(town.rates[2], town.gives[2] * rule(85, 6, 12));
-  assert.ok(town.rates[2] < town.gives[2]);
+  assert.ok(town.rates[1] < town.gives[1]);
+  near(town.rates[1], town.gives[1] * rule(85, 12, PEONS));
+});
+
+test("Hunger takes some people every hour, and never all of them", async (t) => {
+  const start = Date.now();
+  // Only gold: there is nothing to eat.
+  const bare = {
+    levels: [5, 0, 0, 2, 0, 6, 4, 6, 0, 5],
+    troops: [0, 0, 0, 0],
+  };
+  const { edit, look } = await open(t, [row(1, 0, bare), row(2, 0, bare)]);
+  const starve = (hours, calm) => [
+    settle(usual(200), "id<3"),
+    `UPDATE town SET res='[0,900,900,900,900]', at=${start - hours * HOUR}, calm=${calm}`,
+  ];
+  await edit(...starve(24, start + HOUR));
+  assert.equal((await look()).towns[0].people, 200);
+  await edit(...starve(24, 0));
+  const { reports, towns } = await look();
+  const [town] = towns;
+  assert.ok(town.people < 200 && town.people > 120, `${town.people}`);
+  assert.equal(sum(town.folk.slice(0, 10)), town.people);
+  // The youngest and the oldest suffer it the most.
+  const [kids, women] = [0, 6].map((g) => town.folk[g] / usual(200)[g]);
+  assert.ok(kids < women, `${kids} ${women}`);
+  // A single report for each place.
+  assert.equal(reports.filter((r) => r.kind === "partida").length, 2);
+  await edit(...starve(5000, 0));
+  const [last] = (await look()).towns;
+  assert.ok(last.people >= rule(120, 0), `${last.people}`);
+  for (const n of last.folk.slice(0, 10)) {
+    assert.ok(Number.isInteger(n) && n >= 0);
+  }
 });
 
 test("An army that cannot be paid goes home, and it is told once", async (t) => {
@@ -250,49 +384,51 @@ test("An army that cannot be paid goes home, and it is told once", async (t) => 
   );
   assert.equal(told.length, 1);
   assert.deepEqual([told[0].kind, told[0].place], ["partida", "Pueblo 1"]);
-  assert.equal(sum(told[0].gone.slice(0, 3)), 200 - left);
+  assert.equal(sum(told[0].gone), 200 - left);
+  assert.ok(told[0].dead > 0, "And hunger is told in the same report");
   assert.equal(state.reports[0].kind, "partida");
   // There is no longer a way of feeding an army with nothing.
   assert.ok(town.rates[0] >= 0 && town.rates[2] >= 0);
 });
 
 test("Newcomers keep their people while they are protected", async (t) => {
-  const { edit, look } = await open(
-    t,
-    [row(1, 0, { troops: [80, 60, 60, 0] })],
-    36_000
-  );
+  const { edit, look } = await open(t, [
+    row(1, 0, { troops: [80, 60, 60, 0] }),
+  ]);
+  const now = Date.now();
   await edit(
-    `UPDATE player SET shield=${Date.now() + HOUR}`,
-    `UPDATE town SET calm=0, res='[0,0,0,0,0]', at=${Date.now()}`
+    `UPDATE player SET shield=${now + HOUR}`,
+    `UPDATE town SET calm=0, res='[0,0,0,0,0]', at=${now - 30 * HOUR}`
   );
-  await sleep(300);
   assert.deepEqual((await look()).towns[0].troops, [80, 60, 60, 0]);
 });
 
 test("It does not matter how many times somebody looks", async (t) => {
-  const HASTE = 100_000;
   const same = { troops: [60, 50, 40, 0] };
-  const { ask, edit } = await open(
-    t,
-    [row(1, 0, same), row(2, 0, same)],
-    HASTE
-  );
+  const { ask, edit } = await open(t, [row(1, 0, same), row(2, 0, same)]);
   await edit(
-    `UPDATE town SET calm=0, people=20, hands='[6,0,4,0,0]', res='[900,900,900,900,900]', at=${Date.now()}`
+    settle(usual(120, 150), "id<3"),
+    "UPDATE town SET calm=0, hands='[6,0,4,0,0]', res='[900,900,900,900,900]'"
   );
-  // Ten days: one of them is touched all the time and the other never.
-  let state;
-  for (const end = Date.now() + (240 * HOUR) / HASTE; Date.now() < end; ) {
-    state = await ask({ count: 6, good: 0, op: "conchabar", town: 1 });
+  // Ten days: one of them is touched every so often and the other never.
+  const touch = async () =>
+    (await ask({ count: 6, good: 0, op: "conchabar", town: 1 })).towns;
+  await touch();
+  await edit(`UPDATE town SET at=at-${230 * HOUR} WHERE id=2`);
+  for (const hours of [1, 47, 5, 90, 60, 27]) {
+    await edit(`UPDATE town SET at=at-${hours * HOUR} WHERE id=1`);
+    await touch();
   }
-  const [busy, quiet] = state.towns;
+  const [busy, quiet] = await touch();
   assert.deepEqual(busy.gives, quiet.gives);
   assert.ok(sum(quiet.troops) < 150);
   assert.ok(Math.abs(sum(busy.troops) - sum(quiet.troops)) <= 2);
   assert.ok(Math.abs(busy.people - quiet.people) <= 2);
   for (const [r, n] of busy.res.entries()) {
     assert.ok(Math.abs(n - quiet.res[r]) <= 0.02 * quiet.res[r] + 20);
+  }
+  for (let g = 0; g < 10; g++) {
+    assert.ok(Math.abs(busy.folk[g] - quiet.folk[g]) <= 2);
   }
 });
 
@@ -304,7 +440,7 @@ test("A city that falls has half its people and hires nobody", async (t) => {
   );
   const [x, y] = [rule(22, 5, 0), rule(22, 5, 1)];
   await edit(
-    "UPDATE town SET troops='[1,0,0,0]', people=70, hands='[1,1,1,1,0]' WHERE id=2"
+    "UPDATE town SET troops='[1,0,0,0]', people=200, hands='[1,1,1,1,0]' WHERE id=2"
   );
   await ask({
     hero: false,
@@ -318,6 +454,6 @@ test("A city that falls has half its people and hires nobody", async (t) => {
   const { towns } = await wait((s) => s.towns.length === 2);
   const city = towns.find((c) => c.city);
   assert.deepEqual(city.hands, NOBODY);
-  assert.ok(city.people >= Math.floor(city.room / 2));
-  assert.ok(city.people < 70, `${city.people}`);
+  near(city.people, city.room / 2);
+  assert.equal(sum(city.folk.slice(0, 10)), city.people);
 });

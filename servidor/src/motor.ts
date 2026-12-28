@@ -49,7 +49,7 @@ export function way(
 }
 
 /** Numbers with which reglas/poblacion.blood describes a settlement. */
-const LIFE = 64;
+const LIFE = 96;
 let homes = 0;
 /** Lets some hours go by in a settlement. */
 export function live(household: number[]): number[] {

@@ -71,7 +71,13 @@ import {
   taking,
   within,
 } from "./mercado.js";
-import { household, ledger, recruitable, roomAt } from "./poblacion.js";
+import {
+  callable,
+  household,
+  ledger,
+  recruitable,
+  roomAt,
+} from "./poblacion.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { church, SAID } from "./iglesia.js";
 import { stores } from "./reservas.js";
@@ -124,7 +130,7 @@ const WORKS = [
   ["Cantera", "cantera", "Da piedra."],
   ["Galpón", "galpon", "Guarda más recursos y esconde una parte."],
   ["Casas", "casa", "Dan lugar para más gente."],
-  ["Cuartel", "cuartel", "Recluta soldados entre tus aldeanos."],
+  ["Cuartel", "cuartel", "Recluta soldados entre los hombres del pueblo."],
   ["Mangrullo", "mangrullo", "Vigila y dispara cuando te atacan."],
   ["Mercado", "pulperia", "Cambia, manda y negocia recursos."],
   ["Vaquería", "vaqueria", "Caza ganado cimarrón: da cueros y algo de carne."],
@@ -1049,15 +1055,16 @@ export function realm({
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${clockTag(job.done)}</div>` : ""}
       ${action}
       ${recruits.length ? reason(TRAINING, t) : ""}
-      ${n === BARRACKS && level ? `<div class="step levy"><span>Aldeanos para reclutar<small>Siempre se quedan ${rule(120, 0)}.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>` : ""}
+      ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${fmt(t.mouths - t.wagons)} en la tropa.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>` : ""}
       ${recruits.map((k) => recruit(t, k)).join("")}
+      ${n === BARRACKS && level ? conscription(t) : ""}
       ${n === BARRACKS ? dismissal(t) : ""}
       ${n === HOME && !t.city ? `<form data-form="nombrar" class="inline"><input name="name" maxlength="24" minlength="2" required value="${safe(draft.name ?? t.name)}" aria-label="Nombre del pueblo"><button>Renombrar</button></form>` : ""}`;
   }
   /** The form to send soldiers back to the plough. */
   const dismissal = (t) =>
     sum(t.troops.slice(0, 3))
-      ? `<form data-form="licenciar" class="army dismiss"><h3>Licenciar</h3><p>Vuelven a ser aldeanos. Dejan de cobrar, y lo que costó entrenarlos no se recupera.</p>${muster(t)}<button class="go" ${sum(going(t).troops) ? "" : "disabled"}>Licenciar</button></form>`
+      ? `<form data-form="licenciar" class="army dismiss"><h3>Licenciar</h3><p>Vuelven a trabajar en el pueblo. Dejan de cobrar, y lo que costó entrenarlos no se recupera.</p>${muster(t)}<button class="go" ${sum(going(t).troops) ? "" : "disabled"}>Licenciar</button></form>`
       : "";
   /** How many works of a kind there are, and what they give together. */
   function kindred(t, kind) {
@@ -1126,7 +1133,30 @@ export function realm({
   const levying = (t, k, count) =>
     recruitable(rule, t, k)
       ? home.toll(t, k, Math.min(count, recruitable(rule, t, k)))
-      : "No te quedan aldeanos para reclutar. Con más casas viene más gente.";
+      : k === CART
+        ? `En cada carreta van ${rule(89, CART)} personas de todas las edades, y no te alcanza la gente.`
+        : "No quedan hombres para reclutar. Con más casas viene más gente.";
+  const levied = () => clamp(draft.leva ?? 1, 1, 50);
+  /** The boys, only when there are no men left. */
+  const conscription = (t) => {
+    const price = each((r) => rule(8, 2, r, me().faction));
+    return home.lastResort(t, {
+      afford: Math.min(
+        ...price.map((v, r) => (v ? Math.floor(has(t, r) / v) : 50)),
+      ),
+      count: levied(),
+      least: state.leva,
+      price: priceTag(t, price),
+      sure: draft.sure === t.id,
+      time: span(
+        (rule(9, 2, t.levels[BARRACKS]) *
+          rule(129) *
+          (1 - state.boosts[4]) *
+          times(TRAINING, t)) /
+          pace(),
+      ),
+    });
+  };
   const options = (chosen) =>
     wares
       .map(
@@ -1343,6 +1373,14 @@ export function realm({
       said.dataset.said = text;
       said.innerHTML = text;
     }
+    const levy = board.querySelector("[data-levy]");
+    if (levy)
+      levy.innerHTML = home.toll(
+        town(),
+        2,
+        Math.min(levied(), callable(town())),
+        true,
+      );
     const said = board.querySelector("[data-check]");
     if (!said) return;
     const { check } = said.dataset,
@@ -1615,7 +1653,7 @@ export function realm({
     const name = safe(to.name);
     return [
       crowded &&
-        `En ${name} ${places ? `hay lugar para ${fmt(places)}` : "ya no queda lugar"}. Entran igual, pero no van a llegar más aldeanos.`,
+        `En ${name} ${places ? `hay lugar para ${fmt(places)}` : "ya no queda lugar"}. Entran igual, pero no va a llegar más gente.`,
       (hungry || broke) &&
         `En ${name} no va a alcanzar ${[hungry && "el alimento para darles de comer", broke && "el oro para pagarles"].filter(Boolean).join(" ni ")}.`,
     ]
@@ -1741,7 +1779,7 @@ export function realm({
       [
         sum(t.hands) || sums(t).idle < 4 || t.rates[2] < 20,
         placesOf(FOOD, t.land).find((n) => t.levels[n]) ?? 1,
-        "Tenés aldeanos sin tarea. Conchabá algunos en una chacra para que rinda más.",
+        "Tenés gente sin tarea. Conchabá a algunos en una chacra para que rinda más.",
       ],
       [t.levels[SHOP], SHOP, "Hacé un mercado para cambiar lo que te sobra."],
       [
@@ -2017,7 +2055,7 @@ export function realm({
     else if (name === "food") draft.food = Math.max(0, Math.floor(value) || 0);
     else if (name === "play") draft.play = value === "1";
     else if (
-      /^(province|give|take|amount|every|sto|oto|mto|ogiven?|oask(ed)?)$/.test(
+      /^(province|give|take|amount|every|leva|sto|oto|mto|ogiven?|oask(ed)?)$/.test(
         name,
       ) ||
       (name[0] === "n" && name.length === 2)
@@ -2334,6 +2372,24 @@ export function realm({
         what: Number(d.k),
         count: clamp(draft["n" + d.k] ?? 1, 1, 50),
       });
+    else if (d.do === "llamar" || d.do === "noleva") {
+      draft.sure = d.do === "llamar" ? t.id : undefined;
+      show();
+    } else if (d.do === "leva")
+      send(
+        {
+          op: "entrenar",
+          town: t.id,
+          what: 2,
+          count: Number(d.count),
+          leva: state.leva,
+        },
+        () => {
+          delete draft.sure;
+          delete draft.leva;
+          show();
+        },
+      );
     else if (d.max) {
       draft["n" + d.max] = Math.max(1, Number(d.n));
       show();
@@ -2471,7 +2527,7 @@ export function realm({
       refuerzo: `Llegaron refuerzos a ${place}`,
       vacio: "Tu ejército no encontró a nadie y vuelve",
       levantado: `${place} ya está en pie`,
-      partida: `Se fue gente de ${place}`,
+      partida: r.dead ? `Hambre en ${place}` : `Se fue gente de ${place}`,
       escasez: `En ${place} se están quedando sin comida`,
       abandono: `Sin víveres, la guardia dejó ${place}`,
       quemado: `Quemaste ${place}, que estaba vacío`,
@@ -2501,7 +2557,7 @@ export function realm({
       return `<p>El puesto es de ${safe(r.user)} y no había otro camino.</p>`;
     if (r.kind === "partida") {
       const [soldiers, villagers] = [r.gone.slice(0, 3), r.gone[3]];
-      return `${sum(soldiers) ? `<p>No había con qué pagarles o darles de comer, y dejaron las armas:</p>${party(soldiers)}` : ""}${villagers ? `<p>Por hambre se ${villagers === 1 ? "fue un aldeano" : `fueron ${fmt(villagers)} aldeanos`}.</p>` : ""}`;
+      return `${sum(soldiers) ? `<p>No había con qué pagarles o darles de comer, y dejaron las armas:</p>${party(soldiers)}` : ""}${villagers ? `<p>Por hambre se ${villagers === 1 ? "fue un aldeano" : `fueron ${fmt(villagers)} aldeanos`}.</p>` : ""}${r.dead ? `<p>No hubo comida y ${r.dead === 1 ? "murió una persona" : `murieron ${fmt(r.dead)} personas`}. Los más chicos y los mayores son los que menos aguantan.</p>` : ""}`;
     }
     if (r.kind === "escasez")
       return `<p>Tienen hasta las ${hour(r.until)}. Mandales una carreta desde el mapa.</p>`;
@@ -2630,7 +2686,7 @@ export function realm({
         small = el.querySelector("small");
       if (r === PEOPLE) {
         b.textContent = `${fmt(folks)}/${fmt(t.room)}`;
-        el.dataset.tip = `Gente: ${fmt(folks)}, hay lugar para ${fmt(t.room)}\n${fmt(t.people)} aldeanos, ${fmt(s.idle)} sin tarea\n${fmt(t.mouths)} de tropa`;
+        el.dataset.tip = `Gente: ${fmt(folks)}, hay lugar para ${fmt(t.room)}\n${fmt(s.idle)} sin tarea\n${fmt(recruitable(rule, t, 2))} hombres para reclutar\n${fmt(t.mouths)} de tropa`;
         el.setAttribute("aria-label", el.dataset.tip);
         return;
       }
