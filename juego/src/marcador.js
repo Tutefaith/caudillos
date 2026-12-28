@@ -3,6 +3,7 @@
 // each city is worth. It is only asked for when somebody opens it.
 import { REIGN, THEM } from "./epoca.js";
 import { civs, safe } from "./game.js";
+import { nextSeason } from "./mundos.js";
 
 const number = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 const fmt = (n) => number.format(n);
@@ -84,7 +85,7 @@ export function scoreSheet(
     times = TIMES[c.times] ?? `${c.times} veces más`;
   const left =
     c.end <= 0
-      ? `<p class='left'><b>La temporada terminó.</b> ${facciones[0].points ? `La victoria fue para ${THEM[facciones[0].faction]}. ` : ""}El marcador ya no cambia.</p>${final ? '<button class="primary" data-ending>Leer el final</button>' : ""}`
+      ? `<p class='left'><b>La temporada terminó.</b> ${facciones[0].points ? `La victoria fue para ${THEM[facciones[0].faction]}. ` : ""}El marcador ya no cambia.</p>${era.next ? `<p>${nextSeason(era.next)}</p>` : ""}${final ? '<button class="primary" data-ending>Leer el final</button>' : ""}`
       : `<dl class="left"><div><dt>${c.caseros > 0 ? "Caseros empieza en" : "Caseros"}</dt><dd>${c.caseros > 0 ? lasting(c.caseros) : "Ya empezó"}</dd></div><div><dt>La temporada termina en</dt><dd>${lasting(c.end)}</dd></div></dl>`;
   const rows = facciones
     .map(

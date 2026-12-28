@@ -894,6 +894,25 @@ kbd {
   display: block;
 }
 
+/* What each season left */
+.keepsakes {
+  margin-bottom: 14px;
+}
+.keepsakes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.keepsakes li {
+  padding: 10px 0;
+  border-top: 1px solid var(--linea);
+  line-height: 1.4;
+}
+.season h2 {
+  margin: 14px 0 6px;
+  font-size: 21px;
+}
+
 /* The score of the season */
 #dialog.marcador {
   width: min(520px, 96%);

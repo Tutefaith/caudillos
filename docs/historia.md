@@ -12,8 +12,8 @@ Cada mundo arranca el 25 de mayo de 1810, con la Primera Junta recién jurada, y
 | Cuándo se abre el libro        | [juego/src/cronica.js](../juego/src/cronica.js)                                                             |
 | El libro                       | [juego/src/historia.js](../juego/src/historia.js), que se baja recién al abrirlo                            |
 
-- El día 0 es la primera vez que esta versión corre en un mundo. Reiniciar o publicar de nuevo no lo mueve.
-- Para que un mundo nuevo empiece en otro momento, `DOMINIOS_MAYO` lleva la fecha de su 25 de mayo de 1810 en milisegundos. Sólo se lee si el mundo todavía no tiene una guardada.
+- El día 0 sale de [mundos.ts](../servidor/src/mundos.ts): la primera temporada de cada mundo tiene su fecha, y las siguientes se cuentan desde ahí. El mundo la guarda la primera vez que corre, y publicar de nuevo no la mueve.
+- En las pruebas, `DOMINIOS_MAYO` lleva la fecha en que empezó el Mundo 1, en milisegundos. Sólo se escribe si el mundo todavía no tiene una guardada.
 - Los años no pasan parejos: cada capítulo tiene su día y su fecha, y entre dos capítulos el tiempo corre derecho. Hay uno nuevo cada dos días y medio o tres.
 - El servidor sabe por qué capítulo va: `era(ahora)` devuelve `{ chapter, start }`, y viaja en la respuesta de `mundo`. Lo que cambia con cada capítulo está más abajo.
 - Caseros abre los últimos tres días. Pasado el día 90 el calendario queda en febrero de 1852, no se ataca más y las tropas que iban en camino se vuelven.
@@ -261,4 +261,6 @@ Se eligió la primera. Las otras dos quedan anotadas.
 2. **El Congreso.** El día 87 cada ciudad histórica manda un diputado de la facción que la gobierna. Gana quien junte la mayoría, y las facciones pueden pactar.
 3. **Cada uno por lo suyo.** Tres tablas de personas, sin facción: el pueblo más grande, el que más batallas ganó y el que mejor defendió.
 
-Falta decidir qué pasa el día 91: si el mundo sigue abierto en 1852, si empieza otro el mismo día y qué se lleva cada jugador. La recomendación es dejarlo abierto una semana para leer el final y arrancar otro, conservando el caudillo y un recuerdo de la partida, pero no los pueblos.
+## Qué pasa después
+
+El mundo queda abierto una semana real para leer el final y después empieza otra temporada, de nuevo en 1810. Cada uno conserva su caudillo y un recuerdo de la partida, pero no los pueblos. El marcador y la última página del libro dicen cuándo empieza la próxima. En la temporada nueva los capítulos se vuelven a abrir desde el primero, aunque ya se hayan leído. Cómo funciona está en el [README](../README.md#las-temporadas).

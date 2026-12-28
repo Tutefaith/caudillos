@@ -160,6 +160,15 @@ export class Score {
       .map(({ n, user }) => ({ points: whole(n), user }));
   }
 
+  /** Whole points that each caudillo gave to the faction they have. */
+  given(now: number) {
+    return new Map(
+      this.count(now)
+        .filter((m) => m.owner !== ALL && m.current === m.faction)
+        .map((m) => [m.owner, whole(m.n)])
+    );
+  }
+
   /** What everybody may see. It never says which city belongs to whom. */
   view(now: number) {
     const all = this.count(now);

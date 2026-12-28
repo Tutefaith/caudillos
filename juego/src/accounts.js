@@ -8,7 +8,7 @@ import {
 } from "lucide";
 import { civs, maps } from "./game.js";
 import { meter } from "./medidor.js";
-import { chosen, keep, kept, MAIN } from "./mundos.js";
+import { chosen, keep, keepsake, kept, MAIN } from "./mundos.js";
 import { arrive, origin, settle } from "./origen.js";
 import { at, forgets, leaves, marked, plays, seen } from "./puerta.js";
 
@@ -67,6 +67,13 @@ export function playerAccounts({
     // from there still has to choose a name.
     google = false,
     nameless = false;
+  /** The page goes on in the seasons it opened with, not to lose a practice. The
+   * first order to a world that is in another one is what starts it again. */
+  const pinned = (worlds = []) =>
+    worlds.map((w) => ({
+      ...w,
+      season: player?.worlds.find((o) => o.id === w.id)?.season ?? w.season,
+    }));
   function setPlayer(data) {
     player = data?.user
       ? {
@@ -79,7 +86,8 @@ export function playerAccounts({
           chat: data.chat,
           google: data.google,
           password: data.password,
-          worlds: data.worlds ?? [],
+          worlds: pinned(data.worlds),
+          keepsakes: data.keepsakes ?? [],
         }
       : null;
     badge.querySelector("span").textContent = player?.user ?? "Cuenta";
@@ -131,6 +139,8 @@ export function playerAccounts({
       forgets();
       location.replace("/login");
     }
+    // What is on screen belongs to a season that ended: from the start again.
+    if (result.turned) location.reload();
     if (!response.ok)
       throw new Error(result.error || "No se pudo completar la operación.");
     if (!result.user && player) location.reload();
@@ -254,7 +264,7 @@ export function playerAccounts({
     show(
       title,
       `
-      <p>${remove ? "Se eliminarán tu cuenta, tu caudillo, tus pueblos y tu partida en la nube. Tus ciudades vuelven a quedar libres. Esta acción es permanente." : recover ? "Ingresá el código que guardaste al crear tu cuenta. Se cerrarán las sesiones anteriores." : "Entrá con tu cuenta para dirigir a tu caudillo. El mundo sigue aunque no estés, y lo ves desde cualquier equipo."}</p>
+      <p>${remove ? "Se eliminarán tu cuenta, tu caudillo, tus pueblos, los recuerdos de tus temporadas y tu partida en la nube. Tus ciudades vuelven a quedar libres. Esta acción es permanente." : recover ? "Ingresá el código que guardaste al crear tu cuenta. Se cerrarán las sesiones anteriores." : "Entrá con tu cuenta para dirigir a tu caudillo. El mundo sigue aunque no estés, y lo ves desde cualquier equipo."}</p>
       ${google && (register || action === "login") ? GOOGLE + '<div class="or">o con tu contraseña</div>' : ""}
       <form id="player-form">
        ${remove ? "" : NAME}
@@ -373,6 +383,7 @@ export function playerAccounts({
       ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar partida</button>' : ""}
       ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar en la nube</button>" : ""}
       ${locked() ? '<button class="primary" id="to-setup">Volver al juego</button>' : ""}
+      ${player.keepsakes.length ? `<div class="keepsakes"><h3>Tus temporadas</h3><ul>${player.keepsakes.map((k) => `<li>${keepsake(k, player.worlds)}</li>`).join("")}</ul></div>` : ""}
       ${player.google === false ? GOOGLE.replace("Continuar", "Vincular") : ""}
       <button id="logout">${icon(LogOut, 19)}Cerrar sesión</button>
       <div class="links"><button id="reload-player">${icon(RefreshCw, 14)} Actualizar</button><button id="remove-player">Eliminar cuenta</button>${ALSO}</div>
@@ -401,6 +412,8 @@ export function playerAccounts({
         },
       );
   }
+  const realmAt = () =>
+    player.worlds.find((w) => w.id === place) ?? { id: place, season: 1 };
   badge.onclick = profile;
   setPlayer(null);
   return {
@@ -445,7 +458,11 @@ export function playerAccounts({
       }),
     engine: () => request("engine", { name: player.user }),
     world: (order) =>
-      request("mundo", { name: player.user, order, world: place }, false),
+      request(
+        "mundo",
+        { name: player.user, order, world: place, season: realmAt().season },
+        false,
+      ),
     /** How each open world goes. */
     signs: async () =>
       (await request("mundos", { name: player.user }, false)).open,
@@ -457,6 +474,10 @@ export function playerAccounts({
     },
     get place() {
       return place;
+    },
+    /** The world they are in, with its season. */
+    get realm() {
+      return realmAt();
     },
     move(id) {
       keep(id);

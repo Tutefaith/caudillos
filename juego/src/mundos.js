@@ -29,41 +29,94 @@ export function keep(id) {
     localStorage.setItem(KEY, id);
   } catch {}
 }
-/** Where a world keeps its own things. The first one uses the names from when
- * there was no other. */
-export const shelf = (id, store = () => localStorage) => {
-  const name = (key) => (id === MAIN ? key : `${key}-${id}`);
+/** Where a world keeps its own things, new in every season. The first one uses
+ * the names from when there was no other. */
+export const shelf = (id, store = () => localStorage, season = 1) => {
+  const mark = id === MAIN ? "" : `-${id}`;
+  const name = (key) => key + (season > 1 ? `-${id}-t${season}` : mark);
   return {
     getItem: (key) => store().getItem(name(key)),
     setItem: (key, value) => store().setItem(name(key), value),
   };
 };
 
+const ORDER =
+  "primera segunda tercera cuarta quinta sexta séptima octava novena décima".split(
+    " ",
+  );
+/** "segunda temporada", in the middle of a sentence. */
+export const seasonName = (n) =>
+  ORDER[n - 1] ? `${ORDER[n - 1]} temporada` : `temporada ${n}`;
+/** Whether the faction is chosen when arriving. In the first season of the first
+ * world it is the one of the account. */
+export const elective = ({ id, season = 1 }) => id !== MAIN || season > 1;
+
+const PLACES = ["primer", "segund", "tercer", "cuart", "quint"];
 const FAST = ["", "Velocidad normal", "El doble de rápido"];
 const speed = (haste) => FAST[haste] ?? `${haste} veces más rápido`;
 const fmt = (n) => n.toLocaleString("es-AR");
 const many = (n, one, more) => `${fmt(n)} ${n === 1 ? one : more}`;
+const upper = (text) => text[0].toUpperCase() + text.slice(1);
 /** "sábado 3 de enero, 21:00", in the time of whoever reads it. */
 export const opening = (at) =>
-  new Date(at).toLocaleString("es-AR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+  new Date(at)
+    .toLocaleString("es-AR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    })
+    // Some browsers put a comma after the day of the week.
+    .replace(/^(\S+),/, "$1");
+
+/** What comes after a season, and what goes on to the next one. */
+export const nextSeason = (at) =>
+  `La próxima temporada empieza el ${opening(at)}. Conservás tu cuenta, tu caudillo, tus mensajes privados y un recuerdo de esta partida. Los pueblos y la tropa no pasan, y la facción se vuelve a elegir.`;
+
+/** What somebody took from a season, in a line. */
+export function keepsake(k, worlds) {
+  const { cities, faction, hero, place, points, season, towns, world } = k,
+    name = worlds.find((w) => w.id === world)?.name ?? "Otro mundo",
+    // "Liga del Interior" is the only one that is not "los".
+    ending = faction === 1 ? "a" : "os",
+    held = [
+      towns && many(towns, "pueblo", "pueblos"),
+      cities && many(cities, "ciudad histórica", "ciudades históricas"),
+    ].filter(Boolean);
+  return [
+    `${name}, ${seasonName(season)}.`,
+    `${civs[faction][0]}${place ? `, ${PLACES[place - 1]}${ending}` : ""}.`,
+    `${points ? `Diste ${many(points, "punto", "puntos")}` : "No diste puntos"} y terminaste con ${held.join(" y ")}.`,
+    hero ? "Fuiste de los tres que más le dieron a la facción ganadora." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+/** The first time in a season that is not the first: what happened, and what
+ * they keep from the one before. */
+export function welcome({ id, name, season }, keepsakes, worlds) {
+  const last = keepsakes.find((k) => k.world === id && k.season === season - 1);
+  return `<p>El mapa volvió a 1810 y todos arrancan de nuevo, sin pueblos ni tropa. Tu caudillo es el mismo.</p>
+    ${last ? `<h2>Lo que te llevaste de la anterior</h2><p>${keepsake(last, worlds)}</p>` : ""}
+    <p>Elegí tu facción para esta temporada y fundá tu primer pueblo. Una vez fundado, no se puede cambiar.</p>
+    <button class="primary" id="begin">Elegir facción y fundar</button>`;
+}
 
 /** One world to choose. `sign` is how it goes, if it is open and answered. */
 export function door(world, { sign, rule, emblem, here, now, shield }) {
-  const { haste, id, name, opens } = world,
+  const { haste, id, name, opens, season = 1 } = world,
     // The days people live, which in a fast world are fewer than its season.
     lasts = Math.round(rule(73) / haste);
   const open = isOpen(world, now) || !!sign;
+  const over = sign && sign.day >= rule(73);
   const lines = open
     ? sign
       ? [
-          `Día ${Math.min(lasts, Math.floor(sign.day / haste) + 1)} de ${lasts}. Van por ${dateOf(rule(70, sign.day))}.`,
+          over
+            ? `La temporada terminó. La próxima empieza el ${opening(sign.next)}.`
+            : `Día ${Math.min(lasts, Math.floor(sign.day / haste) + 1)} de ${lasts}. Van por ${dateOf(rule(70, sign.day))}.`,
           `${many(sign.people, "caudillo", "caudillos")}, ${fmt(sign.online)} en línea.`,
         ]
       : ["No responde. Probá de nuevo en un rato."]
@@ -73,7 +126,7 @@ export function door(world, { sign, rule, emblem, here, now, shield }) {
       ];
   const mine = sign && sign.mine !== null && sign.mine !== undefined;
   return `<li${here ? ' aria-current="true"' : ""}>
-    <div><h3>${name}</h3><small>${speed(haste)}</small></div>
+    <div><h3>${name}</h3><small>${season > 1 ? `${upper(seasonName(season))}. ` : ""}${speed(haste)}</small></div>
     <p>${lines.join("<br>")}</p>
     ${mine ? `<p class="mine">${shield(sign.mine, emblem)}${civs[sign.mine][0]}</p>` : ""}
     ${sign ? `<button data-world="${id}"${mine || here ? ' class="primary"' : ""}>${here ? "Seguir acá" : "Entrar"}</button>` : ""}

@@ -3,7 +3,8 @@ import { chat } from "./charla";
 import { freeTowns, keepCopy } from "./copias";
 import { accounts, type Bindings, ORIGIN } from "./cuentas";
 import { sweep } from "./google";
-import { forgetSamples } from "./metricas";
+import { forgetSamples, stumble } from "./metricas";
+import { remember } from "./temporadas";
 
 // biome-ignore lint/performance/noBarrelFile: Cloudflare finds these classes here.
 export { Batalla } from "./batalla";
@@ -89,6 +90,11 @@ export default {
   scheduled(_event: unknown, env: Site, ctx: ExecutionContext) {
     // The copy comes first, in case something is freed by mistake.
     ctx.waitUntil(keepCopy(env).then(() => freeTowns(env)));
+    ctx.waitUntil(
+      remember(env).catch((cause) =>
+        stumble(env.DOMINIOS_DB, `Recuerdos: ${cause}`)
+      )
+    );
     ctx.waitUntil(sweep(env.DOMINIOS_DB));
     ctx.waitUntil(forgetSamples(env.DOMINIOS_DB));
     ctx.waitUntil(chat(env, "limpiar", { now: Date.now() }));

@@ -66,6 +66,13 @@ test("It says how long is left and how points add up", () => {
   assert.match(sheet(88), /termina en<\/dt><dd>2 días/);
   assert.match(sheet(90), /La temporada terminó/);
   assert(!sheet(300).includes("termina en"));
+  const next = scoreSheet(
+    board,
+    { day: 91, next: Date.UTC(2027, 3, 4, 12), pace: 1, rule },
+    me,
+  );
+  assert.match(next, /La próxima temporada empieza el .* de abril/);
+  assert.match(next, /un recuerdo de esta partida/);
   const nobody = { ...board, caudillos: [] };
   assert.match(sheet(1, 1, nobody), /Todavía nadie sumó/);
 });

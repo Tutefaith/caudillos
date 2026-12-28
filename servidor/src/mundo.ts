@@ -19,7 +19,7 @@ import { SCORE, Score, seasonDay } from "./marcador";
 import { stumble } from "./metricas";
 import { type Outcome, reckon, rule, type Troops } from "./motor";
 import { counters, type Load, MARK, pack, unpack } from "./mudanza";
-import { MAIN, type Realm, realms } from "./mundos";
+import { elective, type Realm, seasons, turnOf } from "./mundos";
 import {
   beside,
   cellOf,
@@ -63,7 +63,7 @@ import { PACT, Reign } from "./restaurador";
 
 // The shared world. One object keeps every settlement, march and battle, and
 // wakes up only when something is due. All amounts come from the Blood rules.
-export const NAME = MAIN.store;
+export const NAME = "virreinato-2";
 /** Where it lived until the end of 2026: in Amsterdam, far from everybody. */
 export const BEFORE = "virreinato-1";
 /** Today this means the east of North America, the nearest that there is. */
@@ -508,7 +508,7 @@ export async function world<T>(
   env: Bindings,
   action: string,
   body: unknown,
-  realm: Realm = MAIN
+  realm: Realm
 ): Promise<T> {
   const worlds = env.DOMINIOS_MUNDO;
   const response = await worlds
@@ -618,7 +618,8 @@ export class Mundo {
   private readonly haste: number;
   /** What people need does not run faster, except in the tests. */
   private readonly rush: number;
-  /** Which of the worlds this is. Those of the tests may be none. */
+  /** Which of the worlds this is, and in which season. Those of the tests may
+   * be none. */
   private readonly realm: Realm | undefined;
   /** What the sign of this world says, for a while. */
   private board: { at: number; people: number } | undefined;
@@ -643,7 +644,10 @@ export class Mundo {
     const { DOMINIOS_MUNDO: worlds } = env;
     const isNamed = (name: string) =>
       ctx.id.equals(worlds.idFromName(name) as never);
-    this.realm = realms(env).find((r) => isNamed(r.store));
+    // A day more, in case somebody arrives with a clock ahead of this one.
+    this.realm = seasons(env, Date.now() + 24 * HOUR)
+      .flat()
+      .find((r) => isNamed(r.store));
     this.rush = Number(env.DOMINIOS_PRISA) || 1;
     this.haste = this.rush * (this.realm?.haste ?? 1);
     this.calm = env.DOMINIOS_SUERTE === "calma";
@@ -757,7 +761,9 @@ export class Mundo {
     try {
       const now = Date.now();
       // Either everything an order does is stored, or nothing is.
-      this.ctx.storage.transactionSync(() => this.run(now));
+      if (now < this.next) {
+        this.ctx.storage.transactionSync(() => this.run(now));
+      }
       const result = this.ctx.storage.transactionSync(() =>
         this.answer(action, body as never, now)
       );
@@ -813,7 +819,7 @@ export class Mundo {
   }
 
   async alarm() {
-    if (this.still) {
+    if (this.still || Date.now() >= this.next) {
       return;
     }
     try {
@@ -884,6 +890,10 @@ export class Mundo {
         return { seen: this.sights(body.ids) };
       case "ficha":
         return sheet(this.reader, body.id);
+      case "cierre":
+        return { next: this.next };
+      case "recuerdos":
+        return { keepsakes: this.keepsakes(now) };
       case "respaldo":
         return this.copy(now);
       case "olvidar":
@@ -1048,12 +1058,12 @@ export class Mundo {
     this.picture = undefined;
   }
 
-  /** The season begins once. In a world that already existed, the first time
-   * that it runs with a calendar. */
+  /** The season begins once, when the list of worlds says and not when somebody
+   * comes. */
   private dawn() {
     if (!this.rows("SELECT 1 FROM era").length) {
       const start =
-        Number(this.env.DOMINIOS_MAYO) || this.realm?.opens || Date.now();
+        this.realm?.starts ?? (Number(this.env.DOMINIOS_MAYO) || Date.now());
       this.sql.exec("INSERT INTO era VALUES (?)", start);
     }
     this.score.begin(Date.now());
@@ -1114,11 +1124,12 @@ export class Mundo {
        UNION ALL SELECT min(until) FROM happening
        UNION ALL SELECT min(at) FROM fate)`
     );
+    // Once there is another season, nothing else happens in this one.
     const next = Math.min(
       stored ?? Number.POSITIVE_INFINITY,
       this.errand()?.t ?? Number.POSITIVE_INFINITY
     );
-    if (next === Number.POSITIVE_INFINITY) {
+    if (next === Number.POSITIVE_INFINITY || Date.now() >= this.next) {
       await this.ctx.storage.deleteAlarm();
     } else if ((await this.ctx.storage.getAlarm()) !== next) {
       await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 50));
@@ -1322,8 +1333,8 @@ export class Mundo {
 
   // Orders --------------------------------------------------------------------
 
-  /** In the first world the faction is the one of the account. In the others
-   * each caudillo keeps the one chosen there. */
+  /** Where the faction is chosen when arriving, each caudillo keeps that one and
+   * not the one of the account. */
   private asHere(seat: Seat): Seat {
     const known = this.elective && this.player(seat.id);
     return known
@@ -1334,7 +1345,7 @@ export class Mundo {
       : seat;
   }
   private get elective() {
-    return this.realm !== undefined && this.realm.id !== MAIN.id;
+    return this.realm !== undefined && elective(this.realm);
   }
 
   /** Changes sides in this world, before having anything in it. */
@@ -1363,7 +1374,7 @@ export class Mundo {
       day: this.dayAt(now),
       online: online.length,
       people: this.board.people,
-      season: rule(73),
+      next: this.next,
     };
   }
 
@@ -1553,6 +1564,36 @@ export class Mundo {
     return order.marcador === true
       ? { ...state, marcador: this.standings(now) }
       : state;
+  }
+
+  /** What each one who governs something takes from the season, once it is over. */
+  private keepsakes(now: number) {
+    if (!this.reign.over(now)) {
+      return [];
+    }
+    const { facciones } = this.score.view(now);
+    const [{ faction: first, points: most }] = facciones;
+    const heroes = most ? this.score.best(first, now).map((h) => h.user) : [];
+    const given = this.score.given(now);
+    return this.rows<{
+      cities: number;
+      faction: number;
+      id: string;
+      towns: number;
+      user: string;
+    }>(
+      "SELECT player.id, user, json_extract(leader,'$.faction') AS faction, SUM(city=0) AS towns, SUM(city>0) AS cities FROM player JOIN town ON town.owner=player.id GROUP BY player.id"
+    ).map(({ user, ...mine }) => {
+      const own = facciones.find((f) => f.faction === mine.faction);
+      const points = own?.points ?? 0;
+      return {
+        ...mine,
+        hero: Number(heroes.includes(user)),
+        // Nobody wins a season without a single point.
+        place: most && 1 + facciones.filter((f) => f.points > points).length,
+        points: given.get(mine.id) ?? 0,
+      };
+    });
   }
 
   /** Joins those who want the Restorer out. */
@@ -4563,6 +4604,7 @@ export class Mundo {
           ...(empire && !cart && { empire }),
         },
       ],
+      season: this.realm?.season,
       world: this.realm?.id,
     };
   }
@@ -5777,9 +5819,21 @@ export class Mundo {
     return seasonDay(this.began, now, this.haste);
   }
 
-  /** When the season began and how many chapters of its history have. */
+  /** When the next season takes the place of this one. If what is written here
+   * and the list of worlds disagree, the later: nobody is left behind. */
+  private get next() {
+    const { haste = 1, starts } = this.realm ?? {};
+    return Math.max(this.began, starts ?? 0) + turnOf(haste);
+  }
+
+  /** When the season began, how many chapters of its history have, and when the
+   * next one begins. */
   private era(now: number) {
-    return { chapter: rule(71, this.dayAt(now)), start: this.began };
+    return {
+      chapter: rule(71, this.dayAt(now)),
+      next: this.next,
+      start: this.began,
+    };
   }
 
   /** What the chapter of now does to a kind of thing in a place. */

@@ -4,9 +4,10 @@ import { Miniflare } from "miniflare";
 
 export const origin = "https://caudillos.xyz";
 
-/** The compiled worker, with everything production gives it. `more` is for
- * whoever also needs the pages, a port or a world that is kept, and `empty` is
- * false when the tables are already there. */
+/** The compiled worker, with everything production gives it. The first world
+ * begins now, unless told otherwise. `more` is for whoever also needs the pages,
+ * a port or a world that is kept, and `empty` is false when the tables are
+ * already there. */
 export async function site(
   t,
   bindings = {},
@@ -45,6 +46,7 @@ export async function site(
     },
     bindings: {
       DOMINIOS_AUTH_SECRET: randomBytes(32).toString("base64"),
+      DOMINIOS_MAYO: String(Date.now()),
       ...bindings,
     },
     ...more,
