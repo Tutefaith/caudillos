@@ -66,6 +66,7 @@ import {
 import { household, ledger, recruitable, roomAt } from "./poblacion.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { church, SAID } from "./iglesia.js";
+import { stores } from "./reservas.js";
 import { isRaid, raid } from "./naciones.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
@@ -363,7 +364,7 @@ export function realm({
   const peace = () => age()?.reign === OVER;
   /** Somebody else in the Coalition, if this caudillo is in it. */
   const sworn = (user) => !!state.restaurador?.aliados?.includes(user);
-  const slowness = (kinds, hero) => {
+  const slowness = (kinds, hero, t = town()) => {
     const guide = hero ? me().skill : 0;
     const slow = Math.max(
       ...kinds.map((k) => rule(12, k, me().faction, guide)),
@@ -371,7 +372,7 @@ export function realm({
     // The gift of the cities is for soldiers: carts go at their own pace.
     return (
       (slow *
-        times(kinds[0] === 6 ? MAIL : MARCHES) *
+        times(kinds[0] === 6 ? MAIL : MARCHES, t) *
         (kinds[0] === 0 ? 1 : 1 - state.boosts[5])) /
       pace()
     );
@@ -383,7 +384,7 @@ export function realm({
         [x, y],
         camp.avoided(kinds[0] === 0, x, y),
       ),
-      seconds = cost * slowness(kinds, hero);
+      seconds = cost * slowness(kinds, hero, t);
     heading = { x, y, route, seconds };
     return seconds;
   };
@@ -634,6 +635,22 @@ export function realm({
     tile,
     wares,
     works: PLACES,
+  });
+  const depot = stores({
+    cap: (t) => cap(t),
+    carts: (t) => room(rule, t, SHOP),
+    clockTag,
+    crossed: () => camp.crossed(true),
+    fmt,
+    goods: GOODS,
+    hoard: (t) => hoard(t),
+    pace,
+    safe,
+    span,
+    state: () => state,
+    tile,
+    travel: (...a) => travel(...a),
+    wares,
   });
   const folk = peoples({
     get country() {
@@ -1004,7 +1021,7 @@ export function realm({
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
         ${priceTag(t, price)}
         <button class="go" data-do="build" data-price="${price}" ${full ? "disabled" : ""}>${level ? "Ampliar" : "Construir"} <small>${span((rule(2, work, next, t.levels[HOME]) * times(BUILDING, t)) / pace())}</small></button>
-        <p class="why" data-why="${price}">${full ? "Ya tenés dos obras en marcha." : short(t, price)}</p>${reason(BUILDING, t)}`;
+        <p class="why" data-why="${price}">${full ? "Ya tenés dos obras en marcha." : short(t, price)}</p>${reason(BUILDING, t)}${depot.bring(t, price)}`;
     }
     const recruits =
       n === BARRACKS && level ? [2, 3, 4] : n === HOME ? [CART] : [];
@@ -1773,6 +1790,7 @@ export function realm({
       ${lines.length ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${roads.length ? `<section><h3>En camino</h3>${roads.join("")}</section>` : ""}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${arrivals(t)}${transfer()}</section>
+      ${depot.brief()}
       ${camp.list()}${folk.list()}${parish.list()}
       <section><h3>Tierra de ${safe(t.name)}</h3><div class="ground">${KINDS.map(
         ({ face, many }, kind) => {
@@ -1874,16 +1892,18 @@ export function realm({
         : focus?.good !== undefined
           ? focus.good === PEOPLE
             ? home.census(town())
-            : home.account(town(), focus.good)
-          : focus?.nation
-            ? folk.card(focus.nation)
-            : focus?.church
-              ? parish.home()
-              : focus?.mission
-                ? parish.card(focus.mission)
-                : focus?.cell
-                  ? cell(focus.cell)
-                  : overview();
+            : home.account(town(), focus.good) + depot.shared(focus.good)
+          : focus?.everything
+            ? depot.everything()
+            : focus?.nation
+              ? folk.card(focus.nation)
+              : focus?.church
+                ? parish.home()
+                : focus?.mission
+                  ? parish.card(focus.mission)
+                  : focus?.cell
+                    ? cell(focus.cell)
+                    : overview();
     chart.folk = focus?.nation;
     board.innerHTML =
       (focus
@@ -2176,7 +2196,24 @@ export function realm({
       look({ cell: at });
     } else if (d.tab) switchTo(d.tab);
     else if (d.good) look({ good: Number(d.good) });
-    else if (d.hire) {
+    else if ("everything" in d) look({ everything: true });
+    else if (d.bring) {
+      // It is counted again: time went by since it was offered.
+      const from = depot
+        .helpers(t, d.price.split(",").map(Number))
+        .find((h) => h.town.id === Number(d.bring));
+      if (!from) return show();
+      send(
+        {
+          op: "enviar",
+          town: from.town.id,
+          to: t.id,
+          goods: from.goods,
+          paso: draft.pass,
+        },
+        () => notice(`Salieron las carretas de ${from.town.name}.`),
+      );
+    } else if (d.hire) {
       const { dataset, max, value } = board.querySelector("[name=hire]");
       hire(
         Number(dataset.good),

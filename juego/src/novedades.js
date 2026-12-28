@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-9",
+    title: "Los recursos de todos tus pueblos",
+    items: [
+      {
+        title: "Cuánto tenés y cómo traerlo",
+        text: "El panel del pueblo suma lo que hay en todos los tuyos. Tocalo para ver cuánto tiene y produce cada uno. Y si te falta algo para una obra, ahí mismo elegís desde qué pueblo traerlo y ves cuánto tardan las carretas. El pueblo que manda necesita un mercado. La idea la trajo un jugador en el Discord.",
+        video: AT + "2026-12-28-9-recursos.mp4",
+        poster: AT + "2026-12-28-9-recursos.jpg",
+        alt: "En el panel de Rincón se abre la tabla con los recursos de tres pueblos. Después, en las casas, se toca Traer y salen las carretas de San Roque con la madera y la piedra que faltan.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-8",
     title: "La Iglesia, un poder sin ejército",
     items: [

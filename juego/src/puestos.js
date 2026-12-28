@@ -185,13 +185,17 @@ export function outposts(on) {
       .filter((p) => !(p.x === x && p.y === y))
       .map((p) => [p.x, p.y]);
   };
-  /** Which outposts are on the way that was just looked at, and what to do. */
-  function passage(trade) {
-    const { pass = "pagar" } = on.draft,
-      { route = [], x, y } = on.heading() ?? {};
-    const met = barriers(trade).filter(
+  /** Which outposts are on the way that was just looked at. */
+  function crossed(trade) {
+    const { route = [], x, y } = on.heading() ?? {};
+    return barriers(trade).filter(
       (p) => !(p.x === x && p.y === y) && entrance(route, p.x, p.y) >= 0,
     );
+  }
+  /** The same, and what to do about them. */
+  function passage(trade) {
+    const { pass = "pagar" } = on.draft,
+      met = crossed(trade);
     const words = { pagar: "Pagar", rodear: "Rodear", fuerza: "Pelear" };
     const choice = `<fieldset class="stance pass"><legend>${met.length ? "Qué hacen" : "Si alguien cobra peaje en el camino"}</legend>${Object.entries(
       words,
@@ -480,6 +484,7 @@ export function outposts(on) {
   return {
     avoided,
     check,
+    crossed,
     deals,
     errand,
     list,
