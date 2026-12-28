@@ -832,6 +832,149 @@ kbd {
   display: block;
 }
 
+/* The score of the season */
+#dialog.marcador {
+  width: min(520px, 96%);
+}
+.marcador .left {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 0 0 16px;
+  background: var(--linea);
+  border-block: 1px solid var(--linea);
+}
+#dialog.marcador p.left {
+  display: block;
+  padding: 10px 0;
+  background: none;
+}
+.marcador .left > div {
+  padding: 9px 12px 10px 0;
+  background: var(--panel);
+}
+.marcador .left > div + div {
+  padding: 9px 0 10px 12px;
+}
+.marcador dt,
+.marcador thead,
+.marcador small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--apagado);
+}
+.marcador dd {
+  margin: 2px 0 0;
+  font: 700 21px/1.15 var(--titulo);
+}
+.marcador table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.marcador th,
+.marcador td {
+  padding: 8px 0 8px 10px;
+  text-align: right;
+  font-weight: 500;
+}
+.marcador :is(th, td):last-child {
+  padding-right: 8px;
+}
+.marcador thead th {
+  padding-block: 0 6px;
+  white-space: nowrap;
+}
+.marcador tbody tr {
+  border-top: 1px solid var(--linea);
+}
+.marcador th:nth-child(2) {
+  text-align: left;
+}
+.marcador td:first-child {
+  width: 24px;
+  padding-left: 8px;
+  text-align: left;
+  font: 700 20px var(--titulo);
+}
+.marcador th > span:not(.unseen) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.marcador .shield {
+  width: 24px;
+  flex-shrink: 0;
+}
+.marcador small {
+  display: block;
+}
+.marcador td b {
+  font-size: 17px;
+}
+.marcador .mine {
+  background: var(--alto);
+  box-shadow: inset 3px 0 var(--divisa);
+}
+.marcador .mine small {
+  color: #d3c9b5;
+}
+.unseen {
+  position: absolute;
+  clip-path: inset(50%);
+}
+#dialog.marcador .how {
+  margin: 14px 0 22px;
+  font-size: 13px;
+  color: var(--apagado);
+}
+.marcador h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+}
+.marcador ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.marcador li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--linea);
+  line-height: 1.2;
+}
+.marcador li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.marcador li b {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .marcador th,
+  .marcador td {
+    padding-left: 6px;
+  }
+  .marcador thead,
+  .marcador tbody th {
+    font-size: 11px;
+  }
+  .marcador tbody th {
+    font-size: 13px;
+  }
+  .marcador th > span:not(.unseen) {
+    gap: 7px;
+  }
+  .marcador .shield {
+    width: 20px;
+  }
+}
+
 /* Choosing who you are */
 #dialog.roster {
   width: min(820px, 96%);
@@ -1474,6 +1617,24 @@ kbd {
 }
 #r-era[hidden] + #r-menu {
   margin-left: auto;
+}
+#r-score {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 0 6px;
+  color: var(--apagado);
+  font: italic 400 17px var(--titulo);
+}
+#r-score[hidden] {
+  display: none;
+}
+#r-score:not([hidden]) + #r-era {
+  margin-left: 0;
+}
+#r-score:hover {
+  color: var(--hueso);
 }
 #r-era:hover,
 #r-era.nuevo {
@@ -2828,6 +2989,9 @@ kbd {
 }
 
 @media (max-width: 1160px) {
+  #r-score span {
+    display: none;
+  }
   #r-stock > div {
     min-width: 0;
     padding: 0 5px;
@@ -2837,6 +3001,32 @@ kbd {
   }
   #r-town select {
     max-width: 130px;
+  }
+}
+/* No room for them in the header: they hang under it, next to the board. */
+@media (max-width: 1000px) {
+  #r-era,
+  #r-score {
+    position: absolute;
+    top: 96px;
+    right: 320px;
+    height: 32px;
+    background: #171411d0;
+  }
+  #r-era {
+    right: 362px;
+    padding: 0 9px;
+    font-size: 15px;
+  }
+  #r-score {
+    width: 36px;
+    justify-content: center;
+  }
+  #r-era + #r-menu {
+    margin-left: auto;
+  }
+  #realm:has(:is(#news, #talk):not([hidden])) :is(#r-era, #r-score) {
+    display: none;
   }
 }
 @media (max-width: 860px) {
@@ -2855,19 +3045,13 @@ kbd {
     font-size: 17px;
   }
   #r-era {
-    position: absolute;
     top: 48px;
     right: 6px;
-    height: 32px;
-    padding: 0 9px;
-    background: #171411d0;
-    font-size: 15px;
   }
-  #r-era + #r-menu {
-    margin-left: auto;
-  }
-  #realm:has(:is(#news, #talk):not([hidden])) #r-era {
-    display: none;
+  /* Under the date. */
+  #r-score {
+    top: 88px;
+    right: 6px;
   }
   #r-stock {
     flex: 1;
@@ -2928,7 +3112,8 @@ kbd {
 }
 @media (max-width: 860px) and (orientation: landscape) {
   /* Next to the board, which is a column there. */
-  #r-era {
+  #r-era,
+  #r-score {
     right: 276px;
   }
 }

@@ -24,6 +24,8 @@ export function shield(faction, emblem) {
     ink = faction === 0 || faction === 3 ? "#1d1a17" : "#efe7d6";
   return `<svg class="shield" viewBox="0 0 64 72" aria-hidden="true"><path d="M4 3H60V36Q60 56 32 70Q4 56 4 36Z" fill="${field}" stroke="#14110f" stroke-width="3"/><g fill="${ink}" transform="translate(32 33) scale(1.05)">${symbols[emblem]}</g></svg>`;
 }
+/** The shield of a whole faction, with its own emblem. */
+export const banner = (faction) => shield(faction, [1, 0, 0, 2, 3][faction]);
 
 export function editLeader({ accounts, modal, tile, portrait, done }) {
   const existing = accounts.player.caudillo;
@@ -46,7 +48,7 @@ export function editLeader({ accounts, modal, tile, portrait, done }) {
       "roster",
       `
       <div class="roster-grid">
-        <div class="bands">${choices.map((i, n) => `<button data-band="${i}">${shield(i, [1, 0, 0, 2, 3][i])}<span>${civs[i][0]}<em>${civs[i][2]} · ${n < 3 ? "Federal" : "Unitaria"}</em></span></button>`).join("")}</div>
+        <div class="bands">${choices.map((i, n) => `<button data-band="${i}">${banner(i)}<span>${civs[i][0]}<em>${civs[i][2]} · ${n < 3 ? "Federal" : "Unitaria"}</em></span></button>`).join("")}</div>
         <section id="allegiance" aria-live="polite"></section>
       </div>
       <footer><button id="leave-editor">${existing ? "Cancelar" : "Mi cuenta"}</button><button class="primary" id="to-leader">Continuar</button></footer>`,

@@ -15,6 +15,7 @@ import {
 } from "./camino";
 import { census, DEEDS, deed, type Rows, recall, sheet, weigh } from "./censo";
 import type { Bindings } from "./cuentas";
+import { SCORE, Score, seasonDay } from "./marcador";
 import { stumble } from "./metricas";
 import { type Outcome, reckon, rule, type Troops } from "./motor";
 import { counters, type Load, MARK, pack, unpack } from "./mudanza";
@@ -436,6 +437,7 @@ CREATE INDEX IF NOT EXISTS happening_town ON happening (town);
 CREATE INDEX IF NOT EXISTS happening_land ON happening (province);
 CREATE INDEX IF NOT EXISTS happening_kind ON happening (kind);
 CREATE TABLE IF NOT EXISTS era (start INTEGER NOT NULL);
+${SCORE}
 ${BOND}
 CREATE TABLE IF NOT EXISTS ${MARK} (at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
@@ -575,6 +577,14 @@ export class Mundo {
   private readonly minds = new Map<string, Memory>();
   /** The offers of every market, until one of them changes. */
   private stalls: Stall[] | undefined;
+  /** The points of each faction, and who gave them. */
+  private readonly score = new Score({
+    haste: () => this.haste,
+    rows: (query, ...values) => this.rows(query, ...values),
+    write: (query, ...values) => {
+      this.sql.exec(query, ...values);
+    },
+  });
   /** Test worlds may run faster. */
   private readonly haste: number;
   /** Test worlds may know what comes next. */
@@ -729,6 +739,7 @@ export class Mundo {
 
   private forgetAll() {
     this.gains.clear();
+    this.score.drop();
     this.news.clear();
     this.minds.clear();
     this.picture = undefined;
@@ -999,6 +1010,7 @@ export class Mundo {
       const start = Number(this.env.DOMINIOS_MAYO) || Date.now();
       this.sql.exec("INSERT INTO era VALUES (?)", start);
     }
+    this.score.begin(Date.now());
   }
 
   /** The cities of the conquest, without a caudillo until someone claims them. */
@@ -1277,6 +1289,7 @@ export class Mundo {
       for (const town of this.townsOf(id)) {
         this.settle(town, Date.now());
       }
+      this.score.settle(Date.now());
       this.stalls = undefined;
       this.sql.exec(
         "UPDATE player SET leader=?, user=? WHERE id=?",
@@ -1438,7 +1451,11 @@ export class Mundo {
     }
     this.see(seat, now, order.en);
     this.notice(id, now);
-    return this.view(id, now, order.mapa === true);
+    const state = this.view(id, now, order.mapa === true);
+    // Only for whoever opens the table.
+    return order.marcador === true
+      ? { ...state, marcador: this.score.view(now) }
+      : state;
   }
 
   private crowded(x: number, y: number) {
@@ -4563,6 +4580,7 @@ export class Mundo {
         now
       );
       this.gains.clear();
+      this.score.settle(now);
       this.picture = undefined;
       if (chief) {
         const far = rule(53, 0, town.levels[TOWER]);
@@ -5434,6 +5452,8 @@ export class Mundo {
     if (cities.length && faction !== undefined) {
       this.settleAll([faction], now);
     }
+    this.score.settle(now);
+    this.score.forget(id);
     this.gains.clear();
     this.roster = undefined;
     for (const { x, y } of lost) {
@@ -5533,7 +5553,7 @@ export class Mundo {
   /** When the season began and how many chapters of its history have. */
   private era(now: number) {
     const [era] = this.rows<{ start: number }>("SELECT start FROM era");
-    const day = Math.max(0, ((now - era.start) * this.haste) / (24 * HOUR));
+    const day = seasonDay(era.start, now, this.haste);
     return { chapter: rule(71, day), start: era.start };
   }
 

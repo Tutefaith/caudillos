@@ -1,4 +1,4 @@
-import { editLeader, shield } from "./caudillo.js";
+import { banner, editLeader, shield } from "./caudillo.js";
 import { isRaid } from "./naciones.js";
 import "@fontsource/unna/latin-700.css";
 import "@fontsource/archivo/latin-500.css";
@@ -36,6 +36,7 @@ import {
   ChartColumn,
   Megaphone,
   AtSign,
+  ListOrdered,
 } from "lucide";
 
 import {
@@ -55,6 +56,7 @@ import { meter } from "./medidor.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { workshop } from "./taller.js";
 import { chronicle } from "./cronica.js";
+import { scoreboard } from "./marcador.js";
 import { newsroom } from "./novedades.js";
 import { Rig } from "./camara.js";
 import {
@@ -1186,10 +1188,22 @@ const realm = openRealm({
   fight: siege,
   menu: () => menu(),
   chronicle: () => book.open()?.catch(unread),
+  score: () => table.open(),
   waiting: () => book.waiting,
   rig,
   saving: () => saving,
   idle: () => performance.now() - touched,
+});
+/** The score of the season. */
+const table = scoreboard({
+  modal,
+  banner,
+  ask: () => realm.score(),
+  era: () => realm.era,
+  me: () => ({
+    mine: accounts.player.caudillo.faction,
+    user: accounts.player.user,
+  }),
 });
 // Frames, costs and network, over whatever is on screen. F2 opens it.
 const panel = workshop({
@@ -1391,11 +1405,12 @@ function settings() {
     `<button id="resume" class="primary">${icon(Play)}Continuar</button>
     <button id="edit-leader">${icon(UserRoundSearch)}Editar caudillo</button>
     ${accounts.render()}
-    ${realm.era ? `<button id="chronicle">${icon(BookOpen)}Crónica</button>` : ""}
+    ${realm.era ? `<button id="score">${icon(ListOrdered)}Marcador</button><button id="chronicle">${icon(BookOpen)}Crónica</button>` : ""}
     <button id="practice">${icon(Swords)}Practicar una batalla</button>
     ${preferences()}`,
   );
   $("#resume").onclick = close;
+  if ($("#score")) $("#score").onclick = () => table.open();
   if ($("#chronicle"))
     $("#chronicle").onclick = () => book.index()?.catch(unread);
   $("#edit-leader").onclick = edit;
