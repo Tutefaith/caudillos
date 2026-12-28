@@ -1,5 +1,5 @@
-// The page of the chat: rooms, lines and where to write. Threads, what was said
-// to you and your choices open in the same place, with a way back.
+// The page of the chat: rooms, lines and where to write. Threads, groups, what was
+// said to you and your choices open in the same place, with a way back.
 import {
   AtSign,
   ChevronLeft,
@@ -7,6 +7,7 @@ import {
   MessageSquareReply,
   Settings,
   SmilePlus,
+  Users,
 } from "lucide";
 import { calling, KINDS } from "./charla.js";
 import { civs, safe } from "./game.js";
@@ -28,7 +29,7 @@ const LETTERS = [
   [
     "nadie",
     "Nadie",
-    "Tampoco vas a poder escribir vos. Lo que ya hablaron queda para leer.",
+    "Tampoco vas a poder escribir ni invitar vos. Lo que ya hablaron queda para leer.",
   ],
 ];
 const face = Object.fromEntries(KINDS.map(([id, drawn]) => [id, drawn])),
@@ -42,14 +43,14 @@ const icon = (what, size = 18) =>
     "aria-hidden": "true",
   }).outerHTML;
 const count = (n) => (n > 99 ? "99+" : n);
+const people = (n) => (n === 1 ? "1 persona" : `${n} personas`);
 const answers = (n) => (n === 1 ? "1 respuesta" : `${n} respuestas`);
 const roomName = (r) =>
   r.room === "mundo"
     ? "Mundo"
     : r.room === "faccion"
       ? "Facción"
-      : safe(r.other.user);
-const place = (m) => (m.room === "mundo" ? "Mundo" : "Facción");
+      : safe(r.group?.name ?? r.other.user);
 const flag = (faction) =>
   `<i class="flag" style="background:${livery[faction].css}"></i>`;
 /** Those who brought friends to the game wear laurels next to their name. */
@@ -108,27 +109,31 @@ function fill(box, items) {
 
 /** The page of the chat. `day` writes a moment the way the rest of the game does. */
 export function talkPage({ root, talk, day, notice, faction }) {
-  root.innerHTML = `<div class="top"><nav aria-label="Conversaciones"></nav><button data-view="yours" aria-label="Para vos" title="Para vos">${icon(AtSign, 19)}<b hidden></b></button><button data-view="settings" aria-label="Ajustes de la charla" title="Ajustes de la charla">${icon(Settings, 19)}</button></div>
+  root.innerHTML = `<div class="top"><nav aria-label="Conversaciones"></nav><button data-view="yours" aria-label="Para vos" title="Para vos">${icon(AtSign, 19)}<b hidden></b></button><button data-view="groups" aria-label="Grupos" title="Grupos">${icon(Users, 19)}<b hidden></b></button><button data-view="settings" aria-label="Ajustes de la charla" title="Ajustes de la charla">${icon(Settings, 19)}</button></div>
     <div class="bar" hidden><button>${icon(ChevronLeft)}Volver</button><h2></h2></div>
+    <button class="about" data-view="group" hidden></button>
     <div class="lines" role="log" aria-live="polite" tabindex="0"></div>
     <div class="sheet" hidden></div>
     <p class="state" role="status" hidden>Reconectando…</p>
     <p class="closed" hidden>Elegiste que nadie te escriba en privado. <button data-view="settings">Cambiar</button></p>
     <ul id="talk-names" role="listbox" aria-label="A quién nombrar" hidden></ul>
     <form autocomplete="off"><input name="text" maxlength="280" enterkeyhint="send" autocapitalize="sentences" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="talk-names"><button>Enviar</button></form>`;
-  const [top, bar, lines, sheet, state, closed, names, form] = root.children,
+  const [top, bar, about, lines, sheet, state, closed, names, form] =
+      root.children,
     nav = top.firstElementChild,
     input = form.elements.text;
   const drafts = new Map();
   let room = "mundo",
-    view = "", // "", "thread", "yours" or "settings"
+    view = "", // "", "thread", "yours", "settings", "groups" or "group"
     open = 0, // message with its actions in sight
     why = false,
+    sure = "", // what was asked for in a group and waits to be confirmed
+    wish = "", // a group to enter as soon as it is here
     seek = 0, // message to show as soon as it is here
     bottom = true, // whether the last line is in sight
     back = 0, // where the room was left to read a thread
     fresh = new Set(), // what was new when "Para vos" was opened
-    people = [], // names offered to finish an @
+    offered = [], // names offered to finish an @
     choice = 0,
     asked = "",
     timer;
@@ -141,13 +146,15 @@ export function talkPage({ root, talk, day, notice, faction }) {
     bottom = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 60;
   };
   const letter = () => room[0] === "@";
+  const group = () => talk.rooms.get(room)?.group;
+  const place = (m) => roomName(talk.rooms.get(m.room) ?? { room: "mundo" });
   const here = () => (view === "thread" ? "#" + talk.thread?.id : room);
 
   // Lines -------------------------------------------------------------------
   function actions(m) {
     const inThread = view === "thread";
     if (why)
-      return `<small>Quien lleva el juego va a leer este mensaje y ${inThread ? "cómo empezó el hilo" : "los cinco anteriores"}. ¿Qué pasó?</small>${WHY.map(([id, label]) => `<button data-why="${id}">${label}</button>`).join("")}`;
+      return `<small>Quien lleva el juego va a leer este mensaje y ${inThread ? "cómo empezó el hilo" : "los cinco anteriores"}${group() ? ", con el nombre del grupo" : ""}. ¿Qué pasó?</small>${WHY.map(([id, label]) => `<button data-why="${id}">${label}</button>`).join("")}`;
     const reply = inThread
       ? !m.mine
       : !letter() && Boolean(talk.settings) && !m.quiet;
@@ -196,7 +203,9 @@ export function talkPage({ root, talk, day, notice, faction }) {
       ? "Nadie habló todavía. Acá te leen todos los caudillos."
       : r.room === "faccion"
         ? `Nadie habló todavía. Acá solo leen los de tu facción, ${civs[faction()][0]}.`
-        : `Esto lo leen solo vos y ${safe(r.other.user)}.`;
+        : r.group
+          ? "Nadie habló desde que entraste. Acá leen solo los del grupo, y cada uno desde que entró."
+          : `Esto lo leen solo vos y ${safe(r.other.user)}.`;
 
   // The other pages ---------------------------------------------------------
   function yours() {
@@ -221,20 +230,125 @@ export function talkPage({ root, talk, day, notice, faction }) {
     return (
       (s
         ? `${box("world", "Participar en Mundo", "Si lo apagás, dejás de recibir lo que se dice en Mundo y desaparece de tu lista. Podés volver cuando quieras.")}${box("mentions", "Que me nombren con @ en Mundo", "Si lo apagás, tu nombre queda como texto común y no te llega como mención.", !s.world)}
-          <fieldset><legend>Quién me puede escribir en privado</legend>${LETTERS.map(([id, title, about]) => `<label><input type="radio" name="letters" value="${id}"${s.letters === id ? " checked" : ""}><span><b>${title}</b>${about ? `<small>${about}</small>` : ""}</span></label>`).join("")}</fieldset>`
+          <fieldset><legend>Quién me puede escribir en privado${talk.grouped ? " o invitar a un grupo" : ""}</legend>${LETTERS.map(([id, title, about]) => `<label><input type="radio" name="letters" value="${id}"${s.letters === id ? " checked" : ""}><span><b>${title}</b>${about ? `<small>${about}</small>` : ""}</span></label>`).join("")}</fieldset>`
         : "") +
       `<h3>Personas silenciadas</h3>${muted.length ? muted.map((u) => `<p class="muted"><span>${safe(u)}</span><button data-hear="${safe(u)}">Volver a escuchar</button></p>`).join("") : `<p class="empty">No silenciaste a nadie. Para hacerlo, tocá un mensaje suyo.</p>`}`
     );
   }
+  /** Why a name is wrong, or whether it is really what they want. */
+  const ask = (text, buttons) =>
+    `<div class="sure" role="group" aria-label="${text}"><p>${text}</p>${buttons}<button data-sure="">Cancelar</button></div>`;
+  const blame = (id) =>
+    ask(
+      "Quien lleva el juego va a revisar el nombre. ¿Qué pasó?",
+      WHY.map(
+        ([why, label]) =>
+          `<button data-why="${why}" data-of="${id}">${label}</button>`,
+      ).join(""),
+    );
+  function groups() {
+    const mine = [...talk.rooms.values()].filter((r) => r.group);
+    return `${
+      talk.invites.length
+        ? `<h3>Te invitaron</h3>${talk.invites
+            .map(
+              (i) =>
+                `<div class="invited"><p>${flag(i.faction)}<b>${safe(i.user)}</b> te invita a <b>${safe(i.name)}</b><small>${people(i.n)}</small></p>${
+                  sure === "nombre " + i.room
+                    ? blame(i.room)
+                    : `<div><button class="yes" data-join="${i.room}">Entrar</button><button data-refuse="${i.room}">Rechazar</button><button class="plain" data-sure="nombre ${i.room}">Denunciar el nombre</button></div>`
+                }</div>`,
+            )
+            .join("")}`
+        : ""
+    }${
+      mine.length
+        ? `<h3>Tus grupos</h3>${mine
+            .map((r) => {
+              const n = talk.unread(r.room);
+              return `<button class="row${n ? " new" : ""}" data-enter="${r.room}"><span><b>${roomName(r)}</b></span><small>${people(r.group.people.length)}${n ? `<i class="fresh">${count(n)} sin leer</i>` : ""}</small></button>`;
+            })
+            .join("")}`
+        : ""
+    }<h3>Armar un grupo</h3><form data-do="crear"><input name="title" maxlength="30" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Nombre del grupo" aria-label="Nombre del grupo"><button>Crear</button></form>
+      <p class="empty">Es una charla cerrada: la leen solo quienes acepten tu invitación. No comparte el mapa, los partes ni los recursos de nadie.</p>`;
+  }
+  function crew({ asked, name, people: all, room: id }) {
+    const boss = all.find((p) => p.owner);
+    const out = (user) =>
+      `<button data-sure="sacar ${safe(user)}">Sacar</button>`;
+    return `${
+      asked
+        ? `<h3>Nombre</h3><form data-do="renombrar"><input name="rename" maxlength="30" autocomplete="off" enterkeyhint="done" value="${safe(name)}" aria-label="Nombre del grupo"><button>Cambiar</button></form>
+      <h3>Invitar</h3><form data-do="invitar"><input name="who" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" placeholder="Nombre de usuario" aria-label="Nombre de usuario"><button>Invitar</button></form>${asked
+        .map(
+          (user) =>
+            `<p class="muted"><span>${safe(user)}<small>Todavía no contestó</small></span><button data-out="${safe(user)}">Cancelar</button></p>`,
+        )
+        .join("")}`
+        : ""
+    }<h3>${people(all.length)}</h3>${all
+      .map((p) =>
+        sure === "sacar " + p.user
+          ? ask(
+              `¿Sacar a ${safe(p.user)} del grupo?`,
+              `<button data-out="${safe(p.user)}">Sacar</button>`,
+            )
+          : `<p class="muted"><span>${flag(p.faction)}<b>${safe(p.user)}</b><small>${safe(p.name)}${p.owner ? ". Lleva el grupo" : ""}</small></span>${asked && !p.owner ? out(p.user) : ""}</p>`,
+      )
+      .join(
+        "",
+      )}${asked ? "" : `<p class="empty">${safe(boss?.user ?? "")} puede invitar, sacar gente, cambiar el nombre o cerrar el grupo.</p>`}${
+      sure === "salir"
+        ? ask(
+            all.length === 1
+              ? "No queda nadie más: el grupo se borra con todo lo que se dijo."
+              : `Dejás de leer lo que se dice acá.${asked ? " El grupo pasa a quien entró primero." : ""}`,
+            `<button data-end="salir">Salir</button>`,
+          )
+        : sure === "cerrar"
+          ? ask(
+              "El grupo se cierra para todos y se borra lo que se dijo.",
+              `<button data-end="cerrar">Cerrar el grupo</button>`,
+            )
+          : sure === "nombre " + id
+            ? blame(id)
+            : `<div class="ends"><button data-sure="salir">Salir del grupo</button>${asked ? `<button data-sure="cerrar">Cerrar el grupo</button>` : `<button data-sure="nombre ${id}">Denunciar el nombre</button>`}</div>`
+    }`;
+  }
+  /** Whether they are in the group or already invited. */
+  const known = (user) =>
+    [...(group()?.asked ?? []), ...(group()?.people ?? []).map((p) => p.user)]
+      .map((u) => u.toLowerCase())
+      .includes(user);
   function drawSheet() {
-    const html = view === "yours" ? yours() : choices();
+    const html =
+      view === "yours"
+        ? yours()
+        : view === "groups"
+          ? groups()
+          : view === "group"
+            ? crew(group())
+            : choices();
     if (sheet.source === html) return;
+    // Something may arrive while a name is being written.
+    const written = [...sheet.querySelectorAll("form input")].filter(
+      (i) =>
+        i.value !== i.defaultValue &&
+        !(i.name === "who" && known(i.value.trim().toLowerCase())),
+    );
     const { activeElement: held } = document;
     const same =
       sheet.contains(held) &&
       held.name &&
       `[name="${held.name}"]${held.type === "radio" ? ":checked" : ""}`;
     sheet.innerHTML = sheet.source = html;
+    for (const { name, value, selectionStart: at } of written) {
+      const i = sheet.querySelector(`[name="${name}"]`);
+      if (!i) continue;
+      i.value = value;
+      i.selectionStart = i.selectionEnd = at;
+    }
     if (same) sheet.querySelector(same)?.focus({ preventScroll: true });
   }
 
@@ -248,31 +362,45 @@ export function talkPage({ root, talk, day, notice, faction }) {
           n = now && !view ? 0 : talk.unread(r.room);
         return [
           r.room,
-          `<button data-room="${safe(r.room)}" aria-current="${now}">${r.other ? flag(r.other.faction) : ""}${roomName(r)}${n ? `<b>${count(n)}</b>` : ""}</button>`,
+          `<button data-room="${safe(r.room)}" aria-current="${now}">${r.group ? icon(Users, 15) : r.other ? flag(r.other.faction) : ""}<span>${roomName(r)}</span>${n ? `<b>${count(n)}</b>` : ""}</button>`,
         ];
       }),
     );
     for (const b of top.querySelectorAll(":scope > [data-view]"))
       b.setAttribute("aria-pressed", b.dataset.view === view);
-    const [at] = top.querySelectorAll("[data-view=yours]");
-    at.hidden = !talk.settings;
-    at.lastElementChild.hidden = !mine;
-    at.lastElementChild.textContent = count(mine);
-    at.setAttribute(
-      "aria-label",
-      mine ? `Para vos, ${mine} sin leer` : "Para vos",
-    );
+    for (const [what, name, on, n] of [
+      ["yours", "Para vos", talk.settings, mine],
+      ["groups", "Grupos", talk.grouped, talk.gathered],
+    ]) {
+      const at = top.querySelector(`[data-view=${what}]`);
+      at.hidden = !on;
+      at.lastElementChild.hidden = !n;
+      at.lastElementChild.textContent = count(n);
+      at.setAttribute("aria-label", n ? `${name}, ${n} sin leer` : name);
+    }
   }
   function draw(stay = false) {
+    // The one just made, to invite people, or one just accepted.
+    const { made } = talk,
+      goal = made ?? wish;
+    if (goal && talk.rooms.has(goal)) {
+      talk.made = null;
+      wish = "";
+      enter(goal);
+      return void (made && show("group"));
+    }
     if (view === "thread" && !talk.thread) leave();
     if (!talk.rooms.has(room) && talk.rooms.size) {
       stash();
+      // What was being said there is not for whoever reads the next one.
+      input.blur();
       room = talk.rooms.keys().next().value;
       open = 0;
       input.value = drafts.get(room) ?? "";
     }
+    if (view === "group" && !group()) leave();
     const r = talk.rooms.get(room),
-      page = view === "yours" || view === "settings",
+      page = Boolean(view) && view !== "thread",
       thread = view === "thread" && talk.thread,
       shut = !page && letter() && talk.settings?.letters === "nadie";
     state.hidden = talk.on;
@@ -283,10 +411,12 @@ export function talkPage({ root, talk, day, notice, faction }) {
     lines.hidden = page;
     sheet.hidden = !page;
     bar.lastElementChild.textContent = thread
-      ? `Hilo en ${room === "mundo" ? "Mundo" : "Facción"}`
-      : view === "yours"
-        ? "Para vos"
-        : "Ajustes de la charla";
+      ? `Hilo en ${r?.group?.name ?? (room === "mundo" ? "Mundo" : "Facción")}`
+      : ({ yours: "Para vos", groups: "Grupos", group: r?.group?.name }[view] ??
+        "Ajustes de la charla");
+    about.hidden = Boolean(view) || !r?.group;
+    if (!about.hidden)
+      about.innerHTML = `<span>${people(r.group.people.length)}</span><b>${r.group.asked ? "Invitar y administrar" : "Ver el grupo"}</b>`;
     if (!r) {
       rooms();
       return void lines.replaceChildren();
@@ -325,7 +455,9 @@ export function talkPage({ root, talk, day, notice, faction }) {
         ? "Escribile a todos"
         : room === "faccion"
           ? "Escribile a tu facción"
-          : `Escribile a ${r.other.user}`;
+          : r.group
+            ? "Escribile al grupo"
+            : `Escribile a ${r.other.user}`;
     input.setAttribute("aria-label", input.placeholder);
     if (!document.hidden) {
       if (thread) talk.readThread();
@@ -350,6 +482,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
     input.value = drafts.get(room) ?? "";
     open = 0;
     why = false;
+    sure = wish = "";
   }
   function enter(id) {
     // Coming back to the tab finds it as it was.
@@ -369,6 +502,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
     leave();
     view = what;
     if (what === "yours") fresh = new Set(talk.newMentions.map((m) => m.id));
+    sheet.replaceChildren();
     sheet.source = "";
     draw();
     sheet.scrollTop = 0;
@@ -426,10 +560,10 @@ export function talkPage({ root, talk, day, notice, faction }) {
     else show(b.dataset.view);
   });
   root.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !(people.length || view)) return;
+    if (e.key !== "Escape" || !(offered.length || view)) return;
     // Otherwise the game would open its menu.
     e.stopPropagation();
-    if (people.length) hush();
+    if (offered.length) hush();
     else close();
   });
   bar.firstElementChild.onclick = close;
@@ -437,18 +571,66 @@ export function talkPage({ root, talk, day, notice, faction }) {
     const b = e.target.closest("[data-room]");
     if (b) enter(b.dataset.room);
   };
+  // A mouse has no other way to reach the last ones.
+  nav.addEventListener(
+    "wheel",
+    (e) => {
+      if (!e.deltaX) nav.scrollLeft += e.deltaY;
+    },
+    { passive: true },
+  );
+  /** Sends what was asked for a group. */
+  function order(message) {
+    if (!talk.tell(message))
+      return notice("Se cortó la charla. Probá en unos segundos.", 3000);
+    sure = "";
+    return true;
+  }
+  function manage({ join, refuse, sure: next, why: reason, of, out, end }) {
+    if (next !== undefined) sure = next;
+    else if (join) {
+      if (order({ t: "contestar", room: join, on: true })) wish = join;
+    } else if (refuse) order({ t: "contestar", room: refuse, on: false });
+    else if (reason) order({ t: "denunciar", room: of, why: reason });
+    else if (out) order({ t: "sacar", room, who: out });
+    else if (end) order({ t: end, room });
+    else return;
+    drawSheet();
+    if (sheet.contains(document.activeElement)) return;
+    const to = sheet.querySelector(".sure button");
+    to?.scrollIntoView({ block: "nearest" });
+    (to ?? bar.firstElementChild).focus({ preventScroll: true });
+  }
+  sheet.onsubmit = (e) => {
+    e.preventDefault();
+    const t = e.target.dataset.do,
+      [box] = e.target.elements,
+      text = box.value.trim();
+    if (!text) return box.focus();
+    // What was written stays until the server takes it.
+    order(
+      t === "invitar"
+        ? { t, room, who: text }
+        : { t, name: text, ...(t === "renombrar" && { room }) },
+    );
+  };
   sheet.onclick = (e) => {
     const {
       hear,
+      enter: into,
       jump: to,
       unfold: id,
+      ...rest
     } = e.target.closest("button")?.dataset ?? {};
     if (hear) talk.tell({ t: "escuchar", who: hear });
     else if (to) jump(talk.mentions.find((m) => m.id === Number(to)));
     else if (id) unfold(Number(id), talk.threads.get(Number(id)).room);
+    else if (into) enter(into);
+    else manage(rest);
   };
   sheet.onchange = ({ target }) => {
     const { name, value, checked, type } = target;
+    if (target.form) return;
     // Whatever the server answers is drawn again from the start.
     sheet.source = "";
     if (!talk.adjust({ [name]: type === "radio" ? value : checked })) {
@@ -506,21 +688,22 @@ export function talkPage({ root, talk, day, notice, faction }) {
       talk.settings && !letter() && document.activeElement === input
         ? calling(input.value, input.selectionStart)
         : null;
-    people = at ? talk.meant(room, at.text) : [];
-    choice = Math.min(choice, Math.max(0, people.length - 1));
-    names.hidden = !people.length;
-    names.innerHTML = people
+    offered = at ? talk.meant(room, at.text) : [];
+    choice = Math.min(choice, Math.max(0, offered.length - 1));
+    names.hidden = !offered.length;
+    names.innerHTML = offered
       .map(
         (p, n) =>
           `<li id="talk-name-${n}" role="option" aria-selected="${n === choice}" data-user="${safe(p.user)}">${flag(p.faction)}<b>${safe(p.user)}</b><small>${safe(p.name)}</small></li>`,
       )
       .join("");
-    input.setAttribute("aria-expanded", people.length > 0);
-    if (people.length)
+    input.setAttribute("aria-expanded", offered.length > 0);
+    if (offered.length)
       input.setAttribute("aria-activedescendant", "talk-name-" + choice);
     else input.removeAttribute("aria-activedescendant");
     // Those connected who have not written are only known by the server.
-    if (at?.text.length > 1 && asked !== room + at.text) {
+    // Those of a group are all known here.
+    if (at?.text.length > 1 && !group() && asked !== room + at.text) {
       asked = room + at.text;
       clearTimeout(timer);
       timer = setTimeout(
@@ -530,7 +713,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
     }
   }
   function hush() {
-    people = [];
+    offered = [];
     choice = 0;
     names.hidden = true;
     input.setAttribute("aria-expanded", false);
@@ -549,14 +732,14 @@ export function talkPage({ root, talk, day, notice, faction }) {
   };
   input.onblur = hush;
   input.onkeydown = (e) => {
-    if (!people.length || e.isComposing) return;
+    if (!offered.length || e.isComposing) return;
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (step) {
-      choice = (choice + step + people.length) % people.length;
+      choice = (choice + step + offered.length) % offered.length;
       offer();
     } else if (e.key === "Enter" || e.key === "Tab") {
       const { text } = calling(input.value, input.selectionStart) ?? {},
-        { user } = people[choice];
+        { user } = offered[choice];
       // The name is already whole: Enter sends, as always.
       if (text?.toLowerCase() === user.toLowerCase()) return hush();
       name(user);

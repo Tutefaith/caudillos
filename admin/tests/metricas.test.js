@@ -391,7 +391,10 @@ test("El país se cuenta por semana y se agrupa en el mapa", () => {
   const page = worldPage({
       ...blank,
       ages: [{ from: 31, size: 40, towns: 2 }],
-      chat: [{ day: "2026-12-26", kind: "m", n: 7, people: 3 }],
+      chat: [
+        { day: "2026-12-26", kind: "m", n: 7, people: 3 },
+        { day: "2026-12-26", kind: "g", n: 4, people: 2 },
+      ],
       tallies: [
         { what: "orden:marchar", n: 1200, prior: 0 },
         { what: "orden:rara", n: 1, prior: 0 },
@@ -419,7 +422,7 @@ test("El país se cuenta por semana y se agrupa en el mapa", () => {
     "Marchar1.200",
     "rara1",
     "Tratos cerrados4",
-    "7 mensajes en 7 días",
+    "11 mensajes en 7 días",
   ])
     assert.ok(text.includes(said), said);
 });

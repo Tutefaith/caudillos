@@ -281,7 +281,7 @@ function doings(m) {
   ];
 }
 
-const ROOMS = { m: "world", f: "faction", d: "letter" };
+const ROOMS = { m: "world", f: "faction", g: "group", d: "letter" };
 function talk(m) {
   const byDay = new Map();
   for (const c of m.chat) {
@@ -289,6 +289,7 @@ function talk(m) {
       day: c.day,
       world: 0,
       faction: 0,
+      group: 0,
       letter: 0,
     };
     d[ROOMS[c.kind]] = c.n;
@@ -300,25 +301,32 @@ function talk(m) {
     days = calendar(stretch(m, first), m.today, [...byDay.values()], {
       world: 0,
       faction: 0,
+      group: 0,
       letter: 0,
     }),
-    sum = (list) =>
-      list.reduce((n, d) => n + d.world + d.faction + d.letter, 0);
+    all = (d) => d.world + d.faction + d.group + d.letter,
+    sum = (list) => list.reduce((n, d) => n + all(d), 0);
   return `<h3>La charla</h3><p><b class="mid">${fmt(sum(days.slice(-7)))}</b> mensajes en 7 días. <small>${weekly(sum(days.slice(-7)), sum(days.slice(-14, -7)), m, first)}</small></p>
-    ${legend(["Mundo", "Facción", "Cartas"])}
+    ${legend(["Mundo", "Facción", "Cartas", "Grupos"])}
     ${columns(days, {
-      series: ["world", "faction", "letter"],
+      series: ["world", "faction", "letter", "group"],
       first,
       tip: (d) =>
-        `${count(d.world + d.faction + d.letter, "mensaje", "mensajes")}\n${fmt(d.world)} en el mundo\n${fmt(d.faction)} en facciones\n${count(d.letter, "carta", "cartas")}`,
+        `${count(all(d), "mensaje", "mensajes")}\n${fmt(d.world)} en el mundo\n${fmt(d.faction)} en facciones\n${count(d.letter, "carta", "cartas")}\n${fmt(d.group)} en grupos`,
     })}
     ${twin(
       "charla",
-      ["Día", "Mundo", "Facción", "Cartas"],
+      ["Día", "Mundo", "Facción", "Cartas", "Grupos"],
       days
-        .filter((d) => d.world + d.faction + d.letter)
+        .filter(all)
         .reverse()
-        .map((d) => [when(d.day), fmt(d.world), fmt(d.faction), fmt(d.letter)]),
+        .map((d) => [
+          when(d.day),
+          fmt(d.world),
+          fmt(d.faction),
+          fmt(d.letter),
+          fmt(d.group),
+        ]),
     )}<p class="note">Los que siguen guardados. Se cuentan, no se leen.</p>`;
 }
 

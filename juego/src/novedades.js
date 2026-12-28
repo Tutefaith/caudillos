@@ -7,6 +7,36 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-2",
+    title: "Quién trabaja en tu pueblo",
+    items: [
+      {
+        title: "La cuenta de los conchabados",
+        text: "Cada obra pide 4 peones por nivel, y solo se conchaba a quien sobra. Ahora la obra te dice cuántos pueden trabajar, cuántos piden las obras y cuántos quedan. La marca de la barra es hasta donde alcanza la gente de hoy, y si lo que falta es lugar, un botón te lleva a las casas. Lo pidió un jugador, en Discord.",
+        video: AT + "2026-12-29-2-conchabados.mp4",
+        poster: AT + "2026-12-29-2-conchabados.jpg",
+        alt: "En una chacra se lee cuánta gente sobra para conchabar. Se mueve la barra hasta la marca y el rinde sube.",
+      },
+      {
+        title: "Si la provincia está llena, la de al lado",
+        text: "Al fundar tu primer pueblo ves qué provincias no tienen lugar. Si elegís una de esas, el juego te ofrece el lugar libre más cercano en otra.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-1",
+    title: "Grupos para hablar con los tuyos",
+    items: [
+      {
+        title: "Una charla cerrada",
+        text: "En la charla, el botón de las dos personas arma un grupo: le ponés nombre e invitás por nombre de usuario. Entra solo quien acepta, y cada uno lee desde que entró. Pueden ser hasta 20 y de cualquier facción. No comparte el mapa ni los recursos de nadie. Fue idea de un jugador, en Discord.",
+        video: AT + "2026-12-29-1-grupos.mp4",
+        poster: AT + "2026-12-29-1-grupos.jpg",
+        alt: "En la charla se arma el grupo Los del Paraná y se invita a BetoVega. Beto acepta y los dos arreglan ahí por dónde mandar la caballería.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-20",
     title: "Formaciones para la batalla",
     items: [

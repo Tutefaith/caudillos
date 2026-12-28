@@ -12,10 +12,10 @@ declare const WebSocketRequestResponsePair: new (
   response: string
 ) => never;
 
-// Where players talk: the whole world, each faction and pairs of people. In the
-// first two a message can be answered in its own thread, which is one level deep:
-// an answer is a message of the same room with the number of the first. The
-// sockets sleep with the object, so a quiet room costs nothing.
+// Where players talk: the whole world, each faction, closed groups and pairs of
+// people. Except in the last a message can be answered in its own thread, which is
+// one level deep: an answer is a message of the same room with the number of the
+// first. The sockets sleep with the object, so a quiet room costs nothing.
 const NAME = "virreinato-1";
 const LONGEST = 280;
 const HISTORY = 60;
@@ -46,7 +46,18 @@ const MENTIONS = 20;
 /** People one message may name, and one person every ten minutes. */
 const NAMES = 3;
 const CALLS = 12;
+/** People in a group, counting those invited, and groups of one person. */
+const MEMBERS = 20;
+const TEAMS = 10;
+/** Invitations a person may have unanswered, and may send in a day. */
+const INVITED = 10;
+const INVITES = 20;
+/** Letters in the name of a group. */
+const TITLE = 30;
+const NAMELESS = "Grupo sin nombre";
 const REALM = /^[a-z]+(?:-t\d+)?$/;
+const TEAM = /^g:(\d{1,15})$/;
+const READS = /[\p{L}\p{N}]/u;
 const START = /^\w{2,20}$/;
 const WHO = new Set(["todos", "aliados", "nadie"]);
 
@@ -65,6 +76,12 @@ CREATE TABLE IF NOT EXISTS reaction (message INTEGER NOT NULL, person TEXT NOT N
 CREATE TABLE IF NOT EXISTS mention (person TEXT NOT NULL, message INTEGER NOT NULL, PRIMARY KEY (person, message)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS follow (thread INTEGER NOT NULL, person TEXT NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (thread, person)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS follow_person ON follow (person);
+CREATE TABLE IF NOT EXISTS team (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, owner TEXT NOT NULL, namer TEXT NOT NULL, named INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS member (team INTEGER NOT NULL, person TEXT NOT NULL, since INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (team, person)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS member_person ON member (person);
+CREATE TABLE IF NOT EXISTS invite (team INTEGER NOT NULL, person TEXT NOT NULL, author TEXT NOT NULL, at INTEGER NOT NULL, open INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (team, person)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS invite_person ON invite (person);
+CREATE INDEX IF NOT EXISTS invite_author ON invite (author, at);
 `;
 // Came later. A column with a default does not write the rows already there.
 const COLUMNS = [
@@ -74,11 +91,15 @@ const COLUMNS = [
   ["person", "mentions", "INTEGER NOT NULL DEFAULT 1"],
   ["person", "letters", "TEXT NOT NULL DEFAULT 'todos'"],
   ["person", "brought", "INTEGER NOT NULL DEFAULT 0"],
+  // Whether they were ever in a group or invited to one. The rest are not asked.
+  ["person", "teams", "INTEGER NOT NULL DEFAULT 0"],
+  // The name the group had when it was reported.
+  ["report", "place", "TEXT NOT NULL DEFAULT ''"],
 ];
 /** Creates what is missing and keeps everything that was said. */
 export function prepare(sql: Pick<SqlStorage, "exec">) {
   sql.exec(SCHEMA);
-  for (const table of ["message", "person"]) {
+  for (const table of ["message", "person", "report"]) {
     const has = new Set(
       sql
         .exec(`PRAGMA table_info(${table})`)
@@ -119,6 +140,8 @@ interface Person {
   /** Whether others may name them with @ in the world. */
   mentions: number;
   name: string;
+  /** Whether they were ever in a group or invited to one. */
+  teams: number;
   user: string;
   /** Whether they take part in the world. */
   world: number;
@@ -138,11 +161,22 @@ interface Message {
   thread: number;
   user: string;
 }
+interface Team {
+  /** Its name was hidden after being reported. */
+  hidden: number;
+  id: number;
+  name: string;
+  /** When it got its name. Only one has each, and with it the name is reported. */
+  named: number;
+  namer: string;
+  owner: string;
+}
 interface Told {
   id?: unknown;
   kind?: unknown;
   letters?: unknown;
   mentions?: unknown;
+  name?: unknown;
   on?: unknown;
   room?: unknown;
   t?: unknown;
@@ -178,12 +212,21 @@ export function clean(value: unknown) {
     .slice(0, LONGEST)
     .join("");
 }
+/** The name of a group, or nothing if it cannot be read. */
+const title = (value: unknown) => {
+  const name = [...clean(value)].slice(0, TITLE).join("").trim();
+  return READS.test(name) ? name : refuse("Ponele un nombre al grupo.");
+};
+const isTeam = (room: string) => room.startsWith("g:");
+const teamRoom = (team: number) => `g:${team}`;
+const teamIn = (room: unknown) => Number(TEAM.exec(String(room))?.[1] ?? 0);
 const pair = (a: string, b: string) => `d:${[a, b].sort().join(":")}`;
 // The rooms of the first world have the names of when it was the only one.
 const worldRoom = ({ at }: Person) => (at ? `mundo@${at}` : "mundo");
 const factionRoom = ({ at, faction }: Person) =>
   at ? `f:${faction}@${at}` : `f:${faction}`;
 const isWorld = (room: string) => room.startsWith("mundo");
+/** Groups are not here: who is in each is in its table. */
 const inside = (room: string, person: Person) =>
   (room === worldRoom(person) && person.world !== 0) ||
   room === factionRoom(person) ||
@@ -210,6 +253,7 @@ const seat = (socket: WebSocket): Person =>
     brought: 0,
     letters: "todos",
     mentions: 1,
+    teams: 0,
     world: 1,
     ...(socket.deserializeAttachment() as Partial<Person>),
   }) as Person;
@@ -283,6 +327,7 @@ export class Charla {
   private sweep(now: number) {
     this.sql.exec("DELETE FROM message WHERE at<?", now - KEEP);
     this.sql.exec("DELETE FROM report WHERE done=1 AND at<?", now - KEEP);
+    this.sql.exec("DELETE FROM invite WHERE at<?", now - KEEP);
     this.tidy();
   }
 
@@ -421,7 +466,17 @@ export class Charla {
         return;
       }
       case "denunciar":
-        return this.report(socket, person, told);
+        return told.room
+          ? this.reportName(socket, person, told)
+          : this.report(socket, person, told);
+      case "crear":
+      case "invitar":
+      case "contestar":
+      case "renombrar":
+      case "sacar":
+      case "salir":
+      case "cerrar":
+        return this.gather(socket, person, told);
       default:
     }
   }
@@ -447,6 +502,9 @@ export class Charla {
     if (room === "faccion") {
       return factionRoom(person);
     }
+    if (typeof room === "string" && isTeam(room)) {
+      return teamRoom(this.teamOf(person, room).id);
+    }
     const other =
       typeof room === "string" && room.startsWith("@")
         ? this.find(room.slice(1), person.at)
@@ -460,6 +518,9 @@ export class Charla {
   }
 
   private label(person: Person, room: string) {
+    if (isTeam(room)) {
+      return room;
+    }
     if (!room.startsWith("d:")) {
       return isWorld(room) ? "mundo" : "faccion";
     }
@@ -530,9 +591,16 @@ export class Charla {
           id as number
         )
       : [];
-    return message && inside(message.room, person)
+    return message && this.sees(person, message)
       ? message
       : refuse("Ese mensaje ya no está.");
+  }
+  /** Whether they are in the room of a message. In a group, also since before
+   * it was said, or before the thread it belongs to began. */
+  private sees(person: Person, { id, room, thread }: Message) {
+    return isTeam(room)
+      ? (thread || id) > this.since(teamIn(room), person.id)
+      : inside(room, person);
   }
 
   private hurried(
@@ -566,17 +634,24 @@ export class Charla {
   }
 
   /** Who is named with @, apart from those who chose not to be. */
-  private named(person: Person, where: string, line: string, now: number) {
+  private named(
+    person: Person,
+    where: string,
+    line: string,
+    now: number,
+    root?: Message
+  ) {
+    const within = (p: Person) =>
+      isTeam(where)
+        ? this.since(teamIn(where), p.id) < (root?.id ?? Number.MAX_VALUE)
+        : isWorld(where) || p.faction === person.faction;
     if (where.startsWith("d:")) {
       return { named: [], shy: [] };
     }
     const all = called(line)
       .slice(0, CALLS)
       .flatMap((user) => this.find(user, person.at) ?? [])
-      .filter(
-        (p) =>
-          p.id !== person.id && (isWorld(where) || p.faction === person.faction)
-      );
+      .filter((p) => p.id !== person.id && within(p));
     if (all.length > NAMES) {
       refuse(`Podés nombrar hasta ${NAMES} personas por mensaje.`);
     }
@@ -612,7 +687,7 @@ export class Charla {
     const where = root?.room ?? this.roomOf(person, told.room);
     this.mayWrite(person, where);
     this.hurried(person, line, where, root?.id ?? 0, now);
-    const { named, shy } = this.named(person, where, line, now);
+    const { named, shy } = this.named(person, where, line, now, root);
     const names = named.map((p) => p.user).join(",");
     const [{ id }] = this.rows<{ id: number }>(
       "INSERT INTO message (room,author,text,at,thread,names) VALUES (?,?,?,?,?,?) RETURNING id",
@@ -647,13 +722,11 @@ export class Charla {
     if (root) {
       this.answer(message, root, deaf);
     } else {
-      for (const [to, who] of this.audience(where, deaf)) {
+      for (const [to, who] of this.audience(where, deaf, id)) {
         this.tell(to, {
           t: "mensaje",
           message: this.show(who, message),
-          ...(where.startsWith("d:") && {
-            other: this.card(this.otherIn(who, where)),
-          }),
+          other: this.facing(who, where),
         });
       }
     }
@@ -688,7 +761,7 @@ export class Charla {
       ).map((r) => r.person)
     );
     const away = this.deafTo(root.author);
-    for (const [socket, who] of this.audience(root.room, deaf)) {
+    for (const [socket, who] of this.audience(root.room, deaf, root.id)) {
       this.tell(socket, {
         t: "respuesta",
         message: this.show(who, message),
@@ -759,7 +832,11 @@ export class Charla {
       person.id,
       kind
     );
-    for (const [to] of this.audience(message.room, this.deafTo(person.id))) {
+    for (const [to] of this.audience(
+      message.room,
+      this.deafTo(person.id),
+      message.thread || message.id
+    )) {
       this.tell(to, news);
     }
   }
@@ -767,6 +844,11 @@ export class Charla {
   /** Names to finish an @ with: only people connected now, a few at a time. */
   private suggest(socket: WebSocket, person: Person, { room, text }: Told) {
     const start = String(text).toLowerCase();
+    // The page already knows who is in a group. Who is connected, only this would
+    // tell.
+    if (isTeam(String(room))) {
+      return;
+    }
     if (!(START.test(start) && this.calm(`n:${person.id}`, 15))) {
       return;
     }
@@ -846,8 +928,19 @@ export class Charla {
       ).map((r) => r.person)
     );
   }
-  /** The open pages that can see a room. */
-  private audience(room: string, deaf: Set<string>) {
+  /** The open pages that can see a room. In a group, those of who was already
+   * there when the message `first` was said. */
+  private audience(room: string, deaf: Set<string>, first = 0) {
+    if (isTeam(room)) {
+      return this.rows<{ person: string }>(
+        "SELECT person FROM member WHERE team=? AND since<?",
+        teamIn(room),
+        first
+      )
+        .filter(({ person }) => !deaf.has(person))
+        .flatMap(({ person }) => this.ctx.getWebSockets(person))
+        .map((socket) => [socket, seat(socket)] as const);
+    }
     const sockets = room.startsWith("d:")
       ? room
           .slice(2)
@@ -874,6 +967,21 @@ export class Charla {
         user: person.user,
       }
     );
+  }
+  /** Who is at the other end of a letter. The pages from before groups draw
+   * them as if they were a person. */
+  private facing(person: Person, room: string) {
+    if (room.startsWith("d:")) {
+      return this.card(this.otherIn(person, room));
+    }
+    if (!isTeam(room)) {
+      return;
+    }
+    const [team] = this.rows<Team>(
+      "SELECT * FROM team WHERE id=?",
+      teamIn(room)
+    );
+    return { faction: person.faction, name: "", user: this.nameOf(team) };
   }
   private show(person: Person, m: Message) {
     return {
@@ -954,7 +1062,7 @@ export class Charla {
        ORDER BY f.thread DESC LIMIT ${THREADS}`,
       person.id
     )
-      .filter((r) => r.last && inside(r.room, person))
+      .filter((r) => r.last && this.sees(person, r))
       .map((r) => ({
         ...this.show(person, r),
         last: r.last,
@@ -969,19 +1077,20 @@ export class Charla {
        ORDER BY x.message DESC LIMIT ${MENTIONS}`,
       person.id
     )
-      .filter((m) => inside(m.room, person))
+      .filter((m) => this.sees(person, m))
       .reverse()
       .map((m) => this.show(person, m));
   }
 
   private welcome(socket: WebSocket, person: Person) {
-    const past = (room: string) =>
+    const past = (room: string, since: number) =>
       this.rows<Message>(
         `SELECT m.*, p.user, p.name, ${side(person.at)} FROM message m JOIN person p ON p.id=m.author
-         WHERE m.room=?1 AND m.thread=0 AND m.hidden=0 AND m.author NOT IN (SELECT other FROM mute WHERE person=?2)
+         WHERE m.room=?1 AND m.thread=0 AND m.hidden=0 AND m.author NOT IN (SELECT other FROM mute WHERE person=?2) AND m.id>?3
          ORDER BY m.id DESC LIMIT ${HISTORY}`,
         room,
-        person.id
+        person.id,
+        since
       ).reverse();
     const seen = new Map(
       this.rows<{ last: number; room: string }>(
@@ -989,8 +1098,8 @@ export class Charla {
         person.id
       ).map((r) => [r.room, r.last])
     );
-    const open = (room: string) => ({
-      messages: this.dress(person, past(room)),
+    const open = (room: string, since = 0) => ({
+      messages: this.dress(person, past(room, since)),
       room: this.label(person, room),
       seen: seen.get(room) ?? 0,
     });
@@ -1002,10 +1111,12 @@ export class Charla {
     )
       .map(({ room }) => ({
         ...open(room),
-        other: this.card(this.otherIn(person, room)),
+        other: this.facing(person, room),
       }))
       .filter((r) => r.other && r.messages.length);
+    const circles = this.circles(person);
     this.tell(socket, {
+      ...circles,
       t: "hola",
       mentions: this.mentionsOf(person),
       mentionsSeen: seen.get("menciones") ?? 0,
@@ -1016,6 +1127,10 @@ export class Charla {
       rooms: [
         ...(person.world ? [open(worldRoom(person))] : []),
         open(factionRoom(person)),
+        ...circles.groups.map(({ room }) => ({
+          ...open(room, this.since(teamIn(room), person.id)),
+          other: this.facing(person, room),
+        })),
         ...letters,
       ],
       settings: this.settings(person),
@@ -1045,13 +1160,330 @@ export class Charla {
     }
   }
 
+  // Groups --------------------------------------------------------------------
+
+  /** The last message said before somebody arrived. Nobody else saw any. */
+  private since(team: number, id: string) {
+    const [found] = this.rows<{ since: number }>(
+      "SELECT since FROM member WHERE team=? AND person=?",
+      team,
+      id
+    );
+    return found ? found.since : Number.MAX_VALUE;
+  }
+  private teamOf(person: Person, room: unknown) {
+    const [team] = this.rows<Team>(
+      "SELECT t.* FROM member m JOIN team t ON t.id=m.team WHERE m.team=? AND m.person=?",
+      teamIn(room),
+      person.id
+    );
+    return team ?? refuse("Ese grupo ya no está.");
+  }
+  private ownedBy(person: Person, room: unknown) {
+    const team = this.teamOf(person, room);
+    return team.owner === person.id
+      ? team
+      : refuse("Eso solo lo puede hacer quien lleva el grupo.");
+  }
+  private nameOf(team: Team) {
+    return team.hidden ? NAMELESS : team.name;
+  }
+  private count(query: string, ...values: SqlStorageValue[]) {
+    return this.rows<{ n: number }>(
+      `SELECT COUNT(*) AS n ${query}`,
+      ...values
+    )[0].n;
+  }
+  private membersOf(team: number) {
+    return this.rows<{ person: string }>(
+      "SELECT person FROM member WHERE team=?",
+      team
+    ).map((r) => r.person);
+  }
+  private invitedTo(team: number) {
+    return this.rows<{ person: string }>(
+      "SELECT person FROM invite WHERE team=? AND open=1",
+      team
+    ).map((r) => r.person);
+  }
+
+  /** The groups of this person, with who is in each, and what waits for their
+   * answer. Of the others nothing more is said than in the chat. */
+  private circles(person: Person) {
+    if (!person.teams) {
+      return { groups: [], invites: [] };
+    }
+    const groups = this.rows<Team>(
+      "SELECT t.* FROM member m JOIN team t ON t.id=m.team WHERE m.person=? ORDER BY m.at, t.id",
+      person.id
+    ).map((team) => ({
+      name: this.nameOf(team),
+      people: this.rows<Person>(
+        `SELECT p.*, ${side(person.at)} FROM member m JOIN person p ON p.id=m.person WHERE m.team=? ORDER BY p.id<>?, m.at, m.since, p.id`,
+        team.id,
+        team.owner
+      ).map((p) => ({
+        ...this.card(p),
+        ...(p.id === team.owner && { owner: true }),
+      })),
+      room: teamRoom(team.id),
+      ...(team.owner === person.id && {
+        asked: this.rows<{ user: string }>(
+          "SELECT p.user FROM invite i JOIN person p ON p.id=i.person WHERE i.team=? AND i.open=1 ORDER BY i.at, p.user",
+          team.id
+        ).map((r) => r.user),
+      }),
+    }));
+    // Whoever invites is not told that they are muted.
+    const invites = this.rows<Team & Person & { n: number }>(
+      `SELECT t.name, t.hidden, i.team AS id, p.user, ${sideIn(person.at)}, (SELECT COUNT(*) FROM member WHERE team=t.id) AS n
+       FROM invite i JOIN team t ON t.id=i.team JOIN person p ON p.id=i.author
+       WHERE i.person=?1 AND i.open=1 AND i.author NOT IN (${SILENT}?1) ORDER BY i.at DESC, t.id DESC`,
+      person.id
+    ).map((i) => ({
+      faction: i.faction,
+      n: i.n,
+      name: this.nameOf(i),
+      room: teamRoom(i.id),
+      user: i.user,
+    }));
+    return { groups, invites };
+  }
+  /** Tells how their groups are now to those with the game open. */
+  private regroup(ids: string[]) {
+    for (const id of new Set(ids)) {
+      for (const tab of this.ctx.getWebSockets(id)) {
+        const who: Person = { ...seat(tab), teams: 1 };
+        tab.serializeAttachment(who);
+        this.tell(tab, { ...this.circles(who), t: "grupos" });
+      }
+    }
+  }
+
+  private gather(socket: WebSocket, person: Person, told: Told) {
+    const { name, on, room, who } = told;
+    const now = Date.now();
+    if (!this.calm(`g:${person.id}`, 10)) {
+      return refuse("Vas muy rápido. Esperá unos segundos.");
+    }
+    switch (told.t) {
+      case "crear": {
+        this.silenced(person, now);
+        this.roomFor(person);
+        const [{ id }] = this.rows<{ id: number }>(
+          "INSERT INTO team (name,owner,namer,named) VALUES (?1,?2,?2,?3) RETURNING id",
+          title(name),
+          person.id,
+          this.unused(now)
+        );
+        this.join(id, person.id, now);
+        this.regroup([person.id]);
+        return this.tell(socket, { room: teamRoom(id), t: "creado" });
+      }
+      case "renombrar": {
+        this.silenced(person, now);
+        const { id } = this.ownedBy(person, room);
+        this.sql.exec(
+          "UPDATE team SET name=?, namer=?, named=?, hidden=0 WHERE id=?",
+          title(name),
+          person.id,
+          this.unused(now),
+          id
+        );
+        return this.regroup([...this.membersOf(id), ...this.invitedTo(id)]);
+      }
+      case "invitar":
+        return this.invite(person, this.ownedBy(person, room), who, now);
+      case "contestar":
+        return this.reply(person, room, on === true, now);
+      case "sacar": {
+        const team = this.ownedBy(person, room);
+        const other =
+          this.find(who, person.at) ?? refuse("No encontramos a esa persona.");
+        const here = [...this.membersOf(team.id), ...this.invitedTo(team.id)];
+        if (other.id === person.id || !here.includes(other.id)) {
+          return;
+        }
+        // It also takes back an invitation.
+        this.sql.exec(
+          "UPDATE invite SET open=0 WHERE team=? AND person=?",
+          team.id,
+          other.id
+        );
+        return this.regroup([...this.part(team, other.id), other.id]);
+      }
+      case "salir": {
+        const team = this.teamOf(person, room);
+        return this.regroup([...this.part(team, person.id), person.id]);
+      }
+      default:
+        return this.regroup(this.dissolve(this.ownedBy(person, room)));
+    }
+  }
+
+  /** A moment in which no other group got its name. */
+  private unused(now: number) {
+    const [{ last }] = this.rows<{ last: number }>(
+      "SELECT COALESCE(MAX(named),0) AS last FROM team"
+    );
+    return Math.max(now, last + 1);
+  }
+  private roomFor(person: Person) {
+    if (this.count("FROM member WHERE person=?", person.id) >= TEAMS) {
+      refuse(`Podés estar en hasta ${TEAMS} grupos. Salí de alguno primero.`);
+    }
+  }
+  private join(team: number, id: string, now: number) {
+    this.sql.exec(
+      "INSERT INTO member (team,person,since,at) SELECT ?,?,COALESCE(MAX(id),0),? FROM message",
+      team,
+      id,
+      now
+    );
+    this.sql.exec("UPDATE person SET teams=1 WHERE id=?", id);
+  }
+
+  /** Reaches the same people a letter would, and says as much when it cannot. */
+  private invite(person: Person, team: Team, who: unknown, now: number) {
+    this.silenced(person, now);
+    const other =
+      this.find(who, person.at) ??
+      refuse("Esa persona todavía no entró a la charla.");
+    if (this.since(team.id, other.id) < Number.MAX_VALUE) {
+      refuse(`${other.user} ya está en el grupo.`);
+    }
+    this.mayWrite(person, pair(person.id, other.id));
+    const [before] = this.rows<{ at: number; open: number }>(
+      "SELECT at,open FROM invite WHERE team=? AND person=?",
+      team.id,
+      other.id
+    );
+    if (before?.open) {
+      refuse(`${other.user} ya tiene la invitación.`);
+    }
+    if (before && now - before.at < DAY) {
+      refuse(`Ya invitaste a ${other.user} hace poco. Probá mañana.`);
+    }
+    if (
+      this.membersOf(team.id).length + this.invitedTo(team.id).length >=
+      MEMBERS
+    ) {
+      refuse(`Un grupo es de hasta ${MEMBERS}, contando a los invitados.`);
+    }
+    if (
+      this.count("FROM invite WHERE author=? AND at>?", person.id, now - DAY) >=
+      INVITES
+    ) {
+      refuse("Ya mandaste muchas invitaciones. Probá mañana.");
+    }
+    if (
+      this.count(
+        `FROM invite WHERE person=?1 AND open=1 AND author NOT IN (${SILENT}?1)`,
+        other.id
+      ) >= INVITED
+    ) {
+      refuse(`${other.user} tiene muchas invitaciones sin contestar.`);
+    }
+    this.sql.exec(
+      "INSERT INTO invite (team,person,author,at) VALUES (?1,?2,?3,?4) ON CONFLICT(team,person) DO UPDATE SET author=?3, at=?4, open=1",
+      team.id,
+      other.id,
+      person.id,
+      now
+    );
+    this.sql.exec("UPDATE person SET teams=1 WHERE id=?", other.id);
+    this.regroup([person.id, other.id]);
+  }
+  /** Nobody is in a group without having said yes. */
+  private reply(person: Person, room: unknown, yes: boolean, now: number) {
+    const [team] = this.rows<Team>(
+      `SELECT t.* FROM invite i JOIN team t ON t.id=i.team WHERE i.team=?2 AND i.person=?1 AND i.open=1 AND i.author NOT IN (${SILENT}?1)`,
+      person.id,
+      teamIn(room)
+    );
+    if (!team) {
+      return refuse("Esa invitación ya no está.");
+    }
+    if (yes) {
+      this.roomFor(person);
+      this.join(team.id, person.id, now);
+    }
+    this.sql.exec(
+      "UPDATE invite SET open=0 WHERE team=? AND person=?",
+      team.id,
+      person.id
+    );
+    this.regroup([
+      person.id,
+      ...(yes ? this.membersOf(team.id) : [team.owner]),
+    ]);
+  }
+
+  /** Takes somebody out, with what they had pending there. If it was theirs it
+   * goes to who has been there the longest. Returns whom to tell. */
+  private part(team: Team, id: string): string[] {
+    const room = teamRoom(team.id);
+    this.sql.exec("DELETE FROM member WHERE team=? AND person=?", team.id, id);
+    this.sql.exec("DELETE FROM seen WHERE person=? AND room=?", id, room);
+    for (const [table, column] of [
+      ["mention", "message"],
+      ["follow", "thread"],
+    ]) {
+      this.sql.exec(
+        `DELETE FROM ${table} WHERE person=? AND ${column} IN (SELECT id FROM message WHERE room=?)`,
+        id,
+        room
+      );
+    }
+    if (team.owner !== id) {
+      return this.membersOf(team.id);
+    }
+    const [next] = this.rows<{ person: string }>(
+      "SELECT person FROM member WHERE team=? ORDER BY at, since, person LIMIT 1",
+      team.id
+    );
+    if (!next) {
+      return this.dissolve(team);
+    }
+    this.sql.exec("UPDATE team SET owner=? WHERE id=?", next.person, team.id);
+    // Nobody is invited by who is not there.
+    const asked = this.invitedTo(team.id);
+    this.sql.exec("UPDATE invite SET open=0 WHERE team=?", team.id);
+    return [...this.membersOf(team.id), ...asked];
+  }
+  /** A group leaves with everything that was said in it. Its invitations stay
+   * closed, so that opening another does not let them send more. */
+  private dissolve({ id }: Team) {
+    const room = teamRoom(id);
+    const told = [...this.membersOf(id), ...this.invitedTo(id)];
+    const said = "(SELECT id FROM message WHERE room=?1)";
+    const people = "(SELECT person FROM member WHERE team=?2)";
+    this.sql.exec(`DELETE FROM reaction WHERE message IN ${said}`, room);
+    this.sql.exec(`DELETE FROM follow WHERE thread IN ${said}`, room);
+    this.sql.exec(
+      `DELETE FROM mention WHERE person IN ${people} AND message IN ${said}`,
+      room,
+      id
+    );
+    this.sql.exec(
+      `DELETE FROM seen WHERE person IN ${people} AND room=?1`,
+      room,
+      id
+    );
+    this.sql.exec("DELETE FROM message WHERE room=?", room);
+    this.sql.exec("DELETE FROM member WHERE team=?", id);
+    this.sql.exec("UPDATE invite SET open=0 WHERE team=?", id);
+    this.sql.exec("DELETE FROM team WHERE id=?", id);
+    return told;
+  }
+
   // Order ---------------------------------------------------------------------
 
   private report(socket: WebSocket, person: Person, { id, why }: Told) {
     const [message] = Number.isSafeInteger(id)
       ? this.rows<Message>("SELECT * FROM message WHERE id=?", id as number)
       : [];
-    if (!(message && inside(message.room, person))) {
+    if (!(message && this.sees(person, message))) {
       return refuse("Ese mensaje ya no está.");
     }
     if (message.author === person.id || !WHY.has(String(why))) {
@@ -1068,23 +1500,65 @@ export class Charla {
       message.id,
       message.thread ? 4 : 5
     );
+    const [team] = this.rows<Team>(
+      "SELECT * FROM team WHERE id=?",
+      teamIn(message.room)
+    );
+    this.accuse(socket, person, String(why), {
+      ...message,
+      before: JSON.stringify(before),
+      place: team?.name ?? "",
+    });
+  }
+  /** The name of a group can be reported by who is in it or was invited. Its
+   * number is the moment it was given, as a negative, to tell it from messages. */
+  private reportName(socket: WebSocket, person: Person, { room, why }: Told) {
+    const [team] = this.rows<Team>(
+      `SELECT * FROM team WHERE id=?1 AND (EXISTS (SELECT 1 FROM member WHERE team=?1 AND person=?2)
+         OR EXISTS (SELECT 1 FROM invite WHERE team=?1 AND person=?2 AND open=1))`,
+      teamIn(room),
+      person.id
+    );
+    if (!team) {
+      return refuse("Ese grupo ya no está.");
+    }
+    if (team.namer === person.id || !WHY.has(String(why))) {
+      return;
+    }
+    this.accuse(socket, person, String(why), {
+      author: team.namer,
+      before: "[]",
+      id: -team.named,
+      place: team.name,
+      room: teamRoom(team.id),
+      text: team.name,
+    });
+  }
+  private accuse(
+    socket: WebSocket,
+    person: Person,
+    why: string,
+    what: Pick<Message, "author" | "id" | "room" | "text"> & {
+      before: string;
+      place: string;
+    }
+  ) {
     this.sql.exec(
-      "INSERT OR IGNORE INTO report (message,reporter,author,why,at,text,room,before) VALUES (?,?,?,?,?,?,?,?)",
-      message.id,
+      "INSERT OR IGNORE INTO report (message,reporter,author,why,at,text,room,before,place) VALUES (?,?,?,?,?,?,?,?,?)",
+      what.id,
       person.id,
-      message.author,
-      String(why),
+      what.author,
+      why,
       Date.now(),
-      message.text,
-      message.room.slice(0, 1),
-      JSON.stringify(before)
+      what.text,
+      what.room.slice(0, 1),
+      what.before,
+      what.place
     );
-    const [{ n }] = this.rows<{ n: number }>(
-      "SELECT COUNT(*) AS n FROM report WHERE message=? AND done=0",
-      message.id
-    );
-    if (n >= ENOUGH) {
-      this.hide(message.id);
+    if (
+      this.count("FROM report WHERE message=? AND done=0", what.id) >= ENOUGH
+    ) {
+      this.hide(what.id);
     }
     this.tell(socket, {
       t: "aviso",
@@ -1092,12 +1566,32 @@ export class Charla {
     });
   }
 
+  /** Hides the name of a group, or shows it again. */
+  private veil(named: number, hidden: number) {
+    const [team] = this.rows<Team>(
+      "UPDATE team SET hidden=? WHERE named=? RETURNING *",
+      hidden,
+      named
+    );
+    if (team) {
+      this.regroup([...this.membersOf(team.id), ...this.invitedTo(team.id)]);
+    }
+  }
   private hide(id: number) {
-    const [found] = this.rows<{ thread: number }>(
-      "UPDATE message SET hidden=1 WHERE id=? RETURNING thread",
+    if (id < 0) {
+      return this.veil(-id, 1);
+    }
+    const [found] = this.rows<Message>(
+      "UPDATE message SET hidden=1 WHERE id=? RETURNING *",
       id
     );
-    for (const socket of this.ctx.getWebSockets()) {
+    const sockets =
+      found && isTeam(found.room)
+        ? this.audience(found.room, new Set(), found.thread || id).map(
+            ([socket]) => socket
+          )
+        : this.ctx.getWebSockets();
+    for (const socket of sockets) {
       this.tell(socket, {
         id,
         t: "borrado",
@@ -1109,8 +1603,8 @@ export class Charla {
   /** What is waiting for a decision, the most reported first. */
   private reports() {
     return this.rows<Record<string, SqlStorageValue>>(
-      `SELECT r.message, r.text, r.room, r.before, MIN(r.at) AS at, COUNT(*) AS n, GROUP_CONCAT(DISTINCT r.why) AS why,
-         p.user, COALESCE(m.hidden,1) AS hidden, COALESCE(m.thread,0) AS thread,
+      `SELECT r.message, r.text, r.room, r.place, r.before, MIN(r.at) AS at, COUNT(*) AS n, GROUP_CONCAT(DISTINCT r.why) AS why,
+         p.user, COALESCE(m.hidden,(SELECT hidden FROM team WHERE named=-r.message),1) AS hidden, COALESCE(m.thread,0) AS thread,
          (SELECT COUNT(DISTINCT message) FROM report WHERE author=r.author AND done=2) AS record,
          (SELECT until FROM ban WHERE person=r.author AND until>?) AS until
        FROM report r LEFT JOIN person p ON p.id=r.author LEFT JOIN message m ON m.id=r.message
@@ -1128,7 +1622,9 @@ export class Charla {
     if (!(found && ["nada", "borrar", "callar"].includes(act))) {
       return;
     }
-    if (act === "nada") {
+    if (act === "nada" && message < 0) {
+      this.veil(-message, 0);
+    } else if (act === "nada") {
       this.sql.exec("UPDATE message SET hidden=0 WHERE id=?", message);
     } else {
       this.hide(message);
@@ -1157,6 +1653,19 @@ export class Charla {
       `d:${id}:%`,
       `d:%:${id}`
     );
+    // Their groups go on without them, if anybody is left.
+    const told = this.rows<{ owner: string }>(
+      "SELECT t.owner FROM invite i JOIN team t ON t.id=i.team WHERE i.person=? AND i.open=1",
+      id
+    ).map((r) => r.owner);
+    for (const team of this.rows<Team>(
+      "SELECT t.* FROM member m JOIN team t ON t.id=m.team WHERE m.person=?",
+      id
+    )) {
+      told.push(...this.part(team, id));
+    }
+    this.sql.exec("DELETE FROM invite WHERE person=?1 OR author=?1", id);
+    this.sql.exec("UPDATE team SET namer='' WHERE namer=?", id);
     this.sql.exec("DELETE FROM reaction WHERE person=?", id);
     this.sql.exec("DELETE FROM mention WHERE person=?", id);
     this.sql.exec("DELETE FROM follow WHERE person=?", id);
@@ -1167,5 +1676,6 @@ export class Charla {
     this.sql.exec("DELETE FROM seen WHERE person=?", id);
     this.sql.exec("DELETE FROM ban WHERE person=?", id);
     this.sql.exec("DELETE FROM report WHERE author=?1 OR reporter=?1", id);
+    this.regroup(told.filter((who) => who !== id));
   }
 }
