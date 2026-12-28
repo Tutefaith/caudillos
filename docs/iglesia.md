@@ -56,6 +56,7 @@ Están en [iglesia.blood](../reglas/iglesia.blood). Son **una decisión de dise�
 | Capilla | 200 de alimento, 500 de madera, 150 de oro y 400 de piedra. Tarda 12 horas. Una por pueblo, y no en las ciudades |
 | Sacar una capilla | −30. Lo que costó no vuelve |
 | Saquear un pueblo con capilla | −15 |
+| Llamar a los muchachos de un pueblo a la guerra | −10 por leva. Ver [poblacion.md](poblacion.md) |
 | Lo que da la capilla en su pueblo | El caudillo se repone en la mitad del tiempo, vuelve el 15 % de los que caen defendiéndolo, y los malones se ven 4 horas antes |
 | Trato por debajo de 30 | Las capillas siguen en pie pero dejan de ayudar |
 | Influencia en una ciudad | Capillas de cada facción a 14 celdas o menos. Se ve en la ficha y **no da ninguna ventaja** |

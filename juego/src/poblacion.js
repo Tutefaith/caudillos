@@ -383,21 +383,22 @@ export function household({
   }
   /** What a caudillo can do when there are no men left. It tells everything it
    * costs before asking for the order, and asks twice. */
-  function lastResort(t, { count, least, sure, time }) {
+  function lastResort(t, { afford, count, least, price, sure, time }) {
     const most = Math.min(50, callable(t));
     if (!(most && least)) return "";
-    const many = Math.min(count, most),
+    const many = Math.max(1, Math.min(count, most, afford)),
       lower = 50 - rule()(142, 50, 5);
     return `<section class="last"><h3>La leva de muchachos</h3>
       <p>En ${safe(t.name)} no quedan hombres de 18 a 49 años. Como último recurso podés llamar a los muchachos de ${least} a 17. Hay ${fmt(callable(t))}.</p>
       <ul><li>Solo van de lanceros y tardan el doble en estar listos: ${time} cada uno.</li>
       <li>El trato con la Iglesia baja ${fmt(lower)} puntos.</li>
-      <li>Por ${span((rule()(128) / pace()) * 3600)} no viene nadie a vivir al pueblo.</li>
+      <li>Por ${plural(rule()(128) / pace(), "hora", "horas")} no viene nadie a vivir al pueblo.</li>
       <li>Su lugar tarda varios días en volver a llenarse.</li></ul>
+      ${price}
       ${
         sure
-          ? `<p><b>${many === 1 ? "Se va un muchacho" : `Se van ${fmt(many)} muchachos`} a la guerra. No se puede deshacer.</b></p><div class="sure"><button class="go" data-do="leva">Confirmar la leva</button><button class="quiet" data-do="noleva">No llamarlos</button></div>`
-          : `<div class="count"><input type="number" name="leva" min="1" max="${most}" value="${many}" aria-label="Cantidad de muchachos"><span></span><button class="go" data-do="llamar">Llamarlos</button></div>`
+          ? `<p><b>${many === 1 ? "Se va un muchacho" : `Se van ${fmt(many)} muchachos`} a la guerra. No se puede deshacer.</b></p><div class="sure"><button class="go" data-do="leva" data-count="${many}">Confirmar la leva</button><button class="quiet" data-do="noleva">No llamarlos</button></div>`
+          : `<div class="count"><input type="number" name="leva" min="1" max="${most}" value="${many}" aria-label="Cantidad de muchachos"><span></span><button class="go" data-do="llamar" ${afford < 1 ? "disabled" : ""}>Llamarlos</button></div>${afford < 1 ? '<p class="why">No te alcanzan los recursos.</p>' : ""}`
       }
       <p class="why" data-levy>${toll(t, LANCER, many, true)}</p></section>`;
   }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { past, rules, seat } from "./past.mjs";
+import { harvest, past, rules, seat } from "./past.mjs";
 import { site } from "./site.mjs";
 
 const NEW = "virreinato-2";
@@ -196,12 +196,8 @@ test("Other towns get what the place gives, and work it", async (t) => {
   assert.deepEqual(home.land, FIRST);
   const yields = (r, ...levels) =>
     levels.reduce((n, level) => n + rule(3, r, level, 2, 1, 0), 0);
-  const bread = rule(88) * home.people;
   // Their food goes by the hour, so it changes as they come.
-  assert.equal(
-    home.rates[0] + bread,
-    yields(0, 3) - rule(7, 5) * home.troops[3]
-  );
+  assert.equal(harvest(rule, home), yields(0, 3) - rule(7, 5) * home.troops[3]);
   assert.equal(home.rates[4], yields(4, 0));
   for (const what of [10, 14]) {
     await ask({ op: "construir", town: 1, what });
@@ -213,7 +209,7 @@ test("Other towns get what the place gives, and work it", async (t) => {
   const hides = yields(4, 1);
   assert.equal(state.towns[0].rates[4], hides);
   assert.equal(
-    state.towns[0].rates[0] + rule(88) * state.towns[0].people,
+    harvest(rule, state.towns[0]),
     yields(0, 3, 1) + Math.floor(hides * rule(48))
   );
   // Each lot costs what its work costs.

@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-10",
+    title: "Quiénes viven en tus pueblos",
+    items: [
+      {
+        title: "Edades, sueldos y comida",
+        text: "Ahora se ve cuántas mujeres, hombres, chicos y mayores hay. La tropa sale solo de los hombres de 18 a 49 años. Los peones también cobran, y si falta comida la gente muere. Hay más lugar y tus pueblos ya se llenaron: no perdiste tropa ni recursos. Por 48 horas nadie pasa hambre ni se va. Tocá la gente, arriba, para ver las cuentas.",
+        video: AT + "2026-12-28-10-edades.mp4",
+        poster: AT + "2026-12-28-10-edades.jpg",
+        alt: "En el panel de la gente de Rincón se ve una pirámide con las mujeres a la izquierda y los hombres a la derecha, y la tropa marcada con rayas. Después se abre el cuartel con los hombres que quedan para reclutar.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-9",
     title: "Los recursos de todos tus pueblos",
     items: [
@@ -267,6 +280,13 @@ export const UPDATES = [
   },
 ];
 
+/** An id that can be compared: the tenth of a day comes after the ninth. */
+export const order = (id) =>
+  id
+    .split("-")
+    .map((n) => n.padStart(4, "0"))
+    .join("-");
+
 const KEY = "caudillos-novedades";
 const dated = (id) => /^\d{4}-\d\d-\d\d(-\d+)?$/.test(id ?? "");
 /** The last update this browser was shown, or "" if there is none. */
@@ -292,7 +312,7 @@ function keep(store, id) {
  * every time, so there it only opens from the menu. */
 export function pending(updates, { veteran, store }) {
   const [latest] = updates;
-  if (!latest || lastSeen(store) >= latest.id) return null;
+  if (!latest || order(lastSeen(store)) >= order(latest.id)) return null;
   return keep(store, latest.id) && veteran ? latest : null;
 }
 const MONTHS =

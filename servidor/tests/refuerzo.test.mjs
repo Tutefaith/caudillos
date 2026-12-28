@@ -105,15 +105,20 @@ const all = ({ marches, towns }) =>
 const troopsOf = (state, id) => state.towns.find((x) => x.id === id).troops;
 
 test("Soldiers sent to another town can turn round halfway", async (t) => {
-  const { ask, still } = await open(t);
+  const { ask, edit, still } = await open(t);
   let state = await ask(0, send());
+  // They set out two seconds ago and have a long way left, on any machine.
+  const start = Date.now();
+  await edit(
+    `UPDATE march SET depart=${start - 2000}, arrive=${start + 120_000}`
+  );
+  state = await ask(0, { op: "estado" });
   const [out] = state.marches;
   assert.deepEqual([out.kind, out.hero], ["refuerzo", 1]);
   assert.equal(state.hero.home, 0);
   assert.deepEqual(all(state), [22, 10, 5, 1]);
   const { mouths } = state.towns[0];
   await ask(1, recall(out.id), "no es tuya");
-  await sleep(1300);
   state = await ask(0, recall(out.id));
   const [back] = state.marches;
   assert.equal(state.marches.length, 1);

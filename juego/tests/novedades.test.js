@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { UPDATES, dateOf, lastSeen, pending } from "../src/novedades.js";
+import { UPDATES, dateOf, lastSeen, order, pending } from "../src/novedades.js";
 
 const KEY = "caudillos-novedades";
 /** The browser's memory, as a player would have it. */
@@ -31,6 +31,15 @@ test("Una actualización nueva se muestra aunque se haya visto la anterior", () 
       pending(list, { veteran: true, store: memory(seen) }),
       list[0],
     );
+});
+test("La décima del día viene después de la novena", () => {
+  const tenth = [{ id: "2027-01-10-10", title: "D", items: [] }, ...list];
+  const seen = (id) =>
+    pending(tenth, { veteran: true, store: memory(id) })?.id ?? null;
+  assert.equal(seen("2027-01-10-9"), "2027-01-10-10");
+  assert.equal(seen("2027-01-10"), "2027-01-10-10");
+  assert.equal(seen("2027-01-10-10"), null);
+  assert.equal(seen("2027-01-11"), null);
 });
 test("Para quien recién llega no hay nada nuevo, ni después de fundar", () => {
   const store = memory();
@@ -71,7 +80,10 @@ test("La fecha se lee", () => {
 });
 test("Lo publicado está completo, en orden y con archivos livianos", () => {
   const ids = UPDATES.map((u) => u.id);
-  assert.deepEqual(ids, [...new Set(ids)].sort().reverse());
+  const inOrder = [...new Set(ids)].sort((a, b) =>
+    order(a) < order(b) ? 1 : -1,
+  );
+  assert.deepEqual(ids, inOrder);
   for (const { id, title, items } of UPDATES) {
     assert.match(id, /^\d{4}-\d\d-\d\d(-\d+)?$/);
     assert(title && items.length);
