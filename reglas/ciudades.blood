@@ -1,0 +1,139 @@
+/// What happens to the historic cities, whoever rules them: 1 famine,
+/// 2 epidemic, 3 mutiny of the garrison over old pay, 4 fair. The history behind
+/// each one is in docs/ciudades.md, with its sources.
+///
+/// None of them kills, disbands or moves anybody's troops: a part of the garrison
+/// is just not there when somebody attacks. Helping gives nothing back.
+namespace dominios
+
+const KINDS: f64 = 4.0
+/// For each kind: the least and the most hours it lasts, the share of the
+/// defenders who do not fight, what is left of the harvest and of all the works,
+/// whether nobody new comes to live there, which of the goods helps (-1 none) and
+/// how likely it is.
+const TROUBLE: [f64; 32] = [
+    24.0,48.0,0.2,0.6,1.0,0.0,0.0,30.0,
+    36.0,60.0,0.15,1.0,0.75,1.0,0.0,20.0,
+    12.0,18.0,0.3,1.0,1.0,0.0,2.0,20.0,
+    24.0,48.0,0.0,1.0,1.0,0.0,-1.0,30.0
+]
+fn trouble(kind: f64, what: u64) -> f64 {
+    if !(kind >= 1.0 && kind <= KINDS) || what > 7 { return 0.0 }
+    TROUBLE[(kind.to_u64()-1)*8+what]
+}
+/// How much more likely a famine is where it does not rain.
+const PARCHED: f64 = 4.0
+fn chance(kind: f64, dry: f64) -> f64 {
+    trouble(kind,7)*(if kind == 1.0 && dry > 0.0 { PARCHED } else { 1.0 })
+}
+/// Whole hours, for luck between 0 and 1.
+fn ordeal(kind: f64, luck: f64) -> f64 {
+    let least = trouble(kind,0)
+    std.f64.floor(least+(trouble(kind,1)-least)*std.num.max(0.0,std.num.min(1.0,luck))+0.5)
+}
+/// Of n defenders of one kind, how many are at their post. Somebody always is.
+fn steady(kind: f64, n: f64) -> f64 {
+    if n <= 0.0 { return 0.0 }
+    std.num.max(1.0,std.f64.floor(n*(1.0-trouble(kind,2))+0.5))
+}
+/// What it takes to end it sooner, by the weight of the city: about a day of
+/// bread for its people, three quarters of that in an epidemic, and a day of pay
+/// for its militia. It never tells who rules it or how many defend it now.
+const RELIEF: [f64; 15] = [
+    1500.0,1800.0,2000.0,2250.0,2500.0,
+    1100.0,1350.0,1500.0,1700.0,1900.0,
+    600.0,850.0,1600.0,2450.0,3200.0
+]
+fn relief(kind: f64, n: f64) -> f64 {
+    if !(kind >= 1.0 && kind <= 3.0 && n >= 1.0 && n <= CITIES.to_f64()) { return 0.0 }
+    RELIEF[(kind.to_u64()-1)*5+WEIGHT[n.to_u64()-1].to_u64()-1]
+}
+/// Hours: 0 notice before it begins, 1 between two draws, 2 that a city rests, 3
+/// the least it lasts once it was helped, 4 to the first draw of a world, 5 more
+/// in which nobody leaves or dies there because of it.
+const PAUSES: [f64; 6] = [24.0,32.0,336.0,6.0,24.0,24.0]
+/// Cells: 0 between two cities in trouble, 1 up to where people hear of it.
+const EARSHOT: [f64; 2] = [25.0,14.0]
+/// The smallest load worth a cart.
+const PARCEL: f64 = 50.0
+/// Nothing begins in the days of Caseros.
+const LULL: f64 = SEASON-3.0
+
+/// Luck number k of draw n, from 0 to 1, for the secret seed of a world.
+fn lot(seed: f64, n: f64, k: f64) -> f64 {
+    (omens(seed,n,k.to_u64())/65536).to_f64()/65536.0
+}
+
+fn cities(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 160 { return if a >= 0.0 && a < 6.0 { PAUSES[a.to_u64()] } else { 0.0 } }
+    if op == 161 { return ordeal(a,b) }
+    if op == 162 { return if b >= 0.0 { trouble(a,b.to_u64()) } else { 0.0 } }
+    if op == 163 { return steady(a,b) }
+    if op == 164 { return relief(a,b) }
+    if op == 165 { return chance(a,b) }
+    if op == 166 { return if a >= 0.0 && a < 2.0 { EARSHOT[a.to_u64()] } else { 0.0 } }
+    // A fair gives as much as the best shop there can be, which is never a gain.
+    if op == 167 { return FAIR }
+    if op == 168 { return LULL }
+    if op == 169 { return lot(a,b,c) }
+    if op == 170 { return KINDS }
+    if op == 171 { return PARCEL }
+    0.0
+}
+
+test "Trouble weakens a city and never empties it" {
+    for k in 1..5u64 {
+        let kind = k.to_f64()
+        assert steady(kind,0.0) == 0.0 && steady(kind,1.0) == 1.0
+        for n in 1..111u64 {
+            let all = n.to_f64()
+            assert steady(kind,all) >= 1.0 && steady(kind,all) <= all
+        }
+        assert ordeal(kind,0.0) == trouble(kind,0) && ordeal(kind,1.0) == trouble(kind,1)
+        assert ordeal(kind,-3.0) == trouble(kind,0) && ordeal(kind,9.0) == trouble(kind,1)
+        // The rest of a city is longer than anything that happens to it.
+        assert PAUSES[2] > trouble(kind,1) && PAUSES[3] < trouble(kind,0)
+    }
+    // The mutiny is the worst and the shortest. A fair weakens nobody.
+    assert trouble(3.0,2) > trouble(1.0,2) && trouble(1.0,2) > trouble(2.0,2)
+    assert trouble(3.0,1) < trouble(1.0,0)
+    assert steady(4.0,48.0) == 48.0 && steady(1.0,48.0) == 38.0
+    assert steady(0.0,48.0) == 48.0 && trouble(5.0,2) == 0.0
+}
+
+test "What a city needs grows with it and fits in carts" {
+    for n in 1..CITIES+1 {
+        let c = n.to_f64()
+        for k in 1..4u64 {
+            assert relief(k.to_f64(),c) >= 600.0 && relief(k.to_f64(),c) <= 3200.0
+        }
+        assert relief(2.0,c) < relief(1.0,c)
+        assert relief(4.0,c) == 0.0
+    }
+    // Buenos Aires against Paraná.
+    assert relief(1.0,1.0) > relief(1.0,3.0) && relief(3.0,1.0) > relief(3.0,3.0)
+    assert relief(1.0,0.0) == 0.0 && relief(1.0,37.0) == 0.0
+}
+
+test "A drought calls for a famine and for nothing else" {
+    assert chance(1.0,1.0) == chance(1.0,0.0)*PARCHED
+    for k in 2..5u64 { assert chance(k.to_f64(),1.0) == chance(k.to_f64(),0.0) }
+    assert chance(0.0,1.0) == 0.0 && chance(5.0,0.0) == 0.0
+}
+
+test "Luck is even and does not repeat" {
+    let low: f64 = 0.0
+    for n in 0..1000u64 {
+        let v = lot(123456.0,n.to_f64(),0.0)
+        assert v >= 0.0 && v < 1.0
+        if v < 0.5 { low += 1.0 }
+    }
+    assert low > 430.0 && low < 570.0
+    assert lot(1.0,1.0,0.0) != lot(2.0,1.0,0.0) && lot(1.0,1.0,0.0) != lot(1.0,1.0,1.0)
+}
+
+test "A fair is the best place to trade and never a gain" {
+    assert FAIR < 1.0
+    for l in 1..11u64 { assert counter(l.to_f64(),40.0,1.0) <= FAIR }
+    assert LULL == 87.0
+}

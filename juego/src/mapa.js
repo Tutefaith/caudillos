@@ -6,6 +6,7 @@ import { ago, Mist } from "./niebla.js";
 import { isRaid } from "./naciones.js";
 import { mark } from "./senas.js";
 import { shrines } from "./iglesia.js";
+import { turmoil } from "./ciudades.js";
 import { nations } from "./territorios.js";
 import { livery, EMPIRE, NOBODY } from "./world.js";
 import { dye, sheets, spot, COLS as SHEET } from "./icons.js";
@@ -103,6 +104,7 @@ export class Chart {
     this.rides = [];
     this.camps = [];
     this.missions = [];
+    this.troubles = [];
     this.ring = null; // what would be seen or stopped from a place
     this.preview = null; // the way of whoever is about to be sent
     this.pointers = new Map();
@@ -264,6 +266,7 @@ export class Chart {
     rides = [],
     camps = [],
     missions = [],
+    troubles = [],
     sight = null,
   }) {
     this.deals = deals;
@@ -271,6 +274,7 @@ export class Chart {
     this.towns = towns;
     this.marches = marches;
     Object.assign(this, { posts, armies, rides, camps, missions, sight });
+    this.troubles = troubles;
     if (sight) this.mist.lift(sight);
     this.me = me;
     this.province = province;
@@ -459,6 +463,7 @@ export class Chart {
     for (const p of this.posts) this.lookout(p, s);
     for (const t of [...alone].sort((a, b) => a.y - b.y || a.city - b.city))
       this.settlement(t, s);
+    turmoil(this, s);
     this.plates();
     this.edges(s);
     this.measure(s);

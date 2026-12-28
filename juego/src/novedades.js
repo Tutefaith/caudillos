@@ -7,15 +7,28 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-28-15",
+    id: "2026-12-28-16",
     title: "Coordenadas y buscador en el mapa",
     items: [
       {
         title: "Poné un lugar y el mapa va ahí",
         text: "Cada casillero tiene ahora su X y su Y: los números están en los bordes del mapa. En el buscador ponés las coordenadas, como 120, 85, o el nombre de un lugar que conozcas, y con Enter el mapa se centra ahí. Al tocar un casillero ves sus coordenadas, y con otro toque las copiás para pasárselas a alguien. La idea la trajo un jugador en el Discord.",
-        video: AT + "2026-12-28-15-mapa.mp4",
-        poster: AT + "2026-12-28-15-mapa.jpg",
+        video: AT + "2026-12-28-16-mapa.mp4",
+        poster: AT + "2026-12-28-16-mapa.jpg",
         alt: "En el buscador de arriba se escribe cordoba y el mapa se centra en esa ciudad. Después se escribe 136, 197 y el mapa va a ese casillero, con sus números marcados en los bordes.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-28-15",
+    title: "A las ciudades también les pasan cosas",
+    items: [
+      {
+        title: "Hambrunas, epidemias, motines y ferias",
+        text: "Las ciudades históricas ahora tienen problemas propios, sea quien sea que las gobierne. Se anuncian un día antes en el mapa y, mientras duran, se defienden con menos tropa. Podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. En las ferias se cambia mejor. Fue idea de un jugador, en Discord.",
+        video: AT + "2026-12-28-15-ciudades.mp4",
+        poster: AT + "2026-12-28-15-ciudades.jpg",
+        alt: "En el mapa, Buenos Aires tiene la marca de una hambruna. Al tocarla se ve cuánto falta para que termine y cuánto juntaron. Se mandan 700 de alimento desde Santa Fe y las carretas salen por el camino.",
       },
     ],
   },

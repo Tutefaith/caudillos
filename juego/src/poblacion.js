@@ -151,6 +151,7 @@ export function household({
   has,
   icon,
   now,
+  plague,
   pace,
   plural,
   rule,
@@ -193,7 +194,7 @@ export function household({
   const growth = (t, s) => {
     const n = arriving(rule(), t, s) * pace();
     if (t.barred > now())
-      return `Por la leva de muchachos no viene nadie hasta dentro de ${clockTag(t.barred)}.`;
+      return `${plague?.(t) ? "Por la epidemia" : "Por la leva de muchachos"} no viene nadie hasta dentro de ${clockTag(t.barred)}.`;
     if (t.people + t.mouths >= t.room)
       return "Está lleno. Para que venga más gente, ampliá las casas.";
     return n

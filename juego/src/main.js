@@ -17,6 +17,7 @@ import {
   Swords,
   Volume2,
   VolumeX,
+  WheatOff,
   Flag,
   LocateFixed,
   BookOpen,
@@ -1664,6 +1665,7 @@ function guide() {
  <p>${icon(Swords)} Entrená soldados en el cuartel. Con G los seleccionás a todos y Asaltar para atacar. Completá la movilización en la comandancia para desbloquear jinetes.</p>
  <p>Con − y + cambiás el tamaño de los paneles. Con 0 vuelve al normal.</p>
  <p>C · Caudillo &nbsp; H · Comandancia &nbsp; B · Cuartel &nbsp; I · Peón inactivo<br>Espacio · Pausa &nbsp; Esc · Cancelar o abrir menú</p>
+ <p>${icon(WheatOff)} A las ciudades históricas les pasan cosas: hambrunas, epidemias y motines, que las dejan con menos defensa mientras duran, y ferias, donde se cambia mejor. Se anuncian un día antes en el mapa. Desde la ficha de la ciudad podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. La guarnición no pierde a nadie.</p>
  <button id="back" class="primary">Volver</button>`,
   );
   $("#back").onclick = menu;
