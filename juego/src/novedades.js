@@ -7,15 +7,28 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-28-12",
+    id: "2026-12-28-13",
     title: "Traé a tus amigos",
     items: [
       {
         title: "Un link para arrancar juntos",
-        text: "En el menú, Invitar amigos te da tu link. Quien cree su cuenta con él puede sumarse a tu facción y fundar al lado de tu pueblo. Cuando sigue jugando a la semana y ya tiene dos pueblos, sumás para el título de Reclutador, y con cinco, el de Padrino de la causa. Son honores: no dan recursos ni tropa. La idea la trajo Juan en el Discord.",
-        video: AT + "2026-12-28-12-invitar.mp4",
-        poster: AT + "2026-12-28-12-invitar.jpg",
+        text: "En el menú, Invitar amigos te da tu link. Quien cree su cuenta con él puede sumarse a tu facción y fundar al lado de tu pueblo. Cuando sigue jugando a la semana y ya tiene dos pueblos, sumás para el título de Reclutador, y con cinco, el de Padrino de la causa. Son honores: no dan recursos ni tropa. Fue idea de un jugador, en el Discord.",
+        video: AT + "2026-12-28-13-invitar.mp4",
+        poster: AT + "2026-12-28-13-invitar.jpg",
         alt: "ALT",
+      },
+    ],
+  },
+  {
+    id: "2026-12-28-12",
+    title: "Toda tu tropa en una lista",
+    items: [
+      {
+        title: "Quiénes son y dónde están",
+        text: "Al lado de los recursos de todos tus pueblos ahora está la tropa: cuántos lanceros, fusileros, jinetes y carretas de colonos hay en cada uno, cuántos se están entrenando, cuántos están en camino y dónde quedó tu caudillo. Tocá un pueblo para ir. También la pidieron en el Discord.",
+        video: AT + "2026-12-28-12-tropa.mp4",
+        poster: AT + "2026-12-28-12-tropa.jpg",
+        alt: "En el panel de Rincón se abre la tabla de recursos de tres pueblos y se pasa a la de tropa. Al tocar San Roque, el juego va a ese pueblo.",
       },
     ],
   },

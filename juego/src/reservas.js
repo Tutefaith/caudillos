@@ -1,5 +1,5 @@
-// What somebody has in all their towns together, and which of them can send
-// what another one is missing for a work.
+// What somebody has in all their towns together, goods and soldiers, and which
+// of them can send what another one is missing for a work.
 const FOOD = 0,
   GOLD = 2;
 /** Hours of what a town spends that stay in it when another one asks. */
@@ -8,6 +8,13 @@ const KEEP = 24;
 const MOST = 3;
 /** Marches that leave their load where they arrive. */
 const LADEN = ["comercio", "vuelta"];
+/** Everybody who is counted, in the order of a town: face and name. */
+const RANKS = [
+  ["lancero", "Lanceros"],
+  ["fusilero", "Fusileros"],
+  ["jinete", "Jinetes"],
+  ["carreta", "Carretas de colonos"],
+];
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const add = (a, b) => a.map((n, r) => n + (b?.[r] ?? 0));
 
@@ -48,15 +55,41 @@ export const rank = (helpers) =>
     .filter((h) => sum(h.goods))
     .sort((a, b) => b.whole - a.whole || a.seconds - b.seconds);
 
+/** Where all the soldiers of somebody are, and those who are still training. */
+export function roll({ towns, marches, posts = [], battles = [] }) {
+  const all = (list) => list.reduce((n, o) => add(n, o.troops), [0, 0, 0, 0]);
+  const places = towns.map((t) => {
+    const training = [0, 0, 0, 0];
+    for (const j of t.jobs)
+      if (j.kind === "tropa") training[j.what - 2] += j.qty;
+    return { town: t, troops: add([0, 0, 0, 0], t.troops), training };
+  });
+  const road = all(marches),
+    guard = all(posts),
+    // Those who defend are still counted in their town.
+    fight = all(battles.filter((b) => b.side === 0 && b.troops));
+  return {
+    places,
+    road,
+    guard,
+    fight,
+    total: [all(places), road, guard, fight].reduce(add),
+    training: places.reduce((n, p) => add(n, p.training), [0, 0, 0, 0]),
+  };
+}
+
 /** The panels. They know the board through what they are given. */
 export function stores({
   cap,
   carts,
   clockTag,
   crossed,
+  draft,
   fmt,
   goods,
   hoard,
+  leader,
+  now,
   pace,
   safe,
   span,
@@ -146,8 +179,19 @@ export function stores({
   /** The sum of all the towns, next to how everything goes. */
   function brief() {
     if (towns().length < 2) return "";
-    const { stock } = total();
-    return `<section><h3>En tus ${towns().length} pueblos</h3><button class="summed" data-everything aria-label="Ver los recursos de cada pueblo">${stock.map((n, r) => `<span title="${wares[r]}">${tile(goods[r])}<b>${fmt(n)}</b></span>`).join("")}</button></section>`;
+    const { stock } = total(),
+      force = roll(state()).total;
+    const row = (view, label, cells) =>
+      `<button class="summed ${view}" data-everything="${view}" aria-label="${label}">${cells.map(([face, name, n]) => `<span title="${name}">${tile(face)}<b>${fmt(n)}</b></span>`).join("")}</button>`;
+    return `<section><h3>En tus ${towns().length} pueblos</h3>${row(
+      "recursos",
+      "Ver los recursos de cada pueblo",
+      stock.map((n, r) => [goods[r], wares[r], n]),
+    )}${row(
+      "tropa",
+      "Ver la tropa de cada pueblo",
+      RANKS.map(([face, name], k) => [face, name, force[k]]),
+    )}</section>`;
   }
   /** What there is of a good in each town. */
   function shared(r) {
@@ -161,26 +205,68 @@ export function stores({
       .join("")}
       <div class="step total"><span>En total<small>${signed(rates[r])}</small></span><b>${fmt(stock[r])}</b></div>
       ${road[r] ? `<div class="step"><span>Además, en camino</span><b>${fmt(road[r])}</b></div>` : ""}
-      <button class="quiet" data-everything>Ver todos los recursos</button></section>`;
+      <button class="quiet" data-everything="recursos">Ver todos los recursos</button></section>`;
   }
+  const title = (text, span, note = "") =>
+    `<tr><th colspan="${span}" scope="rowgroup">${text}${note ? `<small>${note}</small>` : ""}</th></tr>`;
+  const visit = (t) => `<button data-visit="${t.id}">${safe(t.name)}</button>`;
+  const columns = (list) =>
+    `<thead><tr>${list.map(([face, name]) => `<th scope="col" title="${name}" aria-label="${name}">${tile(face)}</th>`).join("")}</tr></thead>`;
   /** Every good in every town. */
-  function everything() {
-    const { stock, rates, road } = total();
+  function riches() {
+    const { stock, rates, road } = total(),
+      span = goods.length;
     const cells = (list, gain, full = () => false) =>
       `<tr>${list.map((n, r) => `<td class="${full(n) ? "full" : ""}">${fmt(n)}${gain ? `<small class="${gain[r] * pace() < -0.5 ? "falling" : ""}">${signed(gain[r])}</small>` : ""}</td>`).join("")}</tr>`;
-    const name = (text) =>
-      `<tr><th colspan="${goods.length}" scope="rowgroup">${text}</th></tr>`;
-    return `<header>${tile("galpon")}<div><h2>Tus recursos</h2><small>Lo que hay en tus ${towns().length} pueblos.</small></div></header>
-      <table class="stores"><thead><tr>${goods.map((g, r) => `<th scope="col" title="${wares[r]}" aria-label="${wares[r]}">${tile(g)}</th>`).join("")}</tr></thead>
-      <tbody class="all">${name("En total")}${cells(stock, rates)}</tbody>
-      ${sum(road) ? `<tbody>${name("Además, en camino")}${cells(road)}</tbody>` : ""}
+    return `<table class="stores">${columns(goods.map((g, r) => [g, wares[r]]))}
+      <tbody class="all">${title("En total", span)}${cells(stock, rates)}</tbody>
+      ${sum(road) ? `<tbody>${title("Además, en camino", span)}${cells(road)}</tbody>` : ""}
       ${towns()
         .map(
           (t) =>
-            `<tbody>${name(`<button data-visit="${t.id}">${safe(t.name)}</button>`)}${cells(hoard(t), t.rates, (n) => n >= cap(t))}</tbody>`,
+            `<tbody>${title(visit(t), span)}${cells(hoard(t), t.rates, (n) => n >= cap(t))}</tbody>`,
         )
         .join("")}</table>
       <p>En amarillo, lo que ya no entra en el galpón. Para mandar de un pueblo a otro, usá el mercado.</p>`;
+  }
+  /** Every soldier, wherever they are. */
+  function army() {
+    const { places, road, guard, fight, total: all, training } = roll(state()),
+      { hero, marches } = state(),
+      span = RANKS.length;
+    const cells = (list, extra = []) =>
+      `<tr>${list.map((n, k) => `<td class="${n ? "" : "none"}">${fmt(n)}${extra[k] ? `<small>+${fmt(extra[k])}</small>` : ""}</td>`).join("")}</tr>`;
+    const chief = `Con ${safe(leader())}${hero.healed > now() ? ", herido" : ""}`,
+      away = marches.some((m) => m.hero);
+    const elsewhere = [
+      ["En camino", road, away && chief],
+      ["De guardia en puestos y mangrullos", guard],
+      ["En batalla", fight],
+    ].filter(([, n, note]) => sum(n) || note);
+    return `<table class="stores">${columns(RANKS)}
+      <tbody class="all">${title("En total", span)}${cells(all, training)}</tbody>
+      ${elsewhere.map(([text, n, note]) => `<tbody>${title(text, span, note || "")}${cells(n)}</tbody>`).join("")}
+      ${places
+        .map(
+          ({ town, troops, training: more }) =>
+            `<tbody>${title(visit(town), span, hero.home === town.id ? chief : "")}${cells(troops, more)}</tbody>`,
+        )
+        .join("")}</table>
+      <p>${sum(training) ? "Con un +, los que se están entrenando. " : ""}Para juntar la tropa en un pueblo, entrá y tocá Traer tropa.</p>`;
+  }
+  /** Everything one has, one thing at a time. */
+  function everything() {
+    const at = draft().counter === "tropa" ? "tropa" : "recursos";
+    return `<header>${tile(at === "tropa" ? "cuartel" : "galpon")}<div><h2>${at === "tropa" ? "Tu tropa" : "Tus recursos"}</h2><small>Lo que hay en tus ${towns().length} pueblos.</small></div></header>
+      <div class="counter"><div role="group" aria-label="Qué mirar">${[
+        ["recursos", "Recursos"],
+        ["tropa", "Tropa"],
+      ]
+        .map(
+          ([id, label]) =>
+            `<button data-counter="${id}" aria-pressed="${id === at}">${label}</button>`,
+        )
+        .join("")}</div>${at === "tropa" ? army() : riches()}</div>`;
   }
   return { bring, brief, everything, helpers, shared };
 }
