@@ -11,7 +11,14 @@ CREATE TABLE IF NOT EXISTS faith (owner TEXT PRIMARY KEY, value INTEGER NOT NULL
 CREATE TABLE IF NOT EXISTS chapel (town INTEGER PRIMARY KEY, owner TEXT NOT NULL, mission INTEGER NOT NULL, since INTEGER NOT NULL, done INTEGER NOT NULL);`;
 
 /** What changes its opinion, in the order of the rules. */
-const DEED = { alms: 1, plot: 2, remove: 3, sack: 4, visit: 0 } as const;
+const DEED = {
+  alms: 1,
+  levy: 5,
+  plot: 2,
+  remove: 3,
+  sack: 4,
+  visit: 0,
+} as const;
 const TERM = { alms: 1, build: 2, visit: 0 } as const;
 const RUINS = 2;
 /** How far from its place a mission may have to move, and the room it leaves
@@ -218,6 +225,11 @@ export class Church {
 
   sacked(owner: string, now: number) {
     this.deed(owner, "sack", now);
+  }
+
+  /** Somebody sent boys to the war. */
+  levied(owner: string, now: number) {
+    this.deed(owner, "levy", now);
   }
 
   // Chapels -------------------------------------------------------------------

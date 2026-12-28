@@ -14,6 +14,8 @@ export type Rows = <T>(query: string, ...values: (number | string)[]) => T[];
 
 interface Ground {
   city: number;
+  /** Villagers by age and sex, as reglas/poblacion.blood counts them. */
+  folk?: number[];
   id: number;
   land?: number[] | string;
   levels: number[];
@@ -220,6 +222,7 @@ export function sheet(
         now(t);
         return {
           city: t.city > 0,
+          folk: t.folk?.slice(0, 10) ?? [],
           name: t.name,
           people: t.people ?? 0,
           res: t.res.map(Math.floor),

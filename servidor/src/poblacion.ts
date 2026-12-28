@@ -1,10 +1,19 @@
 import { live, rule } from "./motor";
 
-// Who lives in a settlement: villagers who look after the works, some of them
-// hired to get more out of one, and the troops that came from among them. The
+// Who lives in a settlement, by age and sex: some look after the works, some
+// are hired to get more out of one, and the troops came from among the men. The
 // sums are made by reglas/poblacion.blood. This only gives names to its numbers.
 export type Five = [number, number, number, number, number];
 type Three = [number, number, number];
+
+/** The groups that the rules count, the women first: up to 9 years old, 10 to
+ * 13, 14 to 17, 18 to 49, and 50 or more. */
+const GROUPS = 10;
+const LADS = 5;
+const MEN = 7;
+/** Villagers of each group, and after them the part of a person that each one is
+ * owed, which only the rules use. */
+export type Folk = number[];
 
 /** What the works give, whatever people do. The browser needs the same to tell
  * what would happen after an order. */
@@ -20,10 +29,15 @@ export interface Dependents {
   mouths: number;
   rations: number;
   wages: number;
+  /** How many of the mouths are carts of settlers, who are not soldiers. */
+  wagons: number;
 }
 export interface Household extends Dependents, Land {
+  /** Hours in which nobody comes to live there. */
+  barred: number;
   /** Hours left of the one that is going by. */
   clock: number;
+  folk: Folk;
   /** Lancers, riflemen and riders at home. */
   guard: Three;
   /** Hired hands wanted for each of the goods. */
@@ -32,35 +46,79 @@ export interface Household extends Dependents, Land {
   /** Levels of the works that give each of the goods. */
   levels: Five;
   limit: number;
-  /** Hours in which nobody leaves, even if they are not paid. */
+  /** Hours in which nobody leaves or dies, even if there is nothing for them. */
   patience: number;
   people: number;
   room: number;
   stock: Five;
 }
 
+const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
+const each = <T>(of: (g: number) => T) =>
+  Array.from({ length: GROUPS }, (_, g) => of(g));
+
 /** How many people fit with some houses, a comandancia and the levels of the
  * works that give each of the goods. */
 export const roomFor = (houses: number, home: number, levels: number[]) =>
-  rule(
-    82,
-    houses,
-    home,
-    levels.reduce((a, b) => a + b, 0)
-  );
-/** Villagers that a troop takes. */
-export const levy = (kind: number) => rule(89, kind);
+  rule(82, houses, home, total(levels));
 /** The rule that says what each kind of troop is paid. */
 export const WAGE = 87;
-/** How many always stay when recruiting. */
-export const lastOnes = () => rule(120, 0);
-/** How many are left even by hunger. */
-export const rooted = () => rule(120, 1);
-export const founders = () => rule(122);
+/** How many are left even by hunger in the smallest of places. */
+export const rooted = () => rule(120, 0);
 /** Real hours for those who were here before to get used to it. */
 export const grace = () => rule(123);
-/** Villagers that some levels of works need, and may hire besides them. */
+/** Hands that some levels of works may hire, besides their peons. */
 export const crew = (levels: number) => rule(84, levels);
+/** Hours in which nobody comes to a place that sent its boys to the war. */
+export const shunned = () => rule(128);
+/** How many times longer it takes to train them. */
+export const green = () => rule(129);
+
+/** So many families, as a cart of settlers takes. */
+export const families = (count: number): Folk =>
+  each((g) => rule(127, g) * count);
+/** People of the usual ages, where some soldiers already are. */
+export const usual = (people: number, soldiers: number): Folk =>
+  each((g) => rule(126, g, people, soldiers));
+export const headcount = (folk: Folk) => total(folk.slice(0, GROUPS));
+export const men = (folk: Folk) => folk[MEN];
+export const lads = (folk: Folk) => folk[LADS];
+/** With some more people, or fewer if they are under zero. */
+export const joined = (folk: Folk, more: Folk): Folk =>
+  folk.map((n, g) => n + (more[g] ?? 0));
+export const onlyMen = (count: number): Folk =>
+  each((g) => (g === MEN ? count : 0));
+export const onlyLads = (count: number): Folk =>
+  each((g) => (g === LADS ? count : 0));
+
+/** What a settlement gave in an hour before anybody counted ages: two peons a
+ * level who were not paid, and half a ration each. Before that nobody counted
+ * anybody but the troops, and `people` is not known. */
+export function formerly(
+  { gives, meat, sky }: Land,
+  home: Pick<Household, "hands" | "levels"> & { people?: number },
+  { food, gold }: { food: number; gold: number }
+): Five {
+  if (home.people === undefined) {
+    const rates = [...gives] as Five;
+    rates[0] = Math.floor((rates[0] + meat) * sky) - food;
+    return rates;
+  }
+  const needed = 2 * total(home.levels);
+  const share = rule(85, home.people, needed);
+  const wanted = home.hands.map((n, r) => Math.min(n, 2 * home.levels[r]));
+  const idle = Math.max(0, home.people - needed);
+  const fit = Math.min(1, idle / Math.max(1, total(wanted)));
+  const more = wanted.map(
+    (n, r) => share * (1 + rule(86, n * fit, 2 * home.levels[r]))
+  );
+  const rates = gives.map((n, r) => n * more[r]) as Five;
+  rates[0] += meat * more[4];
+  rates[0] = sky < 1 ? Math.floor(rates[0] * sky) : rates[0];
+  rates[0] -= home.people / 2 + food;
+  rates[2] -= total(wanted) * fit * rule(WAGE, 1) + gold;
+  return rates;
+}
 
 /** Lets the time go by in a settlement. */
 export function dwell(h: Household) {
@@ -81,9 +139,16 @@ export function dwell(h: Household) {
     h.hours,
     h.clock,
     h.patience,
+    h.barred,
+    h.wagons,
+    ...new Array(28).fill(0),
+    // Whoever is not known by age yet, or was counted by somebody who did not
+    // know about ages, is given the usual one.
+    ...h.folk,
   ]);
   return {
-    /** Soldiers and villagers who left. */
+    folk: a.slice(64, 64 + 2 * GROUPS),
+    /** Soldiers who left, and the dead. */
     gone: a.slice(60, 64),
     guard: a.slice(26, 29) as Three,
     mouths: a[25],
