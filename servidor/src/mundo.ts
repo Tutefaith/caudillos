@@ -722,6 +722,7 @@ export class Mundo {
     this.score.drop();
     this.reign.drop();
     this.church.drop();
+    this.peoples.drop();
     this.start = undefined;
     this.news.clear();
     this.minds.clear();

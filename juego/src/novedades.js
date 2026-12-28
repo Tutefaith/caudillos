@@ -7,14 +7,14 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-1",
+    id: "2026-12-28-8",
     title: "La Iglesia, un poder sin ejército",
     items: [
       {
         title: "Misiones, visitas y una capilla",
         text: "Hay conventos, santuarios y ruinas de verdad para encontrar en el mapa. Visitalos con un chasqui y dales limosna. Si se llevan bien, te piden una parcela para una capilla: cura heridos, repone antes a tu caudillo y avisa de los malones con más tiempo. Podés decir que no.",
-        video: AT + "2026-12-29-1-iglesia.mp4",
-        poster: AT + "2026-12-29-1-iglesia.jpg",
+        video: AT + "2026-12-28-8-iglesia.mp4",
+        poster: AT + "2026-12-28-8-iglesia.jpg",
         alt: "En el pueblo de Rincón se toca el cartel de la capilla. En la ficha del Convento de San Carlos se cede la parcela y empieza la obra al frente de la iglesia.",
       },
     ],

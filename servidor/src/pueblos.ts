@@ -241,6 +241,11 @@ export class Peoples {
     return bonds;
   }
 
+  /** What was undone must not be remembered. */
+  drop() {
+    this.known.clear();
+  }
+
   /** How a nation stands with a caudillo at this moment. */
   bond(owner: string, faction: number, nation: number, now: number): Bond {
     const base = rule(95, nation, faction);
