@@ -509,11 +509,15 @@ test("Settlers find out on arrival, and threats do not tell where they come from
   );
   assert.ok(!JSON.stringify(state).includes(String(b)));
 
-  // When they get near they are on the map, and only then.
-  assert.deepEqual(state.map.armies, []);
-  state = await wait(0, (s) => s.map.armies.length);
+  // When they get near they are on the map, and only then. On a busy machine
+  // they may have got near already.
+  const near = ([, x, y]) => Math.hypot(x - ax, y - ay) <= SIGHT + 0.01;
+  assert.ok(state.map.armies.every(near));
+  state = await wait(0, (s) => {
+    assert.ok(s.map.armies.every(near));
+    return s.map.armies.length;
+  });
   const [army] = state.map.armies;
-  assert.ok(Math.hypot(army[1] - ax, army[2] - ay) <= SIGHT + 0.01);
   assert.equal(army[7], "Persona1");
 });
 

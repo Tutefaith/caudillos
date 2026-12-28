@@ -51,11 +51,23 @@ const COMO = {
     "En noviembre|En las ruinas de Tiahuanaco|Un mes después|el ejército",
     "Al Paraguay|Lo vencieron|A los dos meses|ni con el rey|El virreinato",
   ],
+  paraguay: [
+    "cuento",
+    "A Belgrano|en Asunción|Bernardo de Velasco|Los criollos",
+    "La noche del catorce de mayo|y a la mañana",
+    "En ella|A Buenos Aires|En octubre|Dos años más tarde|mandando solo",
+  ],
   exodo: [
     "calor",
     "En febrero|a orillas del Paraná|El gobierno|Y a él",
     "Los realistas|la tierra pelada|El veintitrés de agosto|familias enteras|Lo que no se podía llevar",
     "Tenía orden|En Tucumán|Ganó ahí|El norte",
+  ],
+  "tucuman-salta": [
+    "pelea",
+    "El ejército realista|con casi el doble|El veinticuatro de septiembre|golpeando los guardamontes",
+    "Entre el humo|A Belgrano|y tardó en saber|En febrero|Desde entonces",
+    "El día veinte|A los vencidos|con la palabra|muchos|El premio|La primera",
   ],
   "san-lorenzo": [
     "pelea",
@@ -75,11 +87,29 @@ const COMO = {
     "El martes nueve de julio|Diez días más tarde|por las dudas|El acta",
     "La Banda Oriental|Cómo se gobernaba",
   ],
+  azurduy: [
+    "duelo",
+    "Juana Azurduy|Con su marido|Los siguieron|No tenían cuartel",
+    "En esa guerra|Tuvo otra hija|En marzo|le quitó la bandera|El gobierno",
+    "En septiembre|a ella|Juana anduvo|Ganada la guerra|que un día|Murió pobre",
+  ],
   andes: [
     "calor",
     "San Martín|La provincia|Una parte|la cordillera",
     "En enero|salieron|Llevaban charqui|De unas diez mil mulas",
     "El doce de febrero|Buena parte de los infantes|una libertad|Quedaban el mar",
+  ],
+  maipu: [
+    "pelea",
+    "En marzo|A Bernardo O'Higgins|Juan Gregorio de Las Heras",
+    "En dos semanas|El cinco de abril|San Martín|De los negros libertos de Cuyo|según Mitre",
+    "Los realistas|O'Higgins|y se abrazó|Santiago|Pero mientras",
+  ],
+  portugueses: [
+    "duelo",
+    "En mil ochocientos dieciséis|Al frente|Quería la tierra|Buenos Aires",
+    "Montevideo se entregó|En las Misiones|Los portugueses|Dos años después|Ahí",
+    "El veintidós de enero|La mayoría|y muchos murieron|Al año siguiente|La llamó",
   ],
   "anio-veinte": [
     "cuento",
@@ -87,11 +117,29 @@ const COMO = {
     "El primero de febrero|cargaron|La llaman|Cayeron|Cuenta la tradición",
     "Desde entonces|con su caudillo|Artigas|No volvió",
   ],
+  ramirez: [
+    "cuento",
+    "Después de Cepeda|sin esperar a Artigas|Artigas lo tomó|Ganó Ramírez",
+    "En septiembre|A pesar del nombre|Hizo un censo",
+    "Estanislao López|En julio|Cuenta la tradición|López exhibió",
+  ],
   guemes: [
     "pelea",
     "En Salta|Martín Miguel de Güemes|golpeaban|Con él anduvo|al frente de su propia tropa",
     "Güemes|Los ricos de la ciudad|En junio|entró a Salta",
     "Una bala|Llegó a salir|Tenía|En esas semanas|La espalda",
+  ],
+  peru: [
+    "calor",
+    "Desde Buenos Aires|El veinte de agosto|La mayoría",
+    "El virrey|San Martín|prefirió dejar|Una noche|En julio",
+    "El veintiocho|San Martín proclamó|Gobernó un año|Declaró libres|a las madres|La guerra siguió",
+  ],
+  "treinta-y-tres": [
+    "calor",
+    "El Brasil|En Buenos Aires|Pusieron plata|Uno de ellos",
+    "En la madrugada|cruzaron el Uruguay|Los mandaba|Que fueran treinta y tres|Había",
+    "El campo|En agosto|el mismo día|En octubre|Buenos Aires",
   ],
   rivadavia: [
     "cuento",
@@ -135,11 +183,23 @@ const COMO = {
     "Sin barcos|sin aduana|Corrientes|Murió su gobernador|Al sur de Buenos Aires",
     "En Montevideo|En octubre|Francia arregló|Los que contaban con ella",
   ],
+  "libres-del-sur": [
+    "duelo",
+    "Con el río bloqueado|En la ciudad|A Manuel Vicente Maza|A su hijo",
+    "El veintinueve de octubre|Los mandaba|Contaban|Lavalle se había ido",
+    "A los nueve días|Muchos gauchos|Los hacendados|A Castelli|y su cabeza",
+  ],
   mazorca: [
     "duelo",
     "En la Buenos Aires de Rosas|la divisa|Los papeles públicos|Para mucha gente|aquel",
     "Para otros|La Mazorca|entraba de noche|En octubre|amanecieron|El que pudo",
-    "Los dos bandos|Lavalle|lo mató|Sus hombres|para que nadie",
+    "Los dos bandos|Lavalle|pero no llegó|En noviembre|y siguió la retirada",
+  ],
+  coalicion: [
+    "duelo",
+    "En abril|La siguieron|Los movía|Tenían dos ejércitos|Se citaron",
+    "Manuel Oribe|A Avellaneda|La cabeza|Cuenta la tradición|Fortunata García",
+    "Lavalle llegó|El nueve de octubre|y una bala|Los suyos|En Huacalera",
   ],
   "guerra-grande": [
     "pelea",
@@ -152,6 +212,18 @@ const COMO = {
     "Inglaterra y Francia|En noviembre|entró en el Paraná|Detrás venía",
     "Donde el río|Lucio Mansilla|El día veinte|hasta quedarse|Entonces",
     "Pasó|a la vuelta|Unos años después|San Martín|en Francia",
+  ],
+  camila: [
+    "duelo",
+    "Camila O'Gorman|Se enamoró|En diciembre|En Goya",
+    "El padre de ella|Lo pidió también|A los seis meses|Los trajeron",
+    "El dieciocho de agosto|sin juicio|Ella había dicho|Los mismos|Él sostuvo",
+  ],
+  pronunciamiento: [
+    "cuento",
+    "Urquiza|Había ganado casi siempre|Pero Entre Ríos|Y el congreso",
+    "El primero de mayo|Entre Ríos retomaba|En los papeles|ahora decía",
+    "Lo siguió Corrientes|A fin de mes|En octubre",
   ],
   caseros: [
     "cuento",

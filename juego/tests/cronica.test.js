@@ -20,7 +20,7 @@ const shelf = () => {
 };
 
 test("The chapters begin when the rules of the world say", () => {
-  assert.equal(CAPITULOS.length, 22);
+  assert.equal(CAPITULOS.length, 34);
   assert.equal(rule(71, 0), PROLOGO);
   assert.equal(rule(71, rule(73)), CAPITULOS.length);
   CAPITULOS.forEach((c, n) => {
@@ -34,7 +34,7 @@ test("The chapters begin when the rules of the world say", () => {
 test("The date goes from May 1810 to February 1852", () => {
   const date = (day) => dateOf(rule(70, day));
   assert.equal(date(0), "mayo de 1810");
-  assert.equal(date(21.5), "julio de 1816");
+  assert.equal(date(20.5), "julio de 1816");
   assert.equal(date(87), "febrero de 1852");
   assert.equal(date(89.99), "febrero de 1852");
   assert.equal(date(5000), "febrero de 1852");
@@ -87,7 +87,7 @@ test("Every page has a small picture, with its author and its licence", () => {
     Object.keys(OBRAS).filter((o) => !used.has(o)),
     [],
   );
-  assert.ok(total < 8_000_000, String(total));
+  assert.ok(total < 12_000_000, String(total));
 });
 
 test("What was checked of each picture says the same as the book", () => {
@@ -143,8 +143,8 @@ test("A new chapter opens by itself once", () => {
   assert.equal(due(4, at(4)), -1);
   assert.equal(due(5, at(9)), 8);
   assert.equal(due(9, at(4)), -1);
-  assert.equal(due(20, at(22)), 21);
-  assert.equal(due(22, at(22)), -1);
+  assert.equal(due(32, at(34)), 33);
+  assert.equal(due(34, at(34)), -1);
   const store = shelf();
   assert.deepEqual(memory(store), { shown: 0, read: [] });
   assert.ok(remember(store, { shown: 4 }));

@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-5",
+    title: "Doce capítulos más",
+    items: [
+      {
+        title: "La Crónica se cuenta más a fondo",
+        text: "Se suman Juana Azurduy, Tucumán y Salta, Maipú, la expedición al Perú, los Treinta y Tres Orientales, Camila O’Gorman y otros seis. Ahora se abre uno cada tres días, y varios traen su propio cambio.",
+        video: AT + "2026-12-28-5-capitulos.mp4",
+        poster: AT + "2026-12-28-5-capitulos.jpg",
+        alt: "El libro abierto en el capítulo de Juana Azurduy. Se da vuelta la página y aparece otra lámina con su texto.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-4",
     title: "La historia cambia la partida",
     items: [
@@ -159,7 +172,7 @@ export const UPDATES = [
       },
       {
         title: "La historia, capítulo a capítulo",
-        text: "La partida arranca en mayo de 1810 y llega a 1852 en noventa días. Cada cuatro o cinco días se abre un capítulo. Tocá la fecha para leer la crónica.",
+        text: "La partida arranca en mayo de 1810 y llega a 1852 en noventa días. Cada pocos días se abre un capítulo. Tocá la fecha para leer la crónica.",
         video: AT + "2026-12-27-2-libro.mp4",
         poster: AT + "2026-12-27-2-libro.jpg",
         alt: "Un libro antiguo abierto en el capítulo de Artigas: el texto aparece de a poco, se da vuelta la página y se ve otra lámina.",
