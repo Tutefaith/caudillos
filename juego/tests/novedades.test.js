@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { UPDATES, dateOf, lastSeen, order, pending } from "../src/novedades.js";
+import { UPDATES, dateOf, lastSeen, later, pending } from "../src/novedades.js";
 
 const KEY = "caudillos-novedades";
 /** The browser's memory, as a player would have it. */
@@ -65,13 +65,23 @@ test("Volver a una versión anterior del juego no repite ni borra", () => {
   assert.equal(lastSeen(store), "2027-03-01");
   assert.equal(pending([], { veteran: true, store: memory() }), null);
 });
+test("La décima del día viene después de la novena", () => {
+  const updates = ["2026-12-28-10", "2026-12-28-9", "2026-12-28"].map((id) => ({
+    id,
+  }));
+  const store = memory("2026-12-28-9");
+  assert.equal(pending(updates, { veteran: true, store }), updates[0]);
+  assert.equal(pending(updates, { veteran: true, store }), null);
+  assert(later("2026-12-29", "2026-12-28-10") > 0);
+  assert(later("", "2026-12-28") < 0);
+});
 test("La fecha se lee", () => {
   assert.equal(dateOf("2026-12-27"), "27 de diciembre");
   assert.equal(dateOf("2027-01-03-2"), "3 de enero");
 });
 test("Lo publicado está completo, en orden y con archivos livianos", () => {
   const ids = UPDATES.map((u) => u.id);
-  assert.deepEqual(ids, [...new Set(ids)].sort(order).reverse());
+  assert.deepEqual(ids, [...new Set(ids)].sort(later).reverse());
   for (const { id, title, items } of UPDATES) {
     assert.match(id, /^\d{4}-\d\d-\d\d(-\d+)?$/);
     assert(title && items.length);
@@ -96,19 +106,4 @@ test("Lo publicado está completo, en orden y con archivos livianos", () => {
       assert(film.indexOf("moov") < film.indexOf("mdat"), it.video);
     }
   }
-});
-test("La décima novedad de un día va después de la novena", () => {
-  assert(order("2026-12-28-10", "2026-12-28-9") > 0);
-  assert(order("2026-12-28", "2026-12-28-2") < 0);
-  assert(order("2026-12-29", "2026-12-28-10") > 0);
-  assert(order("", "2026-12-28") < 0);
-  assert.equal(order("2026-12-28-9", "2026-12-28-9"), 0);
-  const memory = { [KEY]: "2026-12-28-9" };
-  const store = () => ({
-    getItem: (k) => memory[k] ?? null,
-    setItem: (k, v) => (memory[k] = v),
-  });
-  const tenth = { id: "2026-12-28-10", title: "X", items: [] };
-  assert.equal(pending([tenth], { veteran: true, store }), tenth);
-  assert.equal(pending([tenth], { veteran: true, store }), null);
 });

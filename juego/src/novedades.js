@@ -7,15 +7,28 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-28-10",
+    id: "2026-12-28-11",
     title: "Toda tu tropa en una lista",
     items: [
       {
         title: "Quiénes son y dónde están",
         text: "Al lado de los recursos de todos tus pueblos ahora está la tropa: cuántos lanceros, fusileros, jinetes y carretas de colonos hay en cada uno, cuántos se están entrenando, cuántos están en camino y dónde quedó tu caudillo. Tocá un pueblo para ir. También la pidieron en el Discord.",
-        video: AT + "2026-12-28-10-tropa.mp4",
-        poster: AT + "2026-12-28-10-tropa.jpg",
+        video: AT + "2026-12-28-11-tropa.mp4",
+        poster: AT + "2026-12-28-11-tropa.jpg",
         alt: "En el panel de Rincón se abre la tabla de recursos de tres pueblos y se pasa a la de tropa. Al tocar San Roque, el juego va a ese pueblo.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-28-10",
+    title: "Carretas que salen solas",
+    items: [
+      {
+        title: "Envíos programados entre tus pueblos",
+        text: "En el mercado, al mandar recursos a otro pueblo tuyo, elegí cada cuántas horas se repite, o a qué hora sale todos los días. Siguen saliendo aunque cierres el juego. No mandan lo que allá no entra ni lo que tu gente necesita para comer, y los cancelás cuando quieras. Fue idea de un jugador en el Discord.",
+        video: AT + "2026-12-28-10-envios.mp4",
+        poster: AT + "2026-12-28-10-envios.jpg",
+        alt: "En el mercado de Rincón se eligen 500 de madera para San Roque y Cada 4 horas. Se toca Programar y el envío queda en la lista, con lo que falta para el próximo.",
       },
     ],
   },
@@ -282,6 +295,16 @@ export const UPDATES = [
 
 const KEY = "caudillos-novedades";
 const dated = (id) => /^\d{4}-\d\d-\d\d(-\d+)?$/.test(id ?? "");
+/** Which of two updates came later. The tenth of a day goes after the ninth,
+ * which as text it does not. */
+export function later(a, b) {
+  const [one, other] = [a, b].map((id) => id.split("-").map(Number));
+  for (let n = 0; n < 4; n++) {
+    const more = (one[n] ?? 0) - (other[n] ?? 0);
+    if (more) return more;
+  }
+  return 0;
+}
 /** The last update this browser was shown, or "" if there is none. */
 export function lastSeen(store) {
   try {
@@ -303,17 +326,9 @@ function keep(store, id) {
 /** The update to open when somebody gets to their province, if any. For whoever
  * has just arrived nothing is new. A browser that cannot remember would show it
  * every time, so there it only opens from the menu. */
-/** Which of two ids is later, for sorting. The tenth of a day goes after the
- * ninth, which comparing the texts would not do. */
-export function order(a, b) {
-  const [x, y] = [a, b].map((id) => id.split("-").map(Number));
-  for (const n of [0, 1, 2, 3])
-    if ((x[n] ?? 0) !== (y[n] ?? 0)) return (x[n] ?? 0) - (y[n] ?? 0);
-  return 0;
-}
 export function pending(updates, { veteran, store }) {
   const [latest] = updates;
-  if (!latest || order(lastSeen(store), latest.id) >= 0) return null;
+  if (!latest || later(lastSeen(store), latest.id) >= 0) return null;
   return keep(store, latest.id) && veteran ? latest : null;
 }
 const MONTHS =
