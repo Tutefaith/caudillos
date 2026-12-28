@@ -11,6 +11,7 @@ import {
   UserPlus,
   Users,
   ChevronDown,
+  ChevronRight,
   Pause,
   Play,
   Menu,
@@ -1876,6 +1877,7 @@ function rules() {
     `<p>${icon(Castle)} Tu pueblo produce solo, aunque cierres el juego. Entrá un rato, ordená obras y tropa, y volvé después.</p>
  <p>${icon(Pickaxe)} Tocá un edificio para ampliarlo. Podés tener dos obras a la vez. El galpón marca cuánto podés guardar. Si te falta algo y lo tenés en otro pueblo con mercado, desde la misma obra lo mandás a traer. Con más de un pueblo, el panel suma los recursos y la tropa de todos: tocá la suma para ver qué hay en cada uno.</p>
  <p>${icon(Users)} Los que trabajan y los soldados cobran en oro, y todos comen. La tropa sale de los hombres de 18 a 49 años: si reclutás a muchos, faltan brazos en el campo. Sin alimento la gente muere de a poco, y sin oro el trabajo rinde menos y la tropa se va. Tocá la gente, arriba, para ver quiénes son y en qué se gasta.</p>
+ <p>${icon(ChevronRight)} Con la flecha del borde escondés el panel y ves más pueblo o más mapa. Con teclado, es la P. Vuelve solo cuando tocás algo, y si te atacan la flecha te avisa.</p>
  <p>${icon(Flag)} En el mapa, tocá bandoleros, pueblos o ciudades para atacar. La tropa tarda en llegar y puede volver con recursos. Desde el panel del pueblo la mandás a otro tuyo o la traés, y salís desde ahí.</p>
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
@@ -2057,13 +2059,17 @@ const muster = () => {
   else center(game.bases[game.me]);
 };
 $("#locate").onclick = muster;
+/** Where letters are for writing, or for choosing. */
+const WRITING = "input, select, textarea, [contenteditable]";
 window.onkeydown = (e) => {
   // The browser fills in names and passwords with keys that are none.
   const k = (e.key ?? "").toLowerCase();
   if (realm.on && $("#loading").hidden && !accounts.busy && !e.repeat) {
     if (k === "escape") mode ? close() : realm.escape();
-    if (!mode && e.target === document.body && !e.ctrlKey && !e.metaKey)
-      keys.add(k);
+    if (mode || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tab = e.target.closest?.("#asa");
+    if (e.target === document.body || tab) keys.add(k);
+    if (k === "p" && !e.target.closest?.(WRITING)) realm.flip();
     return;
   }
   // With Ctrl or Alt they change tabs in many browsers, also while held down.

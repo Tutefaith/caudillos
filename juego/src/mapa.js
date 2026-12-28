@@ -92,7 +92,7 @@ export class Chart {
     this.x = this.cols / 2;
     this.y = this.rows / 2;
     this.scale = 0;
-    this.inset = { right: 0, bottom: 0, top: 44, tabs: 0 };
+    this.inset = { low: false, right: 0, bottom: 0, top: 44, tabs: 0 };
     this.towns = [];
     this.marches = [];
     this.deals = [];
@@ -183,6 +183,16 @@ export class Chart {
     if (this.held) return this.held;
     const { right, bottom, top } = this.inset;
     return [innerWidth - right, innerHeight - bottom - top, top];
+  }
+  /** Another free part, with everything on screen left where it is. */
+  refit(inset) {
+    const [w, h, top] = this.box;
+    this.inset = inset;
+    const [wide, high, above] = this.box;
+    this.x += (wide - w) / 2 / this.scale;
+    this.y += (above - top + (high - h) / 2) / this.scale;
+    this.scale = Math.max(this.scale, this.least);
+    this.redraw();
   }
   get least() {
     const [w, h] = this.box;
@@ -570,11 +580,11 @@ export class Chart {
   /** Where the scale goes: the corner by the board, or below the date, the score
    * and the sources when the board comes from below. */
   ruler(s) {
-    const { right, top, tabs } = this.inset,
+    const { low, top, tabs } = this.inset,
       wide = rule(s).wide + 16,
       // Next to a column it goes over the tabs: the other corner is for notices.
-      x = right ? 8 : Math.round(innerWidth - 8 - wide),
-      y = right ? Math.round(innerHeight - tabs - 8) : top + 144;
+      x = low ? Math.round(innerWidth - 8 - wide) : 8,
+      y = low ? top + 144 : Math.round(innerHeight - tabs - 8);
     return [x, y - 30, x + wide, y];
   }
   /** How far a finger goes, in leagues. */

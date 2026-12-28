@@ -2,8 +2,10 @@
 // and the news. The server keeps the truth and Blood sets every price. Nothing
 // here has to stay open for the world to go on.
 import {
+  Bell,
   Castle,
   ChevronDown,
+  ChevronRight,
   Church,
   Flag,
   Hammer,
@@ -19,6 +21,7 @@ import {
   Users,
   X,
 } from "lucide";
+import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
 import { shield } from "./caudillo.js";
 import { pathfinder, stops } from "./caminos.js";
@@ -117,6 +120,8 @@ const HOME = 0,
   SHOP = 9,
   CART = 5;
 const NOBODY = 11;
+/** How much the slanted view flattens the ground. */
+const FLAT = 38 / Math.hypot(38, 41);
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 /** What the board shows for the last place of the header. */
 const PEOPLE = GOODS.length;
@@ -259,7 +264,10 @@ export function realm({
     heard = 0,
     second = 0,
     // Who invited them, until they have a town.
-    host = null;
+    host = null,
+    framed = null, // where the camera was put, to know if somebody moved it
+    detour = null; // where it was before a card came over the town
+  const bar = sidebar();
   const root = document.createElement("div");
   root.id = "realm";
   root.hidden = true;
@@ -291,9 +299,13 @@ export function realm({
       .join("")}</nav>
     <section id="news" hidden></section>
     <section id="talk" aria-label="Charla" hidden></section>
+    <div id="asa" hidden><button id="r-fold" aria-controls="board">${icon(ChevronRight, 20)}</button><button id="r-signal" hidden></button></div>
     <aside id="board"></aside>`;
   $("#interface").after(root);
   const board = root.querySelector("#board"),
+    tongue = root.querySelector("#asa"),
+    arrow = root.querySelector("#r-fold"),
+    warning = root.querySelector("#r-signal"),
     plots = root.querySelector("#plots"),
     pais = root.querySelector("#pais"),
     sources = root.querySelector("#sources"),
@@ -524,9 +536,11 @@ export function realm({
   }
   /** Somebody shouts when works end or an enemy shows up. */
   function announce(old, fresh) {
-    const dangers = (s) => [...s.threats, ...s.battles, ...(s.alarms ?? [])],
-      known = new Set(dangers(old).map((o) => o.id));
-    if (dangers(fresh).some((o) => !known.has(o.id) && o.side !== 0))
+    const known = new Set(dangers(old).map((o) => o.id)),
+      sudden = dangers(fresh).filter((o) => !known.has(o.id));
+    if (sudden.length && !bar.shows(focus))
+      notice(SHOUTS[sudden[0].kind], 5000);
+    if (sudden.some((o) => !o.mine && o.kind !== "robo"))
       return say("aviso_ataque", 0.7);
     const before = old.towns.find((t) => t.id === here),
       after = fresh.towns.find((t) => t.id === here);
@@ -869,9 +883,7 @@ export function realm({
     });
   /** Fits the town or its country between the header and the board. */
   function frame(glide = true) {
-    const [right, bottom] = sheet()
-      ? [0, 56 + innerHeight * 0.32]
-      : [column(), 0];
+    const [right, bottom] = taken();
     // On a phone the switch and the name take a good part of the height.
     const top = sheet() ? 120 : innerHeight < 520 ? 88 : 44,
       [w, h] = [innerWidth - right, innerHeight - bottom - top];
@@ -890,16 +902,17 @@ export function realm({
     rig.stop();
     [world.x, world.z, world.zoom] = [(x1 + x2) / 2, (z1 + z2) / 2, 1];
     world.focus();
-    const flat = 38 / Math.hypot(38, 41),
-      wide = (x2 - x1 + 3) * world.unit,
-      tall = ((z2 - z1) * flat + 5) * world.unit;
+    const wide = (x2 - x1 + 3) * world.unit,
+      tall = ((z2 - z1) * FLAT + 5) * world.unit;
     const zoom = clamp(Math.min(w / wide, h / tall), 0.62, 1.5),
       unit = world.unit * zoom;
     const to = {
       x: world.x + right / 2 / unit,
-      z: world.z + ((bottom - top) / 2 / unit - 1.2) / flat,
+      z: world.z + ((bottom - top) / 2 / unit - 1.2) / FLAT,
       zoom,
     };
+    framed = to;
+    detour = null;
     if (glide) {
       [world.x, world.z, world.zoom] = [ox, oz, oldZoom];
       rig.go(to.x, to.z, to.zoom);
@@ -907,6 +920,61 @@ export function realm({
     world.focus();
     for (const b of root.querySelectorAll("[data-area]"))
       b.setAttribute("aria-pressed", Number(b.dataset.area) === area);
+  }
+  /** Is the camera still there, or on its way? */
+  const settled = (at) => {
+    const seen = rig.goal ?? world;
+    return (
+      !!at &&
+      Math.hypot(seen.x - at.x, seen.z - at.z) < 0.1 &&
+      Math.abs(seen.zoom / at.zoom - 1) < 0.01
+    );
+  };
+  /** The board was put away or brought back, and `before` is what it took. The
+   * town goes to the middle of what is left. The map does not move: there is
+   * only more of it, or less. */
+  function recentre(before) {
+    if (tab === "mapa") inset(true);
+    if (!village) return;
+    const glide = tab === "pueblo";
+    if (settled(framed)) return frame(glide);
+    const [right, bottom] = taken(),
+      { x, z, zoom } = rig.goal ?? world,
+      unit = (world.unit * zoom) / world.zoom;
+    rig.go(
+      x + (right - before[0]) / 2 / unit,
+      z + (bottom - before[1]) / 2 / unit / FLAT,
+      zoom,
+      glide ? undefined : true,
+    );
+  }
+  /** With the board away, a card may come over the very building it is about.
+   * The town makes room for it, and goes back when it closes. */
+  function makeRoom({ site, church }) {
+    const spot = church ? CHURCH : SITES[site];
+    if (!spot || !village || tab !== "pueblo") return;
+    const { x, z, zoom } = rig.goal ?? world,
+      unit = (world.unit * zoom) / world.zoom,
+      [right, bottom] = sheet()
+        ? [innerWidth, innerHeight - 56 - board.offsetHeight]
+        : [innerWidth - column(), innerHeight];
+    const over = innerWidth / 2 + (spot[0] - x) * unit + 80 - right,
+      under = innerHeight / 2 + (spot[1] - z) * FLAT * unit + 50 - bottom;
+    if (over <= 0 && under <= 0) return;
+    const to = {
+      x: x + Math.max(0, over) / unit,
+      z: z + Math.max(0, under) / unit / FLAT,
+      zoom,
+    };
+    detour = { from: settled(detour?.to) ? detour.from : { x, z, zoom }, to };
+    rig.go(to.x, to.z, to.zoom);
+  }
+  function goBack() {
+    if (settled(detour?.to)) {
+      const { x, z, zoom } = detour.from;
+      rig.go(x, z, zoom);
+    }
+    detour = null;
   }
   function wander(to) {
     if (area === to) return;
@@ -1062,12 +1130,82 @@ export function realm({
     document.body.classList.toggle("boarded", !!what);
     show();
     labels();
-    board.scrollTop = 0;
+    if (!board.inert) board.scrollTop = 0;
     if (what?.cell && sheet()) uncover(...what.cell);
+    else if (!bar.hidden) return;
+    else if (what?.cell) sidestep(...what.cell);
+    else if (what) makeRoom(what);
+    else goBack();
+  }
+  /** The arrow of the board, or its key. */
+  function flip() {
+    if (!state?.towns.length || root.hidden || tongue.offsetParent === null)
+      return;
+    const before = taken();
+    play();
+    if (!bar.press(focus)) return look(null);
+    if (bar.hidden) look(null);
+    else {
+      show();
+      board.scrollTop = 0;
+    }
+    recentre(before);
+  }
+  arrow.onclick = flip;
+  warning.onclick = () => {
+    play();
+    look({ urgent: true });
+    board.querySelector(".back")?.focus({ preventScroll: true });
+  };
+  /** Puts the board on screen or away. `within` tells that the keyboard was in
+   * there, so that it does not get lost. */
+  function fold(within) {
+    const founded = state.towns.length > 0,
+      open = !founded || bar.shows(focus);
+    tongue.hidden = !founded;
+    board.inert = !open;
+    root.classList.toggle("folded", !open);
+    const name = open ? "Esconder el panel" : "Mostrar el panel";
+    arrow.setAttribute("aria-label", name);
+    arrow.setAttribute("aria-expanded", open);
+    arrow.dataset.tip = name + "\nCon el teclado: P";
+    flag(open ? null : signal(state, matters().length));
+    if (within && !open) arrow.focus({ preventScroll: true });
+  }
+  /** What cannot wait, on the tab of the board while it is away. */
+  function flag(what) {
+    warning.hidden = !what;
+    if (!what) return;
+    const { kind, until, count } = what,
+      [label, face, tale] = {
+        batalla: ["Batalla", Swords, "Hay una batalla para dirigir"],
+        ataque: ["Ataque", Shield, "Viene un ataque"],
+        robo: ["Robo", Flag, "Se están llevando lo tuyo"],
+        aviso: ["Atender", Bell, "Hay algo para atender"],
+      }[kind];
+    const html = `${icon(face, 18)}<span>${label}</span>${until ? clockTag(until) : ""}${count > 1 ? `<b>${count}</b>` : ""}`;
+    const key = [kind, until, count].join();
+    if (warning.dataset.key === key) return;
+    warning.dataset.key = key;
+    warning.className = kind === "aviso" ? "" : "danger";
+    warning.innerHTML = html;
+    warning.setAttribute(
+      "aria-label",
+      `${tale}${count > 1 ? `, y ${plural(count - 1, "cosa", "cosas")} más` : ""}. Ver`,
+    );
+  }
+  /** Moves the map just enough, if the board came over the chosen place. */
+  function sidestep(x, y) {
+    const [across] = chart.screen(x + 0.5, y + 0.5),
+      over = across + 60 - (innerWidth - column());
+    if (over <= 0) return;
+    chart.x += over / chart.scale;
+    chart.redraw();
   }
   /** Moves the map if the sheet hides the place that was tapped. */
   function uncover(x, y) {
-    const { top } = board.getBoundingClientRect(),
+    // Not where it is now: it may still be coming.
+    const top = innerHeight - 56 - board.offsetHeight,
       [across, at] = chart.screen(x + 0.5, y + 0.5);
     const high = chart.inset.top;
     // The name of the town covers a corner.
@@ -1921,8 +2059,8 @@ export function realm({
     const target = site === 2 ? [2, 3, 4].find((n) => !t.levels[n]) : site;
     return `<button class="advice" ${site < 0 ? 'data-tab="mapa"' : `data-site="${target}"`}><small>Para seguir</small>${text}</button>`;
   }
-  function overview() {
-    const t = town();
+  /** What somebody has to decide before it is too late. */
+  function perils() {
     const out = [];
     for (const b of state.battles) {
       const attack = b.side === 0;
@@ -1944,11 +2082,24 @@ export function realm({
         ${stanceSwitch("march", m.id, m.play, "La defiendo yo")}
         <button class="quiet" data-post="${m.x},${m.y}">Ver en el mapa</button></div></section>`);
     for (const m of state.robos ?? []) out.push(folk.robbery(m));
+    return out;
+  }
+  /** What they should know, though it can wait a little. */
+  function matters() {
+    const t = town(),
+      out = [];
     for (const d of state.deals) out.push(bargain(d));
     for (const o of proposals(offers(), state.towns)) out.push(proposed(o));
     if (t.dry) out.push(drought(t));
     for (const o of state.towns)
       out.push(turmoil.alarm(o), home.alarm(o, o !== t));
+    return out.filter(Boolean);
+  }
+  /** Only that, for whoever has the board away. */
+  const urgent = () =>
+    `<h2 class="urgent">Para atender</h2>${[...perils(), ...matters()].join("")}`;
+  function overview() {
+    const t = town();
     const lines = [];
     for (const j of t.jobs)
       lines.push(
@@ -1987,7 +2138,7 @@ export function realm({
           ? "En " +
             safe(state.towns.find((o) => o.id === hero.home)?.name ?? "")
           : "En marcha";
-    return `${out.join("")}${advice(t)}
+    return `${[...perils(), ...matters()].join("")}${advice(t)}
       ${lines.length ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${roads.length ? `<section><h3>En camino</h3>${roads.join("")}</section>` : ""}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${arrivals(t)}${transfer()}</section>
@@ -2109,26 +2260,47 @@ export function realm({
     const kept = document.activeElement,
       name = board.contains(kept) ? kept.name : "";
     heading = null;
+    // It was all seen to: the card goes away on its own.
+    if (focus?.urgent && !signal(state, matters().length)) {
+      focus = null;
+      document.body.classList.remove("boarded");
+    }
+    fold(board.contains(kept) && kept.matches(":focus-visible"));
+    chart.folk = focus?.nation;
+    // While it is away nobody reads it: it keeps what it had as it leaves.
+    if (!board.inert) write(kept, name);
+    chart.ring = tab === "mapa" && focus?.cell ? camp.ring(focus.cell) : null;
+    if (tab !== "mapa") return;
+    // The way they would take is on the map before anybody leaves.
+    const [x, y] = focus?.cell ?? [];
+    const shown =
+      heading && heading.x === x && heading.y === y && heading.route.length > 3;
+    chart.preview = shown ? { ...heading, note: span(heading.seconds) } : null;
+    chart.redraw();
+  }
+  /** Fills the board. Whoever was writing in a field called `name` goes on. */
+  function write(kept, name) {
     const html = !state.towns.length
       ? arrival()
-      : focus?.site !== undefined
-        ? building(focus.site)
-        : focus?.good !== undefined
-          ? focus.good === PEOPLE
-            ? home.census(town())
-            : home.account(town(), focus.good) + depot.shared(focus.good)
-          : focus?.everything
-            ? depot.everything()
-            : focus?.nation
-              ? folk.card(focus.nation)
-              : focus?.church
-                ? parish.home()
-                : focus?.mission
-                  ? parish.card(focus.mission)
-                  : focus?.cell
-                    ? cell(focus.cell)
-                    : overview();
-    chart.folk = focus?.nation;
+      : focus?.urgent
+        ? urgent()
+        : focus?.site !== undefined
+          ? building(focus.site)
+          : focus?.good !== undefined
+            ? focus.good === PEOPLE
+              ? home.census(town())
+              : home.account(town(), focus.good) + depot.shared(focus.good)
+            : focus?.everything
+              ? depot.everything()
+              : focus?.nation
+                ? folk.card(focus.nation)
+                : focus?.church
+                  ? parish.home()
+                  : focus?.mission
+                    ? parish.card(focus.mission)
+                    : focus?.cell
+                      ? cell(focus.cell)
+                      : overview();
     board.innerHTML =
       (focus
         ? `<button class="back" aria-label="Cerrar">${icon(X, 18)}</button>`
@@ -2142,14 +2314,6 @@ export function realm({
       input?.focus();
       if (input?.type === "text") input.setSelectionRange(99, 99);
     }
-    chart.ring = tab === "mapa" && focus?.cell ? camp.ring(focus.cell) : null;
-    if (tab !== "mapa") return;
-    // The way they would take is on the map before anybody leaves.
-    const [x, y] = focus?.cell ?? [];
-    const shown =
-      heading && heading.x === x && heading.y === y && heading.route.length > 3;
-    chart.preview = shown ? { ...heading, note: span(heading.seconds) } : null;
-    chart.redraw();
   }
   board.oninput = (e) => {
     const { name, value, checked, dataset } = e.target;
@@ -2896,12 +3060,8 @@ export function realm({
     const turn = effect(rule, rule(71, era.day) - 1);
     button.dataset.tip = `${fresh ? "Hay un capítulo nuevo" : "La crónica"}${turn && era.reign !== OVER ? `\n${turn}` : ""}`;
   }
-  function ticking() {
-    dated();
-    if (!state?.towns.length) return;
-    counts();
-    for (const el of root.querySelectorAll("[data-until]"))
-      el.textContent = span(left(Number(el.dataset.until)));
+  /** The clocks and the prices of the board. */
+  function reckon() {
     for (const el of board.querySelectorAll("[data-since]"))
       el.textContent = span(-left(Number(el.dataset.since)));
     const t = town();
@@ -2917,6 +3077,14 @@ export function realm({
     if (why && jobs(t, "obra").length < 2)
       why.textContent = short(t, why.dataset.why.split(",").map(Number));
     verify();
+  }
+  function ticking() {
+    dated();
+    if (!state?.towns.length) return;
+    counts();
+    for (const el of root.querySelectorAll("[data-until]"))
+      el.textContent = span(left(Number(el.dataset.until)));
+    if (!board.inert) reckon();
     if (tab === "pueblo") labels();
     if (
       tab === "mapa" &&
@@ -2998,14 +3166,24 @@ export function realm({
   // On an upright phone the board is a sheet at the bottom, else a column.
   const sheet = () => innerWidth <= 860 && innerHeight >= innerWidth;
   const column = () => (innerWidth <= 860 ? 270 : 312);
-  function inset() {
-    const low = sheet();
-    chart.inset = {
-      right: low ? 0 : column(),
-      bottom: low ? 56 + (state.towns.length ? 0 : board.offsetHeight) : 0,
+  /** What the board takes from the right and from below. A card that comes by
+   * itself does not count: it goes over the picture, without moving it. */
+  const taken = () =>
+    sheet()
+      ? [0, 56 + (bar.hidden ? 0 : innerHeight * 0.32)]
+      : [bar.hidden ? 0 : column(), 0];
+  function inset(still = false) {
+    const low = sheet(),
+      founded = state.towns.length > 0;
+    const room = {
+      low,
+      right: low || (founded && bar.hidden) ? 0 : column(),
+      bottom: low ? 56 + (founded ? 0 : board.offsetHeight) : 0,
       top: 44,
       tabs: root.querySelector("#tabs").offsetHeight,
     };
+    if (still) chart.refit(room);
+    else chart.inset = room;
     sources.style.right = low ? "8px" : "auto";
     sources.style.left = low ? "auto" : "8px";
     sources.style.bottom = low ? "auto" : `${chart.inset.tabs + 42}px`;
@@ -3186,6 +3364,8 @@ export function realm({
       switchTo("charla");
       page.settings();
     },
+    /** Puts the board away, or brings it back. */
+    flip,
     escape() {
       if (focus) look(null);
       else menu();

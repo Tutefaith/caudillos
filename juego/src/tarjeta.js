@@ -83,9 +83,10 @@ export function noticeCard({
   card.id = "tarjeta";
   card.setAttribute("aria-label", "Avisos");
   board.before(card);
-  // On a phone it rests on the board, which is as tall as what it tells.
+  // On a phone it rests on the board, which is as tall as what it tells. So
+  // does the tab of the board.
   new ResizeObserver(() =>
-    card.style.setProperty("--tablero", board.offsetHeight + "px"),
+    board.parentNode.style.setProperty("--tablero", board.offsetHeight + "px"),
   ).observe(board);
 
   /** `focus` is the button to go on from, once the one pressed is gone. */
