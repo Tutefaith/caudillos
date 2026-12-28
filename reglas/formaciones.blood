@@ -12,7 +12,9 @@ const DRILL: f64 = 4.0
 /// Part of the damage that the right formation spares. The natural prey, lancers
 /// under fire and riflemen under riders, saves less: one shot or one blow more
 /// is a lot for them, and a formation softens who beats whom but never flips it.
-const OPEN_LANCER: f64 = 0.05
+/// Lancers save it only until they are upon the rifles, nearer than this.
+const OPEN_LANCER: f64 = 0.2
+const FAR: f64 = 2.0
 const OPEN_RIFLE: f64 = 0.3
 const OPEN_RIDER: f64 = 0.1
 const CLOSED_LANCER: f64 = 0.22
@@ -43,9 +45,9 @@ fn dress(mut w: [f64], i: u64, dt: f64) {
     if l < want { l = std.num.min(want,l+dt/DRILL) } else if l > want { l = std.num.max(want,l-dt/DRILL) }
     w[i+13] = base+l
 }
-/// How much a blow of kind k counts against j for the way he stands. Towers and
-/// the comandancia shoot like riflemen.
-fn exposure(w: [f64], j: u64, k: f64) -> f64 {
+/// How much a blow of kind k, from d away, counts against j for the way he
+/// stands. Towers and the comandancia shoot like riflemen.
+fn exposure(w: [f64], j: u64, k: f64, d: f64) -> f64 {
     if w[j+13] == 0.0 || !soldier(w,j) { return 1.0 }
     let l = formed(w[j+13])
     let kind = w[j]
@@ -53,7 +55,7 @@ fn exposure(w: [f64], j: u64, k: f64) -> f64 {
         return 1.0+l*(if l > 0.0 { AMISS } else if kind == 3.0 { CLOSED_RIFLE } else { CLOSED_LANCER })
     }
     if k >= 3.0 {
-        let spared = if kind == 2.0 { OPEN_LANCER } else if kind == 3.0 { OPEN_RIFLE } else { OPEN_RIDER }
+        let spared = if kind == 2.0 { if d > FAR { OPEN_LANCER } else { 0.0 } } else if kind == 3.0 { OPEN_RIFLE } else { OPEN_RIDER }
         return 1.0-l*(if l > 0.0 { spared } else { AMISS })
     }
     1.0
@@ -179,24 +181,26 @@ test "A formation takes seconds, and only then does it spare what it promises" {
         let rifle = spawn(mut w,3.0,0.0,1.0,0.0)
         aux[IDS] = i.to_f64()
         aux[IDS+1] = rifle.to_f64()
-        assert exposure(w,i,3.0) == 1.0 && exposure(w,i,4.0) == 1.0
+        assert exposure(w,i,3.0,6.0) == 1.0 && exposure(w,i,4.0,6.0) == 1.0
         assert issue(mut w,mut aux,0.0,12,2,0,k.to_f64(),0.0,0.0) == 1.0
         let foe: f64 = if k == 1 { 3.0 } else { 4.0 }
         let last: f64 = 1.0
-        assert exposure(w,i,foe) == 1.0
+        assert exposure(w,i,foe,6.0) == 1.0
         for n in 0..90u64 {
             tick(mut w,0.05)
-            assert exposure(w,i,foe) <= last
-            last = exposure(w,i,foe)
+            assert exposure(w,i,foe,6.0) <= last
+            last = exposure(w,i,foe,6.0)
             if n == 30 { assert last > 0.88 }
         }
         assert last < (if k == 1 { 0.96 } else { 0.8 })
-        assert exposure(w,i,7.0-foe) > 1.0
+        assert exposure(w,i,7.0-foe,6.0) > 1.0
+        // Upon the rifles, open lancers are as easy a target as in line.
+        if k == 1 { assert exposure(w,i,3.0,1.0) == 1.0 && exposure(w,rifle,3.0,1.0) < 0.75 }
         // Towers and the comandancia are fire; lancers see no difference.
-        assert exposure(w,i,8.0) == exposure(w,i,3.0) && exposure(w,i,5.0) == exposure(w,i,3.0)
-        assert exposure(w,i,2.0) == 1.0
+        assert exposure(w,i,8.0,6.0) == exposure(w,i,3.0,6.0) && exposure(w,i,5.0,6.0) == exposure(w,i,3.0,6.0)
+        assert exposure(w,i,2.0,6.0) == 1.0
         // Whoever is the natural prey saves less.
-        assert (exposure(w,rifle,foe) > last) == (k == 2)
+        assert (exposure(w,rifle,foe,6.0) > last) == (k == 2)
         assert issue(mut w,mut aux,0.0,12,1,0,0.0,0.0,0.0) == 1.0
         for n in 0..90u64 { tick(mut w,0.05) }
         assert w[aux[IDS].to_u64()+13] == 0.0

@@ -250,11 +250,11 @@ Una orden directa de atacar se cumple en cualquier postura, y al terminar se que
 
 La formación dice cómo se paran y cómo marchan:
 
-| Formación | Cuándo sirve                                                                                                           | Qué cuesta                                                   |
-| --------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Línea     | Contra un poco de todo. Es la de entrada                                                                               | Nada: no da ni quita                                         |
-| Abierta   | Contra fusiles, torres y la comandancia. Los fusileros reciben 30 % menos de daño, los jinetes 10 % y los lanceros 5 % | Los jinetes les hacen 15 % más                               |
-| Cerrada   | Contra jinetes. Los lanceros reciben 22 % menos de daño y los fusileros 15 %. Es solo para los de a pie                | Fusiles y torres les hacen 15 % más, y marchan 8 % más lento |
+| Formación | Cuándo sirve                                                                                                                                   | Qué cuesta                                                   |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Línea     | Contra un poco de todo. Es la de entrada                                                                                                       | Nada: no da ni quita                                         |
+| Abierta   | Contra fusiles, torres y la comandancia. Los fusileros reciben 30 % menos de daño, los jinetes 10 % y los lanceros 20 % hasta llegar al choque | Los jinetes les hacen 15 % más                               |
+| Cerrada   | Contra jinetes. Los lanceros reciben 22 % menos de daño y los fusileros 15 %. Es solo para los de a pie                                        | Fusiles y torres les hacen 15 % más, y marchan 8 % más lento |
 
 La presa natural se protege menos: el lancero del fusil y el fusilero del jinete. Así la formación suaviza quién le gana a quién, pero no lo da vuelta. Pasar de la línea a otra lleva 4 segundos, y de abierta a cerrada, 8. Mientras tanto cuenta solo la parte que ya hicieron. Cuando manda la IA, elige cada diez segundos: abierta si dos de cada cinco enemigos son fusileros, cerrada si son jinetes, y si no, línea.
 
