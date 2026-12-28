@@ -152,7 +152,7 @@ RULE = {"Argentina": A, "Uruguay": 14, "Paraguay": {"Alto Paraguay": 30, "Boquer
         "Bolivia": {"La Paz": 16, "Oruro": 16, "Pando": 16, "Cochabamba": 17, "Chuquisaca": 18, "Tarija": 18, "Potosí": 19, "other": 20},
         "Chile": "chile", "Brazil": {"Rio Grande do Sul": 24, "Santa Catarina": 25, "Paraná": 25, "São Paulo": 25, "Mato Grosso": 26, "Mato Grosso do Sul": 26, "other": 0}}
 W_, E_, S_, N_ = -90, -30, -60, 0
-CUTS = {1: [box(W_, S_, E_, -37.6), box(W_, S_, -61.6, -35.2)], 13: [box(W_, S_, E_, -34.6)], 5: [box(W_, S_, E_, -34.4)], 12: [box(W_, S_, E_, -35.6)]}
+CUTS = {1: [box(W_, S_, E_, -39), box(W_, S_, -62.6, -35.2), box(W_, -38.2, -61.6, -35.2)], 13: [box(W_, S_, E_, -34.6)], 5: [box(W_, S_, E_, -34.4)], 12: [box(W_, S_, E_, -35.6)]}
 CHACO = {2: box(W_, -29.6, E_, N_), 8: box(-63.4, S_, E_, N_), 18: box(-63, S_, E_, -18.6), 20: box(-63, S_, E_, -18.6)}
 home = collections.defaultdict(list)
 for f in json.load(open(f"{NE}/ne_10m_admin_1_states_provinces.json"))["features"]:

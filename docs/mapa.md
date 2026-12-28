@@ -24,6 +24,7 @@ Los datos originales no están en el repositorio. La licencia de HydroSHEDS no d
 - Los cultivos y las ciudades de hoy se cambian por lo que crecía en esa región: pasto en las Pampas, monte en el espinal, quebracho en el Chaco, selva en el Paranaense.
 - Los 128 embalses de la zona se borran y el río vuelve a su cauce.
 - Las provincias siguen la tabla del juego. La frontera con la tierra adentro ondula a mano: nadie la había medido.
+- Buenos Aires llega por la costa hasta Bahía Blanca, donde hubo un fuerte desde 1828, y no más al sur ni a las Salinas Grandes. Hasta el 2026-12-28 terminaba cerca de Tandil. Buena parte de esa franja es tierra de los pampas, y la ficha de cada casilla lo sigue diciendo ([pueblos.md](pueblos.md)).
 
 Los ríos y las lagunas son los de hoy. No se corrigieron cauces que se movieron en dos siglos, como los del Pilcomayo o el Bermejo.
 
@@ -41,7 +42,7 @@ python celdas.py <carpeta>                          # la tabla de cada casilla
 
 `prueba.py` pinta muestras de seis lugares para probar un cambio de color sin esperar todo el mapa. `pintar.py … cortar` vuelve a cortar sin pintar.
 
-La salida va a `juego/public/caudillos/mapa/<número>/`. El navegador la guarda para siempre, así que una pintura nueva lleva un número nuevo: se cambia también en `AT`, al principio de [juego/src/terreno.js](../juego/src/terreno.js).
+La salida va a `juego/public/caudillos/mapa/<número>/`. El navegador la guarda para siempre, así que una pintura nueva lleva un número nuevo: se cambia también en `AT`, al principio de [juego/src/terreno.js](../juego/src/terreno.js). Las líneas van aparte, en `lineas-<número>/`, y su número está en `LINES`: así un cambio de frontera no obliga a bajar de nuevo la pintura.
 
 ## Cómo se dibuja
 

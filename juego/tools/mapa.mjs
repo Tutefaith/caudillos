@@ -191,7 +191,12 @@ const WOODS = [
 // Lines of 1829. Beyond them the land belongs to indigenous nations.
 function frontier(p, lon, lat) {
   if (typeof p === "function") p = p(lat);
-  if (p === 1 && (lat < -37.6 || (lon < -61.6 && lat < -35.2))) return 31;
+  // As far as the fort of Bahía Blanca, from 1828, along the coast.
+  if (
+    p === 1 &&
+    (lat < -39 || (lat < -35.2 && lon < (lat > -38.2 ? -61.6 : -62.6)))
+  )
+    return 31;
   if (p === 13 && lat < -34.6) return 31;
   if (p === 5 && lat < -34.4) return 31;
   if (p === 12 && lat < -35.6) return 31;

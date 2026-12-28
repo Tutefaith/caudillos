@@ -5,9 +5,10 @@ import { banks, meet, read, surface, through } from "../src/lineas.js";
 import { arrange, gather, looks, rule } from "../src/rotulos.js";
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
-const MAP = "public/caudillos/mapa/1/";
+const MAP = "public/caudillos/mapa/1/",
+  LINES = "public/caudillos/mapa/lineas-2/";
 const lines = (name) => {
-  const b = readFileSync(at(MAP + name));
+  const b = readFileSync(at(LINES + name));
   return read(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
 };
 const missing = JSON.parse(readFileSync(at("art/mapa-faltan.json")));
@@ -41,7 +42,7 @@ test("El mapa entero pesa menos de 30 MB", () => {
           : statSync(at(dir + f.name)).size),
       0,
     );
-  assert(weigh(MAP) < 30e6);
+  assert(weigh(MAP) + weigh(LINES) < 30e6);
 });
 test("Las líneas se leen enteras y caen adentro del país", () => {
   for (const name of ["lejos.bin", "medio.bin", "cerca-2-2.bin"]) {

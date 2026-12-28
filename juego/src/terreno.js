@@ -4,7 +4,8 @@
 import missing from "../art/mapa-faltan.json";
 import { banks, curve, meet, read, surface, through } from "./lineas.js";
 
-const AT = "caudillos/mapa/1/"; // a new painting takes a new number
+const AT = "caudillos/mapa/1/", // a new painting takes a new number
+  LINES = "caudillos/mapa/lineas-2/"; // and so do new lines
 const LEVELS = [8, 16, 32, 64]; // pixels per cell of each set of tiles
 const TILE = 512,
   BLOCK = 256, // pixels of the screen: small, so none of them holds a frame
@@ -55,7 +56,7 @@ export class Ground {
     this.dirty();
   }
   async file(name) {
-    const answer = await fetch(AT + name);
+    const answer = await fetch(LINES + name);
     if (!answer.ok) throw new Error("Falta el mapa");
     return read(await answer.arrayBuffer());
   }

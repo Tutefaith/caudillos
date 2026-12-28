@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-19",
+    title: "Buenos Aires llega hasta Bahía Blanca",
+    items: [
+      {
+        title: "Más lugar en el sur",
+        text: "Quedaba poco lugar para fundar en Buenos Aires. Ahora la provincia sigue por la costa hasta Bahía Blanca, donde hubo un fuerte desde 1828, y entran unos 80 pueblos más. Nada de lo que ya estaba se movió. Buena parte es tierra de los pampas: si mandás colonos ahí, se ofenden, y la ficha te avisa antes.",
+        video: AT + "2026-12-28-19-bahia.mp4",
+        poster: AT + "2026-12-28-19-bahia.jpg",
+        alt: "El mapa baja desde Buenos Aires por la costa hasta Bahía Blanca, donde ahora termina la provincia. Se toca una casilla libre y su ficha dice que es de Buenos Aires.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-18",
     title: "Hacete un nombre comerciando",
     items: [
