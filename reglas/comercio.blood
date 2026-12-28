@@ -48,7 +48,7 @@ fn deal_of(v: f64) -> f64 { PRICE[rung(v).to_u64()] }
 const WELCOME: f64 = 6.0
 fn patience(left: f64, hours: f64) -> f64 { std.num.min(WELCOME,left+WELCOME*std.num.max(0.0,hours)/24.0) }
 fn praise(v: f64, units: f64, left: f64) -> f64 {
-    std.num.max(0.0,std.num.min(left,std.num.min(100.0-v,units/(80.0+3.0*v))))
+    std.num.max(0.0,std.num.min(left,std.num.min(100.0-v,units/(60.0+2.5*v))))
 }
 /// Points for what was given to a city in trouble, in all.
 fn thanks(units: f64) -> f64 { std.num.min(15.0,std.num.max(0.0,units)/80.0) }
@@ -81,9 +81,9 @@ fn house(n: f64, r: u64) -> f64 {
     if !(n >= 1.0 && n <= MOST) || r > 4 { return -1.0 }
     HOUSE[r]*DEARER[n.to_u64()-1]
 }
-/// Units per hour, as much as a work of an intermediate level.
-const YIELD: f64 = 140.0
-fn output(v: f64) -> f64 { if rung(v) >= 3.0 { 160.0 } else { YIELD } }
+/// Units per hour, as much as a work of level 5, which is halfway.
+const YIELD: f64 = 260.0
+fn output(v: f64) -> f64 { if rung(v) >= 3.0 { 320.0 } else { YIELD } }
 /// While there is famine, epidemic or mutiny, and for whoever helped.
 const SLACK: [f64; 2] = [0.5,0.8]
 /// 0 hours to build it, 1 hours of work that fit in its store, 2 hours of
@@ -169,7 +169,7 @@ test "What was built lasts and what was broken heals" {
 }
 
 test "A house is like an intermediate work and never pays to close" {
-    assert YIELD >= harvest(0.0,3.0,0.0,0.0,0.0) && output(100.0) <= harvest(0.0,4.0,0.0,0.0,0.0)
+    assert YIELD <= harvest(0.0,5.0,0.0,0.0,0.0) && output(100.0) < harvest(0.0,6.0,0.0,0.0,0.0)
     assert licences(2.0) == 0.0 && licences(3.0) == 1.0 && licences(8.0) == 2.0 && licences(10.0) == 3.0
     let sum: f64 = 0.0
     for r in 0..5u64 {
@@ -177,8 +177,10 @@ test "A house is like an intermediate work and never pays to close" {
         assert house(2.0,r) >= house(1.0,r) && house(3.0,r) >= house(2.0,r)
     }
     assert sum == 6000.0 && house(4.0,1) == -1.0 && house(0.0,1) == -1.0
-    // It takes more than a day and a half to pay for itself.
-    assert sum/output(0.0) > 36.0
+    // It costs more than to raise a mine of one's own that far.
+    let mine: f64 = 0.0
+    for l in 1..6u64 { for r in 0..5u64 { mine += works(3,l.to_f64(),r) } }
+    assert sum > mine && sum/output(0.0) > 23.0
     assert LEASE[3] < 1.0 && LEASE[5] <= LEASE[4] && LEASE[4] <= 25.0
     assert SLACK[0] < SLACK[1] && SLACK[1] < 1.0
 }

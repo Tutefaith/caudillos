@@ -10,6 +10,10 @@ const [FAMINE, FAIR] = [1, 4];
 const CITY = 3;
 const [WOOD, STONE, HIDES] = [1, 3, 4];
 const [X, Y] = [rule(22, CITY, 0), rule(22, CITY, 1)];
+/** What a house makes in an hour, and in the ten that most of these leave it. */
+const RATE = rule(214, 70);
+const BEST = rule(214, 95);
+const TEN = 10 * RATE;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const militia = [2, 3, 4].map((k) => rule(25, CITY, k));
 const near = (a, b, by = 0.02) =>
@@ -267,8 +271,8 @@ describe("Trade with the cities", { concurrency: 4 }, () => {
     );
     state = await ask(0);
     assert.equal(news(state, "casa").length, 1);
-    near(state.comercio.casas[0].stock, 280, 1);
-    assert.equal(state.comercio.casas[0].rate, 140);
+    near(state.comercio.casas[0].stock, 2 * RATE, 4);
+    assert.equal(state.comercio.casas[0].rate, RATE);
     // Nobody can have more than what their market allows.
     await reopen("UPDATE casa SET city=1", known(70));
     await ask(0, start, "mercado de nivel 6");
@@ -291,22 +295,29 @@ describe("Trade with the cities", { concurrency: 4 }, () => {
     const day = now + DAY;
     const all = async (expected, pace, ...queries) => {
       const [has, rate] = await stock(...queries);
-      near(has, expected, 2);
+      near(has, expected, 4);
       assert.equal(rate, pace);
     };
-    await all(1400, 140, known(70), house(10));
-    await all(3360, 140, known(70), house(90));
-    await all(1600, 160, known(95), house(10));
+    await all(TEN, RATE, known(70), house(10));
+    await all(rule(216, 1) * RATE, RATE, known(70), house(90));
+    await all(10 * BEST, BEST, known(95), house(10));
     // Four of the ten hours were bad.
     const bad = crisis(FAMINE, 1, now - 4 * HOUR, day);
-    await all(140 * 8, 70, known(70), house(10), bad);
+    await all(8 * RATE, RATE * rule(215), known(70), house(10), bad);
     const help = `INSERT INTO socorro (event,owner,city,kind,food,gold,at) VALUES (9,'persona-0',${CITY},1,80,0,${now})`;
-    await all(140 * 9.2, 112, known(70, { aid: 1 }), house(10), bad, help);
+    await all(
+      9.2 * RATE,
+      RATE * rule(215, 1),
+      known(70, { aid: 1 }),
+      house(10),
+      bad,
+      help
+    );
     // Neither a fair nor what was only announced stop anybody.
     const fair = crisis(FAIR, 1, now - 4 * HOUR, day);
-    await all(1400, 140, known(70), house(10), fair);
+    await all(TEN, RATE, known(70), house(10), fair);
     const soon = crisis(FAMINE, 0, now + HOUR, day);
-    await all(1400, 140, known(70), house(10), soon);
+    await all(TEN, RATE, known(70), house(10), soon);
   });
 
   test("Carts fetch it, and the ruler takes a part", async (t) => {
@@ -319,19 +330,19 @@ describe("Trade with the cities", { concurrency: 4 }, () => {
     assert.equal(sum(cart.loot), 0);
     // Empty carts are busy too.
     const { hold } = cart.para.trade;
-    assert.ok(hold >= 1400 && hold < 1500, String(hold));
+    assert.ok(hold >= TEN && hold < TEN * 1.1, String(hold));
     assert.equal(at(state, 1).carts, free - hold);
     const store = at(await ask(1), 4).res[STONE];
     await reopen(arrive());
     state = await ask(0);
     const [trip] = news(state, "carga");
-    near(trip.paid, 140, 1);
-    near(trip.loot[STONE], 1260, 2);
+    near(trip.paid, TEN / 10, 2);
+    near(trip.loot[STONE], TEN * 0.9, 4);
     assert.deepEqual(state.marches[0].loot, trip.loot);
-    assert.ok(state.comercio.casas[0].stock < 5);
+    assert.ok(state.comercio.casas[0].stock < 10);
     assert.equal(state.comercio.casas[0].paid, trip.paid);
     let ruler = await ask(1);
-    assert.ok(at(ruler, 4).res[STONE] >= store + 139);
+    assert.ok(at(ruler, 4).res[STONE] >= store + TEN / 10 - 1);
     assert.equal(ruler.comercio.gobierno[0].got, trip.paid);
     assert.deepEqual(
       ruler.comercio.gobierno[0].casas.map((c) => [c.user, c.faction, c.shut]),
@@ -373,7 +384,7 @@ describe("Trade with the cities", { concurrency: 4 }, () => {
     near(state.comercio.casas[0].next, Date.now() + 12 * HOUR, 60_000);
     await reopen(arrive());
     state = await ask(0);
-    assert.equal(state.marches[0].loot[STONE] > 1390, true);
+    assert.equal(state.marches[0].loot[STONE] >= TEN - 10, true);
     // Nobody is told of each one.
     assert.deepEqual(news(state, "carga"), []);
     await reopen(arrive());
@@ -425,7 +436,7 @@ describe("Trade with the cities", { concurrency: 4 }, () => {
     let state = await ask(0, seize);
     near(fame(state), 50);
     assert.deepEqual(state.comercio.casas, []);
-    near(news(state, "perdida")[0].loot[STONE], 1400, 2);
+    near(news(state, "perdida")[0].loot[STONE], TEN, 4);
     // Calling them back does not mend it.
     const [army] = state.marches;
     await reopen(known(70));
@@ -515,7 +526,7 @@ describe("Trade with the cities", { concurrency: 4 }, () => {
     await reopen(known(70), house(10));
     const state = await ask(0, { city: CITY, op: "cerrarcasa" });
     assert.deepEqual(state.comercio.casas, []);
-    near(sum(state.marches[0].loot), 1400, 2);
+    near(sum(state.marches[0].loot), TEN, 4);
     await ask(0, { city: CITY, op: "cerrarcasa" }, "No tenés una casa");
   });
 
@@ -546,7 +557,7 @@ describe("Trade with the cities", { concurrency: 4 }, () => {
     near(state.comercio.casas[0].done, Date.now() + 6 * HOUR, 60_000);
     await reopen("DELETE FROM casa", house(5));
     state = await ask(0);
-    near(state.comercio.casas[0].stock, 1400, 2);
+    near(state.comercio.casas[0].stock, TEN, 4);
     state = await ask(1, { casa: 7, city: CITY, op: "gobernar" });
     near(
       state.comercio.gobierno[0].casas[0].shut,
@@ -564,7 +575,7 @@ describe("Trade with the cities", { concurrency: 4 }, () => {
     );
     const state = await ask(0);
     // Five of the ten hours, and two of the days, came before the end.
-    near(state.comercio.casas[0].stock, 700, 2);
+    near(state.comercio.casas[0].stock, TEN / 2, 4);
     near(fame(state), 79);
     assert.deepEqual(state.marches, []);
     assert.equal(state.comercio.casas[0].next, 0);
