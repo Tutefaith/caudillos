@@ -28,6 +28,14 @@ export const rules = async () => {
     blood.rule(op, a, b, c, d, e);
 };
 
+/** What the works of a town bring to the table: what is left, and what its people
+ * eat. The four youngest groups eat less. */
+export const harvest = (rule, { folk, people, rates }) => {
+  const young = folk.slice(0, 4).reduce((a, b) => a + b, 0);
+  const all = rates[0] + (people - young * (1 - rule(131))) * rule(88);
+  return Math.round(all * 1e6) / 1e6;
+};
+
 /** What it costs to go from one cell to another, and through where. */
 export const ways = async () => {
   const { exports: blood } = new WebAssembly.Instance(

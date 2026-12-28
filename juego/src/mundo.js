@@ -1050,8 +1050,8 @@ export function realm({
       ${action}
       ${recruits.length ? reason(TRAINING, t) : ""}
       ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${fmt(t.mouths - t.wagons)} en la tropa.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>` : ""}
-      ${n === BARRACKS && level ? conscription(t) : ""}
       ${recruits.map((k) => recruit(t, k)).join("")}
+      ${n === BARRACKS && level ? conscription(t) : ""}
       ${n === BARRACKS ? dismissal(t) : ""}
       ${n === HOME && !t.city ? `<form data-form="nombrar" class="inline"><input name="name" maxlength="24" minlength="2" required value="${safe(draft.name ?? t.name)}" aria-label="Nombre del pueblo"><button>Renombrar</button></form>` : ""}`;
   }
@@ -1132,10 +1132,15 @@ export function realm({
         : "No quedan hombres para reclutar. Con más casas viene más gente.";
   const levied = () => clamp(draft.leva ?? 1, 1, 50);
   /** The boys, only when there are no men left. */
-  const conscription = (t) =>
-    home.lastResort(t, {
+  const conscription = (t) => {
+    const price = each((r) => rule(8, 2, r, me().faction));
+    return home.lastResort(t, {
+      afford: Math.min(
+        ...price.map((v, r) => (v ? Math.floor(has(t, r) / v) : 50)),
+      ),
       count: levied(),
       least: state.leva,
+      price: priceTag(t, price),
       sure: draft.sure === t.id,
       time: span(
         (rule(9, 2, t.levels[BARRACKS]) *
@@ -1145,6 +1150,7 @@ export function realm({
           pace(),
       ),
     });
+  };
   const options = (chosen) =>
     wares
       .map(
@@ -2337,12 +2343,13 @@ export function realm({
           op: "entrenar",
           town: t.id,
           what: 2,
-          count: Math.min(levied(), callable(t)),
+          count: Number(d.count),
           leva: state.leva,
         },
         () => {
           delete draft.sure;
           delete draft.leva;
+          show();
         },
       );
     else if (d.max) {

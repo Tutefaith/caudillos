@@ -237,7 +237,14 @@ test("La pirámide muestra a todos y marca a la tropa entre los hombres", () => 
 });
 test("La leva dice todo lo que cuesta antes de confirmar", () => {
   const { lastResort } = panels();
-  const ask = { count: 2, least: 14, sure: false, time: "4 min" };
+  const ask = {
+    afford: 50,
+    count: 2,
+    least: 14,
+    price: "110 de alimento",
+    sure: false,
+    time: "4 min",
+  };
   assert.equal(lastResort(town(), ask), "");
   const t = town({ folk: but({ [MEN]: 0 }) });
   const html = lastResort(t, ask),
@@ -245,7 +252,8 @@ test("La leva dice todo lo que cuesta antes de confirmar", () => {
   assert.match(text, /muchachos de 14 a 17\. Hay 5\./);
   assert.match(text, /Solo van de lanceros y tardan el doble/);
   assert.match(text, /El trato con la Iglesia baja 10 puntos/);
-  assert.match(text, /Por 48 h no viene nadie/);
+  assert.match(text, /Por 48 horas no viene nadie.+110 de alimento/);
+  assert.match(lastResort(t, { ...ask, afford: 0 }), /disabled/);
   assert.doesNotMatch(html, /data-do="leva"|<img/);
   const sure = lastResort(t, { ...ask, count: 9, sure: true });
   assert.match(words(sure), /Se van 5 muchachos a la guerra\. No se puede/);
