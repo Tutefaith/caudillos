@@ -8,7 +8,8 @@ export const KNOWN = {
   moderación: "1586527045855477780",
 };
 
-/** The five sides of the game. They give a colour, no permission. */
+/** The five sides of the game. They give a colour, and open the channel of
+ * their own. */
 export const FACTIONS = [
   ["Federales bonaerenses", 0xc0392b, "🔴", "Buenos Aires, con Rosas"],
   ["Federales del Litoral", 0xd9772b, "🟠", "Santa Fe, con Estanislao López"],
@@ -19,7 +20,7 @@ export const FACTIONS = [
 export const FOUNDER = ["Fundador", 0xd8a24a];
 
 // kind: texto, avisos (others can follow it), foro, voz.
-// closed: only the team writes.
+// closed: only the team writes. of: only those with that role see it.
 export const CATEGORIES = [
   {
     name: "Información",
@@ -97,6 +98,15 @@ export const CATEGORIES = [
     ],
   },
   {
+    name: "Facciones",
+    channels: FACTIONS.map(([name]) => ({
+      name: name.toLowerCase().replaceAll(" ", "-"),
+      kind: "texto",
+      of: name,
+      topic: `Solo para ${name}. Acá se arman los planes: ojo, cualquiera puede elegir este rol.`,
+    })),
+  },
+  {
     name: "Equipo",
     channels: [{ name: "moderación", kind: "texto", hidden: true }],
   },
@@ -121,6 +131,7 @@ El mundo sigue aunque no estés. Se juega en el navegador, en compu o celular: *
 🔧 Seguí la cocina en <#taller>
 🗳️ Decidí qué sigue en <#votaciones>
 
+Elegí tu facción en <id:customize> y se te abre su canal.
 Leé <#reglas> y presentate en <#general>.`,
   reglas: `# Reglas
 **1. Peleate en el mapa, no acá.** Se discuten las ideas, no las personas. Nada de insultos, acoso ni discriminación.
