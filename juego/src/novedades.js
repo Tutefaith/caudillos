@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-13",
+    title: "Coordenadas y buscador en el mapa",
+    items: [
+      {
+        title: "Poné un lugar y el mapa va ahí",
+        text: "Cada casillero tiene ahora su X y su Y: los números están en los bordes del mapa. En el buscador ponés las coordenadas, como 120, 85, o el nombre de un lugar que conozcas, y con Enter el mapa se centra ahí. Al tocar un casillero ves sus coordenadas, y con otro toque las copiás para pasárselas a alguien. La idea la trajo un jugador en el Discord.",
+        video: AT + "2026-12-28-13-mapa.mp4",
+        poster: AT + "2026-12-28-13-mapa.jpg",
+        alt: "En el buscador de arriba se escribe cordoba y el mapa se centra en esa ciudad. Después se escribe 136, 197 y el mapa va a ese casillero, con sus números marcados en los bordes.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-12",
     title: "Toda tu tropa en una lista",
     items: [

@@ -3534,7 +3534,7 @@ button.line b {
     left: 46px;
     height: 32px;
   }
-  .charted :is(#r-town, #sources) {
+  .charted #r-town {
     --baja: var(--regla);
   }
   #r-find {
@@ -4086,6 +4086,9 @@ details.pass summary {
 @media (max-width: 860px) and (orientation: portrait) {
   .boarded :is(#riches, #r-find) {
     display: none;
+  }
+  .charted #sources {
+    --baja: var(--regla);
   }
 }
 

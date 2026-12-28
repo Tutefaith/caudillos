@@ -562,14 +562,14 @@ export class Chart {
       size * 1.16,
     );
   }
-  /** Where the scale goes: the corner by the board, or below the date when the
-   * board comes from below. */
+  /** Where the scale goes: the corner by the board, or below the date, the score
+   * and the sources when the board comes from below. */
   ruler(s) {
     const { right, top, tabs } = this.inset,
       wide = rule(s).wide + 16,
       // Next to a column it goes over the tabs: the other corner is for notices.
       x = right ? 8 : Math.round(innerWidth - 8 - wide),
-      y = right ? Math.round(innerHeight - tabs - 8) : top + 72;
+      y = right ? Math.round(innerHeight - tabs - 8) : top + 144;
     return [x, y - 30, x + wide, y];
   }
   /** How far a finger goes, in leagues. */
