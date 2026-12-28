@@ -31,6 +31,10 @@
       "invocation_logs": true
     }
   },
+  // When the double speed world opens, as "2027-01-02T21:00:00-03:00". Empty,
+  // the game says that it opens soon. Its season starts to count that day, so
+  // once it opens this is never touched again.
+  "vars": { "DOMINIOS_DOBLE": "" },
   "ratelimits": [
     {
       "name": "DOMINIOS_LIMIT",

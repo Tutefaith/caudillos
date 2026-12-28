@@ -41,7 +41,7 @@ test("A door tells the days people live, not those of the season", () => {
   const rule = (op, day) => (op === 73 ? 90 : 1810 * 12 + 4 + day),
     sign = { day: 4.2, online: 3, people: 1, mine: null };
   const show = (world, more = {}) =>
-    door(world, { rule, emblem: 0, now: NOW, ...more });
+    door(world, { rule, shield: () => "", emblem: 0, now: NOW, ...more });
   assert.match(show(one, { sign }), /Día 5 de 90/);
   const fast = show(two, { sign });
   assert.match(fast, /Día 3 de 45/);

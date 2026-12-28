@@ -7,12 +7,25 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-2",
+    title: "Las facciones tienen marcador",
+    items: [
+      {
+        title: "Cada ciudad suma para tu facción",
+        text: "Gobernar una ciudad histórica da de 1 a 5 puntos por día, y los últimos tres días, desde Caseros, el triple. Tocá Marcador para ver quién va ganando.",
+        video: AT + "2026-12-28-2-marcador.mp4",
+        poster: AT + "2026-12-28-2-marcador.jpg",
+        alt: "Se abre el marcador: las cinco facciones con sus puntos y sus ciudades, y debajo los caudillos que más puntos dieron.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28",
     title: "La historia, contada por un viejo",
     items: [
       {
         title: "Un abuelo te lee la Crónica",
-        text: "Los treinta y ocho capítulos ya tienen voz, y las palabras aparecen a medida que las dice. Subí el volumen y abrí Crónica en el menú. Con el botón Voz lo hacés callar.",
+        text: "Los capítulos ya tienen voz, y las palabras aparecen a medida que las dice. Subí el volumen y abrí Crónica en el menú. Con el botón Voz lo hacés callar.",
         video: AT + "2026-12-28-voz.mp4",
         poster: AT + "2026-12-28-voz.jpg",
         alt: "El libro abierto en mayo de 1810: junto a la lámina, las palabras van apareciendo al ritmo de la voz.",

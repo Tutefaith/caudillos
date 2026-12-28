@@ -179,10 +179,20 @@ Ninguno está hecho. Todos son chicos, duran lo que dura su capítulo, valen par
 
 Convendría empezar por el bloqueo y la leva: se notan, se entienden solos y son dos números.
 
-## Para decidir: quién gana en Caseros
+## El marcador
+
+De las tres maneras de ganar que hay más abajo se eligió la primera, La Capital. Ya se cuentan los puntos; falta la última página, con los nombres de la facción que ganó.
+
+- Los números están en `reglas/mundo.blood`: la regla 28 dice cuánto pesa cada ciudad; la 75, cuántos puntos da entre dos días de la temporada; la 76, por cuánto se multiplica su peso ese día. El servidor y el navegador usan las mismas.
+- Los días son de temporada. Un mundo al doble de velocidad junta por día real el doble, y en toda la temporada, lo mismo.
+- Nadie se despierta para contar. [servidor/src/marcador.ts](../servidor/src/marcador.ts) anota lo corrido cuando una ciudad cambia de dueño, cuando alguien borra su cuenta o cuando cambia su caudillo. A quien mira se le suma lo que va corriendo.
+- Los puntos quedan en la facción que los ganó, aunque quien los trajo se vaya o cambie de bando.
+- Un mundo que ya estaba en marcha empieza a contar la primera vez que corre con marcador.
+
+## Quién gana en Caseros
 
 1. **La Capital (recomendada).** Cada ciudad histórica da puntos por día a la facción que la tiene. Desde Caseros, los últimos tres días, todas valen el triple. El día 90 la facción con más puntos escribe la última página, con los nombres de sus tres jugadores que más ciudades sostuvieron.
 2. **El Congreso.** El día 87 cada ciudad histórica manda un diputado de la facción que la gobierna. Gana quien junte la mayoría, y las facciones pueden pactar.
 3. **Cada uno por lo suyo.** Tres tablas de personas, sin facción: el pueblo más grande, el que más batallas ganó y el que mejor defendió.
 
-También hay que decidir qué pasa el día 91: si el mundo sigue abierto en 1852, si empieza otro el mismo día y qué se lleva cada jugador. La recomendación es dejarlo abierto una semana para leer el final y arrancar otro, conservando el caudillo y un recuerdo de la partida, pero no los pueblos.
+Falta decidir qué pasa el día 91: si el mundo sigue abierto en 1852, si empieza otro el mismo día y qué se lleva cada jugador. La recomendación es dejarlo abierto una semana para leer el final y arrancar otro, conservando el caudillo y un recuerdo de la partida, pero no los pueblos.

@@ -7,6 +7,7 @@ import {
   Flag,
   Hammer,
   Map as MapIcon,
+  ListOrdered,
   Menu,
   MessageSquare,
   ScrollText,
@@ -174,6 +175,7 @@ export function realm({
   fight,
   menu,
   chronicle,
+  score,
   waiting,
   rig,
   saving,
@@ -218,6 +220,7 @@ export function realm({
       <button id="r-leader" data-tip="Tu caudillo"><span class="pennant"></span></button>
       <label id="r-town"><select aria-label="Asentamiento"></select>${icon(ChevronDown, 15)}</label>
       <div id="r-stock">${GOODS.map((g) => `<div>${tile(g)}<span><b></b><small></small></span><i></i></div>`).join("")}<div>${icon(Users, 18)}<span><b></b><small>tropa</small></span></div></div>
+      <button id="r-score" data-tip="El marcador" aria-label="Marcador" hidden>${icon(ListOrdered, 18)}<span>Marcador</span></button>
       <button id="r-era" data-tip="La crónica" hidden><span></span></button>
       <button id="r-menu" aria-label="Menú">${icon(Menu, 20)}</button>
     </header>
@@ -2112,7 +2115,7 @@ export function realm({
   function dated() {
     const button = root.querySelector("#r-era"),
       era = age();
-    button.hidden = !era;
+    button.hidden = root.querySelector("#r-score").hidden = !era;
     if (!era) return;
     const text = dateOf(rule(70, era.day));
     if (button.textContent !== text) button.firstChild.textContent = text;
@@ -2277,6 +2280,7 @@ export function realm({
   };
   root.querySelector("#r-menu").onclick = menu;
   root.querySelector("#r-era").onclick = chronicle;
+  root.querySelector("#r-score").onclick = score;
   root.querySelector("#r-leader").onclick = () => {
     switchTo("pueblo");
   };
@@ -2377,6 +2381,12 @@ export function realm({
     /** The faction they have in this world. */
     get faction() {
       return state?.faction;
+    },
+    /** The points of each faction, which only travel when they are asked for. */
+    async score() {
+      const { marcador } = await ask({ op: "estado", marcador: true }, true);
+      if (!marcador) throw new Error("El marcador todavía no está listo.");
+      return marcador;
     },
     get leaderLocked() {
       return !!state?.towns.length;

@@ -1,7 +1,6 @@
 // The worlds one can play in. The server says which there are, how fast they go
 // and since when people may enter; this browser remembers the last one it was
 // in. Each world has its own towns, faction, chat and moment of history.
-import { shield } from "./caudillo.js";
 import { dateOf } from "./cronica.js";
 import { civs } from "./game.js";
 
@@ -56,7 +55,7 @@ export const opening = (at) =>
   });
 
 /** One world to choose. `sign` is how it goes, if it is open and answered. */
-export function door(world, { sign, rule, emblem, here, now }) {
+export function door(world, { sign, rule, emblem, here, now, shield }) {
   const { haste, id, name, opens } = world,
     // The days people live, which in a fast world are fewer than its season.
     lasts = Math.round(rule(73) / haste);

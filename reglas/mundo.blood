@@ -75,6 +75,24 @@ fn moment(day: f64) -> f64 {
     from+(to-from)*(day-since)/(until-since)
 }
 
+/// The score of the season. A city gives its weight in points for each day to the
+/// faction of whoever rules it. From the last chapter on, Caseros, it gives more.
+const DECISIVE: f64 = 3.0
+/// How many times its weight a city gives on a day. Nothing once it is over.
+fn stakes(day: f64) -> f64 {
+    if day >= SEASON { 0.0 } else if day >= STARTS[CHAPTERS-1] { DECISIVE } else { 1.0 }
+}
+/// The same, added up from the first day.
+fn worth(day: f64) -> f64 {
+    let d = std.num.max(0.0,std.num.min(SEASON,day))
+    d+(DECISIVE-1.0)*std.num.max(0.0,d-STARTS[CHAPTERS-1])
+}
+/// Points that city n gives between two days, however they are split.
+fn tally(n: f64, from: f64, to: f64) -> f64 {
+    if n < 1.0 || n > CITIES.to_f64() || to <= from { return 0.0 }
+    WEIGHT[n.to_u64()-1]*(worth(to)-worth(from))
+}
+
 fn power(b: f64, n: f64) -> f64 {
     let v: f64 = 1.0
     let i: f64 = 0.0
@@ -477,6 +495,10 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 72 { return if a >= 0.0 && a < CHAPTERS.to_f64() { STARTS[a.to_u64()] } else { SEASON } }
     if op == 73 { return SEASON }
     if op == 74 { return if a >= 0.0 && a < CHAPTERS.to_f64() { DATES[a.to_u64()] } else { 0.0 } }
+    // The score: what city a gives between days b and c, and by how much its
+    // weight counts on day a.
+    if op == 75 { return tally(a,b,c) }
+    if op == 76 { return stakes(a) }
     if op >= 90 && op < 120 { return nations(op,a,b,c,d) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
@@ -616,5 +638,30 @@ test "The years go by without ever going back and the season ends at Caseros" {
         assert STARTS[n]-STARTS[n-1] >= 2.0 && STARTS[n]-STARTS[n-1] <= 5.0
         assert DATES[n] > DATES[n-1]
         assert moment(STARTS[n]) == months(DATES[n])
+    }
+}
+
+test "The score adds up the same however the season is split" {
+    let last = STARTS[CHAPTERS-1]
+    // Buenos Aires for a whole season: its weight every day and the end thrice.
+    assert tally(1.0,0.0,SEASON) == 4.0*(last+3.0*(SEASON-last))
+    assert tally(1.0,0.0,1.0) == 4.0 && tally(3.0,0.0,1.0) == 1.0
+    assert tally(1.0,last,last+1.0) == 12.0
+    assert tally(1.0,last-1.0,last+1.0) == 16.0
+    assert tally(1.0,SEASON,SEASON+50.0) == 0.0
+    assert tally(1.0,SEASON-1.0,SEASON+50.0) == 12.0
+    assert tally(1.0,-5.0,0.0) == 0.0 && tally(1.0,8.0,7.0) == 0.0
+    assert tally(0.0,0.0,SEASON) == 0.0 && tally(37.0,0.0,SEASON) == 0.0
+    assert stakes(0.0) == 1.0 && stakes(last-0.01) == 1.0
+    assert stakes(last) == 3.0 && stakes(SEASON) == 0.0
+    for n in 1..CITIES+1 {
+        let all: f64 = 0.0
+        let day: f64 = 0.0
+        // Steps that never land on the days when something changes.
+        while day < 100.0 {
+            all += tally(n.to_f64(),day,day+0.37)
+            day += 0.37
+        }
+        assert std.f64.abs(all-tally(n.to_f64(),0.0,SEASON)) < 0.000001
     }
 }
