@@ -2039,7 +2039,8 @@ export function realm({
    * a place of one's own. */
   const marchOrders = (m) => {
     const attack = m.kind === "ataque",
-      cart = !!carting(m);
+      // Those that go for what a house has made are still empty.
+      cart = !!carting(m) && !m.para.trade?.hold;
     // Not if they lost their town, or fought their way through an outpost.
     const same = state.towns.some(
       (o) => o.id === m.origin && o.x === m.fx && o.y === m.fy,
