@@ -601,7 +601,9 @@ function factions(people: Folk[]) {
 
 /** Everything else the owner of the game sees in the panel. */
 export const metrics = (env: Bindings, fresh: boolean, realm: Realm) =>
-  lately("metricas", MINUTE, fresh, () => measure(env, fresh));
+  lately(`metricas ${realm.id}`, MINUTE, fresh, () =>
+    measure(env, fresh, realm)
+  );
 
 async function measure(env: Bindings, fresh: boolean, realm: Realm) {
   const db = env.DOMINIOS_DB;

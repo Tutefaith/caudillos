@@ -46,6 +46,7 @@ const MENTIONS = 20;
 /** People one message may name, and one person every ten minutes. */
 const NAMES = 3;
 const CALLS = 12;
+const REALM = /^[a-z]+$/;
 const START = /^\w{2,20}$/;
 const WHO = new Set(["todos", "aliados", "nadie"]);
 
@@ -191,7 +192,7 @@ export const called = (text: string) => [
 ];
 /** The side of `p` in a world, as a column. The first is in their own row. */
 const side = (at: string) =>
-  /^[a-z]+$/.test(at)
+  REALM.test(at)
     ? `COALESCE((SELECT faction FROM side WHERE person=p.id AND world='${at}'),p.faction) AS faction`
     : "p.faction";
 const seat = (socket: WebSocket): Person =>
@@ -298,7 +299,12 @@ export class Charla {
   // Coming and going ----------------------------------------------------------
 
   private enter(request: Request) {
-    const { at = "", caudillo, id, user }: Guest = JSON.parse(
+    const {
+      at = "",
+      caudillo,
+      id,
+      user,
+    }: Guest = JSON.parse(
       decodeURIComponent(request.headers.get("x-seat") ?? "null")
     );
     const name = clean(`${caudillo.first} ${caudillo.last}`);
@@ -557,8 +563,7 @@ export class Charla {
       .flatMap((user) => this.find(user, person.at) ?? [])
       .filter(
         (p) =>
-          p.id !== person.id &&
-          (isWorld(where) || p.faction === person.faction)
+          p.id !== person.id && (isWorld(where) || p.faction === person.faction)
       );
     if (all.length > NAMES) {
       refuse(`Podés nombrar hasta ${NAMES} personas por mensaje.`);
@@ -802,12 +807,16 @@ export class Charla {
       next.world,
       person.id
     );
-    const { letters: who, mentions: named, world } = next;
     for (const tab of this.ctx.getWebSockets(person.id)) {
       // Each page may be at another world.
-      const there = { ...seat(tab), letters: who, mentions: named, world };
+      const there: Person = {
+        ...seat(tab),
+        letters: next.letters,
+        mentions: next.mentions,
+        world: next.world,
+      };
       tab.serializeAttachment(there);
-      if (world === person.world) {
+      if (next.world === person.world) {
         this.tell(tab, { settings: this.settings(there), t: "ajustes" });
       } else {
         this.welcome(tab, there);
