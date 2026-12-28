@@ -275,6 +275,8 @@ gh workflow run caudillos.yml -R ataschz/me
 
 **Para anunciar una novedad:** agregá la actualización al principio de `UPDATES` en [juego/src/novedades.js](juego/src/novedades.js), con la fecha como `id`, y dejá los videos y sus imágenes en [juego/public/caudillos/novedades](juego/public/caudillos/novedades). Cada video va en mp4 H.264 de 960×540, sin sonido, de 4 a 8 segundos y hasta 900 KB; la imagen, en JPEG de hasta 60 KB. Una prueba lo comprueba. El sitio no sirve archivos por partes, algo que Safari exige para los videos, así que el juego los baja enteros y los reproduce desde la memoria.
 
+**Para poner un aviso en la tarjeta de abajo a la derecha:** agregá una entrada al principio de `NOTICES` en [juego/src/tarjeta.js](juego/src/tarjeta.js), con un `id` que no se haya usado, un título, un texto corto y, si hace falta, una acción: `href` abre un enlace en otra pestaña y `open: "novedades"` abre las Novedades. Cada uno lo ve hasta que lo cierra, y uno nuevo aparece aunque antes se hayan cerrado otros.
+
 ### La portada
 
 Quien entra a caudillos.xyz sin una sesión abierta ve la portada, que cuenta de qué se trata. Con la sesión abierta ve el juego. Está en [juego/portada](juego/portada): HTML y CSS, sin el motor ni los dibujos del juego, y se lee también sin JavaScript.

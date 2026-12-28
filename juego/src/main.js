@@ -69,6 +69,7 @@ import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
 import { scoreboard } from "./marcador.js";
 import { newsroom } from "./novedades.js";
+import { noticeCard } from "./tarjeta.js";
 import { Rig } from "./camara.js";
 import {
   World,
@@ -1211,6 +1212,7 @@ const realm = openRealm({
   saving: () => saving,
   idle: () => performance.now() - touched,
 });
+noticeCard({ icon, doors: { novedades: () => news.open() } });
 /** The score of the season. */
 const table = scoreboard({
   modal,
@@ -1879,7 +1881,10 @@ window.onkeydown = (e) => {
   const idx = k.length === 1 ? "qertyu".indexOf(k) : -1;
   if (idx >= 0) hotkeys[idx]?.run(e);
 };
-window.onkeyup = (e) => keys.delete((e.key ?? "").toLowerCase());
+// Returning what `delete` says would keep the space bar from pressing buttons.
+window.onkeyup = (e) => {
+  keys.delete((e.key ?? "").toLowerCase());
+};
 window.onpointercancel = window.onblur = () => {
   edge = [0, 0];
   previewIds = null;

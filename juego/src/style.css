@@ -3843,3 +3843,104 @@ details.pass summary {
 #dialog [data-ending] {
   margin-bottom: 16px;
 }
+
+/* The card with notices, docked to the board. Only over the town and the map,
+   and never with something else to attend to. */
+#tarjeta {
+  position: absolute;
+  right: 312px;
+  bottom: 76px;
+  width: 268px;
+  padding: 2px 14px 14px;
+  background: var(--panel);
+  border-left: 3px solid var(--divisa);
+  box-shadow: 0 1px 7px #0007;
+  pointer-events: auto;
+}
+.landing #tarjeta,
+#realm:has(:is(#news, #talk):not([hidden])) #tarjeta,
+body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
+  display: none;
+}
+#tarjeta.chica {
+  width: auto;
+  padding: 0;
+}
+#tarjeta header {
+  display: flex;
+  align-items: center;
+  margin-right: -14px;
+}
+#tarjeta h2 {
+  flex: 1;
+  padding: 6px 0;
+}
+#tarjeta header button,
+#tarjeta.chica button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--apagado);
+}
+#tarjeta button:not(.go):hover {
+  color: var(--hueso);
+}
+#tarjeta p {
+  font-size: 13px;
+  color: #d3c9b5;
+}
+#tarjeta .go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: var(--hueso);
+  color: var(--tinta);
+  border-radius: 3px;
+  font-weight: 700;
+  text-decoration: none;
+}
+#tarjeta .go:hover {
+  background: #fff;
+}
+#tarjeta a:focus-visible {
+  outline: 2px solid var(--hueso);
+  outline-offset: 2px;
+}
+#tarjeta .next {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: 0 0 -14px auto;
+  font-size: 13px;
+  color: var(--apagado);
+}
+@media (max-width: 860px) and (orientation: landscape) {
+  #tarjeta {
+    right: 270px;
+  }
+}
+@media (max-width: 860px) and (orientation: portrait) {
+  /* On top of the sheet. With something chosen there is no room for both. */
+  #tarjeta {
+    right: env(safe-area-inset-right, 0px);
+    bottom: calc(68px + var(--tablero, 32%));
+    width: 248px;
+    padding: 0 12px 12px;
+  }
+  #tarjeta h2 {
+    font-size: 18px;
+  }
+  #tarjeta header {
+    margin-right: -12px;
+  }
+  .boarded #tarjeta {
+    display: none;
+  }
+}

@@ -1,0 +1,123 @@
+// A small card in the corner of the town and the map, for whatever is worth
+// telling players without stopping them. It never leaves the game.
+import { ChevronRight, ExternalLink, Megaphone, Minus, X } from "lucide";
+import { DISCORD } from "./accounts.js";
+
+/** Newest first. Each id is used once: it is what the browser remembers.
+ * `action` is optional: `href` opens a page outside the game in another tab,
+ * and `open` something of the game, by the name it has in main.js. */
+export const NOTICES = [
+  {
+    id: "discord",
+    title: "Sumate al Discord",
+    text: "Armá alianzas, avisá errores y proponé ideas.",
+    action: {
+      label: "Entrar al Discord",
+      href: DISCORD,
+    },
+  },
+];
+
+const KEY = "caudillos-avisos",
+  CLOSED = "cerrado",
+  SMALL = "chico";
+/** What was done with each notice: closed, made small or nothing yet. */
+export function recall(store) {
+  try {
+    const kept = JSON.parse(store().getItem(KEY));
+    return Object.fromEntries(
+      Object.entries(kept ?? {}).filter(([, v]) => v === CLOSED || v === SMALL),
+    );
+  } catch {
+    return {};
+  }
+}
+/** A browser that cannot remember only forgets when the page is left. */
+function keep(store, marks) {
+  try {
+    store().setItem(KEY, JSON.stringify(marks));
+  } catch {}
+  return marks;
+}
+/** The ones still to be shown, newest first. */
+export const standing = (notices, marks) =>
+  notices.filter((n) => marks[n.id] !== CLOSED);
+/** Small only while there is nothing that arrived after making it so. */
+export const tucked = (notices, marks) =>
+  standing(notices, marks).every((n) => marks[n.id] === SMALL);
+export const close = (id, marks, store) =>
+  keep(store, { ...marks, [id]: CLOSED });
+/** Makes the card small, or big again, with everything it has. */
+export function shrink(small, notices, marks, store) {
+  const next = { ...marks };
+  for (const { id } of standing(notices, marks))
+    if (small) next[id] = SMALL;
+    else delete next[id];
+  return keep(store, next);
+}
+
+/** Puts the card next to the board. `doors` are the things of the game that a
+ * notice can open. The styles decide where it goes and when it is in the way. */
+export function noticeCard({
+  icon,
+  doors = {},
+  notices = NOTICES,
+  store = () => localStorage,
+}) {
+  const board = document.querySelector("#board"),
+    card = document.createElement("aside");
+  let marks = recall(store),
+    at = 0;
+  card.id = "tarjeta";
+  card.setAttribute("aria-label", "Avisos");
+  board.before(card);
+  // On a phone it rests on the board, which is as tall as what it tells.
+  new ResizeObserver(() =>
+    card.style.setProperty("--tablero", board.offsetHeight + "px"),
+  ).observe(board);
+
+  /** `focus` is the button to go on from, once the one pressed is gone. */
+  function draw(focus) {
+    const list = standing(notices, marks),
+      small = tucked(notices, marks);
+    at = list.length ? at % list.length : 0;
+    card.hidden = !list.length;
+    card.className = small ? "chica" : "";
+    if (!list.length) return card.replaceChildren();
+    const { title, text, action } = list[at];
+    card.innerHTML = small
+      ? `<button type="button" data-do="show" aria-label="Ver avisos" data-tip="Avisos">${icon(Megaphone, 20)}</button>`
+      : `<header><h2>${title}</h2><button type="button" data-do="hide" aria-label="Minimizar">${icon(Minus, 18)}</button><button type="button" data-do="close" aria-label="Cerrar este aviso">${icon(X, 18)}</button></header>
+      <p>${text}</p>
+      ${
+        !action
+          ? ""
+          : action.href
+            ? `<a class="go" href="${action.href}" target="_blank" rel="noopener">${action.label}${icon(ExternalLink, 16)}</a>`
+            : `<button type="button" class="go" data-do="open">${action.label}</button>`
+      }
+      ${list.length > 1 ? `<button type="button" class="next" data-do="next" aria-label="Aviso ${at + 1} de ${list.length}. Ver el siguiente">${at + 1} de ${list.length}${icon(ChevronRight, 16)}</button>` : ""}`;
+    if (focus)
+      card
+        .querySelector(`[data-do="${focus}"]`)
+        ?.focus({ preventScroll: true });
+  }
+  card.onclick = (e) => {
+    const what = e.target.closest("[data-do]")?.dataset.do;
+    if (!what) return;
+    const notice = standing(notices, marks)[at];
+    if (what === "open") return doors[notice.action.open]?.();
+    if (what === "next") at++;
+    else if (what === "close") {
+      marks = close(notice.id, marks, store);
+      at = 0;
+    } else {
+      marks = shrink(what === "hide", notices, marks, store);
+      at = 0;
+      // The hint of the button that has just gone.
+      document.querySelector("#tooltip").hidden = true;
+    }
+    draw({ hide: "show", show: "hide" }[what] ?? what);
+  };
+  draw();
+}
