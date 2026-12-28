@@ -209,6 +209,20 @@ test("Google opens new accounts and the ones from before", async (t) => {
   await later.google("333");
   assert.equal((await later.call("session")).user, third.name);
 
+  // Whoever gives up halfway can link that same Google to what they have.
+  const fourth = { name: "Cuarta", password: randomBytes(18).toString("hex") };
+  const regret = browser(mf);
+  await regret.google("666");
+  await regret.call("logout", { name: "nadie" });
+  assert.equal(await count('"user" WHERE username IS NULL'), 0);
+  assert.equal((await regret.call("session")).naming, undefined);
+  await regret.call("register", fourth);
+  assert.equal(
+    await regret.google("666", "vincular", { name: fourth.name }),
+    `${origin}/?google=vinculada`
+  );
+  await regret.call("delete", fourth);
+
   // The way back only serves whoever began the trip, and once.
   const thief = browser(mf);
   const honest = browser(mf);

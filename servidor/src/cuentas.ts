@@ -820,7 +820,14 @@ async function newcomer(
     return reply({ google: true, naming: true, user: null });
   }
   if (action === "logout") {
-    return leaveAccount(env, auth, action, input, headers, id);
+    // Nothing of theirs is worth keeping, and it would hold their Google until
+    // the next sweep: they could not link it to the account they have.
+    const gone = await auth.api
+      .deleteUser({ body: {}, headers, returnHeaders: true })
+      .catch(() => null);
+    return gone
+      ? reply({ user: null }, 200, gone.headers)
+      : leaveAccount(env, auth, action, input, headers, id);
   }
   if (action === "nombre") {
     if (!(await christen(db, id, input.name))) {

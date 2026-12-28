@@ -37,7 +37,7 @@ function returned() {
   if (reason === "access_denied")
     return "No se completó el ingreso con Google.";
   if (reason?.startsWith("account_already_linked"))
-    return "Ese Google ya pertenece a otra cuenta del juego.";
+    return "Ese Google ya está en otra cuenta, o quedó un ingreso sin terminar. Cerrá sesión, tocá Continuar con Google y elegí «Ya tengo una cuenta».";
   return "No se pudo entrar con Google. Probá de nuevo.";
 }
 
@@ -216,9 +216,17 @@ export function playerAccounts({
        ${old ? '<label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>' : ""}
        <button class="primary" type="submit">${old ? "Vincular y entrar" : "Empezar"}</button>
       </form>
-      <div class="links"><button id="other-way">Volver</button></div>`,
+      <div class="links"><button id="other-way">Volver</button>${old ? '<button id="forgot">Olvidé mi contraseña</button>' : ""}</div>`,
     );
     $("#other-way").onclick = arrival;
+    // They change it first, and link Google once they are in.
+    if (old)
+      $("#forgot").onclick = () =>
+        run(async () => {
+          await request("logout", { name: "nadie" });
+          nameless = false;
+          form("recover");
+        });
     $("#player-form").onsubmit = (e) => {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.currentTarget));
