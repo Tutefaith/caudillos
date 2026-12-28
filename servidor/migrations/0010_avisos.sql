@@ -1,0 +1,11 @@
+CREATE TABLE aviso (
+  endpoint TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  ataque INTEGER NOT NULL,
+  obra INTEGER NOT NULL,
+  galpon INTEGER NOT NULL,
+  at INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX aviso_user ON aviso (user_id);

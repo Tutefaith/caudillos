@@ -21,8 +21,8 @@
     { "pattern": "caudillos.xyz", "custom_domain": true },
     { "pattern": "www.caudillos.xyz", "custom_domain": true }
   ],
-  // A copy of the world, every night.
-  "triggers": { "crons": ["17 7 * * *"] },
+  // A copy of the world, every night, and a look at the stores that fill up.
+  "triggers": { "crons": ["17 7 * * *", "*/10 * * * *"] },
   "workers_dev": false,
   "preview_urls": false,
   "observability": {

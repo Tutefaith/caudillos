@@ -108,6 +108,15 @@ Los jugadores hablan en **Mundo**, en su **Facción** o en privado, de a dos. To
 
 En **Ajustes de la charla** cada uno elige si participa en Mundo, si lo pueden nombrar ahí y quién le escribe en privado: todos, solo aliados o nadie. Un aliado es alguien de la misma facción o alguien a quien ya le escribió en los últimos 30 días. El servidor hace cumplir esas reglas. Los mensajes se borran a los 30 días.
 
+### Avisos en el celular
+
+Quien quiere se entera con el juego cerrado de tres cosas: sale un **ataque** hacia un pueblo o un puesto suyo, termina una **obra** o se llena un **galpón**. Se activan en el menú, en **Avisos en el celular**, y cada equipo elige los suyos. Andan en Android, en computadoras y en iPhone desde iOS 16.4, si el juego está agregado a la pantalla de inicio.
+
+- **Ataques:** suenan cuando el ejército sale o cambia de rumbo, con la hora de llegada. Si el mismo jugador insiste con el mismo lugar, una vez cada diez minutos.
+- **Obras y galpones:** no suenan si tenés el juego a la vista. Los galpones se miran cada diez minutos, y cada pueblo avisa como mucho una vez cada seis horas.
+
+Son notificaciones web push, sin otra empresa en el medio: el servidor le habla directo al navegador de cada uno (Google, Apple, Mozilla o Microsoft), y el texto viaja cifrado hasta el equipo. El cifrado está en [sobre.ts](servidor/src/sobre.ts), qué se manda y a quién en [avisos.ts](servidor/src/avisos.ts), y lo que corre en el navegador en [avisos.js](juego/public/avisos.js). La clave que firma sale de `DOMINIOS_AUTH_SECRET`, así que no hay otro secreto que cuidar; si ese cambia, cada equipo se vuelve a anotar solo al abrir el juego.
+
 ### La Crónica
 
 Cada mundo empieza el 25 de mayo de 1810 y llega a febrero de 1852, a la batalla de Caseros, en noventa días. La fecha se ve arriba, junto al escudo. Cada dos o tres días se abre un capítulo de un libro que cuenta cómo se formó el país, con pinturas y grabados de época, y lo lee la voz de un viejo. Los anteriores quedan en **Crónica**, en el menú. Cada capítulo cambia una cosa mientras dura, igual para todos: con el cruce de los Andes se marcha más rápido en Cuyo y Chile, con el bloqueo francés la pulpería paga peor. Lo que sigue después de Caseros llegará en otras entregas. Las fuentes, las láminas y la voz están explicadas en [docs/historia.md](docs/historia.md).
@@ -148,7 +157,7 @@ El nombre del objeto de la primera temporada (`virreinato-2`, `virreinato-doble`
 
 La lista está en [mundos.ts](servidor/src/mundos.ts). Para abrir el segundo, poné la fecha en `DOMINIOS_DOBLE`, en [wrangler.jsonc](servidor/wrangler.jsonc), y publicá: hasta ese momento el juego anuncia cuándo abre. Su temporada empieza a contar ese día, así que después no se cambia.
 
-El calendario todavía no cambia otras reglas, y no hay alianzas ni avisos fuera del juego.
+El calendario todavía no cambia otras reglas, y no hay alianzas.
 
 ## Tu caudillo
 

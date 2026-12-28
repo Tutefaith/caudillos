@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-91",
+    title: "Avisos en el celular",
+    items: [
+      {
+        title: "Enterate con el juego cerrado",
+        text: "Ahora el juego te puede avisar cuando sale un ataque hacia un pueblo tuyo, termina una obra o se llena el galpón. Se activa en el menú, en Avisos en el celular, y elegís cuáles recibir. En iPhone, primero agregá el juego a la pantalla de inicio. Fue idea de un jugador, en Discord.",
+        video: AT + "2026-12-28-91-avisos.mp4",
+        poster: AT + "2026-12-28-91-avisos.jpg",
+        alt: "En el menú se toca Avisos en el celular, se activan y quedan marcados ataques, obras y galpones. Después se desmarca galpones.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-8",
     title: "La Iglesia, un poder sin ejército",
     items: [
