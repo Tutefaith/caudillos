@@ -15,6 +15,16 @@ import {
   whereabouts,
 } from "./camino";
 import { census, DEEDS, deed, type Rows, recall, sheet, weigh } from "./censo";
+import {
+  FAIR,
+  FORTUNE,
+  FORTUNES,
+  type Fortune,
+  Fortunes,
+  ON,
+  OVER,
+  TOLD,
+} from "./ciudades";
 import type { Bindings } from "./cuentas";
 import { Church, FAITHFUL, type Mission } from "./iglesia";
 import { SCORE, Score, seasonDay } from "./marcador";
@@ -286,8 +296,12 @@ interface March {
   play: number;
   /** The way it follows. Those who left before the roads have none. */
   trip: {
+    /** The trouble of a city that this load is meant for. */
+    aid?: number;
     /** One of the loads that leave again and again. Nobody is told of each. */
     auto?: boolean;
+    /** The fair where it is going to be sold, and what to bring back. */
+    fair?: { event: number; take: number };
     /** Somebody who goes back as soon as they rest. */
     mail?: boolean;
     /** Milliseconds that each cell of open ground takes. */
@@ -354,6 +368,8 @@ interface Battle {
   town: number;
   /** What they carried, and where they were going if this was on their way. */
   trip: {
+    /** Defenders who are in the town but not at their post. */
+    apart?: Troops;
     loot?: Goods;
     /** Warriors who were caught on their way home, with what they took. */
     prey?: { camp: number; loot: Goods; troops: Army; victim?: number };
@@ -483,6 +499,10 @@ const leads = (route: Route | undefined, { x, y }: Town) =>
 const readPass = (value: unknown): Manner =>
   WAYS.find((way) => way === value) ?? "pagar";
 
+/** Carts with something for a city, and not for a post. */
+const forCity = ({ kind, trip }: March) =>
+  kind === "abasto" && Boolean(trip.aid || trip.fair);
+
 /** Levels of the works that give each of the goods. */
 const crops = ({ land, levels }: Pick<Town, "land" | "levels">) =>
   goods((r) => sum(levels.filter((_, i) => workOf(land, i) === YIELDS[r])));
@@ -545,6 +565,7 @@ ${SCORE}
 ${PACT}
 ${BOND}
 ${FAITHFUL}
+${FORTUNE}
 DROP TABLE IF EXISTS mudanza;
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
 ${DEEDS}
@@ -732,6 +753,7 @@ export class Mundo {
   private readonly env: Bindings;
   private readonly peoples: Peoples;
   private readonly church: Church;
+  private readonly fortunes: Fortunes;
 
   constructor(ctx: DurableObjectState, env: Bindings) {
     this.ctx = ctx;
@@ -758,9 +780,11 @@ export class Mundo {
     };
     this.peoples = new Peoples(host);
     this.church = new Church(host);
+    this.fortunes = new Fortunes(host, CITIES, !env.DOMINIOS_SUERTE);
     ctx.storage.transactionSync(() => this.modernize());
     recall(this.sql, dayOf(Date.now()));
     this.seed();
+    this.fortunes.begin(Date.now(), this.began);
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -815,6 +839,7 @@ export class Mundo {
     this.score.drop();
     this.reign.drop();
     this.church.drop();
+    this.fortunes.drop();
     this.peoples.drop();
     this.start = undefined;
     this.news.clear();
@@ -1287,7 +1312,10 @@ export class Mundo {
         first = { id: String(id), kind: "gate", t };
       }
     }
-    return first;
+    const turn = this.fortunes.due();
+    return turn && (!first || turn.t < first.t)
+      ? { id: String(turn.id), kind: "city", t: turn.t }
+      : first;
   }
 
   /** Everything that came due, in the order it happened. */
@@ -1329,6 +1357,8 @@ export class Mundo {
       this.pass(Number(id), t);
     } else if (kind === "convoy") {
       this.loadUp(Number(id), t);
+    } else if (kind === "city") {
+      this.befall(Number(id), t);
     } else if (kind === "fate") {
       this.visit(id, t);
     } else {
@@ -1413,10 +1443,13 @@ export class Mundo {
         )
       );
     });
+    const works = this.fortunes.works(town.city);
+    const meat = built(HIDES).length ? gives[HIDES] * rule(48) : 0;
     return {
-      gives,
-      meat: built(HIDES).length ? Math.floor(gives[HIDES] * rule(48)) : 0,
-      sky: this.dryness(town, land),
+      gives: works < 1 ? goods((r) => Math.floor(gives[r] * works)) : gives,
+      meat: Math.floor(meat * works),
+      // The worst of the two: a harvest is not lost twice.
+      sky: Math.min(this.dryness(town, land), this.fortunes.harvest(town.city)),
     };
   }
 
@@ -1434,7 +1467,9 @@ export class Mundo {
     const player = this.player(town.owner);
     const dependents = this.dependents(town);
     const land = this.tilled(town, player);
-    const life = { ...land, ...dependents, gone: [0, 0, 0, 0] };
+    const barred = Math.max(town.barred, this.fortunes.barred(town.city));
+    const calm = Math.max(town.calm, this.fortunes.calm(town.city));
+    const life = { ...land, ...dependents, barred, calm, gone: [0, 0, 0, 0] };
     if (!player) {
       town.at = Math.max(town.at, at);
       return { ...life, rates: nothing() };
@@ -1443,7 +1478,7 @@ export class Mundo {
     const { mouths, ...now } = dwell({
       ...land,
       ...dependents,
-      barred: (town.barred - town.at) / beat,
+      barred: (barred - town.at) / beat,
       clock: 1 - (town.at % beat) / beat,
       folk: town.folk,
       guard: town.troops.slice(0, 3) as Troops,
@@ -1451,7 +1486,7 @@ export class Mundo {
       hours: Math.max(0, at - town.at) / beat,
       levels: crops(town),
       limit: rule(4, town.levels[STORE]),
-      patience: (Math.max(town.calm, player.shield) - town.at) / beat,
+      patience: (Math.max(calm, player.shield) - town.at) / beat,
       people: town.people,
       room: roomOf(town),
       stock: town.res,
@@ -1811,6 +1846,12 @@ export class Mundo {
         break;
       case "cambiar":
         this.exchange(player, mine(), order, now);
+        break;
+      case "socorrer":
+        this.succour(player, mine(), order, now);
+        break;
+      case "feriar":
+        this.toFair(player, mine(), order, now);
         break;
       case "ofrecer":
         this.propose(player, mine(), order, now);
@@ -2372,6 +2413,9 @@ export class Mundo {
   ) {
     const side = this.player(march.owner)?.leader.faction;
     const { auto, paid, pass, prey } = march.trip ?? {};
+    // On the way back the carts are not for anybody else.
+    const { aid, fair } =
+      (march.kind === "abasto" ? march.trip : undefined) ?? {};
     // Whoever goes after somebody already counted the times they live in.
     const pace = prey
       ? plain
@@ -2404,7 +2448,9 @@ export class Mundo {
           back?.lasts ?? Math.round((cost * pace * 1000) / this.haste)
         ),
       JSON.stringify({
+        aid,
         auto,
+        fair,
         mail: back?.mail,
         pace: Math.round((pace * 1000) / this.haste),
         paid,
@@ -4419,12 +4465,16 @@ export class Mundo {
     if (!town.levels[SHOP]) {
       refuse("Necesitás un mercado.");
     }
-    const rate = rule(
+    const usual = rule(
       81,
       town.levels[SHOP],
       this.dayAt(now),
       this.reign.customs(player, now)
     );
+    const rate =
+      this.fortunes.on(town.city)?.kind === FAIR
+        ? Math.max(usual, rule(167))
+        : usual;
     this.pay(town, only(give, amount));
     town.res[take] = Math.max(
       town.res[take],
@@ -4773,6 +4823,10 @@ export class Mundo {
       return;
     }
     this.account(march, now);
+    if (forCity(march)) {
+      this.unloadAt(player, march, now);
+      return;
+    }
     const post = target ? undefined : this.postAt(march.x, march.y);
     if (march.kind === "chasqui") {
       this.dismount(player, march, now);
@@ -4813,13 +4867,15 @@ export class Mundo {
 
   /** Nobody is there to unload the carts, so they come back as they went. */
   private turnBack(player: Player, march: March, now: number) {
-    const home = this.townsOf(player.id).find((t) => t.id === march.origin);
+    const towns = this.townsOf(player.id);
+    const home = towns.find((t) => t.id === march.origin) ?? towns[0];
     if (home) {
-      const { x, y } = home;
+      const { id: origin, x, y } = home;
       const back = {
         fx: march.x,
         fy: march.y,
         kind: "comercio" as const,
+        origin,
         x,
         y,
       };
@@ -4961,6 +5017,16 @@ export class Mundo {
     }
     if (march.kind === "chasqui") {
       this.whistle(march, now);
+      return;
+    }
+    if (forCity(march)) {
+      if (this.town(march.origin)?.owner !== player.id) {
+        refuse("El pueblo de donde salieron ya no es tuyo.");
+      }
+      this.recount(march, now);
+      this.untrack(march.id);
+      const next = this.giveUp(player, march, now);
+      this.unload(player.id, march.id, now, next);
       return;
     }
     if (!(march.kind === "ataque" || march.kind === "refuerzo")) {
@@ -5166,8 +5232,13 @@ export class Mundo {
         town.troops = [...this.garrison(town.city), 0] as Army;
         town.res = this.coffers(town.city);
       }
-      battle.foe = this.defenders(town);
+      const all = this.defenders(town);
+      battle.foe = this.fortunes.steady(town.city, all);
       battle.foeowner = town.owner;
+      const apart = all.map((n, k) => n - battle.foe[k]) as Troops;
+      if (sum(apart)) {
+        battle.trip = { ...battle.trip, apart };
+      }
       const chief = this.player(town.owner);
       if (chief && chief.home === town.id && chief.healed <= now) {
         battle.foehero = 1;
@@ -5187,8 +5258,9 @@ export class Mundo {
     battle.since = now;
     battle.until = now + FIGHT_LIMIT;
     this.sql.exec(
-      "UPDATE battle SET foe=?, foeowner=?, foehero=?, since=?, until=? WHERE id=?",
+      "UPDATE battle SET foe=?, trip=?, foeowner=?, foehero=?, since=?, until=? WHERE id=?",
       JSON.stringify(battle.foe),
+      JSON.stringify(battle.trip),
       battle.foeowner,
       battle.foehero,
       battle.since,
@@ -5336,6 +5408,7 @@ export class Mundo {
     if (battle.foeowner && !outsider(battle.foeowner)) {
       this.report(battle.foeowner, now, {
         ...common,
+        apart: battle.trip.apart,
         nursed: parish.nursed,
         spoils:
           common.raid && town && !outcome.won
@@ -5359,6 +5432,8 @@ export class Mundo {
   /** What both sides read about a battle, whoever they are. */
   private tale(battle: Battle, outcome: Outcome) {
     return {
+      crisis:
+        battle.trip.apart && this.fortunes.last(rule(14, battle.x, battle.y)),
       foe: battle.foe,
       foeHero: battle.foehero > 0,
       foeHeroFell: battle.foehero > 0 && !outcome.foeHero,
@@ -5456,6 +5531,7 @@ export class Mundo {
     now: number
   ) {
     town.rest = now;
+    const saved = this.spared(battle, town);
     if (outcome.won && !conquered) {
       const taken = this.plunder(battle, town, outcome, now);
       town.res = town.res.map((v, r) => v - taken[r]) as Goods;
@@ -5507,7 +5583,26 @@ export class Mundo {
     }
     this.store(town);
     if (conquered) {
+      this.pullOut(chief, saved, town, now);
       this.redirect(town, now);
+    }
+  }
+
+  /** Those who were not at their post, and did not fight. */
+  private spared({ trip }: Battle, town: Town): Army {
+    const apart = trip.apart ?? [0, 0, 0];
+    return [...apart.map((n, k) => Math.min(n, town.troops[k])), 0] as Army;
+  }
+
+  /** They lose their city, but not one of them. */
+  private pullOut(
+    chief: Player | undefined,
+    troops: Army,
+    { id: origin, x, y }: Town,
+    now: number
+  ) {
+    if (chief && sum(troops)) {
+      this.goHome(chief, { hero: 0, origin, x, y }, troops, nothing(), now);
     }
   }
 
@@ -6382,6 +6477,246 @@ export class Mundo {
     }
   }
 
+  // The cities ------------------------------------------------------------------
+
+  /** Something begins or ends in a city, or fate looks for the next one. */
+  private befall(id: number, now: number) {
+    const fortune = this.fortunes.find(id);
+    if (!fortune) {
+      const parched = new Set(
+        this.rows<Happening>("SELECT * FROM happening WHERE kind='sequia'").map(
+          (h) => h.province
+        )
+      );
+      const next = this.fortunes.draw(
+        now,
+        (at) => this.dayAt(at),
+        (city) => parched.has(province(rule(22, city, 0), rule(22, city, 1)))
+      );
+      if (next) {
+        this.proclaim(next, now);
+      }
+      return;
+    }
+    const [town] = this.rows<Town>(
+      "SELECT * FROM town WHERE city>0 AND city=?",
+      fortune.city
+    );
+    if (town) {
+      this.settle(town, now);
+    }
+    this.fortunes.turn(fortune);
+    this.proclaim(fortune, now);
+  }
+
+  /** Tells whoever rules a city, and later also those who helped and those who
+   * live nearby. They only read what everybody can see on the map. */
+  private proclaim(fortune: Fortune, now: number) {
+    const { city, got, kind, need, since, stage, until } = fortune;
+    const heard = new Map<string, "ayudo" | "cerca" | "manda">();
+    if (stage !== TOLD) {
+      const [x, y] = [rule(22, city, 0), rule(22, city, 1)];
+      for (const town of this.rows<Pick<Town, "x" | "y"> & { owner: string }>(
+        "SELECT owner, x, y FROM town WHERE owner IS NOT NULL"
+      )) {
+        if (Math.hypot(town.x - x, town.y - y) <= rule(166, 1)) {
+          heard.set(town.owner, "cerca");
+        }
+      }
+      for (const { owner } of this.fortunes.helpers(fortune)) {
+        heard.set(owner, "ayudo");
+      }
+    }
+    const [town] = this.rows<Town>(
+      "SELECT * FROM town WHERE city>0 AND city=?",
+      city
+    );
+    if (town?.owner) {
+      heard.set(town.owner, "manda");
+    }
+    const news = {
+      city,
+      cut: need > 0 && got >= need,
+      kind: "ciudad",
+      place: CITY_NAMES[city - 1],
+      since,
+      stage: ["anuncio", "empieza", "termina"][stage],
+      until,
+      what: kind,
+    };
+    for (const [owner, role] of heard) {
+      this.report(owner, now, { ...news, role });
+    }
+    if (stage === ON) {
+      this.note(`evento:${FORTUNES[kind]}`, now);
+    } else if (stage === OVER && news.cut) {
+      this.note("evento:socorrida", now);
+    }
+  }
+
+  /** What an order says about one of them, if it is not over. */
+  private fortuneOf(order: Record<string, unknown>, isFair: boolean) {
+    const fortune =
+      this.fortunes.find(order.event) ?? refuse("Eso ya terminó.");
+    if (isFair !== (fortune.kind === FAIR)) {
+      refuse("Ahí no hace falta eso.");
+    }
+    return fortune;
+  }
+
+  /** A cart for a city, which has to get there before it is over. */
+  private cartTo(
+    player: Player,
+    town: Town,
+    { city, since, until }: Fortune,
+    loot: Goods,
+    trip: March["trip"],
+    now: number
+  ) {
+    this.haul(town, sum(loot));
+    this.pay(town, loot);
+    const id = this.depart(
+      {
+        fx: town.x,
+        fy: town.y,
+        hero: 0,
+        kind: "abasto",
+        loot,
+        name: CITY_NAMES[city - 1],
+        origin: town.id,
+        owner: player.id,
+        play: 0,
+        trip,
+        troops: [0, 0, 0, 0],
+        x: rule(22, city, 0),
+        y: rule(22, city, 1),
+      },
+      rule(12, 0, player.leader.faction, 0),
+      now
+    );
+    const arrive = this.marches().get(id)?.arrive ?? now;
+    if (arrive >= until) {
+      refuse("Las carretas llegarían cuando ya terminó.");
+    }
+    if (trip.fair && arrive < since) {
+      refuse("Las carretas llegarían antes de que abra la feria.");
+    }
+  }
+
+  /** Food or gold for a city in trouble. Its own ruler takes it from its store. */
+  private succour(
+    player: Player,
+    town: Town,
+    order: Record<string, unknown>,
+    now: number
+  ) {
+    const fortune = this.fortuneOf(order, false);
+    const missing = fortune.need - fortune.got;
+    if (missing <= 0) {
+      refuse("Ya juntaron lo que hacía falta.");
+    }
+    const { amount } = order;
+    if (!natural(amount, 1e6) || amount < Math.min(rule(171), missing)) {
+      return refuse(`Mandá por lo menos ${Math.min(rule(171), missing)}.`);
+    }
+    // Nobody sends more than what is missing.
+    const load = only(this.fortunes.good(fortune), Math.min(amount, missing));
+    if (town.city === fortune.city) {
+      this.pay(town, load);
+      this.thank(player, fortune, load, now);
+      if (fortune.stage === ON && fortune.until <= now) {
+        this.befall(fortune.id, now);
+      }
+      return;
+    }
+    this.cartTo(
+      player,
+      town,
+      fortune,
+      load,
+      { aid: fortune.id, pass: readPass(order.paso) },
+      now
+    );
+  }
+
+  /** Merchandise for a fair. What it is changed for comes back in the carts. */
+  private toFair(
+    player: Player,
+    town: Town,
+    order: Record<string, unknown>,
+    now: number
+  ) {
+    const fortune = this.fortuneOf(order, true);
+    const { amount, give, take } = order;
+    if (town.city === fortune.city) {
+      refuse("La feria es acá: cambiá en el mercado.");
+    }
+    if (
+      !(
+        natural(give, HIDES) &&
+        natural(take, HIDES) &&
+        give !== take &&
+        natural(amount, 1e6) &&
+        amount >= rule(171)
+      )
+    ) {
+      return refuse(`Elegí qué cambiar, desde ${rule(171)}.`);
+    }
+    this.cartTo(
+      player,
+      town,
+      fortune,
+      only(give, amount),
+      { fair: { event: fortune.id, take }, pass: readPass(order.paso) },
+      now
+    );
+  }
+
+  /** What a city takes, and the thanks. It gives back what is left. */
+  private thank(player: Player, fortune: Fortune, load: Goods, now: number) {
+    const good = this.fortunes.good(fortune);
+    const taken = this.fortunes.give(fortune, player.id, load[good], now);
+    this.report(player.id, now, {
+      city: fortune.city,
+      kind: "ciudad",
+      loot: only(good, taken),
+      place: CITY_NAMES[fortune.city - 1],
+      rest: load[good] - taken,
+      stage: taken ? "gracias" : "tarde",
+      what: fortune.kind,
+    });
+    return only(good, load[good] - taken);
+  }
+
+  /** The carts get to a city. Whatever is not used goes back with them. */
+  private unloadAt(player: Player, march: March, now: number) {
+    const { aid, fair } = march.trip;
+    const fortune = this.fortunes.find(aid ?? fair?.event);
+    let left = march.loot;
+    if (aid && fortune) {
+      left = this.thank(player, fortune, march.loot, now);
+    } else {
+      const city = rule(14, march.x, march.y);
+      const news = { city, kind: "ciudad", place: CITY_NAMES[city - 1] };
+      const isOpen = fair && fortune?.stage === ON;
+      if (isOpen) {
+        const value = Math.floor(sum(march.loot) * rule(167));
+        left = only(fair.take, value);
+      }
+      this.report(player.id, now, {
+        ...news,
+        gave: isOpen ? march.loot : undefined,
+        loot: left,
+        rest: isOpen ? 0 : sum(left),
+        stage: isOpen ? "cambio" : "tarde",
+        what: fair ? FAIR : 0,
+      });
+    }
+    if (sum(left)) {
+      this.turnBack(player, { ...march, loot: left }, now);
+    }
+  }
+
   /** Smugglers leave, rain returns and offers get old. */
   private pass(id: number, now: number) {
     const [gone] = this.rows<Happening>(
@@ -6553,6 +6888,7 @@ export class Mundo {
     this.reign.forget(id);
     this.peoples.forget(id);
     this.church.forget(id);
+    this.fortunes.forget(id);
     this.sql.exec("DELETE FROM happening WHERE owner=?", id);
     this.sql.exec("DELETE FROM convoy WHERE owner=?", id);
     this.convoy = undefined;
@@ -6705,6 +7041,11 @@ export class Mundo {
         ...m,
         from: label(m.fx, m.fy),
         mail: trip.mail,
+        // Carts with something for a city.
+        para:
+          trip.aid || trip.fair
+            ? { aid: trip.aid, fair: trip.fair }
+            : undefined,
         route: trip.route,
         to: label(m.x, m.y) || m.name,
         word: trip.word && {
@@ -6811,6 +7152,8 @@ export class Mundo {
     return {
       alarms,
       battles,
+      // Everybody hears what goes on in the cities.
+      ciudades: this.fortunes.view(id),
       convoys: this.convoysOf(id).map(({ owner: _, pass: __, ...c }) => c),
       deals: this.rows<Happening>(
         "SELECT * FROM happening WHERE kind='trato' AND owner=?",
