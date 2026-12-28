@@ -508,6 +508,12 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 76 { return stakes(a) }
     // How much harder kind a hits kind b, for the ones who tell it.
     if op == 77 { return edge(a,b) }
+    // What history changes: how much kind a is multiplied on day b in province
+    // c, what chapter a brings, the Restorer and what the pulpería gives.
+    if op == 78 { return weather(a,b,c) }
+    if op == 79 { return change(a,b) }
+    if op == 80 { return reign(a,b) }
+    if op == 81 { return counter(a,b,c) }
     if op >= 90 && op < 120 { return nations(op,a,b,c,d) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0

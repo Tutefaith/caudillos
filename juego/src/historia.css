@@ -178,6 +178,18 @@
   padding-top: 8px;
   text-align: center;
 }
+#libro .efecto {
+  margin-top: 2.4cqh;
+  padding-top: 1.6cqh;
+  border-top: 1px solid color-mix(in srgb, var(--pardo) 45%, transparent);
+  font: 400 clamp(14px, min(1.75cqw, 3cqh), 22px) / 1.35 var(--titulo);
+}
+#libro .efecto b {
+  display: block;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--pardo);
+}
 #libro .relato {
   font: 400 clamp(17px, min(2.72cqw, 4.6cqh), 37px) / 1.4 var(--titulo);
   hyphens: auto;

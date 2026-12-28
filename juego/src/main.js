@@ -59,6 +59,7 @@ import { meter } from "./medidor.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { workshop } from "./taller.js";
 import { chronicle } from "./cronica.js";
+import { ending } from "./epoca.js";
 import { scoreboard } from "./marcador.js";
 import { newsroom } from "./novedades.js";
 import { Rig } from "./camara.js";
@@ -1135,6 +1136,7 @@ const book = chronicle({
   era: () => realm.era,
   // Each world is at its own moment, and has its own pages to be read.
   store: () => shelf(accounts.place),
+  ending: async () => ending(await realm.score(), realm.faction),
   enter() {
     modal("Crónica", "libro", "");
     $("#veil").hidden = true;
@@ -1204,8 +1206,11 @@ const table = scoreboard({
   modal,
   banner,
   ask: () => realm.score(),
+  swear: () => realm.swear(),
+  tell: () => book.end()?.catch(unread),
   era: () => realm.era,
   me: () => ({
+    allies: !!realm.power?.aliados,
     mine: realm.faction,
     user: accounts.player.user,
   }),
@@ -1613,6 +1618,7 @@ function rules() {
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
  <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
  <p>${icon(Castle)} Las ciudades históricas se conquistan y le dan ventajas a toda tu facción. Los pueblos sólo se saquean: nadie te puede quitar uno.</p>
+ <p>${icon(BookOpen)} Cada capítulo de la Crónica cambia algo mientras dura, y es igual para todos. La última página del capítulo te dice qué. Al final, la facción que va primera se queda con la aduana y las otras se pueden unir en su contra. Lo ves en Marcador.</p>
  <button id="back" class="primary">Volver</button>`,
   );
   $("#back").onclick = menu;

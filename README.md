@@ -95,11 +95,13 @@ En **Ajustes de la charla** cada uno elige si participa en Mundo, si lo pueden n
 
 ### La Crónica
 
-Cada mundo empieza el 25 de mayo de 1810 y llega a febrero de 1852, a la batalla de Caseros, en noventa días. La fecha se ve arriba, junto al escudo. Cada cuatro o cinco días se abre un capítulo de un libro que cuenta cómo se formó el país, con pinturas y grabados de época, y lo lee la voz de un viejo. Los anteriores quedan en **Crónica**, en el menú. Lo que sigue después de Caseros llegará en otras entregas. Las fuentes, las láminas y la voz están explicadas en [docs/historia.md](docs/historia.md).
+Cada mundo empieza el 25 de mayo de 1810 y llega a febrero de 1852, a la batalla de Caseros, en noventa días. La fecha se ve arriba, junto al escudo. Cada cuatro o cinco días se abre un capítulo de un libro que cuenta cómo se formó el país, con pinturas y grabados de época, y lo lee la voz de un viejo. Los anteriores quedan en **Crónica**, en el menú. Cada capítulo cambia una cosa mientras dura, igual para todos: con el cruce de los Andes se marcha más rápido en Cuyo y Chile, con el bloqueo francés la pulpería paga peor. Lo que sigue después de Caseros llegará en otras entregas. Las fuentes, las láminas y la voz están explicadas en [docs/historia.md](docs/historia.md).
 
 ### El marcador
 
-Las facciones compiten durante toda la temporada. Cada ciudad histórica le da a la facción de quien la gobierna de 1 a 5 puntos por día, según su importancia, y los últimos tres días, desde Caseros, el triple. Una ciudad sin dueño no da nada. Pasado el día 90 el marcador queda quieto.
+Las facciones compiten durante toda la temporada. Cada ciudad histórica le da a la facción de quien la gobierna de 1 a 5 puntos por día, según su importancia, y los últimos tres días, desde Caseros, el triple. Una ciudad sin dueño no da nada. Pasado el día 90 el marcador queda quieto, no se ataca más y el libro suma una última página con lo que pasó en ese mundo.
+
+Desde el día 63,5, la facción que va primera ocupa el lugar de Rosas, **el Restaurador**: a los suyos la pulpería les da un 15 % más y al resto un 15 % menos. Los demás se pueden sumar a **la Coalición**, desde el marcador: entre ellos no se atacan, y al sacarle una ciudad histórica al Restaurador se les suman voluntarios.
 
 Se abre desde **Marcador**, en la cabecera o en el menú: los puntos de cada facción, cuántas ciudades gobierna, cuánto suma por día y los diez caudillos que más le dieron a la suya. No dice qué ciudad tiene quién: eso hay que ir a verlo.
 
@@ -315,7 +317,7 @@ node discord/armar.js --aplicar
 - [juego/art/blender](juego/art/blender) contiene los modelos y las escenas de Blender 4.5 con los que se renderizaron tropas, edificios, íconos y portada. [juego/tools/atlas.mjs](juego/tools/atlas.mjs), [juego/tools/iconos.mjs](juego/tools/iconos.mjs) y [juego/tools/suelo.mjs](juego/tools/suelo.mjs) los empaquetan. Las texturas y plantas de base son de Poly Haven (CC0). El relieve, los ríos y el monte del mapa salen de Copernicus DEM, ESA WorldCover, Ecoregions2017, HydroSHEDS y Natural Earth; los créditos completos están en [caudillos.xyz/mapa](https://caudillos.xyz/mapa).
 - Los retratos parten de ilustraciones creadas con un generador de imágenes, conservadas con sus [instrucciones](juego/art/prompts.txt), y [juego/tools/lito.mjs](juego/tools/lito.mjs) los convierte en litografías. Los efectos de selección, construcción y combate se produjeron con Sound.
 - [juego/art/sonido](juego/art/sonido) contiene la música, compuesta como código, y las recetas de voces y ruidos. [juego/tools/sonido.mjs](juego/tools/sonido.mjs) los empaqueta. Las grabaciones y sus autores están en los avisos de terceros.
-- [servidor/src/marcador.ts](servidor/src/marcador.ts) cuenta los puntos de la temporada y [juego/src/marcador.js](juego/src/marcador.js) los muestra.
+- [servidor/src/marcador.ts](servidor/src/marcador.ts) cuenta los puntos de la temporada y [juego/src/marcador.js](juego/src/marcador.js) los muestra. [reglas/epoca.blood](reglas/epoca.blood) dice qué cambia cada capítulo, [servidor/src/restaurador.ts](servidor/src/restaurador.ts) lleva la Coalición y [juego/src/epoca.js](juego/src/epoca.js) pone todo eso en palabras.
 - [juego/src/cronica.js](juego/src/cronica.js) decide cuándo se abre el libro de la historia y [juego/src/historia.js](juego/src/historia.js) lo dibuja. Los textos están en [juego/src/capitulos.js](juego/src/capitulos.js), [juego/tools/laminas.mjs](juego/tools/laminas.mjs) prepara las láminas y [juego/tools/narrar.mjs](juego/tools/narrar.mjs) pide la voz.
 - [juego/tests/game.test.js](juego/tests/game.test.js) ejecuta el módulo real, incluidas partidas completas que terminan en victoria y derrota en los cuatro mapas.
 - [juego/tests/mundo.test.js](juego/tests/mundo.test.js) comprueba el mapa, los costos y las batallas del mundo.

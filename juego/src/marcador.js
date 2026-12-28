@@ -1,6 +1,7 @@
 // The score of the season: how many points each faction gathered with its cities,
 // how long is left and who gave the most. The server counts and Blood says what
 // each city is worth. It is only asked for when somebody opens it.
+import { REIGN, THEM } from "./epoca.js";
 import { civs, safe } from "./game.js";
 
 const number = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
@@ -32,6 +33,9 @@ export function calendar({ day, pace = 1, rule }) {
     caseros: (last - day) / pace,
     end: (end - day) / pace,
     final: (end - last) / pace,
+    // When somebody takes the place of Rosas.
+    reign: (rule(80, 0, 1) - day) / pace,
+    now: rule(80, day),
     least: Math.min(...weights) * pace,
     most: Math.max(...weights) * pace,
     times: rule(76, last),
@@ -41,12 +45,38 @@ export function calendar({ day, pace = 1, rule }) {
 export const places = (list) =>
   list.map((f) => 1 + list.filter((o) => o.points > f.points).length);
 
+/** Who holds the place of Rosas and who stands against them. */
+function restorer(power, c, mine, allies) {
+  const title = "<h2>El Restaurador</h2>";
+  if (c.now !== REIGN || !power)
+    return c.reign > 0
+      ? `${title}<p>En ${lasting(c.reign)}, la facción que vaya primera va a ocupar el lugar de Rosas: se queda con la aduana, y las otras cuatro se pueden unir en su contra.</p>`
+      : "";
+  const { coalicion, faction } = power,
+    who = `<b>${civs[faction][0]}</b>`,
+    size =
+      coalicion > 1
+        ? `Son ${fmt(coalicion)} caudillos.`
+        : allies
+          ? "Por ahora no se sumó nadie más."
+          : coalicion
+            ? "Por ahora hay un solo caudillo."
+            : "Todavía no se sumó nadie.";
+  if (faction === mine)
+    return `${title}<p>${who}: el lugar de Rosas es de tu facción. Con la aduana, la pulpería les da un 15&nbsp;% más. Las otras facciones se pueden unir contra ustedes en la Coalición. ${size}</p>`;
+  return `${title}<p>${who}: van primeros y tienen la aduana. A los suyos la pulpería les da un 15&nbsp;% más, y al resto un 15&nbsp;% menos.</p>
+    <div class="pact"><p>${
+      allies
+        ? `<b>Estás en la Coalición.</b> ${size} No se atacan entre ustedes, y si le sacás una ciudad al Restaurador se te suman voluntarios.`
+        : `<b>La Coalición.</b> ${size} Quienes entran no se atacan entre sí, y al sacarle una ciudad al Restaurador se les suman voluntarios. No se sale mientras esa facción siga primera.`
+    }</p>${allies ? "" : '<button class="primary" data-swear>Sumarme</button>'}</div>`;
+}
 /** The whole panel. `mine` is the faction of whoever looks, `user` who they
  * are and `banner` draws the shield of a faction. */
 export function scoreSheet(
-  { caudillos, facciones },
+  { caudillos, facciones, final, restaurador },
   era,
-  { banner, mine, user },
+  { banner, mine, user, allies },
 ) {
   const c = calendar(era),
     pace = era.pace ?? 1,
@@ -54,7 +84,7 @@ export function scoreSheet(
     times = TIMES[c.times] ?? `${c.times} veces más`;
   const left =
     c.end <= 0
-      ? "<p class='left'><b>La temporada terminó.</b> El marcador ya no cambia.</p>"
+      ? `<p class='left'><b>La temporada terminó.</b> ${facciones[0].points ? `La victoria fue para ${THEM[facciones[0].faction]}. ` : ""}El marcador ya no cambia.</p>${final ? '<button class="primary" data-ending>Leer el final</button>' : ""}`
       : `<dl class="left"><div><dt>${c.caseros > 0 ? "Caseros empieza en" : "Caseros"}</dt><dd>${c.caseros > 0 ? lasting(c.caseros) : "Ya empezó"}</dd></div><div><dt>La temporada termina en</dt><dd>${lasting(c.end)}</dd></div></dl>`;
   const rows = facciones
     .map(
@@ -71,12 +101,14 @@ export function scoreSheet(
   return `${left}
     <table><thead><tr><th scope="col"><span class="unseen">Puesto</span></th><th scope="col">Facción</th><th scope="col">Puntos</th><th scope="col">Ciudades</th><th scope="col">Por día</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="how">Cada ciudad histórica le da a la facción que la gobierna de ${few.format(c.least)} a ${few.format(c.most)} puntos por día, según su importancia. ${c.final === 1 ? "El último día" : `Los últimos ${plural(c.final, "día", "días")}`}, desde Caseros, ${c.final === 1 ? "vale" : "valen"} ${times}.</p>
+    ${restorer(restaurador, c, mine, allies)}
     <h2>Los que más puntos dieron</h2>
     ${best ? `<ol>${best}</ol>` : "<p>Todavía nadie sumó. Gobernar una ciudad histórica te pone en esta lista.</p>"}`;
 }
 
-/** `ask()` brings the score, and `era()` the moment of the world on screen. */
-export function scoreboard({ ask, banner, era, me, modal }) {
+/** `ask()` brings the score, and `era()` the moment of the world on screen.
+ * `swear()` joins the Coalition and brings it again. */
+export function scoreboard({ ask, banner, era, me, modal, swear, tell }) {
   let asked = 0;
   return {
     async open() {
@@ -84,19 +116,31 @@ export function scoreboard({ ask, banner, era, me, modal }) {
       modal(
         "Marcador",
         "marcador",
-        '<p role="status">Contando los puntos…</p>',
+        '<div><p role="status">Contando los puntos…</p></div>',
       );
       const sheet = document.querySelector("#dialog"),
         waiting = sheet.lastElementChild;
-      let html;
-      try {
-        html = scoreSheet(await ask(), era(), { banner, ...me() });
-      } catch (err) {
-        html = `<p>${safe(err.message)}</p>`;
-      }
-      // Somebody closed it, or opened something else, while it was coming.
-      if (mine === asked && waiting.isConnected && sheet.contains(waiting))
-        waiting.outerHTML = html;
+      const fill = async (bring) => {
+        let html;
+        try {
+          html = scoreSheet(await bring(), era(), { banner, ...me() });
+        } catch (err) {
+          html = `<p>${safe(err.message)}</p>`;
+        }
+        // Somebody closed it, or opened something else, while it was coming.
+        if (mine !== asked || !waiting.isConnected || !sheet.contains(waiting))
+          return;
+        waiting.innerHTML = html;
+        const join = waiting.querySelector("[data-swear]"),
+          read = waiting.querySelector("[data-ending]");
+        if (join)
+          join.onclick = () => {
+            join.disabled = true;
+            return fill(swear);
+          };
+        if (read) read.onclick = tell;
+      };
+      await fill(ask);
     },
   };
 }

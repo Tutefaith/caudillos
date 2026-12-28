@@ -15,4 +15,6 @@ Los programas que hay dentro de esas carpetas (`.py`, `.js`, `.mjs`, `.html`, `.
 
 Lo que hicieron otras personas conserva su propia licencia, que figura en [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). En particular, `juego/public/caudillos/ruidos.mp3` está bajo CC BY-SA 4.0 y lo que viene de Poly Haven o MakeHuman sigue siendo CC0.
 
+Los ríos del mapa se hicieron con datos de HydroSHEDS 1 y siguen la licencia de esa base: se usan dentro del juego, pero no se pueden sacar de ahí para repartirlos aparte ni para reconstruir los datos originales. El aviso completo está en [caudillos.xyz/mapa](https://caudillos.xyz/mapa) y los detalles, en [docs/mapa.md](docs/mapa.md).
+
 Al proponer un cambio en este repositorio aceptás que tu código se publique bajo AGPL-3.0.

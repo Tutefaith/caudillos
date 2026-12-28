@@ -84,7 +84,7 @@ test("Time is told without false precision", () => {
   assert.equal(lasting(46.7), "46 días");
 });
 test("What arrives late does not write over another panel", async (t) => {
-  const line = { isConnected: true, outerHTML: "" };
+  const line = { isConnected: true, querySelector: () => null, innerHTML: "" };
   const dialog = { lastElementChild: line, contains: () => true };
   globalThis.document = { querySelector: () => dialog };
   t.after(() => delete globalThis.document);
@@ -99,12 +99,12 @@ test("What arrives late does not write over another panel", async (t) => {
   });
   await table.open();
   assert.deepEqual(opened, ["Marcador"]);
-  assert.match(line.outerHTML, /Litoral/);
+  assert.match(line.innerHTML, /Litoral/);
   answer = () => Promise.reject(new Error("Sin conexión."));
   await table.open();
-  assert.equal(line.outerHTML, "<p>Sin conexión.</p>");
-  line.outerHTML = "";
+  assert.equal(line.innerHTML, "<p>Sin conexión.</p>");
+  line.innerHTML = "";
   line.isConnected = false;
   await table.open();
-  assert.equal(line.outerHTML, "");
+  assert.equal(line.innerHTML, "");
 });

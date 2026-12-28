@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS puntos (owner TEXT NOT NULL, faction INTEGER NOT NULL
 const ALL = "";
 const FACTIONS = 5;
 const BEST = 10;
+/** Those whose names close the book. */
+const HEROES = 3;
 const DAY = 86_400_000;
 
 /** The day of the season, at the pace of the world. */
@@ -133,6 +135,29 @@ export class Score {
   forget(owner: string) {
     this.host.write("DELETE FROM puntos WHERE owner=?", owner);
     this.drop();
+  }
+
+  /** The faction with most points, if any has some. */
+  first(now: number) {
+    const [top] = this.count(now)
+      .filter((m) => m.owner === ALL && whole(m.n) > 0)
+      .sort((a, b) => b.n - a.n);
+    return top?.faction;
+  }
+
+  /** The caudillos who gave a faction the most points. */
+  best(faction: number, now: number) {
+    return this.count(now)
+      .filter(
+        (m) =>
+          m.owner !== ALL &&
+          m.faction === faction &&
+          m.current === faction &&
+          whole(m.n) > 0
+      )
+      .sort((a, b) => b.n - a.n)
+      .slice(0, HEROES)
+      .map(({ n, user }) => ({ points: whole(n), user }));
   }
 
   /** What everybody may see. It never says which city belongs to whom. */

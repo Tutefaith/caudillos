@@ -7,6 +7,26 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-4",
+    title: "La historia cambia la partida",
+    items: [
+      {
+        title: "Cada capítulo cambia algo",
+        text: "Dura lo que dura el capítulo y es igual para todos: con el cruce de los Andes se marcha más rápido en Cuyo, con el bloqueo la pulpería paga peor. Lo dice la última página de cada capítulo.",
+        video: AT + "2026-12-28-4-capitulo.mp4",
+        poster: AT + "2026-12-28-4-capitulo.jpg",
+        alt: "El libro abierto en el bloqueo francés. En la última página dice que la pulpería da un 20 % menos y pasan más contrabandistas.",
+      },
+      {
+        title: "El Restaurador y la Coalición",
+        text: "En el último tercio de la temporada, la facción que va primera se queda con la aduana, como Rosas. Las otras cuatro se pueden unir en su contra desde el Marcador.",
+        video: AT + "2026-12-28-4-restaurador.mp4",
+        poster: AT + "2026-12-28-4-restaurador.jpg",
+        alt: "En el marcador, debajo de los puntos, se ve qué facción tiene la aduana. Se toca Sumarme y el caudillo entra en la Coalición.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-3",
     title: "Importa qué tropa mandás",
     items: [

@@ -18,6 +18,8 @@ import "@fontsource/unna/latin-400-italic.css";
 import voices from "../art/voz.json" with { type: "json" };
 import { CAPITULOS, ficha, lamina, OBRAS, PROLOGO } from "./capitulos.js";
 import { dateOf } from "./cronica.js";
+import { effect } from "./epoca.js";
+import { safe } from "./game.js";
 import { reached, readingPace, voiceOf, words } from "./lectura.js";
 import "./historia.css";
 
@@ -46,7 +48,8 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
   const bed = root.querySelector(".cama"),
     leaf = root.querySelector(".paso"),
     $ = (what) => root.querySelector(`[data-do=${what}]`);
-  let chapter = -1, // -1 is the Crónica
+  let chapters = CAPITULOS, // and how it ended, once it is over
+    chapter = -1, // -1 is the Crónica
     page = 0,
     playing = false,
     clock = null, // { at, end, t, voice }
@@ -67,17 +70,26 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
     el.innerHTML = html;
     return el;
   };
+  const picture = (n, p) =>
+    FOLDER + (chapters[n].paginas[p].lamina ?? lamina(n, p));
+  /** What a chapter changes in the world, under its last page. */
+  function outcome(n, p) {
+    const { rule, begun: all, reign } = era(),
+      text = n < CAPITULOS.length && effect(rule, n);
+    if (!text || p < chapters[n].paginas.length - 1) return "";
+    return `<p class="efecto"><b>${n === all - 1 && reign !== 2 ? "Mientras dure este capítulo" : "Mientras duró"}</b>${text}</p>`;
+  }
   function plate(n, p) {
-    const { obra } = CAPITULOS[n].paginas[p],
+    const { obra } = chapters[n].paginas[p],
       { autor, titulo, fecha, licencia } = OBRAS[obra];
     return side(
       "lamina",
-      `<figure><div class="grabado"><img src="${FOLDER}${lamina(n, p)}" alt="${titulo}, ${autor}" decoding="async" draggable="false"></div>
+      `<figure><div class="grabado"><img src="${picture(n, p)}" alt="${titulo}, ${autor}" decoding="async" draggable="false"></div>
       <figcaption>${titulo}. ${autor}, ${fecha}. <a href="${ficha(obra)}" target="_blank" rel="noopener">${licencia}</a>${licencia.startsWith("CC") ? ", modificada" : ""}</figcaption></figure>`,
     );
   }
   function prose(n, p) {
-    const { titulo, epoca, lugar, paginas } = CAPITULOS[n];
+    const { titulo, epoca, lugar, paginas } = chapters[n];
     return side(
       "texto",
       `${
@@ -86,8 +98,9 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
           : `<header><p>${epoca}</p><h2>${titulo}</h2><p>${lugar}</p></header>`
       }
       <p class="relato${p ? "" : " capital"}">${words(paginas[p].texto)
-        .map((word) => `<span>${word}</span>`)
+        .map((word) => `<span>${safe(word)}</span>`)
         .join(" ")}</p>
+      ${outcome(n, p)}
       <p class="folio">${p + 1} de ${paginas.length}</p>`,
     );
   }
@@ -114,18 +127,19 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
       `<li><button type="button" data-chapter="${n}" ${n === now - 1 ? 'aria-current="true"' : ""} class="${known.includes(c.id) ? "leido" : ""}"><b>${years(c)}</b><span>${c.titulo}</span></button></li>`;
     const part = (title, a, b) =>
       now > a
-        ? `<h3>${title}</h3><ol>${CAPITULOS.slice(a, Math.min(b, now))
+        ? `<h3>${title}</h3><ol>${chapters
+            .slice(a, Math.min(b, now))
             .map((c, i) => row(c, a + i))
             .join("")}${now <= b ? soon() : ""}</ol>`
         : "";
     return side(
       "indice",
       `${part("Antes de empezar", 0, PROLOGO)}
-      ${now === PROLOGO ? "" : part("La partida", PROLOGO, CAPITULOS.length)}`,
+      ${now === PROLOGO ? "" : part("La partida", PROLOGO, chapters.length)}`,
     );
   }
   function cover(n) {
-    const c = CAPITULOS[n],
+    const c = chapters[n],
       el = plate(n, 0);
     el.classList.add("tapa");
     el.insertAdjacentHTML(
@@ -222,7 +236,7 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
     inked = all ? list.length : Math.max(inked, n);
   }
   function mark() {
-    const at = chapter < 0 ? null : CAPITULOS[chapter].paginas.length,
+    const at = chapter < 0 ? null : chapters[chapter].paginas.length,
       last = page === at - 1;
     root.classList.toggle("cronica", chapter < 0);
     $("index").hidden = chapter < 0;
@@ -245,7 +259,7 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
       !last
         ? "Página siguiente"
         : more
-          ? `Capítulo siguiente: ${CAPITULOS[chapter + 1].titulo}`
+          ? `Capítulo siguiente: ${chapters[chapter + 1].titulo}`
           : "Cerrar el libro",
     );
     $("next").classList.toggle("palabra", last);
@@ -282,11 +296,11 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
   function quietly(mine) {
     if (mine.quiet) return;
     mine.quiet = true;
-    Object.assign(mine, readingPace(CAPITULOS[chapter].paginas[page].texto));
+    Object.assign(mine, readingPace(chapters[chapter].paginas[page].texto));
   }
   function start() {
-    const text = CAPITULOS[chapter].paginas[page].texto,
-      part = voiceOf(CAPITULOS[chapter], page, voices);
+    const text = chapters[chapter].paginas[page].texto,
+      part = voiceOf(chapters[chapter], page, voices);
     inked = 0;
     hush();
     clock = part
@@ -307,7 +321,7 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
       } else if (clock.quiet) clock.t += dt;
     }
     ink(reached(clock.at, clock.t));
-    const { paginas, id } = CAPITULOS[chapter];
+    const { paginas, id } = chapters[chapter];
     root.querySelector("nav b").style.transform =
       `scaleX(${(page + Math.min(1, clock.t / clock.end)) / paginas.length})`;
     if (!playing || clock.t < clock.end) return;
@@ -332,7 +346,7 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
     page = p;
     root.setAttribute(
       "aria-label",
-      n < 0 ? "Crónica" : `Crónica: ${CAPITULOS[n].titulo}`,
+      n < 0 ? "Crónica" : `Crónica: ${chapters[n].titulo}`,
     );
     lay(way);
     if (n < 0) {
@@ -343,8 +357,8 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
     } else {
       start();
       // The next picture, so that it is there when the leaf turns.
-      const { length } = CAPITULOS[n].paginas;
-      if (p + 1 < length) new Image().src = FOLDER + lamina(n, p + 1);
+      const { length } = chapters[n].paginas;
+      if (p + 1 < length) new Image().src = picture(n, p + 1);
     }
     mark();
   }
@@ -358,7 +372,7 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
     timer = requestAnimationFrame(tick);
   }
   function next() {
-    const { paginas, id } = CAPITULOS[chapter];
+    const { paginas, id } = chapters[chapter];
     if (page < paginas.length - 1) return go(chapter, page + 1);
     read(id);
     if (chapter + 1 >= begun()) return leave();
@@ -368,7 +382,7 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
   function back() {
     if (page) go(chapter, page - 1, -1);
     else if (chapter)
-      go(chapter - 1, CAPITULOS[chapter - 1].paginas.length - 1, -1);
+      go(chapter - 1, chapters[chapter - 1].paginas.length - 1, -1);
   }
   function pause() {
     playing = !playing;
@@ -456,6 +470,10 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
   return {
     get on() {
       return !root.hidden;
+    },
+    /** How this world ended, for the last pages. */
+    end(last) {
+      chapters = last ? [...CAPITULOS, last] : CAPITULOS;
     },
     read(n) {
       open();

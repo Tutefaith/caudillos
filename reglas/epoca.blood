@@ -1,0 +1,121 @@
+/// What history does to the season. Each chapter brings a single change that
+/// lasts as long as the chapter and is the same for everyone, so whoever knows
+/// what comes can get ready. Near the end the faction that goes first takes the
+/// place that Rosas had, and the others may join against it.
+namespace dominios
+
+/// Kinds: 1 marches, 2 what a raid takes, 3 training, 4 works, 5 volunteers of a
+/// city, 6 what the pulpería gives, 7 chasquis.
+/// Zones: 0 everywhere, 1 the north, 2 Cuyo and Chile, 3 the littoral, 4 the
+/// interior, 5 the littoral with Buenos Aires.
+/// Each row is the historic date of a chapter, the kind, by how much it is
+/// multiplied and where. The dates are the ones of the calendar.
+const TURNS: u64 = 16
+const TURN: [f64; 64] = [
+    18101107.0,1.0,0.85,1.0,
+    18120823.0,2.0,0.5,1.0,
+    18130203.0,3.0,0.85,0.0,
+    18150629.0,4.0,0.85,3.0,
+    18160709.0,7.0,0.7,0.0,
+    18170212.0,1.0,0.85,2.0,
+    18200201.0,5.0,2.0,0.0,
+    18210617.0,2.0,0.5,1.0,
+    18260208.0,4.0,0.85,0.0,
+    18270220.0,3.0,0.85,0.0,
+    18281213.0,1.0,0.85,5.0,
+    18300225.0,1.0,0.85,4.0,
+    18310104.0,6.0,1.2,0.0,
+    18380328.0,6.0,0.8,0.0,
+    18401001.0,7.0,0.7,0.0,
+    18451120.0,6.0,0.8,0.0
+]
+/// The murder of Quiroga, after which Rosas took all the power.
+const RESTORER: f64 = 18350216.0
+/// What the customs add for those who hold them and take from the rest.
+const CUSTOMS: f64 = 0.15
+/// No shop gives back as much as it gets.
+const FAIR: f64 = 0.95
+
+/// Row of the change that chapter n brings, or TURNS if it brings none.
+fn turn(n: u64) -> u64 {
+    for i in 0..TURNS { if TURN[i*4] == DATES[n] { return i } }
+    TURNS
+}
+fn within_zone(zone: f64, p: f64) -> bool {
+    if zone == 0.0 { return true }
+    if zone == 1.0 { return p == 7.0 || p == 8.0 || (p >= 16.0 && p <= 20.0) }
+    if zone == 2.0 { return (p >= 11.0 && p <= 13.0) || (p >= 21.0 && p <= 23.0) }
+    if zone == 3.0 { return (p >= 2.0 && p <= 4.0) || p == 14.0 }
+    if zone == 4.0 { return p >= 5.0 && p <= 13.0 && p != 8.0 }
+    (p >= 1.0 && p <= 4.0) || p == 14.0
+}
+/// By how much a kind of thing is multiplied on a day, in a province.
+fn weather(kind: f64, day: f64, p: f64) -> f64 {
+    if day >= SEASON || day < 0.0 { return 1.0 }
+    let i = turn(chapter(day)-1)
+    if i == TURNS || TURN[i*4+1] != kind || !within_zone(TURN[i*4+3],p) { return 1.0 }
+    TURN[i*4+2]
+}
+/// Kind, amount and zone of what chapter n changes, or 0.
+fn change(n: f64, what: f64) -> f64 {
+    if !(n >= 0.0 && n < CHAPTERS.to_f64() && what >= 0.0 && what < 3.0) { return 0.0 }
+    let i = turn(n.to_u64())
+    if i == TURNS { 0.0 } else { TURN[i*4+1+what.to_u64()] }
+}
+/// Whether somebody holds the place of the Restorer: 0 not yet, 1 now, 2 it is
+/// over. With b, the day when it begins.
+fn reign(day: f64, b: f64) -> f64 {
+    let from: f64 = SEASON
+    for n in 0..CHAPTERS { if DATES[n] == RESTORER { from = STARTS[n] } }
+    if b > 0.0 { return from }
+    if day < from { 0.0 } else if day < SEASON { 1.0 } else { 2.0 }
+}
+/// What the pulpería gives for each unit: the market, the times and the customs,
+/// which are 1 for those who hold them, 2 for the rest and 0 without a Restorer.
+fn counter(level: f64, day: f64, side: f64) -> f64 {
+    let v = (0.5+0.03*level)*weather(6.0,day,0.0)
+    if side == 1.0 { v *= 1.0+CUSTOMS }
+    if side == 2.0 { v *= 1.0-CUSTOMS }
+    std.num.min(FAIR,v)
+}
+
+test "Every change belongs to a chapter and lasts as long as it" {
+    for i in 0..TURNS {
+        let found: u64 = CHAPTERS
+        for n in 3..CHAPTERS { if DATES[n] == TURN[i*4] { found = n } }
+        assert found < CHAPTERS
+        assert change(found.to_f64(),0.0) == TURN[i*4+1]
+        let day = STARTS[found]
+        // Some province of its zone feels it, from the first moment to the last.
+        let places: f64 = 0.0
+        for p in 1..PROVINCES+1 {
+            let v = weather(TURN[i*4+1],day,p.to_f64())
+            assert v == 1.0 || v == TURN[i*4+2]
+            if v != 1.0 { places += 1.0 }
+            assert weather(TURN[i*4+1],STARTS[found+1],p.to_f64()) == 1.0 || turn(found+1) < TURNS
+        }
+        assert places > 0.0
+    }
+    // The prologue and the end of the season change nothing.
+    for kind in 1..8u64 {
+        assert weather(kind.to_f64(),0.0,1.0) == 1.0
+        assert weather(kind.to_f64(),SEASON,1.0) == 1.0
+    }
+    assert change(0.0,0.0) == 0.0 && change(99.0,0.0) == 0.0
+}
+
+test "No shop gives back what it got, not even to the Restorer" {
+    for level in 1..11u64 {
+        let day: f64 = 0.0
+        while day < SEASON+2.0 {
+            let own = counter(level.to_f64(),day,1.0)
+            let rest = counter(level.to_f64(),day,2.0)
+            assert own < 1.0 && rest > 0.2 && rest < own
+            day += 0.5
+        }
+    }
+    assert counter(4.0,0.0,0.0) == 0.62
+    let from = reign(0.0,1.0)
+    assert from > 60.0 && from < 67.0
+    assert reign(from-0.01,0.0) == 0.0 && reign(from,0.0) == 1.0 && reign(SEASON,0.0) == 2.0
+}

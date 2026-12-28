@@ -1,6 +1,8 @@
 // The history of the world being played: what moment it goes through, which
 // chapters have begun and which of them this browser was already shown. The book
 // itself (src/historia.js) and its texts are only fetched when it opens.
+import { OVER } from "./epoca.js";
+
 const DAY = 86_400_000;
 const KEY = "caudillos-cronica";
 const MONTHS =
@@ -61,6 +63,7 @@ export function chronicle({
   calm,
   sound,
   store = () => localStorage,
+  ending = () => null,
 }) {
   let book = null,
     asked = 0;
@@ -68,7 +71,10 @@ export function chronicle({
     enter();
     const mine = ++asked;
     try {
-      const { bookOf } = await import("./historia.js");
+      const [{ bookOf }, last] = await Promise.all([
+        import("./historia.js"),
+        era().reign === OVER ? ending() : null,
+      ]);
       book ??= bookOf({
         icon,
         era,
@@ -84,6 +90,7 @@ export function chronicle({
           }),
         memory: () => memory(store),
       });
+      book.end(last);
       if (mine === asked) open(book);
     } catch (err) {
       if (mine !== asked) return;
@@ -118,6 +125,13 @@ export function chronicle({
       return show((b) => (chapter < 0 ? b.index() : b.read(chapter)));
     },
     index: () => era() && show((b) => b.index()),
+    /** The last pages: how this world ended. */
+    end() {
+      const now = era();
+      if (!now) return;
+      remember(store, { shown: now.begun });
+      return show((b) => b.read(now.begun - 1));
+    },
     /** Something else took the screen. */
     left() {
       asked++;

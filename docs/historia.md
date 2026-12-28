@@ -15,8 +15,8 @@ Cada mundo arranca el 25 de mayo de 1810, con la Primera Junta recién jurada, y
 - El día 0 es la primera vez que esta versión corre en un mundo. Reiniciar o publicar de nuevo no lo mueve.
 - Para que un mundo nuevo empiece en otro momento, `DOMINIOS_MAYO` lleva la fecha de su 25 de mayo de 1810 en milisegundos. Sólo se lee si el mundo todavía no tiene una guardada.
 - Los años no pasan parejos: cada capítulo tiene su día y su fecha, y entre dos capítulos el tiempo corre derecho. Hay uno nuevo cada cuatro o cinco días.
-- El servidor sabe por qué capítulo va: `era(ahora)` devuelve `{ chapter, start }`, y viaja en la respuesta de `mundo`. Hoy no cambia ninguna regla.
-- Caseros abre los últimos tres días. Pasado el día 90 el calendario queda en febrero de 1852.
+- El servidor sabe por qué capítulo va: `era(ahora)` devuelve `{ chapter, start }`, y viaja en la respuesta de `mundo`. Lo que cambia con cada capítulo está más abajo.
+- Caseros abre los últimos tres días. Pasado el día 90 el calendario queda en febrero de 1852, no se ataca más y las tropas que iban en camino se vuelven.
 
 |  Día | Capítulo                     | Fecha histórica         |
 | ---: | ---------------------------- | ----------------------- |
@@ -163,25 +163,42 @@ Modelo: `eleven_v4`, que sigue indicaciones. El tono de cada página y los silen
 
 **Licencia.** El [plan gratis de ElevenLabs](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) no permite uso comercial y obliga a dar crédito. Cualquier plan pago incluye licencia comercial, y lo generado mientras se paga se puede seguir usando después. Las voces de la biblioteca, por API, también piden un plan pago. No se clona la voz de nadie.
 
-## Para decidir: que la historia cambie la partida
+## La historia cambia la partida
 
-Ninguno está hecho. Todos son chicos, duran lo que dura su capítulo, valen para todos por igual y usan cosas que el juego ya tiene.
+Cada capítulo trae un solo cambio, que dura lo que dura el capítulo y es igual para todos. Quien sabe qué viene se puede preparar. Está en [reglas/epoca.blood](../reglas/epoca.blood): una tabla con la fecha histórica del capítulo, qué cambia, por cuánto se multiplica y dónde. Como va por fecha, se puede agregar un capítulo en el medio sin tocarla. El libro lo dice en la última página de cada capítulo, con las mismas reglas.
 
-| Capítulo                      | Efecto                                                                      | Con qué se hace        |
-| ----------------------------- | --------------------------------------------------------------------------- | ---------------------- |
-| La revolución sale al camino  | Las ciudades históricas del norte tienen un 20 % más de guarnición          | Guarnición de ciudades |
-| El Éxodo Jujeño               | En el norte, lo que un saqueo se lleva baja a la mitad                      | Botín                  |
-| San Lorenzo y la Asamblea     | Leva: los cuarteles entrenan un 15 % más rápido y la tropa come un 10 % más | Tiempos y consumo      |
-| El cruce de los Andes         | Las marchas en Cuyo y Chile tardan un 15 % menos                            | Tiempo de marcha       |
-| Cepeda y el año veinte        | Conquistar una ciudad histórica da el doble de voluntarios                  | Premio de ciudades     |
-| El bloqueo francés · Obligado | La pulpería cobra un 20 % más y pasan el doble de contrabandistas           | Pulpería y evento      |
-| Rosas y la Mazorca            | Los mangrullos ven más lejos: hay informantes en todos lados                | Niebla                 |
+| Capítulo                     | Qué cambia                                               |
+| ---------------------------- | -------------------------------------------------------- |
+| La revolución sale al camino | Marchas desde el norte, 15 % más cortas                  |
+| El Éxodo Jujeño              | En el norte, los saqueos se llevan la mitad              |
+| San Lorenzo y la Asamblea    | Los cuarteles entrenan en un 15 % menos de tiempo        |
+| Artigas y los Pueblos Libres | Obras del Litoral, 15 % más cortas                       |
+| La independencia             | Los chasquis tardan un 30 % menos                        |
+| El cruce de los Andes        | Marchas desde Cuyo y Chile, 15 % más cortas              |
+| Cepeda y el año veinte       | Una ciudad sin caudillo da el doble de voluntarios       |
+| Güemes                       | En el norte, los saqueos se llevan la mitad              |
+| Rivadavia                    | Obras, 15 % más cortas                                   |
+| La guerra con el Brasil      | Los cuarteles entrenan en un 15 % menos de tiempo        |
+| Dorrego y Lavalle            | Marchas desde Buenos Aires y el Litoral, 15 % más cortas |
+| Paz y Quiroga                | Marchas desde el interior, 15 % más cortas               |
+| El Pacto Federal             | La pulpería da un 20 % más                               |
+| Barranca Yaco                | Empieza el Restaurador                                   |
+| El bloqueo francés           | La pulpería da un 20 % menos y pasan más contrabandistas |
+| Rosas y la Mazorca           | Los chasquis tardan un 30 % menos                        |
+| La Vuelta de Obligado        | La pulpería da un 20 % menos y pasan más contrabandistas |
 
-Convendría empezar por el bloqueo y la leva: se notan, se entienden solos y son dos números.
+## El Restaurador y la Coalición
+
+Desde Barranca Yaco, el día 63,5, la facción que va primera en el marcador ocupa el lugar que tuvo Rosas. Si otra la pasa, el lugar cambia de manos.
+
+- El Restaurador tiene la aduana: a los suyos la pulpería les da un 15 % más, y al resto un 15 % menos. Nunca devuelve más del 95 % de lo que recibe, para que nadie gane cambiando ida y vuelta.
+- Quien es de otra facción se puede sumar a la Coalición desde el marcador. Entre los que están adentro no se atacan. Si uno de ellos le saca una ciudad histórica al Restaurador, se le suma la milicia, como si la ciudad no hubiera tenido dueño.
+- No se sale de la Coalición mientras esa facción siga primera. Si deja de serlo, el juramento no vale.
+- Las juras están en la tabla `pacto` del mundo y las maneja [servidor/src/restaurador.ts](../servidor/src/restaurador.ts).
 
 ## El marcador
 
-De las tres maneras de ganar que hay más abajo se eligió la primera, La Capital. Ya se cuentan los puntos; falta la última página, con los nombres de la facción que ganó.
+De las tres maneras de ganar que hay más abajo se eligió la primera, La Capital. Terminada la temporada, el libro suma un capítulo con tres páginas: lo que pasó en la historia, quién ganó en este mundo y cuántas batallas, conquistas y pueblos hubo. Nombra a los tres caudillos que más puntos le dieron a la facción que ganó.
 
 - Los números están en `reglas/mundo.blood`: la regla 28 dice cuánto pesa cada ciudad; la 75, cuántos puntos da entre dos días de la temporada; la 76, por cuánto se multiplica su peso ese día. El servidor y el navegador usan las mismas.
 - Los días son de temporada. Un mundo al doble de velocidad junta por día real el doble, y en toda la temporada, lo mismo.
@@ -190,6 +207,8 @@ De las tres maneras de ganar que hay más abajo se eligió la primera, La Capita
 - Un mundo que ya estaba en marcha empieza a contar la primera vez que corre con marcador.
 
 ## Quién gana en Caseros
+
+Se eligió la primera. Las otras dos quedan anotadas.
 
 1. **La Capital (recomendada).** Cada ciudad histórica da puntos por día a la facción que la tiene. Desde Caseros, los últimos tres días, todas valen el triple. El día 90 la facción con más puntos escribe la última página, con los nombres de sus tres jugadores que más ciudades sostuvieron.
 2. **El Congreso.** El día 87 cada ciudad histórica manda un diputado de la facción que la gobierna. Gana quien junte la mayoría, y las facciones pueden pactar.

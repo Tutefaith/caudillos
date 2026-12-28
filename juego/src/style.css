@@ -3778,3 +3778,23 @@ details.pass summary {
   padding: 8px 0;
   cursor: pointer;
 }
+
+/* What history changes these days */
+#board .epoca {
+  padding-left: 10px;
+  border-left: 2px solid var(--divisa);
+  font-size: 14px;
+}
+.marcador .pact {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px;
+  background: var(--alto);
+}
+#dialog .pact p {
+  margin: 0;
+}
+#dialog [data-ending] {
+  margin-bottom: 16px;
+}

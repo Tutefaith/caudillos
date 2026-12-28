@@ -17,7 +17,7 @@ La tabla de casillas (provincias, tipo de tierra y ciudades) sigue siendo [regla
 
 Los avisos, palabra por palabra, están en [juego/public/mapa.html](../juego/public/mapa.html), que se publica en `/mapa` y se abre desde **Fuentes del mapa**, en el mapa del juego. Si se cambia una fuente, hay que cambiar esa página.
 
-Los datos originales no están en el repositorio. La licencia de HydroSHEDS no deja repartirlos sueltos. Lo que se publica son ríos simplificados, unidos y recortados, dentro del juego.
+Los datos originales no están en el repositorio. La licencia de HydroSHEDS no deja repartirlos sueltos. Lo que se publica son ríos simplificados, unidos y recortados, dentro del juego. Quien reciba el juego queda alcanzado por la misma condición: no puede sacar esa parte del mapa para repartirla aparte ni para reconstruir los datos originales. Está dicho también en [LICENSE-ARTE.md](../LICENSE-ARTE.md) y en la página de fuentes.
 
 ## Qué se corrigió para 1829
 
