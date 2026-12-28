@@ -1,5 +1,6 @@
-// Talking with other players: the whole world, your faction and letters to one
-// person. The server decides who hears what; here it is only kept and shown.
+// Talking with other players: the whole world, your faction, closed groups and
+// letters to one person. The server decides who hears what; here it is only kept
+// and shown.
 
 const HISTORY = 80,
   PING = 50_000,
@@ -40,6 +41,11 @@ function count(message, { kind, user, on }, mine) {
   if (r.n < 1) message.reactions = all.filter((o) => o !== r);
 }
 
+const isGroup = (room) => room.startsWith("g:");
+/** Where each conversation goes: the open ones, the groups and the letters. */
+const place = (room) =>
+  room === "mundo" ? 0 : room === "faccion" ? 1 : isGroup(room) ? 2 : 3;
+
 /** The rooms, the messages and the connection. Knows nothing about the page. */
 export class Talk {
   constructor({ change, warn, socket = (url) => new WebSocket(url) }) {
@@ -63,6 +69,9 @@ export class Talk {
     this.mentionsSeen = 0;
     this.met = new Set(); // mentions already read where they were said
     this.names = [];
+    // Without these too the server is older than the page.
+    this.grouped = false;
+    this.invites = [];
   }
   open(url) {
     this.url = url;
@@ -128,6 +137,8 @@ export class Talk {
       this.mentionsSeen = m.mentionsSeen ?? 0;
       this.muted = m.muted;
       this.user = m.user;
+      this.grouped = Boolean(m.groups);
+      this.group(m);
       this.on = true;
       this.tries = 0;
       if (this.thread) this.tell({ t: "abrir", id: this.thread.id });
@@ -161,6 +172,12 @@ export class Talk {
     } else if (m.t === "ajustes") {
       this.settings = m.settings;
       this.change("all");
+    } else if (m.t === "grupos") {
+      for (const name of this.group(m)) this.warn(`Ya no estás en ${name}.`);
+      this.change("all");
+    } else if (m.t === "creado") {
+      this.made = m.room;
+      this.change("made");
     } else if (m.t === "nombres") {
       this.names = m.people;
       this.change("names");
@@ -175,6 +192,37 @@ export class Talk {
     }
   }
 
+  /** Keeps the groups as the server says they are now, and the rest of the rooms
+   * as they were. Returns the names of those you are no longer in. */
+  group({ groups = [], invites = [] }) {
+    const lost = [];
+    this.invites = invites;
+    for (const [id, r] of this.rooms)
+      if (isGroup(id) && !groups.some((g) => g.room === id)) {
+        this.rooms.delete(id);
+        const others = (o) => o.room !== id;
+        for (const o of this.threads.values())
+          if (!others(o)) this.threads.delete(o.id);
+        this.mentions = this.mentions.filter(others);
+        if (this.thread?.root && !others(this.thread.root)) this.thread = null;
+        lost.push(r.group.name);
+      }
+    for (const group of groups) {
+      const r = this.rooms.get(group.room);
+      if (r) r.group = group;
+      else
+        this.rooms.set(group.room, {
+          room: group.room,
+          group,
+          messages: [],
+          seen: 0,
+        });
+    }
+    this.rooms = new Map(
+      [...this.rooms].sort(([a], [b]) => place(a) - place(b)),
+    );
+    return lost;
+  }
   /** The same message may be in a room and at the head of its thread. */
   copies(id) {
     const { thread } = this;
@@ -275,6 +323,14 @@ export class Talk {
         !found.has(user)
       )
         found.set(user, { user, name, faction });
+    for (const p of this.rooms.get(room)?.group?.people ?? [])
+      if (
+        p.user !== this.user &&
+        p.user.toLowerCase().startsWith(start) &&
+        !this.muted.includes(p.user) &&
+        !found.has(p.user)
+      )
+        found.set(p.user, p);
     const whole = (p) => p.user.toLowerCase() === start;
     return [...found.values()].sort((a, b) => whole(b) - whole(a)).slice(0, 6);
   }
@@ -294,7 +350,7 @@ export class Talk {
   unread(room) {
     const r = this.rooms.get(room);
     // What was said before your first visit is not news.
-    if (!r || (!r.seen && room[0] !== "@")) return 0;
+    if (!r || (!r.seen && place(room) < 2)) return 0;
     return r.messages.filter((m) => !m.mine && m.id > r.seen).length;
   }
   readThread() {
@@ -328,6 +384,12 @@ export class Talk {
       (m) => m.id > this.mentionsSeen && !this.met.has(m.id),
     );
   }
+  /** What is new in your groups and who wants you in theirs. */
+  get gathered() {
+    let n = this.invites.length;
+    for (const id of this.rooms.keys()) if (isGroup(id)) n += this.unread(id);
+    return n;
+  }
   /** What was said to you: your name with @ and answers in your threads. */
   get yours() {
     let n = this.newMentions.length;
@@ -336,7 +398,7 @@ export class Talk {
   }
   /** What deserves a number outside: your people, not the whole world. */
   get waiting() {
-    let n = this.yours;
+    let n = this.yours + this.invites.length;
     for (const [id, r] of this.rooms)
       if (id !== "mundo" && this.unread(id))
         // A mention was already counted.

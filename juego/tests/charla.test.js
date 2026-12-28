@@ -250,3 +250,76 @@ test("Con un servidor anterior la charla sigue como estaba", (t) => {
   lines[0].hear({ t: "ajustes", settings: { letters: "nadie" } });
   assert.equal(talk.settings.letters, "nadie");
 });
+
+const crew = (room, name, users, extra) => ({
+  room,
+  name,
+  people: users.map((user, n) => ({
+    user,
+    name: user + " Paz",
+    faction: 1,
+    ...(!n && { owner: true }),
+  })),
+  ...extra,
+});
+
+test("Los grupos van después de la facción y cuentan lo suyo", (t) => {
+  const { talk, lines, warnings } = start(t);
+  const [line] = lines;
+  const other = { user: "Benicio", name: "", faction: 1 };
+  line.hear(
+    full([
+      { room: "mundo", messages: [], seen: 0 },
+      { room: "faccion", messages: [], seen: 0 },
+      { room: "@Benicio", other, messages: [], seen: 0 },
+    ]),
+  );
+  assert.equal(talk.grouped, false, "un servidor anterior no los tiene");
+  const one = crew("g:1", "Los de siempre", ["Benicio", "Ana"]),
+    two = crew("g:2", "Otros", ["Ana"], { asked: [] });
+  line.hear({
+    ...full([
+      { room: "mundo", messages: [], seen: 0 },
+      { room: "faccion", messages: [], seen: 0 },
+      { room: "g:1", messages: [message(2, "g:1")], seen: 0 },
+      { room: "@Benicio", other, messages: [], seen: 0 },
+    ]),
+    groups: [one],
+    invites: [{ room: "g:2", name: "Otros", user: "Lauro", faction: 1, n: 1 }],
+  });
+  assert.equal(talk.grouped, true);
+  assert.equal(talk.unread("g:1"), 1, "nada es anterior a haber entrado");
+  assert.equal(talk.gathered, 2);
+  assert.equal(talk.waiting, 2);
+  // What was said stays when somebody comes or goes.
+  line.hear({ t: "grupos", groups: [one, two], invites: [] });
+  assert.deepEqual(
+    [...talk.rooms.keys()],
+    ["mundo", "faccion", "g:1", "g:2", "@Benicio"],
+  );
+  assert.equal(talk.rooms.get("g:1").messages.length, 1);
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(
+    talk.meant("g:1", "be").map((p) => p.user),
+    ["Benicio"],
+  );
+
+  // Out of it nothing is left of what was said there.
+  const root = message(2, "g:1", { names: ["Ana"] });
+  line.hear({
+    t: "respuesta",
+    message: message(3, "g:1", { thread: 2, names: ["Ana"] }),
+    root,
+  });
+  line.hear({ t: "mensaje", message: message(4, "faccion") });
+  talk.unfold(2);
+  line.hear({ t: "hilo", root, messages: [] });
+  assert.equal(talk.yours, 1);
+  line.hear({ t: "grupos", groups: [two], invites: [] });
+  assert.deepEqual(warnings, [["Ya no estás en Los de siempre."]]);
+  assert.equal(talk.rooms.has("g:1"), false);
+  assert.equal(talk.thread, null);
+  assert.equal(talk.threads.size, 0);
+  assert.equal(talk.yours, 0);
+  assert.equal(talk.rooms.get("faccion").messages.length, 1);
+});

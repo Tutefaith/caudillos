@@ -3318,6 +3318,15 @@ button.line b {
   color: var(--hueso);
   font-weight: 700;
 }
+#talk nav button > span {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#talk nav svg {
+  flex: none;
+}
 #talk .top b,
 #talk .answers i,
 #talk .row .fresh {
@@ -3355,6 +3364,32 @@ button.line b {
 }
 #talk .bar h2 {
   font: 700 15px/1.2 var(--texto);
+}
+/* Who is in a group, under its tab. */
+#talk .about {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 36px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--linea);
+  color: var(--apagado);
+  font-size: 13px;
+}
+#talk .about[hidden] {
+  display: none;
+}
+#talk .about b {
+  color: #e9c98a;
+}
+#talk .about:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#talk .about:focus-visible {
+  outline-offset: -3px;
 }
 #talk .flag {
   flex: none;
@@ -3571,6 +3606,7 @@ button.line b {
 }
 #talk .acts button,
 #talk .muted button,
+#talk :is(.invited, .sure, .ends) button,
 #board .write {
   min-height: 34px;
   padding: 4px 12px;
@@ -3583,14 +3619,80 @@ button.line b {
   width: 100%;
   margin: 10px 0;
 }
-:is(#talk .acts button, #talk .muted button, #board .write):hover {
+:is(
+  #talk .acts button,
+  #talk .muted button,
+  #talk :is(.invited, .sure, .ends) button,
+  #board .write
+):hover {
   border-color: var(--apagado);
 }
 #talk .muted {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 6px 0;
+}
+#talk .muted > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#talk .muted .flag {
+  margin-right: 7px;
+}
+#talk .muted button {
+  flex: none;
+}
+#talk .invited {
+  padding: 10px 12px;
+  background: var(--panel);
+  box-shadow: inset 3px 0 var(--divisa);
+  overflow-wrap: anywhere;
+}
+#talk .invited + .invited {
+  margin-top: 8px;
+}
+#talk .invited .flag {
+  margin-right: 7px;
+}
+#talk .invited > div,
+#talk .sure,
+#talk .ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+#talk .ends {
+  margin-top: 20px;
+}
+#talk .sure {
+  padding: 10px 12px;
+  background: var(--panel);
+}
+#talk .invited .sure {
+  padding: 0;
+}
+#talk .sure p {
+  width: 100%;
+}
+#talk .invited .yes {
+  background: var(--hueso);
+  color: var(--tinta);
+  font-weight: 700;
+}
+#talk .invited .plain {
+  background: none;
+  border-color: transparent;
+  color: var(--apagado);
+}
+#talk .sheet form {
+  max-width: 560px;
+  padding: 0;
+}
+#talk .sheet form + .empty {
+  margin-top: 10px;
 }
 #talk .sheet > * {
   flex: none;
@@ -4035,7 +4137,7 @@ button.line b {
   #talk-names {
     margin: 0 16px;
   }
-  #talk :is(.lines, .sheet, form, .state, .closed) {
+  #talk :is(.lines, .sheet, form, .state, .closed, .about) {
     padding-left: 16px;
     padding-right: 16px;
   }

@@ -352,6 +352,9 @@ button[data-who]:hover {
 .s2 {
   background: var(--verde);
 }
+.s3 {
+  background: #b0657f;
+}
 .dates {
   display: flex;
   justify-content: space-between;

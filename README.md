@@ -139,9 +139,11 @@ Un poder neutral: no tiene tropa, no ataca y nadie la puede atacar. En el mapa h
 
 ### Charla
 
-Los jugadores hablan en **Mundo**, en su **Facción** o en privado, de a dos. Tocando un mensaje se puede reaccionar, responderlo en su propio hilo, silenciar a quien lo escribió o denunciarlo. Con `@nombre` se llama a alguien: le aparece en **Para vos**, junto con las respuestas en sus hilos.
+Los jugadores hablan en **Mundo**, en su **Facción**, en **grupos** cerrados o en privado, de a dos. Tocando un mensaje se puede reaccionar, responderlo en su propio hilo, silenciar a quien lo escribió o denunciarlo. Con `@nombre` se llama a alguien: le aparece en **Para vos**, junto con las respuestas en sus hilos.
 
 En **Ajustes de la charla** cada uno elige si participa en Mundo, si lo pueden nombrar ahí y quién le escribe en privado: todos, solo aliados o nadie. Un aliado es alguien de la misma facción o alguien a quien ya le escribió en los últimos 30 días. El servidor hace cumplir esas reglas. Los mensajes se borran a los 30 días.
+
+Un **grupo** es una charla cerrada, de hasta 20 personas. Quien lo arma le pone nombre e invita por nombre de usuario, y nadie entra sin aceptar. Solo quienes están adentro saben que existe y leen lo que se dice, cada uno desde que entró. Vale en todos los mundos y admite gente de cualquier facción, como los mensajes privados, y una invitación llega solo a quien recibiría un mensaje privado de esa persona. Quien lo lleva puede cambiar el nombre, sacar gente y cerrarlo; si se va, pasa a quien entró primero. Un grupo no comparte nada del juego: ni el mapa, ni los partes, ni los recursos. Los límites son constantes en [charla.ts](servidor/src/charla.ts).
 
 ### Avisos en el celular
 

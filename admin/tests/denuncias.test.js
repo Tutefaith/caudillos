@@ -24,3 +24,23 @@ test("Una denuncia muestra el contexto sin dejar entrar código", () => {
   assert.match(html, /2 mensajes/);
   assert.match(reportsPage([]), /No hay denuncias/);
 });
+
+test("De un grupo se ve el nombre, que también se puede denunciar", () => {
+  const report = {
+    text: "Un mensaje",
+    room: "g",
+    place: "Los <b>malos</b>",
+    before: [],
+    at: 0,
+    n: 1,
+    why: "insultos",
+    user: "Benicio",
+  };
+  const said = reportsPage([{ ...report, message: 7 }]);
+  assert.match(said, /Grupo “Los &lt;b&gt;malos/);
+  assert.match(said, /Borrar mensaje/);
+  const name = reportsPage([{ ...report, message: -1767000000000 }]);
+  assert.match(name, /el nombre/);
+  assert.match(name, /Borrar el nombre/);
+  assert.match(name, /data-message="-1767000000000"/);
+});

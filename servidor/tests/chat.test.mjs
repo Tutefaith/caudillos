@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { prepare } from "../src/charla.ts";
+import { answered, heard, said, warned } from "./plaza.mjs";
 import { listen, origin, site } from "./site.mjs";
 
 /** A site with a way to register people and to open their chat. */
@@ -57,12 +58,6 @@ async function town(t) {
   };
   return { call, db, door, enter, join, mf };
 }
-const heard = (text) => (m) => m.t === "mensaje" && m.message.text === text;
-const answered = (text) => (m) =>
-  m.t === "respuesta" && m.message.text === text;
-const warned = (text) => (m) => m.t === "aviso" && m.text.includes(text);
-const said = (hello, room) =>
-  hello.rooms.find((r) => r.room === room)?.messages.map((m) => m.text);
 
 test("Players talk, choose whom to hear and the staff keeps order", async (t) => {
   const { call, db, door, enter, join, mf } = await town(t);
