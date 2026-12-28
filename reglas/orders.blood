@@ -108,22 +108,18 @@ test "Nobody commands the other side or buys what is not for sale" {
     assert w[2] == 1.0
 }
 
-/// An open field where nobody leads, for the tests.
-fn arena(mut w: [f64]) {
-    for slot in mut w { slot = 0.0 }
-    w[0] = 32.0
-    w[8] = 1.0
-    w[20] = 1.0
-    w[28] = 2.0
-    w[30] = 1000.0
-    w[31] = -1.0
-}
 test "Each posture says how far a soldier goes, and an order is obeyed in all" {
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)
     let g = Vec.filled<u16>(553024,0u16)
     for mood in 0..4u64 {
-        arena(mut w)
+        for slot in mut w { slot = 0.0 }
+        w[0] = 32.0
+        w[8] = 1.0
+        w[20] = 1.0
+        w[28] = 2.0
+        w[30] = 1000.0
+        w[31] = -1.0
         let i = spawn(mut w,2.0,0.0,0.0,0.0)
         let foe = spawn(mut w,2.0,1.0,5.0,0.0)
         assert w[i+12] == 1.0
@@ -159,7 +155,13 @@ test "Who holds only strikes within reach and who holds fire not even then" {
     let aux = Vec.filled<f64>(9600,0.0)
     let g = Vec.filled<u16>(553024,0u16)
     for mood in 2..4u64 {
-        arena(mut w)
+        for slot in mut w { slot = 0.0 }
+        w[0] = 32.0
+        w[8] = 1.0
+        w[20] = 1.0
+        w[28] = 2.0
+        w[30] = 1000.0
+        w[31] = -1.0
         let i = spawn(mut w,3.0,0.0,0.0,0.0)
         let foe = spawn(mut w,3.0,1.0,5.5,0.0)
         aux[IDS] = i.to_f64()
@@ -176,7 +178,13 @@ test "Who advances fights on the way and goes on; who marches does not stop" {
     let g = Vec.filled<u16>(553024,0u16)
     for op in [2u32,10u32] {
         for mood in [1.0f64,3.0f64] {
-            arena(mut w)
+            for slot in mut w { slot = 0.0 }
+            w[0] = 32.0
+            w[8] = 1.0
+            w[20] = 1.0
+            w[28] = 2.0
+            w[30] = 1000.0
+            w[31] = -1.0
             let i = spawn(mut w,4.0,0.0,-15.0,0.0)
             let foe = spawn(mut w,2.0,1.0,0.0,3.0)
             spawn(mut w,2.0,1.0,30.0,20.0)
@@ -195,7 +203,13 @@ test "Whoever takes or returns the command finds nobody holding fire" {
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)
     for op in [8u32,9u32] { for team in [0.0f64,1.0f64] {
-        arena(mut w)
+        for slot in mut w { slot = 0.0 }
+        w[0] = 32.0
+        w[8] = 1.0
+        w[20] = 1.0
+        w[28] = 2.0
+        w[30] = 1000.0
+        w[31] = -1.0
         let mine = spawn(mut w,2.0,team,0.0,0.0)
         let theirs = spawn(mut w,2.0,1.0-team,9.0,0.0)
         w[mine+12] = 3.0
@@ -213,7 +227,13 @@ test "A defence that was drawn out goes back to its line" {
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)
     let g = Vec.filled<u16>(553024,0u16)
-    arena(mut w)
+    for slot in mut w { slot = 0.0 }
+    w[0] = 32.0
+    w[8] = 1.0
+    w[20] = 1.0
+    w[28] = 2.0
+    w[30] = 1000.0
+    w[31] = -1.0
     w[27] = 1.0
     let i = spawn(mut w,2.0,1.0,-20.0,20.0)
     spawn(mut w,2.0,0.0,35.0,28.0)

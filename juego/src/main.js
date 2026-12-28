@@ -384,6 +384,7 @@ function cancel() {
 }
 function select(ids) {
   selected = ids.filter((i) => w[i]);
+  wish.until = 0;
   dirty = "";
   cancel();
   update();
@@ -1844,6 +1845,11 @@ function menu() {
       }
     };
 }
+/** What is the same in a battle and in practice. */
+const command =
+  () => `<p>${icon(Users)} <b>Grupos.</b> Seleccioná unidades y tocá + para guardarlas con un número, o apretá N y un número. Tocá el grupo, o su número, para llamarlo. Dos toques llevan la cámara y Mayús lo suma. Mantenelo apretado para cambiar quiénes son.</p>
+ <p>${icon(Shield)} <b>Posturas.</b> En Ataque persiguen a quien vean. En Defensiva pelean cerca y vuelven a su lugar. En Mantener no se mueven. En Alto el fuego no atacan solos. Una orden directa de atacar se cumple siempre.</p>
+ <p>${icon(Sword)} <b>Avanzar.</b> Con F o el botón, elegí un lugar: marchan peleando con lo que encuentren. La marcha común no se detiene a pelear, y sirve para retirarse.</p>`;
 function guide() {
   if (realm.on || game?.battle) return rules();
   modal(
@@ -1855,6 +1861,7 @@ function guide() {
  <p>${icon(Pickaxe)} Mandá peones a una granja, frutales, monte, oro o piedra. Poné varios en una obra para acelerarla. Las casas aumentan tu límite hasta 60.</p>
  <p>${icon(Flag)} Seleccioná la comandancia o un cuartel y hacé clic derecho para fijar el destino de las próximas unidades. Los peones pueden ir directo a trabajar o reparar. Clic en un puesto de la cola para cancelarlo. Mayús + clic entrena hasta cinco.</p>
  <p>${icon(Swords)} Entrená soldados en el cuartel. Con G los seleccionás a todos y Asaltar para atacar. Completá la movilización en la comandancia para desbloquear jinetes.</p>
+ ${command()}
  <p>Con − y + cambiás el tamaño de los paneles. Con 0 vuelve al normal.</p>
  <p>C · Caudillo &nbsp; H · Comandancia &nbsp; B · Cuartel &nbsp; I · Peón inactivo<br>Espacio · Pausa &nbsp; Esc · Cancelar o abrir menú</p>
  <p>${icon(WheatOff)} A las ciudades históricas les pasan cosas: hambrunas, epidemias y motines, que las dejan con menos defensa mientras duran, y ferias, donde se cambia mejor. Se anuncian un día antes en el mapa. Desde la ficha de la ciudad podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. La guarnición no pierde a nadie.</p>
@@ -1873,6 +1880,7 @@ function rules() {
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
  <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
+ ${command()}
  <p>${icon(Castle)} Las ciudades históricas se conquistan y le dan ventajas a toda tu facción. Los pueblos sólo se saquean: nadie te puede quitar uno.</p>
  <p>${icon(BookOpen)} Cada capítulo de la Crónica cambia algo mientras dura, y es igual para todos. La última página del capítulo te dice qué. Al final, la facción que va primera se queda con la aduana y las otras se pueden unir en su contra. Lo ves en Marcador.</p>
  <p>${icon(Church)} La Iglesia no pelea ni se la puede atacar. Visitá sus misiones con un chasqui y dales limosna. Si se llevan bien, te piden una parcela para una capilla: cura a parte de los que caen defendiendo ese pueblo, el caudillo se repone antes ahí y los malones se ven venir con más tiempo. Saquear un pueblo con capilla los ofende.</p>
@@ -2056,12 +2064,15 @@ window.onkeydown = (e) => {
       keys.add(k);
     return;
   }
+  // With Ctrl or Alt they change tabs in many browsers, also while held down.
+  if (game && !realm.on && !mode && digit(e)) e.preventDefault();
   if (!game || e.repeat || accounts.busy || !$("#loading").hidden) return;
   if (k === "escape") {
     if (mode) {
       if (w[2]) menu();
       else close();
-    } else if (building || aiming || arming || drag) cancel();
+    } else if (building || aiming || drag || performance.now() < arming)
+      cancel();
     else menu();
     return;
   }
@@ -2077,11 +2088,10 @@ window.onkeydown = (e) => {
     notice("Tamaño de interfaz · " + uiScale + " %", 1100);
     return;
   }
-  // Some browsers keep Ctrl or Alt with a number for their tabs and never let
-  // the page know. N and then the number works in all of them.
+  // Not every browser lets go of Ctrl or Alt with a number. N and then the
+  // number works in all of them.
   const n = digit(e);
   if (n) {
-    e.preventDefault();
     if (performance.now() < arming || e.ctrlKey || e.metaKey || e.altKey)
       keep(n);
     else call(n, e.shiftKey);

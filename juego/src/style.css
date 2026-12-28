@@ -1614,6 +1614,14 @@ kbd {
   }
   #ranks {
     padding: 4px 8px;
+    gap: 8px;
+  }
+  #squad button {
+    gap: 2px;
+    padding-right: 4px;
+  }
+  #squad .tile {
+    width: 26px;
   }
   /* The panel has more rows now, so this one takes two lines and not four. */
   .details:not(.idle) {
@@ -1745,7 +1753,7 @@ kbd {
 }
 @media (max-height: 480px) and (min-width: 621px) {
   #console {
-    grid-template-columns: 190px 1fr;
+    grid-template-columns: 180px 1fr auto;
   }
   #info {
     order: 0;
@@ -1753,6 +1761,26 @@ kbd {
     padding: 5px 10px;
     border-bottom: 0;
     border-top: 3px solid var(--divisa);
+  }
+  .details:not(.idle) {
+    display: block;
+  }
+  .details:not(.idle) small {
+    display: none;
+  }
+  /* There is hardly any height, so the postures go beside the orders. */
+  #posture:not([hidden]) {
+    order: 3;
+    grid-column: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 232px;
+    border: 0;
+    border-left: 1px solid var(--hueco);
+  }
+  #posture button {
+    height: auto;
+    min-height: 30px;
   }
   #commands button > span {
     height: 32px;

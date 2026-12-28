@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-17",
+    title: "Más mando en la batalla",
+    items: [
+      {
+        title: "Grupos, posturas y avanzar peleando",
+        text: "Guardá tu tropa en grupos y llamala con un toque. Elegí si persigue, defiende su lugar, no se mueve o no abre fuego. Y con Avanzar marcha peleando con lo que encuentre. Está todo en Cómo jugar. La idea la trajo un jugador en Discord.",
+        video: AT + "2026-12-28-17-mando.mp4",
+        poster: AT + "2026-12-28-17-mando.jpg",
+        alt: "En una batalla se guardan los lanceros y los fusileros en dos grupos. Los fusileros quedan en Mantener; los lanceros reciben la orden de avanzar peleando y marchan hacia el enemigo.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-16",
     title: "Coordenadas y buscador en el mapa",
     items: [
