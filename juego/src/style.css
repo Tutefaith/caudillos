@@ -2360,6 +2360,9 @@ button.line b {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+.summed.tropa {
+  grid-template-columns: repeat(4, 1fr);
+}
 .summed:hover {
   background: var(--alto);
 }
@@ -2387,6 +2390,9 @@ button.line b {
   padding: 0 2px 8px;
   text-align: right;
 }
+.stores td {
+  vertical-align: top;
+}
 .stores td small {
   display: block;
   font-size: 11px;
@@ -2413,6 +2419,13 @@ button.line b {
   color: var(--hueso);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.stores tbody th small {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.stores td.none {
+  color: var(--apagado);
 }
 .stores .all td {
   font-weight: 700;

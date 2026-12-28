@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-10",
+    title: "Toda tu tropa en una lista",
+    items: [
+      {
+        title: "Quiénes son y dónde están",
+        text: "Al lado de los recursos de todos tus pueblos ahora está la tropa: cuántos lanceros, fusileros, jinetes y carretas de colonos hay en cada uno, cuántos se están entrenando, cuántos están en camino y dónde quedó tu caudillo. Tocá un pueblo para ir. También la pidieron en el Discord.",
+        video: AT + "2026-12-28-10-tropa.mp4",
+        poster: AT + "2026-12-28-10-tropa.jpg",
+        alt: "En el panel de Rincón se abre la tabla de recursos de tres pueblos y se pasa a la de tropa. Al tocar San Roque, el juego va a ese pueblo.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-9",
     title: "Los recursos de todos tus pueblos",
     items: [
@@ -290,9 +303,17 @@ function keep(store, id) {
 /** The update to open when somebody gets to their province, if any. For whoever
  * has just arrived nothing is new. A browser that cannot remember would show it
  * every time, so there it only opens from the menu. */
+/** Which of two ids is later, for sorting. The tenth of a day goes after the
+ * ninth, which comparing the texts would not do. */
+export function order(a, b) {
+  const [x, y] = [a, b].map((id) => id.split("-").map(Number));
+  for (const n of [0, 1, 2, 3])
+    if ((x[n] ?? 0) !== (y[n] ?? 0)) return (x[n] ?? 0) - (y[n] ?? 0);
+  return 0;
+}
 export function pending(updates, { veteran, store }) {
   const [latest] = updates;
-  if (!latest || lastSeen(store) >= latest.id) return null;
+  if (!latest || order(lastSeen(store), latest.id) >= 0) return null;
   return keep(store, latest.id) && veteran ? latest : null;
 }
 const MONTHS =

@@ -5,6 +5,7 @@ import {
   load,
   missing,
   rank,
+  roll,
   spare,
   stores,
 } from "../src/reservas.js";
@@ -23,6 +24,8 @@ const place = (id, name, res, more = {}) => ({
   rates: [0, 0, 0, 0, 0],
   carts: 1000,
   levels: levels(2),
+  troops: [0, 0, 0, 0],
+  jobs: [],
   ...more,
 });
 /** The panels over some towns, with the time as the distance. */
@@ -32,13 +35,22 @@ const depot = (towns, more = {}) =>
     carts: (t) => t.carts,
     clockTag: (t) => `<time>${t}</time>`,
     crossed: () => [],
+    draft: () => ({ counter: more.view }),
+    leader: () => "Ana Sosa",
+    now: () => 100,
     fmt: (n) => String(Math.floor(n)),
     goods: ["alimento", "madera", "oro", "piedra", "cueros"],
     hoard: (t) => t.res,
     pace: () => 1,
     safe: (s) => s.replace(/</g, "&lt;"),
     span: (s) => `${s} s`,
-    state: () => ({ towns, marches: [], incoming: [], ...more }),
+    state: () => ({
+      towns,
+      marches: [],
+      incoming: [],
+      hero: { home: 1, healed: 0 },
+      ...more,
+    }),
     tile: (n) => `<i>${n}</i>`,
     travel: (_, x, y, hero, from) => Math.hypot(from.x - x, from.y - y),
     wares: ["Alimento", "Madera", "Oro", "Piedra", "Cueros"],
@@ -152,4 +164,57 @@ test("La suma de los pueblos cierra en los tres lugares donde se ve", () => {
   assert.match(all, /class="falling">−5\/h/);
   assert.match(all, /class="full">2000/);
   assert.equal(depot([towns[0]]).brief() + depot([towns[0]]).shared(1), "");
+});
+const force = () => ({
+  towns: [
+    place(1, "Rincón", [0, 0, 0, 0, 0], {
+      troops: [6, 2, 0, 1],
+      jobs: [
+        { kind: "tropa", what: 2, qty: 5 },
+        { kind: "obra", what: 3, qty: 1 },
+        { kind: "chasqui", what: 0, qty: 1 },
+      ],
+    }),
+    place(2, "Paso", [0, 0, 0, 0, 0], { troops: [0, 0, 7, 0] }),
+  ],
+  marches: [
+    { kind: "refuerzo", troops: [10, 0, 0, 0], hero: 0, x: 0, y: 0 },
+    { kind: "comercio", troops: [0, 0, 0, 0], hero: 0, x: 0, y: 0 },
+  ],
+  posts: [{ troops: [3, 0, 0] }],
+  battles: [
+    { side: 0, troops: [0, 4, 0, 0] },
+    { side: 1, troops: null },
+  ],
+});
+test("La tropa se cuenta una sola vez, esté donde esté", () => {
+  const all = roll(force());
+  assert.deepEqual(all.total, [19, 6, 7, 1]);
+  assert.deepEqual(all.training, [5, 0, 0, 0]);
+  assert.deepEqual(
+    [all.road, all.guard, all.fight],
+    [
+      [10, 0, 0, 0],
+      [3, 0, 0, 0],
+      [0, 4, 0, 0],
+    ],
+  );
+  const { towns, marches } = force();
+  assert.deepEqual(roll({ towns, marches }).total, [16, 2, 7, 1]);
+});
+test("La lista de tropa dice dónde está cada uno y con quién va el caudillo", () => {
+  const { towns, ...rest } = force();
+  const html = depot(towns, { ...rest, view: "tropa" }).everything();
+  assert.match(html, /Tu tropa/);
+  assert.match(html, /19<small>\+5<\/small>/);
+  assert.match(html, /Rincón<\/button><small>Con Ana Sosa<\/small>/);
+  for (const text of ["En camino", "De guardia", "En batalla"])
+    assert(html.includes(text), text);
+  const calm = depot(towns, {
+    view: "tropa",
+    hero: { home: 2, healed: 200 },
+  }).everything();
+  assert.doesNotMatch(calm, /En camino|De guardia|En batalla/);
+  assert.match(calm, /Paso<\/button><small>Con Ana Sosa, herido</);
+  assert.match(depot(towns, rest).everything(), /Tus recursos/);
 });

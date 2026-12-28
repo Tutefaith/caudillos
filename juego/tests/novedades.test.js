@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { UPDATES, dateOf, lastSeen, pending } from "../src/novedades.js";
+import { UPDATES, dateOf, lastSeen, order, pending } from "../src/novedades.js";
 
 const KEY = "caudillos-novedades";
 /** The browser's memory, as a player would have it. */
@@ -71,7 +71,7 @@ test("La fecha se lee", () => {
 });
 test("Lo publicado está completo, en orden y con archivos livianos", () => {
   const ids = UPDATES.map((u) => u.id);
-  assert.deepEqual(ids, [...new Set(ids)].sort().reverse());
+  assert.deepEqual(ids, [...new Set(ids)].sort(order).reverse());
   for (const { id, title, items } of UPDATES) {
     assert.match(id, /^\d{4}-\d\d-\d\d(-\d+)?$/);
     assert(title && items.length);
@@ -96,4 +96,19 @@ test("Lo publicado está completo, en orden y con archivos livianos", () => {
       assert(film.indexOf("moov") < film.indexOf("mdat"), it.video);
     }
   }
+});
+test("La décima novedad de un día va después de la novena", () => {
+  assert(order("2026-12-28-10", "2026-12-28-9") > 0);
+  assert(order("2026-12-28", "2026-12-28-2") < 0);
+  assert(order("2026-12-29", "2026-12-28-10") > 0);
+  assert(order("", "2026-12-28") < 0);
+  assert.equal(order("2026-12-28-9", "2026-12-28-9"), 0);
+  const memory = { [KEY]: "2026-12-28-9" };
+  const store = () => ({
+    getItem: (k) => memory[k] ?? null,
+    setItem: (k, v) => (memory[k] = v),
+  });
+  const tenth = { id: "2026-12-28-10", title: "X", items: [] };
+  assert.equal(pending([tenth], { veteran: true, store }), tenth);
+  assert.equal(pending([tenth], { veteran: true, store }), null);
 });
