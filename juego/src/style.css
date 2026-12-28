@@ -2366,7 +2366,8 @@ kbd {
 /* The tab that puts it away, on its edge, and what cannot wait. */
 #asa {
   position: absolute;
-  top: calc(50% - 6px);
+  /* In a low window, above the card with the notices. */
+  top: min(50% - 6px, 100% - 364px);
   right: 0;
   display: flex;
   flex-direction: column;
