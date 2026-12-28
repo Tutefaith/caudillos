@@ -42,10 +42,11 @@ fn mission(n: f64, what: f64) -> f64 {
 /// From 0 to 100. Everybody begins in the middle, whatever their faction.
 const MIDDLE: f64 = 50.0
 /// What changes it: 0 a chasqui who visits a mission, 1 alms, 2 a plot given
-/// for a chapel, 3 a chapel taken away, 4 a town with a chapel plundered.
-const WORKS_OF: [f64; 5] = [6.0,8.0,10.0,-30.0,-15.0]
+/// for a chapel, 3 a chapel taken away, 4 a town with a chapel plundered, 5
+/// boys taken to the war.
+const WORKS_OF: [f64; 6] = [6.0,8.0,10.0,-30.0,-15.0,-10.0]
 fn devotion(value: f64, kind: f64) -> f64 {
-    let v = value+(if kind >= 0.0 && kind < 5.0 { WORKS_OF[kind.to_u64()] } else { 0.0 })
+    let v = value+(if kind >= 0.0 && kind < 6.0 { WORKS_OF[kind.to_u64()] } else { 0.0 })
     std.num.max(0.0,std.num.min(100.0,v))
 }
 /// 0 offended, 1 distant, 2 neither, 3 close, 4 very close.
@@ -126,7 +127,7 @@ test "The Church is won slowly and lost at once" {
     // Giving a plot and taking it back is never worth it.
     assert devotion(devotion(60.0,2.0),3.0) < 60.0
     assert devotion(3.0,4.0) == 0.0 && devotion(98.0,0.0) == 100.0
-    assert devotion(50.0,7.0) == 50.0
+    assert devotion(50.0,7.0) == 50.0 && devotion(50.0,5.0) == 40.0
     // Time takes everybody to the middle and never past it.
     assert settle_down(80.0,MIDDLE,24.0) == 78.0
     assert settle_down(20.0,MIDDLE,24.0) == 22.0

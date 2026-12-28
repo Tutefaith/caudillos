@@ -89,6 +89,11 @@ export const seasons = (env: Dates, now = Date.now()): Realm[][] =>
     }))
   );
 
+/** The youngest that a caudillo may take to the war when there are no men left.
+ * It belongs to the time that a season tells, and this is the only place that
+ * says it. From 1810 to 1852 it is the same in every world. */
+export const levyAge = (_: Realm | undefined) => 14;
+
 export const isOpen = ({ opens }: World, now = Date.now()) =>
   opens !== null && opens <= now;
 

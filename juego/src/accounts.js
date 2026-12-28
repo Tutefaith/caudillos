@@ -6,7 +6,8 @@ import {
   RefreshCw,
   Copy,
 } from "lucide";
-import { civs, maps } from "./game.js";
+import { answered, invitation, invited as called, sender } from "./convite.js";
+import { civs, maps, safe } from "./game.js";
 import { meter } from "./medidor.js";
 import { asked, chosen, keep, keepsake, kept, MAIN } from "./mundos.js";
 import { arrive, origin, settle } from "./origen.js";
@@ -67,7 +68,13 @@ export function playerAccounts({
     // Whether this server lets people in with Google, and whether who came
     // from there still has to choose a name.
     google = false,
-    nameless = false;
+    nameless = false,
+    // The friend whose link brought them here.
+    friend;
+  const welcomed = () =>
+    friend
+      ? `<p class="convite"><b>${safe(friend)}</b> te invitó. Vas a poder elegir su facción y fundar cerca de su pueblo. ${safe(friend)} va a ver que entraste con su link.</p>`
+      : "";
   /** The page goes on in the seasons it opened with, not to lose a practice. The
    * first order to a world that is in another one is what starts it again. */
   const pinned = (worlds = []) =>
@@ -89,6 +96,7 @@ export function playerAccounts({
           password: data.password,
           worlds: pinned(data.worlds),
           keepsakes: data.keepsakes ?? [],
+          brought: data.brought ?? 0,
         }
       : null;
     badge.querySelector("span").textContent = player?.user ?? "Cuenta";
@@ -151,7 +159,10 @@ export function playerAccounts({
         nameless = !!result.naming;
       }
       setPlayer(result);
-      if (player) settle();
+      if (player) {
+        settle();
+        answered();
+      }
       if (player || nameless) plays();
       if (player) at("/");
     }
@@ -221,6 +232,7 @@ export function playerAccounts({
     show(
       old ? "Usar mi cuenta" : "Elegí tu nombre",
       `
+      ${old ? "" : welcomed()}
       <p>${old ? "Entrá una vez con tu contraseña. Desde ahí, tu cuenta y tus pueblos también se abren con Google." : "Es el nombre que van a ver los demás jugadores. No se puede cambiar después."}</p>
       <form id="player-form">
        ${NAME}
@@ -242,7 +254,7 @@ export function playerAccounts({
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.currentTarget));
       run(async () => {
-        if (!old) body.from = origin();
+        if (!old) Object.assign(body, { from: origin(), invite: invitation() });
         await request(old ? "unir" : "nombre", body);
         nameless = false;
         lobby();
@@ -265,6 +277,7 @@ export function playerAccounts({
     show(
       title,
       `
+      ${register ? welcomed() : ""}
       <p>${remove ? "Se eliminarán tu cuenta, tu caudillo, tus pueblos, los recuerdos de tus temporadas y tu partida en la nube. Tus ciudades vuelven a quedar libres. Esta acción es permanente." : recover ? "Ingresá el código que guardaste al crear tu cuenta. Se cerrarán las sesiones anteriores." : "Entrá con tu cuenta para dirigir a tu caudillo. El mundo sigue aunque no estés, y lo ves desde cualquier equipo."}</p>
       ${google && (register || action === "login") ? GOOGLE + '<div class="or">o con tu contraseña</div>' : ""}
       <form id="player-form">
@@ -295,7 +308,8 @@ export function playerAccounts({
         name: remove ? player.user : fields.get("name"),
         password,
       };
-      if (register) body.from = origin();
+      if (register)
+        Object.assign(body, { from: origin(), invite: invitation() });
       if (recover) body.code = fields.get("code").trim().toLowerCase();
       run(async () => {
         const result = await request(action, body);
@@ -430,7 +444,11 @@ export function playerAccounts({
       if (fresh)
         history.replaceState(null, "", location.pathname + location.search);
       try {
-        await request("session", { from: arrive() || undefined, seen: seen() });
+        called();
+        [, friend] = await Promise.all([
+          request("session", { from: arrive() || undefined, seen: seen() }),
+          sender(),
+        ]);
         if (player) lobby();
         else {
           // The mark said there was a session. Whoever did not come to sign in,
@@ -440,7 +458,7 @@ export function playerAccounts({
           if (lost && !news && !invited() && !marked())
             return location.replace("/");
           at("/login");
-          form(fresh ? "register" : "login");
+          form(fresh || friend ? "register" : "login");
         }
         if (news) (player ? notice : message)(news);
       } catch (err) {
@@ -470,6 +488,21 @@ export function playerAccounts({
         { name: player.user, order, world: place, season: realmAt().season },
         false,
       ),
+    /** Who invited them and what is known of that caudillo in this world. */
+    host: async () => {
+      try {
+        const { host } = await request(
+          "anfitrion",
+          { name: player.user, world: place },
+          false,
+        );
+        return host;
+      } catch {
+        return null;
+      }
+    },
+    /** Their link and who came by it. */
+    invitations: (act) => request("invitar", { name: player.user, act }, false),
     /** How each open world goes. */
     signs: async () =>
       (await request("mundos", { name: player.user }, false)).open,

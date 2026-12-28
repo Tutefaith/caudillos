@@ -1,0 +1,11 @@
+CREATE TABLE invite (
+  user_id TEXT PRIMARY KEY NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  code TEXT NOT NULL UNIQUE
+);
+CREATE TABLE guest (
+  user_id TEXT PRIMARY KEY NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  host_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  at INTEGER NOT NULL,
+  played INTEGER
+);
+CREATE INDEX guest_host ON guest (host_id, played);

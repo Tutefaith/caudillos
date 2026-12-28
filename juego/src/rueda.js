@@ -10,6 +10,7 @@ import {
 } from "lucide";
 import { calling, KINDS } from "./charla.js";
 import { civs, safe } from "./game.js";
+import { honour, titleOf } from "./invitaciones.js";
 import { livery } from "./world.js";
 
 const WHY = [
@@ -51,6 +52,11 @@ const roomName = (r) =>
 const place = (m) => (m.room === "mundo" ? "Mundo" : "Facción");
 const flag = (faction) =>
   `<i class="flag" style="background:${livery[faction].css}"></i>`;
+/** Those who brought friends to the game wear laurels next to their name. */
+const laurel = ({ brought }) =>
+  brought
+    ? `<svg class="laurel" viewBox="0 0 24 24" role="img" aria-label="${titleOf(brought)}"><title>${titleOf(brought)}</title>${honour(brought) > 1 ? '<path d="M12 21C5 20 2 15 3 8M12 21c7-1 10-6 9-13" fill="none" stroke="currentColor" stroke-width="1.6"/>' : ""}<path d="M12 21C7 19 4 15 5 9c4 1 6 4 7 9 1-5 3-8 7-9 1 6-2 10-7 12z" fill="currentColor"/></svg>`
+    : "";
 const faces = (r) =>
   r.who.map(safe).join(", ") +
   (r.n > r.who.length ? ` y ${r.n - r.who.length} más` : "");
@@ -167,7 +173,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
       { last, n } = m.answers ?? {};
     const own = view ? 0 : (talk.threads.get(m.id)?.unread ?? 0);
     return `<div class="line${m.mine ? " mine" : ""}${active ? " open" : ""}${can ? " can" : ""}${talk.forMe(m) ? " named" : ""}" data-id="${m.id}">
-      <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${safe(m.user)}</button>` : `<b>${safe(m.user)}</b>`} <span>${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
+      <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${safe(m.user)}</button>` : `<b>${safe(m.user)}</b>`}${laurel(m)} <span>${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
         talk.settings && !active
           ? `<div class="quick" aria-hidden="true"><button tabindex="-1" title="Reaccionar">${icon(SmilePlus)}</button>${view || letter() ? "" : `<button tabindex="-1" data-act="responder" title="Responder">${icon(MessageSquareReply)}</button>`}</div>`
           : ""
@@ -181,7 +187,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
           : ""
       }${
         active
-          ? `<div class="acts"><small>${safe(m.name)}. ${civs[m.faction][0]}.</small>${actions(m)}</div>`
+          ? `<div class="acts"><small>${safe(m.name)}. ${civs[m.faction][0]}.${m.brought ? ` ${titleOf(m.brought)}.` : ""}</small>${actions(m)}</div>`
           : ""
       }</div>`;
   }

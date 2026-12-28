@@ -194,6 +194,13 @@ nav a:hover {
   font-size: clamp(17px, 1.45vw, 23px);
   line-height: 1.4;
 }
+.lema .convite {
+  width: fit-content;
+  max-width: none;
+  padding: 9px 14px 8px;
+  color: var(--papel);
+  background: var(--rojo);
+}
 .lema .boton {
   color: var(--papel);
   background: var(--tinta);
@@ -639,6 +646,17 @@ nav a:hover {
   }
   .loma {
     height: 60%;
+  }
+}
+/* The invitation needs the room of the riders in a low window. */
+@media (max-height: 780px) and (min-width: 761px) {
+  .lema:has(.convite:not([hidden])) ~ .horizonte :is(.luna, .galope) {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (min-width: 761px) {
+  .lema:has(.convite:not([hidden])) small {
+    display: none;
   }
 }
 @media (max-width: 760px) and (min-height: 521px), (max-width: 560px) {

@@ -4,6 +4,7 @@ import { chat } from "./charla";
 import { emptyOld, freeTowns, keepCopy } from "./copias";
 import { accounts, type Bindings, ORIGIN } from "./cuentas";
 import { sweep } from "./google";
+import { countGuests } from "./invitaciones";
 import { forgetSamples, stumble } from "./metricas";
 import { world } from "./mundo";
 import { opened, remember } from "./temporadas";
@@ -118,6 +119,11 @@ export default {
     ctx.waitUntil(
       remember(env).catch((cause) =>
         stumble(env.DOMINIOS_DB, `Recuerdos: ${cause}`)
+      )
+    );
+    ctx.waitUntil(
+      countGuests(env).catch((cause) =>
+        stumble(env.DOMINIOS_DB, `Invitados: ${cause}`)
       )
     );
     ctx.waitUntil(sweep(env.DOMINIOS_DB));

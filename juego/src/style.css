@@ -167,6 +167,11 @@ svg {
 .pennant .shield {
   width: 30px;
 }
+/* The laurels go up to the edges, so that the emblem stays readable. */
+.pennant .laureled {
+  width: 38px;
+  margin: 0 -4px;
+}
 .pennant .shield > path {
   fill: none;
   stroke: none;
@@ -956,6 +961,120 @@ kbd {
   font-size: 21px;
 }
 
+/* Bringing friends */
+.convite {
+  padding: 10px 12px;
+  background: var(--alto);
+  box-shadow: inset 3px 0 #d8a24a;
+}
+.roster .convite {
+  margin-bottom: 14px;
+}
+#board .convite {
+  margin: 10px 0;
+}
+#board .convite p {
+  margin: 0;
+}
+#board .convite .check {
+  color: var(--hueso);
+  font-weight: 700;
+}
+#board .convite .why {
+  margin-top: 6px;
+  font-size: 13px;
+}
+#dialog.invitar {
+  width: min(480px, 96%);
+}
+.invitar h2 {
+  margin: 20px 0 8px;
+  font-size: 21px;
+}
+#dialog .send {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#dialog .send > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 10px;
+  border-radius: 3px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.send a {
+  color: var(--hueso);
+  background: var(--alto);
+}
+.send a:hover {
+  background: #3a332a;
+}
+#dialog.invitar .how {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--apagado);
+}
+.how button {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.how button:hover {
+  color: var(--hueso);
+}
+.invitar :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.invitar li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--linea);
+  line-height: 1.2;
+}
+.invitar li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.invitar small {
+  font-size: 12px;
+  color: var(--apagado);
+}
+.invitar li span small {
+  display: block;
+}
+.invitar li i {
+  width: 18px;
+  font: 700 20px var(--titulo);
+}
+.invitar li .shield {
+  width: 34px;
+  flex-shrink: 0;
+}
+.invitar .mine {
+  background: var(--alto);
+  box-shadow: inset 3px 0 var(--divisa);
+}
+#talk .laurel {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: #d8a24a;
+}
+
 /* The score of the season */
 #dialog.marcador {
   width: min(520px, 96%);
@@ -1240,15 +1359,6 @@ kbd {
   font-size: 13px;
   color: #d3c9b5;
 }
-#edit-leader {
-  align-self: start;
-  color: var(--apagado);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-#edit-leader:hover {
-  color: var(--hueso);
-}
 .choices {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1408,6 +1518,9 @@ kbd {
   .pennant .shield {
     width: 20px;
   }
+  .pennant .laureled {
+    width: 28px;
+  }
   #faction {
     flex-shrink: 0;
   }
@@ -1473,10 +1586,6 @@ kbd {
   }
   .commander {
     grid-template-columns: 72px 1fr;
-  }
-  #edit-leader {
-    grid-column: 1/-1;
-    justify-self: start;
   }
   #dialog.setup footer {
     flex-direction: column;
@@ -2378,6 +2487,126 @@ kbd {
 }
 #board .dismiss .go {
   margin-top: 8px;
+}
+/* Everybody by age: a table with a bar beside each number */
+.pyramid {
+  --women: #5b8fc9;
+  --men: #d0852f;
+  width: 100%;
+  margin: 2px 0 10px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pyramid caption,
+.pyramid em {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pyramid th {
+  width: 62px;
+  padding: 0;
+  color: var(--apagado);
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+}
+.pyramid thead th {
+  width: auto;
+  padding-bottom: 6px;
+}
+.pyramid thead th:nth-child(2) {
+  width: 62px;
+}
+.pyramid td {
+  padding: 1px 0;
+}
+.pyramid td,
+.pyramid span {
+  height: 24px;
+}
+.pyramid td > * {
+  vertical-align: middle;
+}
+.pyramid b {
+  display: inline-block;
+  width: 34px;
+  font-weight: 500;
+}
+.pyramid td:first-child b {
+  padding-right: 6px;
+}
+.pyramid td:last-child b {
+  padding-left: 6px;
+}
+.pyramid td:first-child {
+  text-align: right;
+}
+.pyramid span {
+  display: inline-flex;
+  gap: 2px;
+  width: calc(100% - 34px);
+}
+.pyramid td:first-child span {
+  justify-content: flex-end;
+}
+.pyramid td:first-child b {
+  text-align: right;
+}
+.pyramid i {
+  min-width: 2px;
+}
+.women {
+  background: var(--women);
+  border-radius: 3px 0 0 3px;
+}
+.men {
+  background: var(--men, #d0852f);
+  border-radius: 0 3px 3px 0;
+}
+.men:not(:last-child) {
+  border-radius: 0;
+}
+/* Soldiers are men too: the same colour, with a mark that is not a colour. */
+.men.armed {
+  background: repeating-linear-gradient(
+    135deg,
+    #d0852f 0 3px,
+    var(--panel) 3px 6px
+  );
+  box-shadow: inset 0 0 0 1px #d0852f;
+}
+#board .key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--apagado);
+  font-size: 13px;
+}
+.key i {
+  width: 22px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.last {
+  padding: 14px 0;
+  border-top: 1px solid var(--linea);
+}
+.last ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  color: var(--apagado);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sure {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 /* How many are hired for a kind of work */
 .hire {

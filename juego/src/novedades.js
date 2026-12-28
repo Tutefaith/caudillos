@@ -7,15 +7,41 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-28-13",
+    id: "2026-12-28-15",
     title: "Coordenadas y buscador en el mapa",
     items: [
       {
         title: "Poné un lugar y el mapa va ahí",
         text: "Cada casillero tiene ahora su X y su Y: los números están en los bordes del mapa. En el buscador ponés las coordenadas, como 120, 85, o el nombre de un lugar que conozcas, y con Enter el mapa se centra ahí. Al tocar un casillero ves sus coordenadas, y con otro toque las copiás para pasárselas a alguien. La idea la trajo un jugador en el Discord.",
-        video: AT + "2026-12-28-13-mapa.mp4",
-        poster: AT + "2026-12-28-13-mapa.jpg",
+        video: AT + "2026-12-28-15-mapa.mp4",
+        poster: AT + "2026-12-28-15-mapa.jpg",
         alt: "En el buscador de arriba se escribe cordoba y el mapa se centra en esa ciudad. Después se escribe 136, 197 y el mapa va a ese casillero, con sus números marcados en los bordes.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-28-14",
+    title: "Traé a tus amigos",
+    items: [
+      {
+        title: "Un link para arrancar juntos",
+        text: "En el menú, Invitar amigos te da tu link. Quien cree su cuenta con él puede sumarse a tu facción y fundar al lado de tu pueblo. Cuando sigue jugando a la semana y ya tiene dos pueblos, sumás para el título de Reclutador, y con cinco, el de Padrino de la causa. Son honores: no dan recursos ni tropa. Fue idea de un jugador, en el Discord.",
+        video: AT + "2026-12-28-14-invitar.mp4",
+        poster: AT + "2026-12-28-14-invitar.jpg",
+        alt: "En el menú se toca Invitar amigos y se copia el link. Quien entra con él ve que Juan lo invitó, y su pueblo, Las Flores, queda al lado de Rincón.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-28-13",
+    title: "Quiénes viven en tus pueblos",
+    items: [
+      {
+        title: "Edades, sueldos y comida",
+        text: "Ahora se ve cuántas mujeres, hombres, chicos y mayores hay. La tropa sale de los hombres de 18 a 49 años. Los peones también cobran, y si falta comida la gente muere. Hay más lugar y tus pueblos ya se llenaron: no perdiste tropa ni recursos. Por 48 horas nadie pasa hambre ni se va. Tocá la gente, arriba, para ver las cuentas.",
+        video: AT + "2026-12-28-13-edades.mp4",
+        poster: AT + "2026-12-28-13-edades.jpg",
+        alt: "En el panel de la gente de Rincón se ve una pirámide con las mujeres a la izquierda y los hombres a la derecha, y la tropa marcada con rayas. Después se abre el cuartel con los hombres que quedan para reclutar.",
       },
     ],
   },

@@ -320,14 +320,14 @@ async function visits(t) {
 
 async function before(t) {
   const now = Date.now();
-  const { alive } = await past(t, {
+  const { alive, write } = await past(t, {
     factions: [LITORAL],
     rows: [
       town(1, 0, sanLuis),
       [
         "march",
         {
-          arrive: now + 15_000,
+          arrive: now + 600_000,
           depart: now - 9000,
           fx: sanLuis[0],
           fy: sanLuis[1] + 12,
@@ -347,13 +347,17 @@ async function before(t) {
     ],
     world: WORLD,
   });
-  const { play } = await alive({ DOMINIOS_PRISA: "1000" });
-  const { data: state } = await play(0, { op: "estado" });
+  const world = await alive({ DOMINIOS_PRISA: "1000" });
+  const { data: state } = await world.play(0, { op: "estado" });
   const [threat] = state.threats;
   assert.equal(threat.user, "Malón de Tierra Adentro");
   assert.equal(threat.seen, undefined);
   assert.equal(threat.nation, undefined);
   assert.equal(threat.fy, sanLuis[1] + 12);
+  // They get there while nobody is awake, however long this machine takes.
+  await world.close();
+  await write([["UPDATE march SET arrive=? WHERE id=7", [Date.now()]]]);
+  const { play } = await alive({ DOMINIOS_PRISA: "1000" });
   const after = await until(play, (s) => last(s, "batalla"), 40);
   assert.equal(last(after, "batalla").raid, true);
   assert.equal(last(after, "batalla").won, true);

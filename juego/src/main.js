@@ -7,6 +7,8 @@ import "./style.css";
 import {
   Copy,
   createElement,
+  MessageCircle,
+  UserPlus,
   Users,
   ChevronDown,
   Pause,
@@ -69,6 +71,7 @@ import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { workshop } from "./taller.js";
 import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
+import { inviting } from "./invitaciones.js";
 import { scoreboard } from "./marcador.js";
 import { newsroom } from "./novedades.js";
 import { phoneNotices } from "./push.js";
@@ -1215,11 +1218,23 @@ const realm = openRealm({
   saving: () => saving,
   idle: () => performance.now() - touched,
 });
+/** The link to bring friends, and who brought the most. */
+const friends = inviting({
+  ask: (act) => accounts.invitations(act),
+  icons: { copy: icon(Copy, 18), send: icon(MessageCircle, 18) },
+  modal,
+  notice,
+  shield,
+});
 /** What reaches the phone with the game closed. */
 const phone = phoneNotices({ accounts, icon, modal });
 noticeCard({
   icon,
-  doors: { celular: () => phone.open(), novedades: () => news.open() },
+  doors: {
+    celular: () => phone.open(),
+    invitar: () => friends.open(),
+    novedades: () => news.open(),
+  },
 });
 /** The score of the season. */
 const table = scoreboard({
@@ -1260,9 +1275,10 @@ const panel = workshop({
         : [["Pantalla", "Entrada"]],
   }),
 });
-const edit = () =>
+const edit = (host) =>
   editLeader({
     accounts,
+    host,
     modal,
     tile,
     portrait,
@@ -1340,7 +1356,7 @@ function newSeason() {
 let arriving = false;
 async function home(report = false) {
   if (!world) loadArt(needsDetail(saving)).catch(() => {});
-  if (!accounts.player.caudillo) return edit();
+  if (!accounts.player.caudillo) return edit(await accounts.host());
   if (invite) {
     const code = invite;
     invite = "";
@@ -1511,6 +1527,7 @@ function settings() {
     "Caudillos",
     "options",
     `<button id="resume" class="primary">${icon(Play)}Continuar</button>
+    <button id="invite">${icon(UserPlus)}Invitar amigos</button>
     <button id="edit-leader">${icon(UserRoundSearch)}Editar caudillo</button>
     ${accounts.render()}
     ${realm.era ? `<button id="score">${icon(ListOrdered)}Marcador</button><button id="chronicle">${icon(BookOpen)}Crónica</button>` : ""}
@@ -1525,7 +1542,8 @@ function settings() {
   if ($("#chronicle"))
     $("#chronicle").onclick = () => book.index()?.catch(unread);
   if ($("#worlds")) $("#worlds").onclick = choose;
-  $("#edit-leader").onclick = edit;
+  $("#edit-leader").onclick = () => edit();
+  $("#invite").onclick = () => friends.open();
   $("#practice").onclick = () => configure();
   bindPreferences(settings);
 }
@@ -1656,6 +1674,7 @@ function rules() {
     "help",
     `<p>${icon(Castle)} Tu pueblo produce solo, aunque cierres el juego. Entrá un rato, ordená obras y tropa, y volvé después.</p>
  <p>${icon(Pickaxe)} Tocá un edificio para ampliarlo. Podés tener dos obras a la vez. El galpón marca cuánto podés guardar. Si te falta algo y lo tenés en otro pueblo con mercado, desde la misma obra lo mandás a traer. Con más de un pueblo, el panel suma los recursos y la tropa de todos: tocá la suma para ver qué hay en cada uno.</p>
+ <p>${icon(Users)} Los que trabajan y los soldados cobran en oro, y todos comen. La tropa sale de los hombres de 18 a 49 años: si reclutás a muchos, faltan brazos en el campo. Sin alimento la gente muere de a poco, y sin oro el trabajo rinde menos y la tropa se va. Tocá la gente, arriba, para ver quiénes son y en qué se gasta.</p>
  <p>${icon(Flag)} En el mapa, tocá bandoleros, pueblos o ciudades para atacar. La tropa tarda en llegar y puede volver con recursos. Desde el panel del pueblo la mandás a otro tuyo o la traés, y salís desde ahí.</p>
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
