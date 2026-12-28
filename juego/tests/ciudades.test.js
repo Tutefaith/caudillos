@@ -151,6 +151,13 @@ test("No se manda de más, ni lo que no hay, ni lo que llega tarde", () => {
     stop(600, { town: { levels: new Array(17).fill(0) } }),
     /no tiene mercado/,
   );
+  // It offers half of the store, and never more than what is missing.
+  const offer = (e) =>
+    board([event(e)])
+      .card(CITY)
+      .match(/name="aid"[^>]*value="(\d+)"/)[1];
+  assert.equal(offer(), "500");
+  assert.equal(offer({ got: 1800 }), "200");
   // The last bit is taken even if it is less than a cart.
   assert.equal(stop(30, {}, { got: 1970 }), "");
   // Whoever rules it gives from its own store, without carts.

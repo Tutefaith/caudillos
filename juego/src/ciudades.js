@@ -124,7 +124,11 @@ export function cities(on) {
       own = t.city === e.city,
       free = own ? Infinity : on.carts(t),
       most = Math.floor(Math.min(missing(e), on.has(t, good), free));
-    on.draft.aid ??= Math.max(0, most);
+    // Not everything there is: those at home eat too.
+    on.draft.aid ??= Math.max(
+      0,
+      Math.min(most, Math.ceil(on.has(t, good) / 2)),
+    );
     return { good, most, own, t, amount: Number(on.draft.aid) || 0 };
   }
   /** Why the carts would not arrive in time, or nothing. */
