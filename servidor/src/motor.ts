@@ -48,6 +48,20 @@ export function way(
   ]);
 }
 
+/** Numbers with which reglas/poblacion.blood describes a settlement. */
+const LIFE = 64;
+let homes = 0;
+/** Lets some hours go by in a settlement. */
+export function live(household: number[]): number[] {
+  shared ??= engine();
+  homes ||= shared.memory.grow(1) * 65_536;
+  const list = new Float64Array(shared.memory.buffer, homes, LIFE);
+  list.fill(0);
+  list.set(household);
+  shared.live(homes, LIFE);
+  return [...list];
+}
+
 export type Order = [number, number[], number, number, number, number];
 export type Turn = [number, Order][];
 export type Troops = [number, number, number];

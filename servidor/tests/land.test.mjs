@@ -83,6 +83,13 @@ const read = (rows) =>
 
 function caughtUp(tables) {
   const [mine, free, held] = read(tables.town);
+  // What they gave until they caught up is already in their stores.
+  for (const { res } of [mine, held]) {
+    for (const [r, n] of res.entries()) {
+      assert.ok(n - Math.floor(n) < 0.5);
+      res[r] = Math.floor(n);
+    }
+  }
   assert.deepEqual(mine.land, FIRST);
   assert.deepEqual(mine.levels, [1, 1, ...new Array(15).fill(0)]);
   assert.deepEqual(mine.res, [5000, 5000, 5000, 5000, 600]);
@@ -189,7 +196,12 @@ test("Other towns get what the place gives, and work it", async (t) => {
   assert.deepEqual(home.land, FIRST);
   const yields = (r, ...levels) =>
     levels.reduce((n, level) => n + rule(3, r, level, 2, 1, 0), 0);
-  assert.equal(home.rates[0], yields(0, 3));
+  const bread = rule(88) * home.people;
+  // Their food goes by the hour, so it changes as they come.
+  assert.equal(
+    home.rates[0] + bread,
+    yields(0, 3) - rule(7, 5) * home.troops[3]
+  );
   assert.equal(home.rates[4], yields(4, 0));
   for (const what of [10, 14]) {
     await ask({ op: "construir", town: 1, what });
@@ -201,7 +213,7 @@ test("Other towns get what the place gives, and work it", async (t) => {
   const hides = yields(4, 1);
   assert.equal(state.towns[0].rates[4], hides);
   assert.equal(
-    state.towns[0].rates[0],
+    state.towns[0].rates[0] + rule(88) * state.towns[0].people,
     yields(0, 3, 1) + Math.floor(hides * rule(48))
   );
   // Each lot costs what its work costs.

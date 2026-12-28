@@ -1,0 +1,350 @@
+/// Who lives in a settlement and what they cost. Villagers come on their own
+/// while there is room and food. Some of them look after the works, some may be
+/// hired to get more out of one of them, and soldiers are taken from among them.
+/// Everybody eats, and whoever fights or is hired gets paid. The server and the
+/// browser do these sums with the same function, `live`.
+namespace dominios
+
+/// Villagers that every level of a work needs, and how many more it may hire.
+const CREW: f64 = 2.0
+/// What the works still give when nobody looks after them.
+const ALONE: f64 = 0.25
+/// What a whole crew of hired hands adds to a good.
+const HIRED: f64 = 0.5
+/// Gold an hour for each of the hired.
+const PAY: f64 = 4.0
+/// Food an hour for each villager.
+const BREAD: f64 = 0.5
+/// Share of the room that fills in an hour, and share that leaves in need.
+const ARRIVE: f64 = 0.04
+const LEAVE: f64 = 0.04
+/// Nobody can be recruited past this many villagers, nor starved past the next.
+const LAST_ONES: f64 = 5.0
+const ROOTED: f64 = 10.0
+/// Who comes to a new settlement.
+const FOUNDERS: f64 = 12.0
+/// Real hours that those who were here before have to get used to all of this.
+const GRACE: f64 = 48.0
+
+fn quarters(houses: f64, home: f64, works: f64) -> f64 { 2.0*housing(houses,home)+CREW*works }
+fn arrivals(room: f64) -> f64 { std.num.max(1.0,std.f64.floor(room*ARRIVE+0.5)) }
+fn leaving(n: f64) -> f64 { std.num.max(1.0,std.f64.floor(n*LEAVE+0.5)) }
+/// What is left of the harvest with some of the villagers it needs.
+fn tended(covered: f64, needed: f64) -> f64 {
+    if needed <= 0.0 { return 1.0 }
+    ALONE+(1.0-ALONE)*std.num.max(0.0,std.num.min(1.0,covered/needed))
+}
+fn extra(hired: f64, crew: f64) -> f64 { if crew > 0.0 { HIRED*hired/crew } else { 0.0 } }
+/// Gold an hour: 1 a hired hand, 2 lancer, 3 rifleman, 4 rider, 5 cart.
+fn wage(k: f64) -> f64 { if k == 1.0 { PAY } else if k == 4.0 { 2.0 } else if k == 2.0 || k == 3.0 { 1.0 } else { 0.0 } }
+/// Villagers that become a troop. A cart takes a few families.
+fn levy(k: f64) -> f64 { if k == 5.0 { 5.0 } else { 1.0 } }
+
+fn folk(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 82 { return quarters(a,b,c) }
+    if op == 83 { return arrivals(a) }
+    if op == 84 { return CREW*a }
+    if op == 85 { return tended(a,b) }
+    if op == 86 { return extra(a,b) }
+    if op == 87 { return wage(a) }
+    if op == 88 { return BREAD }
+    if op == 89 { return levy(a) }
+    if op == 120 { return if a == 0.0 { LAST_ONES } else { ROOTED } }
+    if op == 121 { return leaving(a) }
+    if op == 122 { return FOUNDERS }
+    if op == 123 { return GRACE }
+    0.0
+}
+
+/// A settlement as `live` reads it. Five numbers for each thing of the goods:
+/// what the works give an hour with everybody in their place, their levels, the
+/// hands wanted and what is stored. The cattle give some meat besides the hides.
+const GIVES: u64 = 0
+const LEVELS: u64 = 5
+const WANTED: u64 = 10
+const STOCK: u64 = 15
+const MEAT: u64 = 20
+/// What a drought leaves of the food.
+const SKY: u64 = 21
+const ROOM: u64 = 22
+const LIMIT: u64 = 23
+const PEOPLE: u64 = 24
+/// Everybody else who lives off the place: troops at home, away or in training.
+const MOUTHS: u64 = 25
+/// Three kinds of soldiers at home. Only they may leave.
+const GUARD: u64 = 26
+/// Food and gold for the rest of the troops.
+const RATIONS: u64 = 29
+const WAGES: u64 = 30
+/// Hours: how many go by, how many are left of this one, and for how long
+/// nobody leaves even if they are not paid.
+const HOURS: u64 = 31
+const CLOCK: u64 = 32
+const PATIENCE: u64 = 33
+/// What it writes, besides bringing all of that up to date: what comes in, what
+/// is left after eating and paying, the hands at work, the villagers that the
+/// works need, food for villagers and troops, gold for hands and troops, and
+/// who left: three kinds of soldiers and villagers.
+const GROSS: u64 = 40
+const NET: u64 = 45
+const HANDS: u64 = 50
+const NEEDED: u64 = 55
+const EATEN: u64 = 56
+const PAID: u64 = 58
+const GONE: u64 = 60
+const LIFE: u64 = 64
+/// Less than this is the dust of the sums.
+const DUST: f64 = 0.000001
+
+/// What comes in and goes out at this moment.
+fn balance(mut a: [f64]) {
+    let works: f64 = 0.0
+    let wanted: f64 = 0.0
+    for r in 0..5u64 {
+        works += a[LEVELS+r]
+        a[HANDS+r] = std.num.min(a[WANTED+r],CREW*a[LEVELS+r])
+        wanted += a[HANDS+r]
+    }
+    let needed = CREW*works
+    let share = tended(a[PEOPLE],needed)
+    // Whoever is not looking after the works may be hired, if there is anybody.
+    let idle = std.num.max(0.0,a[PEOPLE]-needed)
+    let fit = if wanted > idle { idle/wanted } else { 1.0 }
+    let guard = a[GUARD]*wage(2.0)+a[GUARD+1]*wage(3.0)+a[GUARD+2]*wage(4.0)
+    let troops = a[WAGES]+guard
+    // Soldiers are paid first. With an empty chest only the hands that today's
+    // gold can pay go to work.
+    let alone = a[GIVES+2]*share-troops
+    let all = alone+a[GIVES+2]*share*extra(a[HANDS+2]*fit,CREW*a[LEVELS+2])-PAY*wanted*fit
+    let paid: f64 = if a[STOCK+2] > 0.0 || all >= 0.0 { 1.0 } else if alone <= 0.0 { 0.0 } else { alone/(alone-all) }
+    let hired: f64 = 0.0
+    for r in 0..5u64 {
+        a[HANDS+r] *= fit*paid
+        hired += a[HANDS+r]
+        a[GROSS+r] = a[GIVES+r]*share*(1.0+extra(a[HANDS+r],CREW*a[LEVELS+r]))
+    }
+    a[GROSS] += a[MEAT]*share*(1.0+extra(a[HANDS+4],CREW*a[LEVELS+4]))
+    if a[SKY] < 1.0 { a[GROSS] = std.f64.floor(a[GROSS]*a[SKY]) }
+    a[NEEDED] = needed
+    a[EATEN] = a[PEOPLE]*BREAD
+    a[EATEN+1] = a[RATIONS]+a[GUARD]*ration(2.0)+a[GUARD+1]*ration(3.0)+a[GUARD+2]*ration(4.0)
+    a[PAID] = hired*PAY
+    a[PAID+1] = troops
+    for r in 0..5u64 { a[NET+r] = a[GROSS+r] }
+    a[NET] -= a[EATEN]+a[EATEN+1]
+    a[NET+2] -= a[PAID]+a[PAID+1]
+}
+fn lacks(a: [f64], r: u64) -> bool { a[STOCK+r] <= 0.0 && a[NET+r] < -DUST }
+
+/// What happens when the clock strikes: some leave if there is nothing to give
+/// them, or some more come to live.
+fn strike(mut a: [f64], sheltered: bool) {
+    balance(mut a)
+    if !sheltered && (lacks(a,0) || lacks(a,2)) {
+        let soldiers = a[GUARD]+a[GUARD+1]+a[GUARD+2]
+        let many = leaving(if soldiers > 0.0 { soldiers } else { a[PEOPLE] })
+        while many > 0.0 && (lacks(a,0) || (soldiers > 0.0 && lacks(a,2))) {
+            if soldiers > 0.0 {
+                // The largest group goes first, so that what is left stays mixed.
+                let k: u64 = 0
+                for n in 1..3u64 { if a[GUARD+n] > a[GUARD+k] { k = n } }
+                if a[GUARD+k] < 1.0 { break }
+                a[GUARD+k] -= 1.0
+                a[GONE+k] += 1.0
+                a[MOUTHS] -= 1.0
+                if a[PEOPLE]+a[MOUTHS] < a[ROOM] { a[PEOPLE] += 1.0 }
+            } else {
+                // Those who look after the works stay: without them there would
+                // be even less to eat.
+                if a[PEOPLE] <= std.num.max(ROOTED,a[NEEDED]) { break }
+                a[PEOPLE] -= 1.0
+                a[GONE+3] += 1.0
+            }
+            many -= 1.0
+            balance(mut a)
+        }
+    }
+    if lacks(a,0) { return }
+    // Nobody comes where there would be no bread for them, unless they are
+    // needed to make it.
+    let bread = std.num.max(a[NEEDED]-a[PEOPLE],std.f64.floor(a[NET]/BREAD+DUST))
+    let more = std.num.min(std.num.min(arrivals(a[ROOM]),bread),a[ROOM]-a[PEOPLE]-a[MOUTHS])
+    if more > 0.0 { a[PEOPLE] += more }
+}
+
+/// Brings a settlement up to date. People come and go only when the clock
+/// strikes, and in between everything runs evenly, so it makes no difference
+/// whether somebody looked a thousand times or none.
+@export("live")
+pub fn live(mut a: [f64]) -> f64 {
+    for n in 0..4u64 { a[GONE+n] = 0.0 }
+    let left = a[HOURS]
+    let gone: f64 = 0.0
+    let strikes: f64 = 0.0
+    if a[CLOCK] <= DUST/1000.0 { a[CLOCK] = 1.0 }
+    while left > 0.0 {
+        balance(mut a)
+        let step = std.num.min(left,a[CLOCK])
+        let broke = false
+        if a[STOCK+2] > 0.0 && a[NET+2] < 0.0 && a[STOCK+2] <= -a[NET+2]*step {
+            // The chest is empty before that, and then the hands stop.
+            step = -a[STOCK+2]/a[NET+2]
+            broke = true
+        }
+        for r in 0..5u64 {
+            let v = a[STOCK+r]
+            a[STOCK+r] = std.num.max(0.0,std.num.min(std.num.max(a[LIMIT],v),v+a[NET+r]*step))
+        }
+        if broke { a[STOCK+2] = 0.0 }
+        left -= step
+        gone += step
+        a[CLOCK] -= step
+        if a[CLOCK] <= DUST/1000.0 {
+            strike(mut a,gone < a[PATIENCE])
+            a[CLOCK] = 1.0
+            strikes += 1.0
+        }
+    }
+    a[HOURS] = 0.0
+    balance(mut a)
+    strikes
+}
+
+/// A village to try things on: works of level 2, room for 60 and nobody yet.
+const HAMLET: [f64; 34] = [
+    98.0,98.0,98.0,98.0,98.0,
+    2.0,2.0,2.0,2.0,2.0,
+    0.0,0.0,0.0,0.0,0.0,
+    300.0,300.0,300.0,300.0,300.0,
+    29.0,1.0,60.0,1350.0,0.0,0.0,
+    0.0,0.0,0.0,0.0,0.0,
+    0.0,1.0,0.0
+]
+
+test "Houses and works make room, and the works need hands" {
+    assert quarters(0.0,1.0,1.0) == 22.0
+    assert quarters(3.0,4.0,20.0) > quarters(2.0,4.0,20.0)
+    assert tended(0.0,10.0) == 0.25 && tended(10.0,10.0) == 1.0 && tended(99.0,10.0) == 1.0
+    assert tended(5.0,10.0) == 0.625 && tended(0.0,0.0) == 1.0
+    assert extra(4.0,4.0) == 0.5 && extra(2.0,4.0) == 0.25 && extra(3.0,0.0) == 0.0
+    assert arrivals(22.0) == 1.0 && arrivals(100.0) == 4.0
+    assert leaving(3.0) == 1.0 && leaving(100.0) == 4.0
+    assert levy(5.0) == 5.0 && wage(5.0) == 0.0 && wage(4.0) == 2.0*wage(2.0)
+}
+test "With everybody in their place the harvest is the one of the works" {
+    let a = Vec.filled<f64>(LIFE,0.0)
+    for n in 0..34u64 { a[n] = HAMLET[n] }
+    a[PEOPLE] = 40.0
+    live(mut a)
+    assert a[NEEDED] == 20.0 && a[GROSS] == 127.0 && a[GROSS+1] == 98.0
+    assert a[NET] == 107.0 && a[NET+2] == 98.0
+    a[PEOPLE] = 10.0
+    live(mut a)
+    assert a[GROSS+1] == 98.0*0.625
+}
+test "Hired hands get more out of a work while there is gold for them" {
+    let a = Vec.filled<f64>(LIFE,0.0)
+    for n in 0..34u64 { a[n] = HAMLET[n] }
+    a[PEOPLE] = 40.0
+    a[WANTED+1] = 4.0
+    live(mut a)
+    assert a[GROSS+1] == 147.0 && a[NET+2] == 82.0 && a[HANDS+1] == 4.0
+    // No more than another crew, and fewer if there are not enough villagers.
+    a[WANTED+1] = 50.0
+    a[WANTED+3] = 4.0
+    a[PEOPLE] = 24.0
+    live(mut a)
+    assert a[HANDS+1] == 2.0 && a[HANDS+3] == 2.0
+    // With the chest empty only those whom the day pays for go to work.
+    a[PEOPLE] = 28.0
+    a[WAGES] = 82.0
+    a[STOCK+2] = 0.0
+    live(mut a)
+    assert a[HANDS+1] == 2.0 && a[HANDS+3] == 2.0 && std.f64.abs(a[NET+2]) < DUST
+    a[WAGES] = 98.0
+    live(mut a)
+    assert a[HANDS+1] == 0.0 && a[PAID] == 0.0 && a[NET+2] == 0.0
+}
+test "People come until there is no more room, or no more bread" {
+    let a = Vec.filled<f64>(LIFE,0.0)
+    for n in 0..34u64 { a[n] = HAMLET[n] }
+    a[PEOPLE] = 12.0
+    a[GUARD] = 10.0
+    a[MOUTHS] = 10.0
+    a[HOURS] = 100.0
+    live(mut a)
+    assert a[PEOPLE] == 50.0
+    let b = Vec.filled<f64>(LIFE,0.0)
+    for n in 0..34u64 { b[n] = HAMLET[n] }
+    b[PEOPLE] = 20.0
+    b[RATIONS] = 107.0
+    b[HOURS] = 100.0
+    live(mut b)
+    assert b[PEOPLE] == 40.0 && b[NET] == 0.0
+}
+test "Whoever is not paid leaves, a few at a time, until the sums add up" {
+    let a = Vec.filled<f64>(LIFE,0.0)
+    for n in 0..34u64 { a[n] = HAMLET[n] }
+    a[PEOPLE] = 20.0
+    a[GUARD] = 140.0
+    a[MOUTHS] = 140.0
+    a[ROOM] = 160.0
+    a[STOCK] = 100000.0
+    a[HOURS] = 2.0
+    live(mut a)
+    // There is still gold: nobody leaves yet.
+    assert a[GONE] == 0.0
+    a[STOCK+2] = 0.0
+    a[HOURS] = 1.0
+    a[PATIENCE] = 2.0
+    live(mut a)
+    assert a[GONE] == 0.0
+    a[HOURS] = 1.0
+    a[PATIENCE] = 0.0
+    live(mut a)
+    assert a[GONE] == 6.0 && a[GUARD] == 134.0 && a[PEOPLE] == 26.0
+    a[HOURS] = 100.0
+    live(mut a)
+    assert a[GUARD] == 98.0 && a[NET+2] == 0.0
+}
+test "Hunger never takes those who work the land" {
+    let a = Vec.filled<f64>(LIFE,0.0)
+    for n in 0..34u64 { a[n] = HAMLET[n] }
+    a[PEOPLE] = 60.0
+    a[RATIONS] = 500.0
+    a[STOCK] = 0.0
+    a[HOURS] = 200.0
+    live(mut a)
+    assert a[PEOPLE] == 20.0 && a[GONE+3] == 40.0 && a[STOCK] == 0.0
+}
+test "It makes no difference how many times somebody looks" {
+    // Hands to pay, too many soldiers, and later on nothing to pay with.
+    for army in 0..5u64 {
+        let once = Vec.filled<f64>(LIFE,0.0)
+        for n in 0..34u64 { once[n] = HAMLET[n] }
+        once[PEOPLE] = 20.0
+        once[GUARD] = army.to_f64()*30.0
+        once[MOUTHS] = army.to_f64()*30.0
+        once[ROOM] = 170.0
+        once[GUARD+2] = 9.0
+        once[MOUTHS] += 9.0
+        once[WANTED+1] = 4.0
+        once[WANTED+2] = 3.0
+        once[PATIENCE] = 7.5
+        once[CLOCK] = 0.35
+        let often = Vec.filled<f64>(LIFE,0.0)
+        for n in 0..LIFE { often[n] = once[n] }
+        once[HOURS] = 240.0
+        live(mut once)
+        let left: f64 = 7.5
+        for _ in 0..2400u64 {
+            often[HOURS] = 0.1
+            often[PATIENCE] = left
+            live(mut often)
+            left -= 0.1
+        }
+        for n in 0..5u64 { assert std.f64.abs(once[STOCK+n]-often[STOCK+n]) < 0.01 }
+        for n in 0..3u64 { assert once[GUARD+n] == often[GUARD+n] }
+        assert once[PEOPLE] == often[PEOPLE] && once[MOUTHS] == often[MOUTHS]
+    }
+}

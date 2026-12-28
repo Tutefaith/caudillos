@@ -1633,13 +1633,16 @@ kbd {
   gap: 4px;
   margin-left: 6px;
 }
-#r-stock > div {
+#r-stock > button {
   position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
   min-width: 104px;
   padding: 0 8px;
+}
+#r-stock > button:hover {
+  background: var(--alto);
 }
 #r-stock .tile {
   width: 32px;
@@ -1650,6 +1653,7 @@ kbd {
 }
 #r-stock span {
   display: grid;
+  text-align: left;
   line-height: 1.1;
 }
 #r-stock b {
@@ -2247,7 +2251,82 @@ kbd {
   text-underline-offset: 3px;
   font-size: 13px;
 }
-#board input:not([type="checkbox"], [type="radio"]),
+.levy {
+  margin-top: 16px;
+}
+.levy b,
+.crew .step b {
+  font-variant-numeric: tabular-nums;
+}
+#board .recruit .why {
+  margin: 0;
+}
+#board .why b {
+  color: #e8b45c;
+  font-weight: 500;
+}
+.dismiss {
+  padding-top: 14px;
+  border-top: 1px solid var(--linea);
+}
+#board .dismiss .go {
+  margin-top: 8px;
+}
+/* How many are hired for a kind of work */
+.hire {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 10px;
+}
+.hire button {
+  height: 40px;
+  background: var(--alto);
+  border-radius: 3px;
+  font-size: 20px;
+  line-height: 1;
+}
+.hire button:hover {
+  background: #3a332a;
+}
+.hire input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  accent-color: var(--hueso);
+}
+#board .deal {
+  display: grid;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.deal b {
+  color: var(--hueso);
+  font-size: 15px;
+}
+.deal .lack {
+  color: #e8b45c;
+}
+#board .step.total {
+  border-top-color: var(--apagado);
+}
+.step.total span {
+  color: var(--hueso);
+}
+button.line {
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+  border-top: 1px solid var(--linea);
+}
+button.line:hover {
+  background: var(--alto);
+}
+button.line b {
+  font-variant-numeric: tabular-nums;
+}
+#board input:not([type="checkbox"], [type="radio"], [type="range"]),
 #board select {
   width: 100%;
   min-width: 0;
@@ -3100,7 +3179,7 @@ kbd {
   #r-score span {
     display: none;
   }
-  #r-stock > div {
+  #r-stock > button {
     min-width: 0;
     padding: 0 5px;
   }
@@ -3167,7 +3246,7 @@ kbd {
     margin: 0;
     gap: 0;
   }
-  #r-stock > div {
+  #r-stock > button {
     padding: 0 2px;
     gap: 3px;
   }
@@ -3331,7 +3410,7 @@ kbd {
     font-size: 14px;
   }
   /* Five goods and the troops: each number goes under its picture. */
-  #r-stock > div {
+  #r-stock > button {
     flex: 1;
     flex-direction: column;
     justify-content: center;
@@ -3339,13 +3418,16 @@ kbd {
     min-width: 0;
     padding: 0 0 3px;
   }
-  #r-stock > div .tile {
+  #r-stock > button .tile {
     width: 21px;
   }
-  #r-stock > div svg {
+  #r-stock > button svg {
     display: block;
     width: 16px;
     height: 21px;
+  }
+  #r-stock span {
+    text-align: center;
   }
   #r-stock b {
     font-size: 12px;
