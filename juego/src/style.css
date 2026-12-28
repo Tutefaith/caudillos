@@ -3349,7 +3349,7 @@ button.line b {
 }
 
 /* The header also carries the search and the date. */
-@media (max-width: 1440px) {
+@media (max-width: 1400px) {
   #r-score span {
     display: none;
   }
@@ -3514,6 +3514,10 @@ button.line b {
   #r-era,
   #r-score {
     right: 276px;
+  }
+  #r-find {
+    right: auto;
+    width: 170px;
   }
 }
 @media (max-width: 860px) and (orientation: portrait) {
