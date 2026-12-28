@@ -4,7 +4,6 @@ import { past, rules, seat } from "./past.mjs";
 import { site } from "./site.mjs";
 
 const NEW = "virreinato-2";
-const OLD = "virreinato-1";
 const FIRST = [0, 1, 2, 3, 4, 4];
 const BARE = [0, 0, 0, 0, 0, 0];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -112,21 +111,6 @@ test("A world from before the hides catches up once", async (t) => {
   assert.equal(state.towns[0].rates.length, 5);
   assert.equal(state.towns[0].rates[4], rule(3, 4, 0, 2, 1, 0));
   await second.close();
-});
-
-test("A world that moves arrives with its land", async (t) => {
-  const { alive } = await past(t, {
-    factions: [2],
-    moved: false,
-    rows: old(),
-    world: OLD,
-  });
-  const { ask, play } = await alive();
-  const { data, status } = await play(0, { op: "estado" }, NEW);
-  assert.equal(status, 200, data.error);
-  assert.deepEqual(data.towns[0].land, FIRST);
-  const there = await ask("respaldo", {}, NEW);
-  caughtUp(there.data.tables);
 });
 
 test("Everybody starts with the same land", async (t) => {

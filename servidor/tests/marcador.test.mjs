@@ -3,7 +3,6 @@ import test from "node:test";
 import { past, rules, seat } from "./past.mjs";
 
 const NEW = "virreinato-2";
-const OLD = "virreinato-1";
 const DAY = 86_400_000;
 const rule = await rules();
 // Buenos Aires weighs four and Corrientes two.
@@ -33,7 +32,6 @@ const near = (got, want, what) =>
 async function open(t, { bindings = {}, factions, rows, world = NEW }) {
   const { alive, write } = await past(t, {
     factions,
-    moved: world === NEW,
     rows,
     world,
   });
@@ -268,21 +266,4 @@ test("Looking again costs nothing", async (t) => {
   t.diagnostic(`plain ${plain}, first ${first}, again ${again}`);
   assert.equal(again, plain);
   assert.ok(first < plain + 120, `${first} rows`);
-});
-
-test("The points move with the world", async (t) => {
-  const { jump, kept, play, score, tables } = await open(t, {
-    factions: [2, 3],
-    rows: [city(CAPITAL, 0)],
-    world: OLD,
-  });
-  await jump(30, 20);
-  // Alone and in charge, as before the move.
-  await play(1, { op: "estado" }, 4);
-  near(await kept(2), 40, "written in the old one");
-  const before = await tables();
-  assert.equal(of(await score(0, NEW), 2).points, 40);
-  const after = await tables(NEW);
-  assert.deepEqual(after.puntos, before.puntos);
-  assert.deepEqual(after.marcador, before.marcador);
 });

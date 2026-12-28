@@ -74,7 +74,7 @@ export const seat = (n, faction = n % 5) => ({
 /** Writes an old world on disk and wakes it up with the worker of today.
  * `alive` opens it again, as many times as needed, and `write` changes what is
  * on the disk between one time and the next. */
-export async function past(t, { factions = [], moved = true, rows, world }) {
+export async function past(t, { factions = [], rows, world }) {
   const folder = await mkdtemp(join(tmpdir(), "caudillos-"));
   t.after(() => rm(folder, { force: true, recursive: true }));
   const seats = factions.map((faction, n) => seat(n, faction));
@@ -101,12 +101,6 @@ export async function past(t, { factions = [], moved = true, rows, world }) {
   };
   await write([
     ...SCHEMA.map((q) => [q, []]),
-    ...(moved
-      ? [
-          ["CREATE TABLE mudanza (at INTEGER NOT NULL)", []],
-          ["INSERT INTO mudanza VALUES (1)", []],
-        ]
-      : []),
     ...seats.map(({ caudillo, id, user }) =>
       insert("player", {
         healed: 0,

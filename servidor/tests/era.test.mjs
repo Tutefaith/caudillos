@@ -86,11 +86,3 @@ test("A hurried world goes through history just as fast", async (t) => {
   // Seven hours and a half at that pace are as many days.
   assert.equal((await state()).era.chapter, 5);
 });
-
-test("The date travels with the world when it moves", async (t) => {
-  const { ask, state } = await world(t);
-  // The old world is born first; its season is the one that counts.
-  const old = (await ask("respaldo", {}, "virreinato-1")).tables.era;
-  await new Promise((resolve) => setTimeout(resolve, 30));
-  assert.equal((await state()).era.start, old[0].start);
-});

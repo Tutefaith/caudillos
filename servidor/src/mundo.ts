@@ -16,9 +16,7 @@ import {
 import { census, DEEDS, deed, type Rows, recall, sheet, weigh } from "./censo";
 import type { Bindings } from "./cuentas";
 import { SCORE, Score, seasonDay } from "./marcador";
-import { stumble } from "./metricas";
 import { type Outcome, reckon, rule, type Troops } from "./motor";
-import { counters, type Load, MARK, pack, unpack } from "./mudanza";
 import { elective, type Realm, seasons, turnOf } from "./mundos";
 import {
   beside,
@@ -60,17 +58,15 @@ import {
   warriors,
 } from "./pueblos";
 import { PACT, Reign } from "./restaurador";
+import { tablesOf } from "./tablas";
 
 // The shared world. One object keeps every settlement, march and battle, and
 // wakes up only when something is due. All amounts come from the Blood rules.
-export const NAME = "virreinato-2";
-/** Where it lived until the end of 2026: in Amsterdam, far from everybody. */
+/** Where the first world lived until the end of 2026, before it moved closer to
+ * everybody. It is only named to be emptied. */
 export const BEFORE = "virreinato-1";
 /** Today this means the east of North America, the nearest that there is. */
 const NEAR = { locationHint: "sam" } as const;
-/** How long to go on in the old world before trying to move again. */
-const REGRET = 60_000;
-const LENT = "x-mudanza";
 const HOUR = 3_600_000;
 const TRUST = HOUR / 6;
 const GUESTS = 5000;
@@ -448,7 +444,7 @@ CREATE TABLE IF NOT EXISTS era (start INTEGER NOT NULL);
 ${SCORE}
 ${PACT}
 ${BOND}
-CREATE TABLE IF NOT EXISTS ${MARK} (at INTEGER NOT NULL);
+DROP TABLE IF EXISTS mudanza;
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
 ${DEEDS}
 `;
@@ -628,14 +624,6 @@ export class Mundo {
   private readonly calm: boolean;
   private readonly env: Bindings;
   private readonly peoples: Peoples;
-  /** The old world and the new one know each other. The rest are alone. */
-  private readonly role: "new" | "old" | null;
-  /** The new one has everything, or the old one gave it. */
-  private moved: boolean;
-  private moving: Promise<void> | undefined;
-  private regret = 0;
-  /** Orders that the old world is still answering for the new one. */
-  private lent = 0;
 
   constructor(ctx: DurableObjectState, env: Bindings) {
     this.ctx = ctx;
@@ -661,103 +649,16 @@ export class Mundo {
       },
     });
     ctx.storage.transactionSync(() => this.modernize());
-    this.role = (isNamed(NAME) && "new") || (isNamed(BEFORE) && "old") || null;
-    this.moved = this.rows(`SELECT 1 FROM ${MARK}`).length > 0;
-    if (this.role !== "new" || this.moved) {
-      recall(this.sql, dayOf(Date.now()));
-      this.seed();
-    }
-  }
-
-  // Moving --------------------------------------------------------------------
-
-  private ask(name: string, action: string, body: string, headers = {}) {
-    const { DOMINIOS_MUNDO: worlds } = this.env;
-    return worlds
-      .get(worlds.idFromName(name), name === NAME ? NEAR : undefined)
-      .fetch(`https://mundo/${action}`, { body, headers, method: "POST" });
-  }
-
-  /** The new world brings everything from the old one, or stays as it was. */
-  private async moveIn() {
-    const answer = await this.ask(BEFORE, "ceder", "{}");
-    if (!answer.ok) {
-      throw new Error("El mundo viejo todavía no sabe mudarse");
-    }
-    const { given, load } = (await answer.json()) as {
-      given: ReturnType<typeof counters>;
-      load: Load;
-    };
-    this.ctx.storage.transactionSync(() => {
-      unpack(this.sql, load, given);
-      this.modernize();
-      this.sql.exec(`INSERT INTO ${MARK} VALUES (?)`, Date.now());
-      if (this.env.DOMINIOS_TROPIEZO) {
-        throw new Error("Tropiezo de prueba");
-      }
-    });
-    this.moved = true;
+    recall(this.sql, dayOf(Date.now()));
     this.seed();
-    await this.wake();
-  }
-
-  /** This world is not in charge. The other one answers, unless this one takes
-   * charge now: then it says nothing. */
-  private async elsewhere(action: string, body: string, headers: Headers) {
-    if (this.role === "old") {
-      if (headers.has(LENT)) {
-        // The new one could not. This one goes on as if nothing happened.
-        this.sql.exec(`DELETE FROM ${MARK}`);
-        this.moved = false;
-        return null;
-      }
-      return await this.ask(NAME, action, body);
-    }
-    // Nothing may be on its way to the old world when it closes.
-    if (this.moving || (!this.lent && Date.now() >= this.regret)) {
-      this.moving ??= this.moveIn().finally(() => {
-        this.moving = undefined;
-      });
-      try {
-        await this.moving;
-        return null;
-      } catch (cause) {
-        this.regret = Date.now() + REGRET;
-        await stumble(this.env.DOMINIOS_DB, `Mudanza: ${cause}`).catch(
-          () => undefined
-        );
-      }
-    }
-    this.lent++;
-    try {
-      const answer = await this.ask(BEFORE, action, body, { [LENT]: "1" });
-      return Response.json(await answer.json(), { status: answer.status });
-    } finally {
-      this.lent--;
-    }
-  }
-
-  private cede() {
-    if (!this.moved) {
-      this.sql.exec(`INSERT INTO ${MARK} VALUES (?)`, Date.now());
-    }
-    return { given: counters(this.sql), load: pack(this.sql) };
   }
 
   async fetch(request: Request): Promise<Response> {
     const action = new URL(request.url).pathname.slice(1);
-    const text = await request.text();
-    if (action === "ceder") {
-      return await this.close();
+    if (action === "vaciar") {
+      return await this.wipe();
     }
-    // Whoever is in charge answers without waiting for anything, so that no
-    // order can fall between the two worlds.
-    const other =
-      this.still && (await this.elsewhere(action, text, request.headers));
-    if (other) {
-      return other as Response;
-    }
-    const body = JSON.parse(text);
+    const body = await request.json();
     try {
       const now = Date.now();
       // Either everything an order does is stored, or nothing is.
@@ -793,33 +694,20 @@ export class Mundo {
     this.stalls = undefined;
   }
 
-  /** The old world stops here. What it had stays in it, just in case. */
-  private async close() {
-    if (this.role !== "old") {
+  /** What stayed behind when the first world moved, with accounts that may have
+   * left since then. Nobody plays there, and no other world can be emptied. */
+  private async wipe() {
+    const { DOMINIOS_MUNDO: worlds } = this.env;
+    if (!this.ctx.id.equals(worlds.idFromName(BEFORE) as never)) {
       return Response.json({ error: "Orden desconocida." }, { status: 409 });
     }
-    const all = this.ctx.storage.transactionSync(() => {
-      if (!this.moved) {
-        this.run(Date.now());
-      }
-      return this.cede();
-    });
-    this.moved = true;
-    this.forgetAll();
-    this.guests.clear();
     await this.ctx.storage.deleteAlarm();
-    return Response.json(all);
-  }
-
-  /** Time only goes by in the world where people are. */
-  private get still() {
-    return this.role === "old"
-      ? this.moved
-      : this.role === "new" && !this.moved;
+    await this.ctx.storage.deleteAll();
+    return Response.json({});
   }
 
   async alarm() {
-    if (this.still || Date.now() >= this.next) {
+    if (Date.now() >= this.next) {
       return;
     }
     try {
@@ -1114,9 +1002,6 @@ export class Mundo {
   // Time ----------------------------------------------------------------------
 
   private async wake() {
-    if (this.still) {
-      return;
-    }
     const [{ next: stored }] = this.rows<{ next: number | null }>(
       `SELECT min(t) AS next FROM (SELECT min(done) AS t FROM job
        UNION ALL SELECT min(arrive) FROM march
@@ -5006,7 +4891,7 @@ export class Mundo {
 
   /** Every row of the world, to keep somewhere else. */
   private copy(now: number) {
-    return { at: now, tables: pack(this.sql) };
+    return { at: now, tables: tablesOf(this.sql) };
   }
 
   /** The faction of each one, and the screen they were at, if it is known. */

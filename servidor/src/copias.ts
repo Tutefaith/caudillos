@@ -1,7 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { chat } from "./charla";
 import type { Bindings } from "./cuentas";
-import { world } from "./mundo";
+import { BEFORE, world } from "./mundo";
 import { MAIN, type Realm } from "./mundos";
 import { everywhere, opened } from "./temporadas";
 
@@ -64,4 +64,14 @@ async function copy(env: Bindings, realm: Realm) {
       )
       .bind(`${mark}____-__-__`, KEEP),
   ]);
+}
+
+/** Once: the world that stayed in Amsterdam goes away, if the one that took its
+ * place has the people. */
+export async function emptyOld(env: Bindings) {
+  const [first] = (await opened(env)).filter((r) => r.id === MAIN);
+  const { ids } = await world<{ ids: string[] }>(env, "caudillos", {}, first);
+  if (ids.length) {
+    await world(env, "vaciar", {}, { ...first, store: BEFORE });
+  }
 }
