@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-14",
+    title: "A las ciudades también les pasan cosas",
+    items: [
+      {
+        title: "Hambrunas, epidemias, motines y ferias",
+        text: "Las ciudades históricas ahora tienen problemas propios, sea quien sea que las gobierne. Se anuncian un día antes en el mapa y, mientras duran, se defienden con menos tropa. Podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. En las ferias se cambia mejor. Fue idea de un jugador, en Discord.",
+        video: AT + "2026-12-28-14-ciudades.mp4",
+        poster: AT + "2026-12-28-14-ciudades.jpg",
+        alt: "En el mapa, Buenos Aires tiene la marca de una hambruna. Al tocarla se ve cuánto falta para que termine y cuánto juntaron. Se mandan 700 de alimento desde Santa Fe y las carretas salen por el camino.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-13",
     title: "Quiénes viven en tus pueblos",
     items: [

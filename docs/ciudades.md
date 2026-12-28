@@ -85,9 +85,9 @@ La tabla `socorro` guarda qué jugador ayudó a qué ciudad, con cuánto aliment
 
 1. Darwin, _Diario del viaje de un naturalista alrededor del mundo_, tomo I. https://es.wikisource.org [T, la página sobre la sequía]
 2. P. Ferreira, "El motín del 20 de junio de 1814", Asociación Uruguaya de Historia Económica. [T]
-3. A. S. V. Scott y D. Scott, "Demografia da guerra: mortalidade em Porto Alegre na Guerra dos Farrapos", *História, Ciências, Saúde – Manguinhos* 29 (2), 2022. https://doi.org/10.1590/S0104-59702022000200006 [T]
+3. A. S. V. Scott y D. Scott, "Demografia da guerra: mortalidade em Porto Alegre na Guerra dos Farrapos", _História, Ciências, Saúde – Manguinhos_ 29 (2), 2022. https://doi.org/10.1590/S0104-59702022000200006 [T]
 4. Radio Universidad de Chile, 4 de julio de 2026. https://radio.uchile.cl/2026/07/04/913511/ [T; la carta de Freire, de segunda mano]
-5. P. Caffarena Barcenilla, "Salud pública en tiempos de epidemia: el caso de la escarlatina en Chile, 1832 y 1842", *Intus-Legere Historia* 15 (1), 2021. [T]
+5. P. Caffarena Barcenilla, "Salud pública en tiempos de epidemia: el caso de la escarlatina en Chile, 1832 y 1842", _Intus-Legere Historia_ 15 (1), 2021. [T]
 6. _Historia general de la medicina en Chile_, tomo I, p. 449. https://es.wikisource.org [T]
 7. D. Velázquez Seiferheld, _La Nación_ (Paraguay), 5 de abril de 2020. https://www.lanacion.com.py/gran-diario-domingo/2020/04/05/la-gran-epidemia-de-viruela-en-paraguay/ [T]
 8. B. Bragoni, _Claves_ 11 (20), 2025. https://doi.org/10.25032/crh.v11i20.2537 [T]
@@ -95,7 +95,7 @@ La tabla `socorro` guarda qué jugador ayudó a qué ciudad, con cuánto aliment
 10. _Revista de Indias_, artículo 1707, sobre los motines en Bolivia. [R]
 11. J. Cousulich, "Magnicidio en La Recoleta", _Correo del Sur_, 31 de enero de 2016. https://correodelsur.com/ecos/20160131/magnicidio-en-la-recoleta.html [T]
 12. M. Godoy Orellana, "Conflictos internacionales, modernización y cambios en las rutas ganaderas circumpuneñas", _Revista de Historia_ 28 (1), 2021. https://doi.org/10.29393/RH28-10CIMG10010 [T]
-13. A. Ellis Júnior, "O ciclo do muar", *Revista de História*, Universidad de São Paulo, artículo 34820, con las cifras de Aluísio de Almeida. https://www.revistas.usp.br/revhistoria [T]
+13. A. Ellis Júnior, "O ciclo do muar", _Revista de História_, Universidad de São Paulo, artículo 34820, con las cifras de Aluísio de Almeida. https://www.revistas.usp.br/revhistoria [T]
 14. H. Klein, 1989, sobre el comercio de mulas en Sorocaba. _Estudos Econômicos_, n.º 157607. [R]
 
 **Lo que falta.** La carta de Freire en su texto, una segunda fuente para la viruela de Villarrica y para la paga atrasada de La Paz, y saber cuánta feria quedaba en Salta durante la guerra.
