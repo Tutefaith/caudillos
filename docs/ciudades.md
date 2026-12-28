@@ -95,7 +95,7 @@ La tabla `socorro` guarda qué jugador ayudó a qué ciudad, con cuánto aliment
 10. _Revista de Indias_, artículo 1707, sobre los motines en Bolivia. [R]
 11. J. Cousulich, "Magnicidio en La Recoleta", _Correo del Sur_, 31 de enero de 2016. https://correodelsur.com/ecos/20160131/magnicidio-en-la-recoleta.html [T]
 12. M. Godoy Orellana, "Conflictos internacionales, modernización y cambios en las rutas ganaderas circumpuneñas", _Revista de Historia_ 28 (1), 2021. https://doi.org/10.29393/RH28-10CIMG10010 [T]
-13. "O ciclo do muar", *Revista de História*, Universidad de São Paulo, artículo 34820, con las cifras de Aluísio de Almeida. https://www.revistas.usp.br/revhistoria [T]
+13. A. Ellis Júnior, "O ciclo do muar", *Revista de História*, Universidad de São Paulo, artículo 34820, con las cifras de Aluísio de Almeida. https://www.revistas.usp.br/revhistoria [T]
 14. H. Klein, 1989, sobre el comercio de mulas en Sorocaba. _Estudos Econômicos_, n.º 157607. [R]
 
 **Lo que falta.** La carta de Freire en su texto, una segunda fuente para la viruela de Villarrica y para la paga atrasada de La Paz, y saber cuánta feria quedaba en Salta durante la guerra.
