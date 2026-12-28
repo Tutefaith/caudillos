@@ -81,7 +81,9 @@ export function soldier(figures, o, game, dt, lag, tint) {
     state = w[i + 18],
     cooldown = w[i + 10],
     { due, engaged } = foresee(w, i, lag);
-  const struck = o.cooldown !== undefined && cooldown > o.cooldown + 0.3,
+  // Below zero it only counts how long he has gone without a blow.
+  const struck =
+      o.cooldown !== undefined && cooldown > Math.max(0, o.cooldown) + 0.3,
     // Wounds of a crowd come all the time. Only some of them show.
     hurt = w[i + 4] < (o.life ?? 0) - 3 && (o.ached ?? 9) > 0.9;
   o.cooldown = cooldown;

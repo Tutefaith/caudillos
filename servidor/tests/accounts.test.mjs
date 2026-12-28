@@ -111,6 +111,10 @@ test("Dominios accounts on the compiled Cloudflare worker", async (t) => {
     // The room signs each order with the seat it came from.
     b.send({ t: "o", c: [1, [56], 0, 1, 0, 0] });
     b.send({ t: "o", c: [1, ["x"], 0, 1, 0, 0] });
+    // The command is the server's to give, and there are only four postures.
+    for (const c of [[8], [9], [12], [0], ["10", [56]], [11, [56], 0, 4]]) {
+      b.send({ t: "o", c });
+    }
     const ordered = await a.next((m) => Array.isArray(m) && m[1]);
     assert.deepEqual(ordered[1], [[1, [1, [56], 0, 1, 0, 0]]]);
     assert.deepEqual(await b.next((m) => Array.isArray(m) && m[1]), ordered);

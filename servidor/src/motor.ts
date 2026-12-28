@@ -96,20 +96,35 @@ export const command = (op: number): Order => [op, [], 0, 0, 0, 0];
 const whole = (n: unknown, max: number): n is number =>
   Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
 
+/** What a browser may order, with the highest value of its fourth number. The
+ * command, 8 and 9, only comes from the server. To allow another, add it here. */
+const ALLOWED: ReadonlyMap<unknown, number> = new Map([
+  [1, 14],
+  [2, 14],
+  [3, 14],
+  [4, 14],
+  [5, 14],
+  [6, 14],
+  [SURRENDER, 14],
+  [10, 0],
+  [11, 3],
+]);
+
 /** Complete order from a browser, or null when any part is out of range. */
-export function readOrder(value: unknown, last = SURRENDER): Order | null {
+export function readOrder(value: unknown): Order | null {
   if (!Array.isArray(value)) {
     return null;
   }
   const [op, ids = [], target = 0, kind = 0, x = 0, z = 0] = value;
+  const most = ALLOWED.get(op);
   if (
     !(
-      whole(op, last) &&
+      most !== undefined &&
       Array.isArray(ids) &&
       ids.length <= 248 &&
       ids.every((id) => whole(id, 6000)) &&
       whole(target, 6000) &&
-      whole(kind, 14) &&
+      whole(kind, most) &&
       Number.isFinite(x) &&
       Number.isFinite(z)
     )

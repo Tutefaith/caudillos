@@ -136,7 +136,8 @@ fn steer(mut w: [f64], mut g: [u16], i: u64) {
             }
         }
     }
-    if best == here && j == 0 { w[i+22] = 0.0 }
+    // There is no way: this will do as a post.
+    if best == here && j == 0 { w[i+22] = 0.0; post(mut w,i) }
     w[i+20] = cell_x(best)
     w[i+21] = cell_z(best)
 }

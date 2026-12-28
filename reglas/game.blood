@@ -5,6 +5,10 @@
 /// 14/15 velocity, 16 heading x, 17 heading z, 18 activity, 19 generation,
 /// Structures reuse 14..17 as their four waiting training slots.
 /// 20/21 path waypoint, 22 moving, 23 original order.
+/// In soldiers 12 is the posture (0 attack, 1 defensive, 2 hold, 3 hold fire)
+/// and 8/9 also keep the post they return to. Of them 22 says 1 marching, 2
+/// advancing while they fight, 3 back to the post. Slot 13 of a soldier and
+/// slots 12 and 13 of a worker are free. No others are: 11 must stay at 0.
 /// For producers 22 enables a rally, 23 is its target (0 = ground at 8/9).
 /// Keeping rally orders separate from 7 lets a citadel keep firing.
 /// Team header +9 is the talent, +10 the mounted leader generation.
@@ -62,6 +66,7 @@ fn spawn(mut w: [f64], k: f64, team: f64, x: f64, z: f64) -> u64 {
     w[i+8] = x
     w[i+9] = z
     if k <= 4.0 { w[i+17] = 1.0 }
+    if k >= 2.0 && k <= 4.0 { w[i+12] = 1.0 }
     w[3] += 1.0
     w[i+19] = w[3]
     i
@@ -158,22 +163,101 @@ fn buy(mut w: [f64], i: u64, k: f64, x: f64, z: f64) -> f64 {
     1.0
 }
 
-fn closest(w: [f64], i: u64, reach: f64) -> u64 {
+/// Nearest enemy within reach, or 0. With a leash, only who can do harm (men,
+/// towers and the comandancia) and stands within that distance of the post.
+fn closest(w: [f64], i: u64, reach: f64, leash: f64) -> u64 {
     let j: u64 = 32
     let best: u64 = 0
     let limit = reach + 0.01
-    while j < w[0].to_u64() {
+    let x = w[i+2]
+    let end = w[0].to_u64()
+    while j < end {
         if w[j] > 0.0 && w[j+1] != w[i+1] && w[j+1] < 2.0 && w[j+4] > 0.0 {
-            let d = distance(w,i,j)-w[j+6]
-            if d < limit {
-                limit = d
-                best = j
+            // Most are too far in one axis alone, which spares the root.
+            let far = limit+w[j+6]+0.001
+            let dx = w[j+2]-x
+            if dx < far && -dx < far {
+                let d = distance(w,i,j)-w[j+6]
+                if d < limit && (leash == 0.0 || (harmful(w[j]) && !astray(w,i,j,leash))) {
+                    limit = d
+                    best = j
+                }
             }
         }
         j += 24
     }
     best
 }
+fn harmful(k: f64) -> bool { k <= 5.0 || k == 8.0 }
+/// Whether j, that may be the soldier himself, is that far from his post.
+fn astray(w: [f64], i: u64, j: u64, leash: f64) -> bool {
+    sq(w[j+2]-w[i+8])+sq(w[j+3]-w[i+9]) > leash*leash
+}
+fn post(mut w: [f64], i: u64) {
+    w[i+8] = w[i+2]
+    w[i+9] = w[i+3]
+}
+
+const SIGHT: f64 = 6.0
+/// A leash as long as the field.
+const ANYWHERE: f64 = 200.0
+/// Whom a soldier goes for. An order to attack is obeyed in every posture, which
+/// only says what he does on his own: 0 goes after whoever he sees, 1 fights
+/// near his post and returns, 2 does not move, 3 leaves everyone alone.
+fn quarry(mut w: [f64], i: u64, target: u64, reach: f64) -> u64 {
+    let j = target
+    if w[i+22] == 1.0 { return j }
+    if w[i+22] == 2.0 { return onward(mut w,i,j,reach) }
+    let told = w[i+23].to_u64()
+    let mood = w[i+12]
+    // Whoever pursues an order stays where it ends.
+    if told != 0 && j == told { post(mut w,i) }
+    if mood >= 2.0 && told != 0 { return told }
+    if mood == 3.0 || (j != 0 && j == told && w[j] < 5.0) { return j }
+    if mood == 2.0 {
+        if j != 0 && w[j] < 5.0 && distance(w,i,j) <= w[j+6]+reach { return j }
+        j = closest(w,i,reach,ANYWHERE)
+        return if j != 0 && distance(w,i,j) <= w[j+6]+reach { j } else { 0 }
+    }
+    if mood == 1.0 && j != 0 && j != told && (astray(w,i,j,9.0) || astray(w,i,i,9.0)) { j = 0 }
+    if j == 0 || w[j] >= 5.0 {
+        let foe = closest(w,i,SIGHT,if mood == 1.0 { 7.0 } else { 0.0 })
+        if foe != 0 { j = foe }
+    }
+    if mood == 1.0 && j == 0 && told == 0 && w[i+22] == 0.0 && astray(w,i,i,1.5) { w[i+22] = 3.0 }
+    j
+}
+/// Whoever advances fights what he meets, but does not run after who flees. The
+/// cooldown counts on below zero: four seconds without a blow and he goes on,
+/// and for three more he only strikes who comes within reach.
+fn onward(mut w: [f64], i: u64, target: u64, reach: f64) -> u64 {
+    let j = target
+    if j != 0 && w[j] < 5.0 {
+        let d = distance(w,i,j)
+        let away = (w[j+2]-w[i+2])*w[j+14]+(w[j+3]-w[i+3])*w[j+15]
+        if d < 8.0 && (w[i+10] > -4.0 || away < d) { return j }
+        j = 0
+        if w[i+10] < -4.0 { w[i+10] = -4.0 }
+    } else if j == 0 && w[i+10] < 0.0 && w[i+10] > -4.0 { w[i+10] = -7.0 }
+    let blind = j == 0 && w[i+10] <= -4.0 && w[i+10] > -7.0
+    let foe = closest(w,i,if blind { reach } else { SIGHT },ANYWHERE)
+    if foe == 0 { return j }
+    if j == 0 && w[i+10] < 0.0 { w[i+10] = 0.0 }
+    foe
+}
+/// Changes the posture. Who is standing takes his place there.
+fn posture(mut w: [f64], i: u64, mood: f64) {
+    if w[i+12] == mood { return }
+    w[i+12] = mood
+    if mood == 3.0 {
+        w[i+23] = 0.0
+        if w[i+22] == 2.0 { w[i+22] = 1.0 }
+    }
+    w[i+7] = w[i+23]
+    if w[i+22] == 3.0 { w[i+22] = 0.0 }
+    if w[i+22] == 0.0 { post(mut w,i) }
+}
+fn soldier(w: [f64], i: u64) -> bool { w[i] > 1.0 && w[i] <= 4.0 }
 fn advance_queue(mut w: [f64], i: u64, slot: u64) {
     if slot == 0 {
         w[i+12] = w[i+14]
@@ -276,10 +360,8 @@ fn act(mut w: [f64], i: u64, dt: f64) {
     w[i+10] -= dt
     let j = w[i+7].to_u64()
     if j > 0 && w[j] == 0.0 { j = 0 }
-    if !mobile || (k > 1.0 && w[i+22] == 0.0 && (j == 0 || w[j] >= 5.0)) {
-        let enemy = closest(w,i,if mobile { 6.0 } else { reach })
-        if enemy != 0 || !mobile { j = enemy }
-    }
+    if !mobile { j = closest(w,i,reach,0.0) }
+    else if k > 1.0 { j = quarry(mut w,i,j,reach) }
     if mobile && j == 0 && w[i+23] > 0.0 { j = w[i+23].to_u64() }
     w[i+7] = j.to_f64()
     let walking = w[i+22] > 0.0
@@ -344,10 +426,13 @@ fn act(mut w: [f64], i: u64, dt: f64) {
 
 fn separate(mut w: [f64], i: u64) {
     let j: u64 = 32
-    while j < w[0].to_u64() {
-        if w[j] > 0.0 && j != i {
+    let end = w[0].to_u64()
+    while j < end {
+        let room = w[i+6]+w[j+6]
+        let dx = w[i+2]-w[j+2]
+        if dx < room && -dx < room && w[j] > 0.0 && j != i {
             let d = distance(w,i,j)
-            let overlap = w[i+6]+w[j+6]-d
+            let overlap = room-d
             if overlap > 0.0 {
                 let push = if w[j] <= 4.0 { overlap*0.48 } else { overlap }
                 if d > 0.0001 {
@@ -398,9 +483,15 @@ fn tick(mut w: [f64], dt: f64) {
 fn send(mut w: [f64], i: u64, target: u64, x: f64, z: f64, go: bool) {
     w[i+7] = target.to_f64()
     w[i+23] = if w[i] > 1.0 { target.to_f64() } else { 0.0 }
+    w[i+22] = if go && target == 0 { 1.0 } else { 0.0 }
+    if w[i+22] == 0.0 { post(mut w,i); return }
     w[i+8] = x
     w[i+9] = z
-    w[i+22] = if go && target == 0 { 1.0 } else { 0.0 }
+}
+/// Marches to a place, fighting whoever is on the way.
+fn assail(mut w: [f64], i: u64, x: f64, z: f64) {
+    send(mut w,i,0,x,z,true)
+    w[i+22] = 2.0
 }
 /// Sets where a producer sends its recruits.
 fn rally(mut w: [f64], i: u64, target: u64, x: f64, z: f64, go: bool) -> f64 {

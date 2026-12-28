@@ -104,6 +104,7 @@ fn command_rival(mut w: [f64], mut aux: [f64]) -> bool {
     }
     if w[1] < w[30] { return false }
     w[30] = w[1]+75.0
+    for n in 0..fighters { posture(mut w,aux[IDS+n].to_u64(),0.0) }
     march(mut w,aux,fighters,first(w,0.0,5.0),-13.0,14.0)
     true
 }
