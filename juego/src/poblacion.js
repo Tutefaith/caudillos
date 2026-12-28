@@ -181,13 +181,13 @@ export function household({
   };
   /** Until when nobody leaves for lack of pay, or dies of hunger. */
   const calm = (t) => Math.max(t.calm, state().shield);
-  const ending = (t, good) => {
+  const ending = (t, good, empty) => {
     const then = good
       ? "paran los conchabados, los peones trabajan a media fuerza y la tropa se va yendo"
       : "la gente empieza a morir de hambre y la tropa se va yendo";
     return calm(t) > now()
       ? `Hasta dentro de ${clockTag(calm(t))} nadie se va ni pasa hambre. Después, si no queda, ${then}.`
-      : `Cuando no quede, ${then}.`;
+      : `${empty ? "Por eso" : "Cuando no quede,"} ${then}.`;
   };
 
   const growth = (t, s) => {
@@ -286,7 +286,7 @@ export function household({
       ${lacking(s)}
       <p>${
         net < -0.01
-          ? `${kept < 1 ? "Ya no queda nada." : `Se termina en ${span((kept / -net / pace()) * 3600)}.`} ${r === FOOD || r === GOLD ? ending(t, r) : ""}`
+          ? `${kept < 1 ? "Ya no queda nada." : `Se termina en ${span((kept / -net / pace()) * 3600)}.`} ${r === FOOD || r === GOLD ? ending(t, r, kept < 1) : ""}`
           : kept >= limit
             ? "El galpón está lleno: lo que entra se pierde."
             : net > 0.01
@@ -375,10 +375,14 @@ export function household({
           calm(t) > now() || hours / pace() < (good === FOOD ? 48 : 24),
       );
     if (!soon.length) return "";
-    const what = soon.map(({ good }) => wares[good].toLowerCase()).join(" ni ");
-    const [{ good, hours }] = soon.sort((a, b) => a.hours - b.hours);
+    const what = soon
+      .map(({ good }) => wares[good].toLowerCase())
+      .join(" ni el ");
+    const [{ good, hours }, other] = soon.sort((a, b) => a.hours - b.hours);
+    const until = (h) => span((h / pace()) * 3600),
+      out = hours * 60 < 1;
     return `<section class="alarm event">${icon}<div><h3>En ${safe(t.name)} no alcanza el ${what}</h3>
-      <small>${hours * 60 < 1 ? "Ya no queda." : `Entra menos de lo que se gasta: se acaba en ${span((hours / pace()) * 3600)}.`} ${ending(t, good)}</small>
+      <small>${out ? `Ya no queda ${wares[good].toLowerCase()}.` : `Entra menos de lo que se gasta: ${other ? `el ${wares[good].toLowerCase()} ` : ""}se acaba en ${until(hours)}.`} ${ending(t, good, out)}${other ? (other.hours * 60 < 1 ? ` Tampoco queda ${wares[other.good].toLowerCase()}.` : ` El ${wares[other.good].toLowerCase()} se acaba en ${until(other.hours)}.`) : ""}</small>
       ${visiting ? `<button class="go" data-visit="${t.id}">Ir a ${safe(t.name)}</button>` : `<button class="go" data-good="${good}">Ver en qué se gasta</button>${sum(t.troops.slice(0, 3)) && t.levels[7] ? '<button class="quiet" data-site="7">Licenciar tropa en el cuartel</button>' : ""}`}</div></section>`;
   }
   /** What a caudillo can do when there are no men left. It tells everything it

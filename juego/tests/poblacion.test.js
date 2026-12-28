@@ -308,4 +308,10 @@ test("La alarma respeta los días de gracia y no molesta de más", () => {
     words(alarm(hungry)),
     /no alcanza el alimento.*se acaba en 3\d h.*morir de hambre/,
   );
+  // With both, it says how long each one lasts, and what is already going on.
+  const both = town({ rations: 90, wages: 110, res: [900, 0, 0, 0, 0] });
+  assert.match(
+    words(alarm(both)),
+    /el alimento ni el oro.*Ya no queda oro\. Por eso paran.*El alimento se acaba en \d+ h\./,
+  );
 });
