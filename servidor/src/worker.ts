@@ -21,15 +21,16 @@ const MOVED = new Map([
 
 const PLAYS = /(?:^|;\s*)caudillos-juega=1(?:;|$)/;
 /** The same address holds the page that tells about the game and the game. It
- * is the game for whoever has played in this browser, was invited to a duel or
- * is back from Google. Safari forgets what a page writes after seven days, so
- * the mark is written again from here. */
+ * is the game for whoever has a session in this browser, was invited to a duel
+ * or is back from Google, and /login is always the game, which asks who it is.
+ * Safari forgets what a page writes after seven days, so the mark is written
+ * again from here. */
 async function home(request: Request, env: Site, url: URL) {
   const plays = PLAYS.test(request.headers.get("cookie") ?? "");
   const asked = url.searchParams.has("sala") || url.searchParams.has("google");
   const tells =
     url.pathname === "/portada" ||
-    !(plays || asked || url.pathname === "/jugar");
+    !(plays || asked || url.pathname === "/login");
   const answer = await env.ASSETS.fetch(`${ORIGIN}/${tells ? "" : "jugar"}`, {
     headers: [...request.headers],
   });
@@ -41,7 +42,7 @@ async function home(request: Request, env: Site, url: URL) {
   if (plays) {
     told.headers.append(
       "Set-Cookie",
-      "caudillos-juega=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure"
+      "caudillos-juega=1; Max-Age=1209600; Path=/; SameSite=Lax; Secure"
     );
   }
   return told;
@@ -59,7 +60,11 @@ export default {
     if (pathname.startsWith("/api/dominios/")) {
       return accounts(request, env, ctx);
     }
-    if (pathname === "/" || pathname === "/jugar" || pathname === "/portada") {
+    // Where signing in was before.
+    if (pathname === "/jugar") {
+      return Response.redirect(`${ORIGIN}/login${search}`, 302);
+    }
+    if (pathname === "/" || pathname === "/login" || pathname === "/portada") {
       return home(request, env, url);
     }
     return env.ASSETS.fetch(request.url, { headers: [...request.headers] });

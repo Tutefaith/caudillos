@@ -128,7 +128,7 @@ test("Google opens new accounts and the ones from before", async (t) => {
   assert.equal((await one.call("session")).google, true);
   assert.equal(
     await one.google("111", "google", { code: "ABCDE" }),
-    `${origin}/?sala=ABCDE`
+    `${origin}/login?sala=ABCDE`
   );
   const arrived = await one.call("session");
   assert.deepEqual([arrived.user, arrived.naming], [null, true]);
@@ -157,7 +157,7 @@ test("Google opens new accounts and the ones from before", async (t) => {
   await one.call("nombre", { name: "Otra" }, 409);
   assert.equal((await one.call("session")).user, "Nueva_1");
   const again = browser(mf);
-  assert.equal(await again.google("111"), `${origin}/`);
+  assert.equal(await again.google("111"), `${origin}/login`);
   assert.equal((await again.call("session")).user, "Nueva_1");
   await browser(mf).call(
     "login",
@@ -218,7 +218,7 @@ test("Google opens new accounts and the ones from before", async (t) => {
   const refused = "/api/dominios/callback/google?error=access_denied&state=x";
   assert.match(await thief.arrive(refused), FAILED);
   const trip = await honest.leave("444");
-  assert.equal(await honest.arrive(trip), `${origin}/`);
+  assert.equal(await honest.arrive(trip), `${origin}/login`);
   assert.match(await honest.arrive(trip), FAILED);
   // Whoever says no at Google returns to the invitation they had.
   const invited = await thief.leave("555", "google", { code: "ABCDE" });
@@ -227,7 +227,7 @@ test("Google opens new accounts and the ones from before", async (t) => {
     await thief.arrive(
       `/api/dominios/callback/google?error=access_denied&state=${searchParams.get("state")}`
     ),
-    `${origin}/?google=error&sala=ABCDE&error=access_denied`
+    `${origin}/login?google=error&sala=ABCDE&error=access_denied`
   );
 
   // Those who never choose a name are forgotten the next day.

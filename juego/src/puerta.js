@@ -1,19 +1,19 @@
-// caudillos.xyz shows the page that tells about the game to whoever is new, and
-// the game to whoever has played in this browser. The server chooses, so it
-// needs a mark it can read: a cookie that says nothing about who it is. The
-// copy in localStorage is for browsers that throw cookies away.
+// caudillos.xyz shows the game to whoever has a session open and the page that
+// tells about it to everybody else. The server chooses, and the cookie of the
+// session only travels to the accounts, so it needs a mark it can read: another
+// cookie, that says nothing about who it is. The game corrects it if it lies.
 const MARK = "caudillos-juega";
 const keep = (age) => {
   document.cookie = `${MARK}=1; Max-Age=${age}; Path=/; SameSite=Lax; Secure`;
 };
 
-/** There is an account in this browser: next time, straight to the game. */
-export function plays() {
-  keep(31536000);
-  try {
-    localStorage.setItem(MARK, "1");
-  } catch {}
-}
+/** There is a session in this browser: next time, straight to the game. A
+ * session lasts two weeks. */
+export const plays = () => keep(1209600);
+/** The session is over, or the account is gone. */
+export const forgets = () => keep(0);
+export const marked = () => document.cookie.includes(`${MARK}=1`);
+
 /** The landing has counted this visit: the game that opens next must not. */
 export function counted() {
   try {
@@ -28,10 +28,15 @@ export function seen() {
     return was || undefined;
   } catch {}
 }
-/** The account is gone. */
-export function forgets() {
-  keep(0);
-  try {
-    localStorage.removeItem(MARK);
-  } catch {}
+
+/** Signing in has its own address and the game has the plain one. Neither
+ * loads anything again, and an invitation stays. */
+export function at(path) {
+  if (location.pathname !== path)
+    history.replaceState(null, "", path + location.search + location.hash);
+}
+/** Out of the game, to the page that tells about it. */
+export function leaves() {
+  forgets();
+  location.replace("/");
 }
