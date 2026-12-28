@@ -187,6 +187,61 @@ test("What nobody has seen is not in the answer", async (t) => {
   assert.ok(!JSON.stringify(data).includes("Persona0"));
 });
 
+test("A camp that was sacked is empty for everybody", async (t) => {
+  const [a] = row(0);
+  const camps = [];
+  for (let y = 0; y < rule(23, 1); y++) {
+    for (let x = 0; x < rule(23, 0); x++) {
+      if (rule(15, x, y)) {
+        camps.push([x, y, Math.hypot(x - a[0], y - a[1])]);
+      }
+    }
+  }
+  camps.sort((p, q) => p[2] - q[2]);
+  const near = camps.find(([, , far]) => far <= SIGHT);
+  const [gone, back, full] = camps.filter(([, , far]) => far > SIGHT + 5);
+  const { ask, edit, look } = await open(t, {
+    factions: [2, 3],
+    haste: 1,
+    rows: [town(1, 0, a), town(2, 1, [a[0] + 60, a[1]])],
+  });
+  const hour = 3_600_000;
+  const sack = ([x, y], until) => [
+    "INSERT INTO band (x,y,until) VALUES (?,?,?)",
+    [x, y, until],
+  ];
+  await edit([
+    sack(gone, Date.now() + hour),
+    sack(back, Date.now() - hour),
+    ...(near ? [sack(near, Date.now() + hour)] : []),
+  ]);
+
+  // In sight or not, and nothing about who did it.
+  const empty = [gone, ...(near ? [near] : [])].map(([x, y]) => [x, y]).sort();
+  for (const n of [0, 1]) {
+    const { map } = await look(n);
+    assert.deepEqual(map.cleared.sort(), empty);
+  }
+  const attack = {
+    hero: false,
+    kind: "ataque",
+    op: "marchar",
+    play: false,
+    town: 1,
+    troops: [5, 0, 0],
+  };
+  const refusal = "ya lo saquearon";
+  await ask(0, { ...attack, x: gone[0], y: gone[1] }, refusal);
+  if (near) {
+    await ask(0, { ...attack, x: near[0], y: near[1] }, refusal);
+  }
+  let state = await ask(0, { ...attack, x: back[0], y: back[1] });
+  assert.equal(state.marches.length, 1, "they came back");
+  state = await ask(0, { ...attack, x: full[0], y: full[1] });
+  assert.equal(state.marches.length, 2);
+  assert.equal(state.towns[0].troops[0], 30, "only those two left");
+});
+
 test("Places are remembered as they were when somebody went by", async (t) => {
   const [a, b, c] = row(0, 30, 33);
   const { ask, edit, look, wait } = await open(t, {

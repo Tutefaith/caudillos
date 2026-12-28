@@ -24,7 +24,7 @@ Llegás con seis lanceros y dos fusileros, elegís provincia y fundás tu pueblo
 
 ### Lo que se sabe y lo que no
 
-El mapa tiene niebla. La geografía, los caminos y las ciudades históricas se ven siempre; los pueblos ajenos, sus puestos y sus ejércitos, solo si alguien tuyo los vio.
+El mapa tiene niebla. La geografía, los caminos, las ciudades históricas y los campamentos de bandoleros (también cuáles están vacíos) se ven siempre; los pueblos ajenos, sus puestos y sus ejércitos, solo si alguien tuyo los vio.
 
 - **Lo que tenés a la vista.** Cada pueblo tuyo ve ocho casilleros alrededor, y más con el mangrullo mejorado. Un **mangrullo de campaña** ve catorce. Se levanta en el mapa con madera, gente y comida; si se quedan sin comida, se vuelven. Lo que se ve desde ahí está al día.
 - **Lo que viste una vez.** Una columna o una carreta anota lo que tiene cerca y lo cuenta cuando vuelve, o antes si manda un chasqui. Queda en el mapa apagado y con fecha: «avistado hace 3 días». Si después cambia de dueño, no te enterás hasta que alguien pase de nuevo.
