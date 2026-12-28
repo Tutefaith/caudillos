@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-28-3",
+    title: "Importa qué tropa mandás",
+    items: [
+      {
+        title: "Lancero, jinete y fusilero",
+        text: "A igual costo, el lancero le gana al jinete, el jinete al fusilero y ahora el fusilero al lancero. Cuenta también cuando no va nadie. El cuartel te dice quién le gana a quién.",
+        video: AT + "2026-12-28-3-tropa.mp4",
+        poster: AT + "2026-12-28-3-tropa.jpg",
+        alt: "El cuartel explica a quién le gana cada tropa. Después, una batalla con los fusileros tirando desde atrás.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-2",
     title: "Las facciones tienen marcador",
     items: [

@@ -908,13 +908,26 @@ export function realm({
         : `En esta tierra entran ${places} ${many}. ${up ? `Tenés ${up}.` : "Todavía no hay."}`
     }</p>`;
   }
+  /** Whom a kind of soldier is good against, and whom it should avoid. */
+  const matchup = (k) => {
+    if (k === CART) return "";
+    const prey = { 2: 4, 3: 2, 4: 3 }[k],
+      fear = { 2: 3, 3: 4, 4: 2 }[k],
+      times = rule(77, k, prey),
+      them = `a los ${TROOPS[prey].toLowerCase()}`;
+    return `<p class="versus">${
+      times === 1
+        ? `Les gana ${them}: llega rápido y los voltea.`
+        : `Les gana ${them}: les pega ${Number.isInteger(times) ? (["", "", "el doble", "el triple"][times] ?? `${times} veces más`) : `un ${Math.round((times - 1) * 100)} % más`}.`
+    } Pierde con los ${TROOPS[fear].toLowerCase()}.</p>`;
+  };
   function recruit(t, k) {
     const cart = k === CART,
       need = rule(10, k),
       level = t.levels[cart ? HOME : BARRACKS];
     const label = cart ? "Carreta de colonos" : unitName(k, me().faction);
     if (level < need)
-      return `<section class="recruit off">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>${cart ? "Con la comandancia" : "Con el cuartel"} en nivel ${need}${cart ? " podés fundar otro pueblo" : ""}</small></div></section>`;
+      return `<section class="recruit off">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>${cart ? "Con la comandancia" : "Con el cuartel"} en nivel ${need}${cart ? " podés fundar otro pueblo" : ""}</small></div>${matchup(k)}</section>`;
     const price = each((r) => rule(8, k, r, me().faction)),
       seconds =
         (rule(9, k, t.levels[BARRACKS]) * (1 - state.boosts[4])) / pace();
@@ -931,6 +944,7 @@ export function realm({
     );
     const count = clamp(draft["n" + k] ?? 1, 1, 50);
     return `<section class="recruit">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>${span(seconds)} cada ${cart ? "una" : "uno"}</small></div>
+      ${matchup(k)}
       ${priceTag(t, price)}
       <div class="count"><input type="number" name="n${k}" min="1" max="50" value="${count}" aria-label="Cantidad de ${TROOPS[k].toLowerCase()}"><button data-max="${k}" data-n="${max}">Máx. ${max}</button><button class="go" data-do="train" data-k="${k}">Entrenar</button></div>
       ${free(t) < 1 ? '<p class="why">No queda lugar. Ampliá las casas.</p>' : ""}</section>`;

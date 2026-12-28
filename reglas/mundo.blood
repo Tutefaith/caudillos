@@ -370,13 +370,20 @@ fn hideout(x: f64, y: f64, near: f64, far: f64, roll: f64) -> f64 {
 }
 
 /// How strong one side is on paper. The numbers come from thousands of battles
-/// between lieutenants, so staying away is neither a penalty nor a trick.
-fn might(aux: [f64], s: u64) -> f64 {
+/// between lieutenants, so staying away is neither a penalty nor a trick. Each
+/// kind is worth more the larger the part of the enemy, from slot o, that it is
+/// good against: lancers against riders, riders against riflemen and riflemen
+/// against lancers.
+fn might(aux: [f64], s: u64, o: u64) -> f64 {
     let civ = aux[s]
     let hero = if aux[s+2] > 0.0 { 1.13 } else { 0.0 }
-    let v = aux[s+3]
-    v += aux[s+4]*0.57*(if civ == 1.0 { 1.26 } else { 1.0 })
-    v += (aux[s+5]+hero)*1.24*(if civ == 0.0 { 1.16 } else { 1.0 })
+    let foot = aux[o+3]
+    let guns = aux[o+4]*0.57
+    let horse = (aux[o+5]+(if aux[o+2] > 0.0 { 1.13 } else { 0.0 }))*1.24
+    let all = std.num.max(1.0,foot+guns+horse)
+    let v = aux[s+3]*(1.0+0.2*horse/all)
+    v += aux[s+4]*0.57*(1.0+1.2*foot/all)*(if civ == 1.0 { 1.26 } else { 1.0 })
+    v += (aux[s+5]+hero)*1.24*(1.0+0.4*guns/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
     if aux[s+2] > 0.0 && aux[s+1] == 2.0 { v *= 1.1 }
     v
 }
@@ -404,9 +411,9 @@ fn remain(mut aux: [f64], s: u64, t: u64, kept: f64, fate: f64) {
 pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
     let t = IDS+24
     for n in 0..9u64 { aux[t+n] = 0.0 }
-    let attack = might(aux,IDS+1)*0.94*(0.85+0.3*luck)
+    let attack = might(aux,IDS+1,IDS+7)*0.94*(0.85+0.3*luck)
     let walls = if aux[IDS+13] > 0.0 { std.f64.ceil(aux[IDS+22]/2.0)*1.31 } else { 0.0 }
-    let defence = (might(aux,IDS+7)+walls)*(0.85+0.3*chance)
+    let defence = (might(aux,IDS+7,IDS+1)+walls)*(0.85+0.3*chance)
     let won = attack > defence
     let ratio = if won { attack/std.num.max(0.01,defence) } else { defence/std.num.max(0.01,attack) }
     let toll: f64 = if !won && walls > 0.0 { 0.82 } else { 0.53 }
@@ -499,6 +506,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     // weight counts on day a.
     if op == 75 { return tally(a,b,c) }
     if op == 76 { return stakes(a) }
+    // How much harder kind a hits kind b, for the ones who tell it.
+    if op == 77 { return edge(a,b) }
     if op >= 90 && op < 120 { return nations(op,a,b,c,d) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
@@ -571,6 +580,19 @@ test "The land promises what its ground can give" {
     assert renown(2.0,1.0) == 0.0 && renown(3.0,1.0) > renown(3.0,0.0)
 }
 
+test "At the same cost each kind beats the one it is good against" {
+    // 20 lancers, 19 riflemen and 8 riders cost about the same.
+    let many = [20.0f64,19.0f64,8.0f64]
+    for k in 0..3u64 {
+        let foe = (k+2)%3
+        for flip in 0..2u64 {
+            let aux = Vec.filled<f64>(9600,0.0)
+            aux[IDS+(if flip == 0 { 4 } else { 10 })+k] = many[k]
+            aux[IDS+(if flip == 0 { 10 } else { 4 })+foe] = many[foe]
+            assert reckon(mut aux,0.5,0.5,0.5) == (if flip == 0 { 1.0 } else { 0.0 })
+        }
+    }
+}
 test "Luck decides an even battle and never a hopeless one" {
     let aux = Vec.filled<f64>(9600,0.0)
     aux[IDS+4] = 20.0

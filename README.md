@@ -45,6 +45,16 @@ Al mandar un ejército, o cuando ves venir uno, elegís si la vas a dirigir.
 | Uno solo   | En tiempo real, y la IA maneja al ausente               |
 | Nadie      | Se calcula con la fuerza de cada bando y algo de suerte |
 
+Importa qué tropa mandás. A igual costo, cada una le gana a otra y pierde con la tercera:
+
+| Tropa    | Le gana al | Por qué                                 |
+| -------- | ---------- | --------------------------------------- |
+| Lancero  | Jinete     | Le pega un 60 % más                     |
+| Jinete   | Fusilero   | Llega rápido, pega fuerte y aguanta más |
+| Fusilero | Lancero    | Le pega el triple, y desde lejos        |
+
+El cálculo de las batallas sin nadie tiene en cuenta lo mismo.
+
 Al tocar un lugar en el mapa ves cuánto se tarda en llegar. Un ataque se puede cancelar mientras va en camino: la tropa vuelve sin pelear y tarda lo que llevaba de viaje.
 
 Desde que el ejército llega hay dos horas para entrar. Si te vas en el medio, la IA sigue por vos. Los que caen, caen de verdad: el parte cuenta quiénes quedaron y qué se llevaron. Si cae tu caudillo, se repone en seis horas.
@@ -55,12 +65,12 @@ Desde que el ejército llega hay dos horas para entrar. Si te vas en el medio, l
 
 Más o menos una vez por día pasa algo en uno de tus pueblos. Podés ocuparte vos o dejar que se resuelva solo.
 
-| Evento              | Qué pasa                                                                                 | Qué podés hacer                                                            |
-| ------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| **Malón**           | Sale de una toldería y cruza el mapa. Avisa ocho horas antes, como mínimo                | Parlamentar con raciones y plata, dirigir la defensa o dejarla al teniente |
-| **Bandoleros**      | Lo mismo, donde no hay naciones en guerra con vos                                        | Lo mismo                                                                   |
-| **Contrabandistas** | Se quedan doce horas y ofrecen lo que te falta a mejor precio que el mercado             | Aceptar el trato, mandar tropa a decomisar la carga o dejarlos seguir      |
-| **Sequía**          | Toda la provincia cosecha la mitad durante un día. Se ve en el mapa y en el campo        | Cavar pozos: la chacra pasa a rendir el 85 %                               |
+| Evento              | Qué pasa                                                                          | Qué podés hacer                                                            |
+| ------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Malón**           | Sale de una toldería y cruza el mapa. Avisa ocho horas antes, como mínimo         | Parlamentar con raciones y plata, dirigir la defensa o dejarla al teniente |
+| **Bandoleros**      | Lo mismo, donde no hay naciones en guerra con vos                                 | Lo mismo                                                                   |
+| **Contrabandistas** | Se quedan doce horas y ofrecen lo que te falta a mejor precio que el mercado      | Aceptar el trato, mandar tropa a decomisar la carga o dejarlos seguir      |
+| **Sequía**          | Toda la provincia cosecha la mitad durante un día. Se ve en el mapa y en el campo | Cavar pozos: la chacra pasa a rendir el 85 %                               |
 
 Si el malón gana se lleva lo que el galpón no esconde, nunca el pueblo. Si lo rechazás, deja animales y plata. Los primeros tres días solo aparecen contrabandistas, y a quien no entra por diez días no le pasa nada.
 
@@ -95,10 +105,10 @@ Se abre desde **Marcador**, en la cabecera o en el menú: los puntos de cada fac
 
 ### Los mundos
 
-| Mundo | Velocidad | Dura | Cuándo |
-| --- | --- | --- | --- |
-| Mundo 1 | Normal | 90 días | Abierto |
-| Mundo 2 | El doble | 45 días | Abre cuando `DOMINIOS_DOBLE` tenga fecha |
+| Mundo   | Velocidad | Dura    | Cuándo                                   |
+| ------- | --------- | ------- | ---------------------------------------- |
+| Mundo 1 | Normal    | 90 días | Abierto                                  |
+| Mundo 2 | El doble  | 45 días | Abre cuando `DOMINIOS_DOBLE` tenga fecha |
 
 La cuenta, el caudillo y los mensajes privados son los mismos en todos. Los pueblos, la facción, la charla general, el marcador y el momento de la historia son de cada mundo. En el segundo, la facción se elige al llegar y queda fija con el primer pueblo.
 
@@ -252,12 +262,12 @@ gh workflow run caudillos.yml -R ataschz/me
 
 Quien entra a caudillos.xyz sin una sesión abierta ve la portada, que cuenta de qué se trata. Con la sesión abierta ve el juego. Está en [juego/portada](juego/portada): HTML y CSS, sin el motor ni los dibujos del juego, y se lee también sin JavaScript.
 
-| Dirección | Qué muestra |
-| --- | --- |
-| `/` | El juego a quien tiene la sesión abierta en ese navegador (cookie `caudillos-juega`) o trae una invitación (`?sala=`). A los demás, la portada |
-| `/login` | El ingreso. Con `#cuenta` abre directo **Crear cuenta**, y con la sesión abierta pasa solo a `/`. `/jugar`, la dirección de antes, lleva acá |
-| `/portada` | Siempre la portada, para verla con la sesión abierta |
-| `/novedades` | Todos los cambios, por fecha |
+| Dirección    | Qué muestra                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`          | El juego a quien tiene la sesión abierta en ese navegador (cookie `caudillos-juega`) o trae una invitación (`?sala=`). A los demás, la portada |
+| `/login`     | El ingreso. Con `#cuenta` abre directo **Crear cuenta**, y con la sesión abierta pasa solo a `/`. `/jugar`, la dirección de antes, lleva acá   |
+| `/portada`   | Siempre la portada, para verla con la sesión abierta                                                                                           |
+| `/novedades` | Todos los cambios, por fecha                                                                                                                   |
 
 Elige el servidor, en [worker.ts](servidor/src/worker.ts), así que quien juega no ve pasar la portada. Un `?de=` se cuenta una sola vez: lo cuenta la página a la que llega.
 

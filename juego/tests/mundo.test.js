@@ -54,6 +54,40 @@ test("Una batalla dirigida empieza con la tropa enviada y termina", () => {
   for (let t = 0; t < 11 * 60 * 20 && !g.w[2]; t++) g.step();
   assert.equal(g.w[2], 1);
 });
+test("A igual costo cada tropa le gana a la que le toca, con gente y sin ella", () => {
+  const { memory, reckon } = new WebAssembly.Instance(engine).exports;
+  const ptr = memory.grow(2) * 65536;
+  const aux = new Float64Array(memory.buffer, ptr, 9600);
+  const cost = (k) => [0, 1, 2, 3, 4].reduce((n, r) => n + rule(8, k, r, 2), 0);
+  for (const [k, prey] of [
+    [2, 4],
+    [4, 3],
+    [3, 2],
+  ]) {
+    let [field, paper, all] = [0, 0, 0];
+    for (const goods of [2100, 4200, 6300])
+      for (let map = 0; map < 4; map++)
+        for (const first of [true, false]) {
+          const army = (kind) =>
+            [2, 3, 4].map((n) =>
+              n === kind ? Math.round(goods / cost(n)) : 0,
+            );
+          const s = new Array(24).fill(0);
+          s.splice(0, 7, map, 2, 0, 0, ...army(first ? k : prey));
+          s.splice(7, 6, 2, 0, 0, ...army(first ? prey : k));
+          const g = Game.battle(engine, s, 0);
+          for (let t = 0; t < 9700 && !g.w[2]; t++) g.advance(0.05);
+          field += (g.w[2] === 1) === first;
+          aux.set(s, 9001);
+          reckon(ptr, 9600, 0.5, 0.5, 0.5);
+          paper += (aux[9025] === 1) === first;
+          all++;
+        }
+    // Riflemen crowd at the bridges of the first field, and lose some there.
+    assert(field / all > 0.7, `${k} en el campo: ${field} de ${all}`);
+    assert.equal(paper, all, `${k} sin nadie`);
+  }
+});
 test("Sin nadie presente gana casi siempre el más fuerte, con algo de suerte", () => {
   const { memory, reckon } = new WebAssembly.Instance(engine).exports;
   const ptr = memory.grow(2) * 65536;

@@ -256,6 +256,15 @@ fn impacts(mut w: [f64], dt: f64) {
     }
 }
 
+/// How much harder a kind of soldier hits the one it is good against. Lancers
+/// stop riders and riflemen stop lancers. Riders need nothing against riflemen:
+/// they are on top of them before the second shot.
+fn edge(k: f64, foe: f64) -> f64 {
+    if k == 2.0 && foe == 4.0 { return 1.6 }
+    if k == 3.0 && foe == 2.0 { return 3.0 }
+    1.0
+}
+
 fn act(mut w: [f64], i: u64, dt: f64) {
     let k = w[i]
     let h = base(w[i+1])
@@ -299,7 +308,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 let power: f64 = if k == 1.0 { 4.0 } else if k == 2.0 { 17.0 } else if k == 3.0 { 13.0 } else if k == 4.0 { 26.0 } else if k == 8.0 { 21.0 } else { 9.0 }
                 if (k == 4.0 && civ == 0.0) || (k == 3.0 && civ == 1.0) { power *= 1.35 }
                 if w[h+5] == 2.0 { power *= 1.2 }
-                if k == 2.0 && w[j] == 4.0 { power *= 1.6 }
+                power *= edge(k,w[j])
                 // Battles between armies are fought at a pace a person can lead.
                 if battle(w) { power *= 0.6 }
                 if ranged { shoot(mut w,i,j,power,d) } else { w[j+4] -= power }

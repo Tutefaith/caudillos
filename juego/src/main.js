@@ -38,6 +38,7 @@ import {
   AtSign,
   Globe,
   ListOrdered,
+  Shield,
 } from "lucide";
 
 import {
@@ -418,9 +419,9 @@ function cost(k) {
 const descriptions = [
   "",
   "Junta recursos, construye y repara.",
-  "Eficaz contra la caballería.",
-  "Ataca desde lejos.",
-  "Caballería pesada. Requiere Movilización.",
+  "Les gana a los jinetes. Pierde con los fusileros.",
+  "Les gana a los lanceros, desde lejos. Pierde con los jinetes.",
+  "Les gana a los fusileros. Pierde con los lanceros. Requiere Movilización.",
   "Entrena peones y moviliza tropas.",
   "Aumenta la población máxima en 8.",
   "Entrena lanceros, fusileros y jinetes.",
@@ -1609,6 +1610,7 @@ function rules() {
  <p>${icon(Pickaxe)} Tocá un edificio para ampliarlo. Podés tener dos obras a la vez. El galpón marca cuánto podés guardar.</p>
  <p>${icon(Flag)} En el mapa, tocá bandoleros, pueblos o ciudades para atacar. La tropa tarda en llegar y puede volver con recursos.</p>
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
+ <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
  <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
  <p>${icon(Castle)} Las ciudades históricas se conquistan y le dan ventajas a toda tu facción. Los pueblos sólo se saquean: nadie te puede quitar uno.</p>
  <button id="back" class="primary">Volver</button>`,
