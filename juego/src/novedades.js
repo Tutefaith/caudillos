@@ -7,28 +7,41 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-20",
+    id: "2026-12-29-21",
     title: "Heridos y hospital",
     items: [
       {
         title: "No todos los que caen se pierden",
         text: "Desde ahora, una parte de los que caen queda herida, se repone en su pueblo y vuelve sola a la tropa. Mientras tanto come, pero no cobra ni pelea. Con un hospital se salvan más y tardan menos: se abre con la comandancia en nivel 3. Una capilla suma cuando te atacan ahí, y si perdés lejos de casa se salva menos gente. Nunca vuelve más de la mitad.",
-        video: AT + "2026-12-29-20-hospital.mp4",
-        poster: AT + "2026-12-29-20-hospital.jpg",
+        video: AT + "2026-12-29-21-hospital.mp4",
+        poster: AT + "2026-12-29-21-hospital.jpg",
         alt: "El hospital del pueblo, con su carpa, un catre y sábanas al sol. Se abre su ventana y muestra cuántos se salvan y los siete heridos que se reponen, con su reloj.",
       },
     ],
   },
   {
-    id: "2026-12-29-19",
+    id: "2026-12-29-20",
     title: "La herrería mejora tu pueblo",
     items: [
       {
         title: "Armas, ropa y herramientas: elegí qué va primero",
         text: "En la herrería ahora podés mejorar lo que lleva tu tropa, para que pegue más o reciba menos, y las herramientas del pueblo, para sacar más alimento, madera, oro o piedra. Son tres niveles de cada cosa y se hace una a la vez. Las mejoras son de todo el pueblo, y tus soldados pelean con lo que había cuando salieron. Quién le gana a quién no cambia: contra el fusil, un lancero bien armado cae igual. La idea salió del Discord.",
-        video: AT + "2026-12-29-19-mejoras.mp4",
-        poster: AT + "2026-12-29-19-mejoras.jpg",
+        video: AT + "2026-12-29-20-mejoras.mp4",
+        poster: AT + "2026-12-29-20-mejoras.jpg",
         alt: "En la herrería se toca Armas y después Arados: cada una muestra qué da, cuánto cuesta y cuánto tarda. Se elige Arados y queda en obra con su reloj.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-19",
+    title: "Fundar otro pueblo es una expedición",
+    items: [
+      {
+        title: "Se van familias enteras, y hay que mantenerlas",
+        text: "Con un solo pueblo bien cuidado alcanza para jugar. Si querés otro, con la comandancia en nivel 5 mandás una expedición desde el mapa: se van 60 personas con alimento, madera, oro, piedra y cueros. Antes de que salgan ves qué pierde tu pueblo y cuánto alimento vas a tener que mandarles. El pueblo nuevo tarda 6 días en echar raíces. Si le falta comida, las familias se vuelven de a poco y nadie muere. Después rinde el 40 % de lo que rinde el primero, y cada pueblo más pide más y rinde menos. Los pueblos que ya tenés y las carretas de colonos ya preparadas o en camino siguen como antes.",
+        video: AT + "2026-12-29-19-expedicion.mp4",
+        poster: AT + "2026-12-29-19-expedicion.jpg",
+        alt: "En el mapa se elige un lugar libre y el panel cuenta cuántos se van, qué se llevan y qué va a necesitar el pueblo nuevo. La expedición sale, y después se ve cuánto le falta a La Nueva para echar raíces.",
       },
     ],
   },
