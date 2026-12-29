@@ -171,6 +171,17 @@ Los palos se modelaron en Blender ([zanja.py](../juego/art/blender/zanja.py)). L
 
 Preparar un cuadro del pueblo lleva 3,8 ms con palo a pique y 3,0 sin nada. En la batalla lleva 3,4 en los dos casos.
 
+Con la zanja que se nota en cada nivel (#46) se volvió a medir, la versión de antes y la nueva por turnos en la misma máquina, que esta vez estaba cargada: por eso solo sirve comparar cada par. Son milisegundos para preparar un cuadro, la mediana de 400.
+
+| Dónde             | Antes | Ahora |
+| ----------------- | ----- | ----- |
+| Pueblo, nivel 3   | 5,7   | 5,6   |
+| Pueblo, nivel 10  | 8,4   | 8,8   |
+| Batalla, nivel 3  | 3,0   | 2,7   |
+| Batalla, nivel 10 | 4,1   | 4,1   |
+
+La diferencia más grande, 0,4 ms, son las varas: unos 90 palos más en todo el pueblo. Pintar el cuadro entero sin placa de video, a 640 por 360, llevó entre 180 y 330 ms antes y después, sin una diferencia que se distinga del azar. No hay imágenes nuevas para bajar. Falta verlo en un teléfono real.
+
 ## Fuentes
 
 1. [T] F. de Azara, _Diario de un reconocimiento de la guardia y fortines_, 1796. https://www.gutenberg.org/ebooks/19496
