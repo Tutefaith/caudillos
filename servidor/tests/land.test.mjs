@@ -222,7 +222,7 @@ test("Other towns get what the place gives, and work it", async (t) => {
   state = await wait((s) => !s.towns[0].jobs.length);
   assert.equal(state.towns[0].rates[4], yields(4, 1, 1));
   assert.equal(
-    (await play(0, { op: "construir", town: 1, what: 17 })).status,
+    (await play(0, { op: "construir", town: 1, what: 18 })).status,
     409
   );
 });
@@ -283,7 +283,10 @@ test("The outskirts open with the comandancia, one choice at a time", async (t) 
   const refused = await build(OUTER[1]);
   assert.equal(refused.status, 409);
   assert.ok(refused.data.error.includes("comandancia"));
-  for (const nobody of [17, 18, 19, PLACES.length]) {
+  for (const nobody of [...PLACES.keys(), PLACES.length]) {
+    if (PLACES[nobody]) {
+      continue;
+    }
     assert.equal((await build(nobody)).status, 409);
   }
   const end = Date.now() + 20_000;

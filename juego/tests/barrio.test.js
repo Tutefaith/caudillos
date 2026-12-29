@@ -8,6 +8,7 @@ import { Game } from "../src/game.js";
 import {
   FIELDS,
   paths,
+  PLACED,
   pieces,
   plot,
   roadway,
@@ -111,9 +112,8 @@ test("Ninguna casa pisa edificios, calles, caminos, agua ni otra casa", () => {
           const at = `${h.name} en ${h.x.toFixed(1)}, ${h.z.toFixed(1)}, ${name}`;
           assert(land(map, h.x, h.z, h.r), `agua: ${at}`);
           assert(shore(map, h.x, h.z) > h.r, `orilla: ${at}`);
-          for (const [n, site] of SITES.entries()) {
-            if (!site) continue;
-            const [x, z] = site;
+          for (const n of PLACED) {
+            const [x, z] = SITES[n];
             const [u, v] = plot(
               h.x - x + spot(0, 0)[0],
               h.z - z + spot(0, 0)[1],

@@ -1,0 +1,93 @@
+import { rule, type Troops } from "./motor";
+import type { Host } from "./pueblos";
+
+// The smithy of each town. For now it makes lances, and the neighbours take them
+// when somebody attacks. Whatever it does later has its own rows, so that nobody
+// has to touch these. Its numbers live in reglas/milicia.blood.
+
+export const SMITHY =
+  "CREATE TABLE IF NOT EXISTS lanza (town INTEGER PRIMARY KEY, many INTEGER NOT NULL, home INTEGER NOT NULL);";
+
+interface Rack {
+  /** Whether its owner prefers that nobody comes out. */
+  home: number;
+  many: number;
+}
+/** What it was like for the neighbours to defend their town. */
+export interface Toll {
+  dead: number;
+  /** They fell, but got up again. */
+  hurt: number;
+  /** How many came out. */
+  out: number;
+}
+
+export class Smithy {
+  private readonly host: Host;
+
+  constructor(host: Host) {
+    this.host = host;
+  }
+
+  private rack(town: number): Rack {
+    return (
+      this.host.rows<Rack>(
+        "SELECT many, home FROM lanza WHERE town=?",
+        town
+      )[0] ?? { home: 0, many: 0 }
+    );
+  }
+
+  private keep(town: number, { home, many }: Rack) {
+    this.host.write(
+      "INSERT INTO lanza (town,many,home) VALUES (?1,?2,?3) ON CONFLICT(town) DO UPDATE SET many=?2, home=?3",
+      town,
+      many,
+      home
+    );
+  }
+
+  /** What a town keeps, for its owner. */
+  view(town: number) {
+    const { home, many } = this.rack(town);
+    return { lances: many, out: !home };
+  }
+
+  /** How many more can be ordered, with some on their way. */
+  room(town: number, level: number, waiting: number) {
+    return Math.max(0, rule(250, level) - this.rack(town).many - waiting);
+  }
+
+  forged(town: number) {
+    const rack = this.rack(town);
+    this.keep(town, { ...rack, many: rack.many + 1 });
+  }
+
+  /** Whether the neighbours come out when their town is attacked. */
+  tell(town: number, out: boolean) {
+    this.keep(town, { ...this.rack(town), home: out ? 0 : 1 });
+  }
+
+  /** Who comes out, with so many men at home and some soldiers. */
+  called(town: number, men: number, troops: Troops) {
+    const { home, many } = this.rack(town);
+    return home ? 0 : rule(253, many, men, troops[0] + troops[1] + troops[2]);
+  }
+
+  /** After a battle. The lance of whoever falls is lost. This is the only place
+   * that says who dies and who only comes back hurt. */
+  bury(town: number, out: number, left: number): Toll {
+    const fell = Math.max(0, out - left);
+    const dead = rule(254, fell);
+    const rack = this.rack(town);
+    if (fell) {
+      this.keep(town, { ...rack, many: Math.max(0, rack.many - fell) });
+    }
+    return { dead, hurt: fell - dead, out };
+  }
+
+  /** Whoever takes a town finds its rack empty. */
+  empty(town: number) {
+    this.host.write("DELETE FROM lanza WHERE town=?", town);
+  }
+}

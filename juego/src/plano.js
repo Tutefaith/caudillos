@@ -37,7 +37,8 @@ export const SITES = [
   [-34.8, -2.2],
   // The posta, below the plaza, with room for its horses.
   spot(-5.6, 10.9),
-  null,
+  // The smithy, below the market, away from the straw of the roofs.
+  spot(1.9, 16.3),
   null,
   null,
   // The outskirts, to the east: a wood, a plain and a hill. Armies come from
@@ -50,16 +51,29 @@ export const SITES = [
   [28.2, -27.4],
   [34.9, -21.8],
   [36, -12.2],
+  null,
+  null,
+  null,
+  null,
+  // The establo, by the way to the country.
+  spot(-6.9, -16),
 ];
 const POSTA = 16;
+/** The place of the smithy, which came after it. */
+export const FORGE = 17;
+/** The establo, where the town ends and the way to the country begins. */
+export const STABLE = 32;
+/** The numbers of the places that there are. */
+export const PLACED = SITES.flatMap((at, n) => (at ? [n] : []));
 export const FIRST_LAND = [0, 1, 2, 3, 4, 4, 1, 1, 0, 4, 0, 2, 3, 2];
 /** What is built in a place, with the numbers of the works. */
 export const workOf = (n, land = FIRST_LAND) => workAt(n, land);
 /** Works that give some good, all of them out in the country. */
 const YIELDING = new Set([1, 2, 3, 4, 10]);
-export const FIELDS = PLACES.flatMap((p, n) =>
-  p && SITES[n] && ("lot" in p || YIELDING.has(p.work)) ? [n] : [],
-);
+export const FIELDS = PLACED.filter((n) => {
+  const p = PLACES[n];
+  return p && ("lot" in p || YIELDING.has(p.work));
+});
 /** Those to the east, which open as the comandancia grows. */
 export const EAST = OUTER;
 /** Number of the zone of the outskirts where a place is, or -1. */
@@ -242,6 +256,8 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
   yard(0.3, 5.5, 3.6, 2.4);
   if (levels[7]) yard(-12.1, 5, 2.6, 1.6);
   if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
+  if (levels[STABLE]) yard(-7.2, -16.1, 2.9, 1.7);
+  if (levels[FORGE]) yard(1.9, 16.6, 2.3, 1.7);
   for (const [a, b, c, e, w, first] of STREETS)
     if (first <= s) line(...spot(a, b), ...spot(c, e), w);
   for (const road of reach(fields, map)) line(...road);
@@ -406,6 +422,8 @@ const ANNEX = [-11.6, 10.7];
 const HEAP = [-2.4, 9.6];
 const slim = (name) => /^(arbol|pasto|seco)/.test(name);
 
+/** Where the animals of the establo are, in the grid of the streets. */
+export const PEN = [-6.4, -15.9];
 /** Where the church stands, across the plaza. */
 export const CHURCH = spot(-6.6, 5.8);
 /** Everything that stands in the settlement besides the ten buildings and the
@@ -467,6 +485,15 @@ export function pieces(map, levels, lots = FIRST_LAND, chapel = 0) {
     add("palenque", at(-7, 13.3), 0.8);
     if (levels[POSTA] > 1) add("corral", at(-3.7, 12.1), 0.55);
     if (levels[POSTA] > 4) add("parva", at(-5.1, 14.5), 0.5);
+  }
+  if (levels[STABLE]) {
+    add("corral", at(...PEN), 0.66);
+    add("cobertizo", at(-9.2, -16.7), 0.5);
+    if (levels[STABLE] > 4) add("parva", at(-8.9, -18.3), 0.45);
+  }
+  if (levels[FORGE]) {
+    add("herreria", at(1.9, 16.3), 0.78 + 0.012 * levels[FORGE], 1.9);
+    if (levels[FORGE] > 4) add("troncos", at(4.5, 16.4), 0.5, 0.8);
   }
   if (s > 2)
     for (const [u, v] of [

@@ -7,6 +7,10 @@ const WORLD = 8192;
 const AUX = 9600;
 const GRID = 553_024;
 const IDS = 9001;
+/** Where the militia of a settlement goes in the setup of a battle, and where
+ * reckon leaves how many are left. See reglas/milicia.blood. */
+const CALLED = 33;
+const STANDING = 34;
 
 type Call = (...values: number[]) => number;
 const engine = () =>
@@ -89,13 +93,22 @@ export interface Outcome {
   foeHero: boolean;
   hero: boolean;
   left: Troops;
+  /** How many are left of the neighbours who came out. */
+  militia: number;
   won: boolean;
 }
+/** The setup of a battle with the neighbours who defend their town. */
+export const withMilitia = (setup: number[], militia: number) =>
+  militia
+    ? [...setup, ...new Array(CALLED - setup.length).fill(0), militia]
+    : setup;
 /** A battle nobody came to lead: strength on paper and three rolls of luck. */
 export function reckon(setup: number[]): Outcome {
   shared ??= engine();
   page ||= shared.memory.grow(Math.ceil((AUX * 8) / 65_536)) * 65_536;
   const aux = new Float64Array(shared.memory.buffer, page, AUX);
+  // A setup from before the militia is shorter, and must not find the last one.
+  aux.fill(0, IDS, IDS + STANDING + 1);
   aux.set(setup, IDS);
   shared.reckon(page, AUX, Math.random(), Math.random(), Math.random());
   const [won, l, f, j, hero, fl, ff, fj, foeHero] = aux.subarray(IDS + 24);
@@ -104,6 +117,7 @@ export function reckon(setup: number[]): Outcome {
     foeHero: foeHero > 0,
     hero: hero > 0,
     left: [l, f, j],
+    militia: aux[IDS + STANDING],
     won: won > 0,
   };
 }
@@ -236,11 +250,15 @@ export class Field {
     ];
     const hero = this.leader(0);
     const foeHero = this.leader(1);
+    const militia = this.militia();
+    const foe = count(1, foeHero);
+    foe[0] -= militia;
     return {
-      foe: count(1, foeHero),
+      foe,
       foeHero,
       hero,
       left: count(0, hero),
+      militia,
       won: this.w[2] === 1,
     };
   }
@@ -258,6 +276,15 @@ export class Field {
 
   private count(kind: number, team: number) {
     return this.blood.command(this.at, WORLD, 12, kind, team, 0, 0);
+  }
+
+  /** Lancers that are neighbours with a lance. */
+  private militia() {
+    let n = 0;
+    for (let i = 32; i < this.w[0]; i += 24) {
+      n += Number(this.w[i] === 2 && this.w[i + 11] < 0);
+    }
+    return n;
   }
 
   private leader(team: number) {

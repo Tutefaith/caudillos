@@ -33,8 +33,8 @@ export const tradeAt = (shops, place) => Math.abs(shops[stallAt(place)] ?? 0);
  * @param {Street} town
  * @param {number} trade */
 export function working({ levels, shops }, trade) {
-  const n = shops.indexOf(trade);
-  return n < 0 ? 0 : (levels[STALLS[n]] ?? 0);
+  const at = STALLS.map((n, i) => (shops[i] === trade ? (levels[n] ?? 0) : 0));
+  return Math.max(...at);
 }
 /** Levels of every shop, also of the closed ones.
  * @param {number[]} levels */

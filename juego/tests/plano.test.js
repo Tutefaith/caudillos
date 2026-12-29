@@ -7,6 +7,7 @@ import {
   COUNTRY,
   EAST,
   FIELDS,
+  FORGE,
   paths,
   pieces,
   SITES,
@@ -49,7 +50,7 @@ test("Los edificios están donde dice el plano, en los cuatro terrenos", () => {
       if (!at) continue;
       const [x, z] = at;
       assert(land(map, x, z, 0.5), `obra ${n} en el mapa ${map}`);
-      if (FIELDS.includes(n) || n === 8 || n === 16) continue;
+      if (FIELDS.includes(n) || n === 8 || n > 15) continue;
       assert(
         places.some(([a, b]) => Math.hypot(a - x, b - z) < 0.6),
         `obra ${n} en el mapa ${map}: ${JSON.stringify(places)}`,

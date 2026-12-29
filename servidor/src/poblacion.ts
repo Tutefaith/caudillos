@@ -1,3 +1,4 @@
+import { type Herd, herdFrom, herdOf } from "./establo";
 import { live, rule } from "./motor";
 
 // Who lives in a settlement, by age and sex: some look after the works, some
@@ -9,6 +10,8 @@ type Three = [number, number, number];
 /** The groups that the rules count, the women first: up to 9 years old, 10 to
  * 13, 14 to 17, 18 to 49, and 50 or more. */
 const GROUPS = 10;
+/** Slots of a settlement where its people and its herd begin. */
+const [FOLK, HEAD, STREET] = [64, 96, 128];
 const LADS = 5;
 const MEN = 7;
 /** Villagers of each group, and after them the part of a person that each one is
@@ -42,7 +45,10 @@ export interface Household extends Dependents, Land {
   guard: Three;
   /** Hired hands wanted for each of the goods. */
   hands: Five;
+  herd: Herd;
   hours: number;
+  /** What the land and the establo are, for the herd. */
+  land: number[];
   /** Levels of the works that give each of the goods. */
   levels: Five;
   limit: number;
@@ -55,6 +61,8 @@ export interface Household extends Dependents, Land {
   stock: Five;
   /** The shops, as reglas/negocios.js tells them. */
   street: number[];
+  /** Levels of all the places, which only the herd asks for. */
+  works: number[];
 }
 
 const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
@@ -136,6 +144,7 @@ export function formerly(
 
 /** Lets the time go by in a settlement. */
 export function dwell(h: Household) {
+  const herd = herdOf({ herd: h.herd, land: h.land, levels: h.works });
   const a = live([
     ...h.gives,
     ...h.levels,
@@ -159,15 +168,18 @@ export function dwell(h: Household) {
     ...new Array(27).fill(0),
     // Whoever is not known by age yet, or was counted by somebody who did not
     // know about ages, is given the usual one.
-    ...h.folk,
-    ...new Array(128 - 64 - h.folk.length).fill(0),
+    ...Array.from({ length: HEAD - FOLK }, (_, n) => h.folk[n] ?? 0),
+    ...Array.from({ length: STREET - HEAD }, (_, n) => herd[n] ?? 0),
     ...h.street,
   ]);
   return {
-    folk: a.slice(64, 64 + 2 * GROUPS),
+    folk: a.slice(FOLK, FOLK + 2 * GROUPS),
     /** Soldiers who left, and the dead. */
     gone: a.slice(60, 64),
     guard: a.slice(26, 29) as Three,
+    herd: herdFrom(a.slice(HEAD, HEAD + 12), h.herd),
+    /** Mares, horses and mules lost for want of food. */
+    lost: a.slice(110, 113) as Three,
     mouths: a[25],
     people: a[24],
     rates: a.slice(45, 50) as Five,

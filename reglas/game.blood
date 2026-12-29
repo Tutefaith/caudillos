@@ -9,6 +9,7 @@
 /// and 8/9 also keep the post they return to. Of them 22 says 1 marching, 2
 /// advancing while they fight, 3 back to the post. 13 is the formation, told in
 /// formaciones.blood. Only 12 and 13 of a worker are free: 11 must stay at 0.
+/// In soldiers 11 below zero marks the militia: see milicia.blood.
 /// For producers 22 enables a rally, 23 is its target (0 = ground at 8/9).
 /// Keeping rally orders separate from 7 lets a citadel keep firing.
 /// Team header +9 is the talent, +10 the mounted leader generation.
@@ -395,6 +396,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 let power: f64 = if k == 1.0 { 4.0 } else if k == 2.0 { 17.0 } else if k == 3.0 { 13.0 } else if k == 4.0 { 26.0 } else if k == 8.0 { 21.0 } else { 9.0 }
                 if (k == 4.0 && civ == 0.0) || (k == 3.0 && civ == 1.0) { power *= 1.35 }
                 if w[h+5] == 2.0 { power *= 1.2 }
+                if k == 2.0 && militia(w,i) { power *= FIERCE }
                 power *= edge(k,w[j])*exposure(w,j,k,d)
                 // Battles between armies are fought at a pace a person can lead.
                 if battle(w) { power *= 0.6 }

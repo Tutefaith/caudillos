@@ -2,6 +2,7 @@
 // was recruited, and what they all eat and are paid. The sums are the same the
 // server makes, in reglas/poblacion.blood, so that whoever is about to give an
 // order can be told first what will come of it.
+import { herdSlots } from "./establo.js";
 import { placesOf } from "./tierra.js";
 
 const HOUSES = 6,
@@ -76,6 +77,8 @@ export function ledger(module) {
     ]);
     a[35] = (t.wagons ?? 0) + recruits[3];
     a.set(folk, 64);
+    // Every new rider takes a horse out of the herd.
+    a.set(herdSlots(rule, t, recruits[2]), 96);
     live(page, LIFE);
     const needed = a[55],
       at = [...a.slice(50, 55)];
@@ -96,7 +99,9 @@ export function ledger(module) {
       share: a[85],
       /** Part of the peons who are paid. */
       honest: a[87],
-      eaten: { people: a[56], troops: a[57] },
+      eaten: { people: a[56], troops: a[57], animals: a[108] },
+      /** Part of the animals without grass that have something to eat. */
+      sated: a[109],
       paid: { hands: a[58], troops: a[59], peons: a[86] },
       /** What everybody leaves in shops and taxes. */
       duties: a[88],
@@ -303,7 +308,8 @@ export function household({
       ${pyramid(t)}
       <section><h3>Comen por hora</h3>
       <button class="line" data-good="${FOOD}">${tile(goods[FOOD])}<span>El pueblo${young ? "<small>Hasta los 13 años, media ración</small>" : ""}</span><b>${each(s.eaten.people)}</b></button>
-      ${s.eaten.troops ? row("La tropa", each(s.eaten.troops)) : ""}</section>
+      ${s.eaten.troops ? row("La tropa", each(s.eaten.troops)) : ""}
+      ${s.eaten.animals ? row("Los animales", each(s.eaten.animals), "Los que no tienen pasto.") : ""}</section>
       <section><h3>Cobran por hora</h3>
       <button class="line" data-good="${GOLD}">${tile(goods[GOLD])}<span>Los peones</span><b>${each(s.paid.peons)}</b></button>
       ${s.paid.hands ? row("Los conchabados", each(s.paid.hands)) : ""}
@@ -321,6 +327,7 @@ export function household({
         ? [
             ["Come el pueblo", s.eaten.people],
             ["Come la tropa", s.eaten.troops],
+            ["Comen los animales", s.eaten.animals],
           ]
         : []),
       ...(r === GOLD

@@ -20,12 +20,13 @@ export const PLACES = [
   // 10 to 15: the first lots of the country, to the west.
   ...[0, 1, 2, 3, 4, 5].map(lot),
   work(11), // 16: posta
-  null, // 17: smithy
+  work(12), // 17: smithy
   null, // 18: health
   null, // 19: artillery
   // 20 to 27: the outskirts, to the east. Three zones: a wood, a plain and a hill.
   ...[6, 7, 8, 9, 10, 11, 12, 13].map(lot),
   ...[0, 1, 2, 3].map(shop), // 28 to 31: shops. See reglas/negocios.js.
+  work(20), // 32: establo
 ];
 /** Places that a battle hears about. */
 export const FIXED = 10;

@@ -7,6 +7,61 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-20",
+    title: "Las afueras",
+    items: [
+      {
+        title: "Ocho lugares nuevos al otro lado del pueblo",
+        text: "Hacia el este ahora hay un monte, un llano y una sierra donde levantar más obras. Antes de tocar ya ves qué se puede hacer en cada lugar: aserraderos en el monte, chacras y vaquerías en el llano, minas y canteras en la sierra. En tu primer pueblo están todas esas; en los demás, depende de la tierra.",
+        video: AT + "2026-12-29-20-afueras.mp4",
+        poster: AT + "2026-12-29-20-afueras.jpg",
+        alt: "La vista pasa del campo a las afueras del pueblo, con un monte, un llano con vacas y una sierra. Hay carteles con lo que se puede construir en cada lugar, y se abre el de un aserradero nuevo.",
+      },
+      {
+        title: "Hay que elegir",
+        text: "Cada dos niveles de comandancia se abre un lugar. Con la comandancia en 10 vas a tener cinco de los ocho, así que pensá en qué querés que se destaque tu pueblo. Cada obra necesita sus peones, y sin gente no rinde.",
+      },
+      {
+        title: "Lo que tenías sigue igual",
+        text: "Tus obras y tu tierra quedaron donde estaban. Los lugares nuevos aparecen vacíos en todos los pueblos. Arriba podés pasar de Centro a Campo y a Afueras.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-19",
+    title: "El Establo",
+    items: [
+      {
+        title: "Ahora los caballos se crían",
+        text: "Cada pueblo tiene su tropilla de yeguas, caballos y mulas. El Establo se abre con la comandancia en nivel 2, y con el primer nivel llegan seis yeguas. Las yeguas crían solas, y vos elegís para qué son las crías: más yeguas, caballos o mulas. Los animales comen el pasto de tu tierra. Cuando no alcanza, comen del galpón, y si falta comida se pierden de a poco.",
+        video: AT + "2026-12-29-19-establo.mp4",
+        poster: AT + "2026-12-29-19-establo.jpg",
+        alt: "En el corral del pueblo pastan yeguas, caballos y una cría. Se abre el Establo y se elige que nazcan más caballos.",
+      },
+      {
+        title: "Un jinete, un caballo",
+        text: "Cada jinete nuevo usa un caballo de tu pueblo, y por eso cuesta 60 de oro en vez de 120. Si lo licenciás, el caballo vuelve. En una batalla, el que gana se queda con la mitad de los caballos de los jinetes caídos. Si te quedan pocos, tu gente amansa cimarrones, aunque no tengas Establo.",
+      },
+      {
+        title: "Tus pueblos ya tienen animales",
+        text: "A los pueblos que ya estaban les dimos una tropilla de regalo, según los jinetes y la gente que tienen. Los jinetes que ya entrenaste siguen igual, con su caballo. Fijate cuántos te tocaron: tocá el lugar del Establo, en la entrada del pueblo.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-18",
+    title: "La herrería",
+    items: [
+      {
+        title: "Tus vecinos salen a defender el pueblo",
+        text: "Hay un edificio nuevo, la herrería, que se abre con la comandancia en nivel 2. Ahí forjás lanzas, cinco por nivel. Cuando atacan el pueblo, cada hombre que está en casa toma una y pelea al lado de tu tropa, estés o no conectado. No cobran y siguen trabajando, pero valen la mitad que un lancero y no marchan. De los que caen, la mitad muere y la otra vuelve herida. Si preferís que se queden en su casa, lo elegís ahí mismo. La idea salió del Discord.",
+        video: AT + "2026-12-29-18-herreria.mp4",
+        poster: AT + "2026-12-29-18-herreria.jpg",
+        alt: "En el pueblo, el herrero trabaja en la fragua con humo en la chimenea. Se abre la herrería, se piden cinco lanzas y quedan en la fragua con su reloj.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-17",
     title: "Sin ruido de fondo",
     items: [

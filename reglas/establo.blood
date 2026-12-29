@@ -1,0 +1,241 @@
+/// The horses of a settlement. It has a single herd of mares, horses and mules,
+/// and `live` counts it hour by hour with the people. The mares set the pace of
+/// the breeding, and their caudillo only says what the foals are for. The grass
+/// of the place keeps some of them, and the rest eat out of the store. Whoever
+/// has a rider gave him a horse. What is known about all of this is told in
+/// docs/establo.md.
+namespace dominios
+
+/// Kinds of animals, always in this order.
+const MARES: u64 = 0
+const HORSES: u64 = 1
+const MULES: u64 = 2
+/// Animals that each place of the country keeps on its grass, by what it is good
+/// for: chacra, aserradero, mina, cantera and vaquería.
+const GRASS: [f64; 5] = [8.0,4.0,2.0,2.0,12.0]
+/// How many of each kind fit in an establo for each of its levels.
+const STALLS: f64 = 10.0
+/// Food an hour for whoever finds no grass: as much as the horse of a rider,
+/// who is given twice what a man on foot is.
+const FODDER: f64 = 2.0
+/// Foals in an hour for each mare. A season of ninety days is as long as forty
+/// two years, so this is a little over one every two years.
+const FOALS: f64 = 0.012
+/// Wild horses that are tamed in an hour, with an establo or without it, while
+/// there are fewer than these and there is grass for them.
+const WILD: f64 = 0.0833333333333333
+const TAMED: f64 = 5.0
+/// Share of those who are not fed that is lost in an hour.
+const STRAY: f64 = 0.02
+/// The mares that come with an establo.
+const DOWRY: f64 = 6.0
+/// Gold that a rider costs less since he brings no horse of his own.
+const MOUNT: f64 = 60.0
+/// Horses of the fallen that the winner keeps, of each one.
+const CAUGHT: f64 = 0.5
+
+/// Hides, and as much food, that each one gives when it is slaughtered.
+const CARCASS: f64 = 10.0
+
+/// What a place already had before anybody counted it: `riders` is how many it
+/// has, and `food` what its army eats in an hour.
+fn tropilla(kind: u64, riders: f64, food: f64) -> f64 {
+    if kind == MARES { return std.num.min(16.0,4.0+std.f64.floor(riders/4.0)) }
+    if kind == HORSES { return std.num.min(20.0,3.0+std.f64.floor(riders/3.0)) }
+    std.num.min(30.0,std.num.max(2.0,std.f64.ceil(food/10.0)))
+}
+fn stable(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 270 { return if a >= 0.0 && a < 5.0 { GRASS[a.to_u64()] } else { 0.0 } }
+    if op == 271 { return STALLS*a }
+    if op == 272 { return FODDER }
+    if op == 273 { return FOALS*a }
+    if op == 274 { return TAMED }
+    if op == 275 { return WILD }
+    if op == 276 { return DOWRY }
+    if op == 277 { return if a >= 0.0 && a < 3.0 { tropilla(a.to_u64(),b,c) } else { 0.0 } }
+    if op == 278 { return std.f64.floor(a*CAUGHT) }
+    if op == 279 { return CARCASS*a }
+    0.0
+}
+
+/// The herd as `live` reads it, after everything about the people. How many
+/// there are of each kind, the part of one that each is owed, out of how many
+/// parts the foals are for each, how many of each fit and how many the grass
+/// keeps.
+const HERD: u64 = 96
+const OWED: u64 = 99
+const PLAN: u64 = 102
+const CORRAL: u64 = 105
+const PASTURE: u64 = 106
+/// Part of an animal that is about to be lost.
+const LOOSE: u64 = 107
+/// What it writes: food that they are given out of the store, the share of what
+/// they need, and how many of each kind were lost.
+const GRAIN: u64 = 108
+const SATED: u64 = 109
+const ASTRAY: u64 = 110
+
+fn heads(a: [f64]) -> f64 { a[HERD]+a[HERD+1]+a[HERD+2] }
+/// Those who find no grass. In a drought there is less of it.
+fn hungry(a: [f64]) -> f64 {
+    std.num.max(0.0,heads(a)-std.f64.floor(a[PASTURE]*std.num.min(1.0,a[SKY])))
+}
+/// They eat after everybody else: with an empty store there is only what the
+/// people leave.
+fn graze(mut a: [f64]) {
+    let need = hungry(a)*FODDER
+    a[SATED] = 1.0
+    a[GRAIN] = need
+    if need > 0.0 && a[STOCK] <= 0.0 && a[NET] < need {
+        a[GRAIN] = std.num.max(0.0,a[NET])
+        a[SATED] = a[GRAIN]/need
+    }
+    a[NET] -= a[GRAIN]
+}
+/// Whether one more would have something to eat.
+fn fodder(a: [f64]) -> bool {
+    a[SATED] >= 1.0 && !lacks(a,0) && (heads(a) < std.f64.floor(a[PASTURE]*std.num.min(1.0,a[SKY])) || a[NET] >= FODDER)
+}
+/// An hour in which some of them are not fed. The kind of which there are most
+/// goes first, so that what is left stays mixed.
+fn stray(mut a: [f64]) {
+    a[LOOSE] += hungry(a)*(1.0-a[SATED])*STRAY
+    while a[LOOSE] >= 1.0 && hungry(a) > 0.0 {
+        let k: u64 = 0
+        for n in 1..3u64 { if a[HERD+n] > a[HERD+k] { k = n } }
+        a[HERD+k] -= 1.0
+        a[ASTRAY+k] += 1.0
+        a[LOOSE] -= 1.0
+    }
+    if a[SATED] >= 1.0 { a[LOOSE] = 0.0 }
+}
+/// The foals of an hour. Those of a kind that is full are for the others.
+fn breed(mut a: [f64]) {
+    if !fodder(a) { return }
+    let parts: f64 = 0.0
+    for k in 0..3u64 { if a[HERD+k] < a[CORRAL] { parts += a[PLAN+k] } }
+    for k in 0..3u64 {
+        if a[HERD+k] < a[CORRAL] && parts > 0.0 { a[OWED+k] += a[HERD]*FOALS*a[PLAN+k]/parts }
+        let most = a[CORRAL]
+        if k == HORSES {
+            if a[HERD+k] < TAMED && heads(a) < a[PASTURE] { a[OWED+k] += WILD }
+            most = std.num.max(most,TAMED)
+        }
+        while a[OWED+k] >= 1.0 && a[HERD+k] < most && fodder(a) {
+            a[HERD+k] += 1.0
+            a[OWED+k] -= 1.0
+            balance(mut a)
+        }
+        a[OWED+k] = std.num.min(1.0,a[OWED+k])
+    }
+}
+
+/// A village with a herd: works of level 2, room for 200 and grass for 40.
+priv fn ranch(mares: f64, horses: f64, mules: f64, stalls: f64) -> Vec<f64> {
+    let a = hamlet(100.0,0.0)
+    a[HERD] = mares
+    a[HERD+1] = horses
+    a[HERD+2] = mules
+    a[PLAN] = 2.0
+    a[PLAN+1] = 1.0
+    a[PLAN+2] = 1.0
+    a[CORRAL] = stalls
+    a[PASTURE] = 40.0
+    a[ROOM] = 100.0
+    a
+}
+test "The mares set the pace, and the plan says what the foals are for" {
+    let a = ranch(10.0,5.0,2.0,30.0)
+    let b = ranch(20.0,5.0,2.0,30.0)
+    a[HOURS] = 72.0
+    b[HOURS] = 72.0
+    live(mut a)
+    live(mut b)
+    assert heads(a)-17.0 >= 8.0 && heads(a)-17.0 <= 11.0
+    assert heads(b)-27.0 > 1.7*(heads(a)-17.0)
+    assert a[HERD]-10.0 >= a[HERD+1]-5.0 && a[HERD+1] > 5.0 && a[HERD+2] > 2.0
+    // Without an establo only a few wild ones come, and the mares wait.
+    let c = ranch(10.0,0.0,2.0,0.0)
+    c[HOURS] = 400.0
+    live(mut c)
+    assert c[HERD] == 10.0 && c[HERD+1] == TAMED && c[HERD+2] == 2.0
+    // All of them for mules, and once they are full, for the rest or nobody.
+    let d = ranch(10.0,5.0,0.0,10.0)
+    d[PLAN] = 0.0
+    d[PLAN+1] = 0.0
+    d[PLAN+2] = 4.0
+    d[HOURS] = 480.0
+    live(mut d)
+    assert d[HERD] == 10.0 && d[HERD+1] == 5.0 && d[HERD+2] == 10.0
+    d[PLAN+1] = 1.0
+    d[HOURS] = 480.0
+    live(mut d)
+    assert d[HERD+1] == 10.0
+}
+test "The grass keeps some of them, and the rest eat out of the store" {
+    let a = ranch(20.0,10.0,10.0,20.0)
+    live(mut a)
+    assert a[GRAIN] == 0.0
+    let food = a[NET]
+    let b = ranch(20.0,20.0,15.0,20.0)
+    live(mut b)
+    assert b[GRAIN] == 30.0 && std.f64.abs(food-b[NET]-30.0) < DUST
+    // Less grass when it does not rain.
+    a[SKY] = 0.5
+    live(mut a)
+    assert a[GRAIN] == 40.0
+}
+test "Without food they stop breeding and are lost little by little, never the people" {
+    let a = ranch(20.0,20.0,20.0,20.0)
+    let alone = ranch(0.0,5.0,0.0,0.0)
+    a[STOCK] = 0.0
+    alone[STOCK] = 0.0
+    a[RATIONS] = 100.0
+    alone[RATIONS] = 100.0
+    a[HOURS] = 24.0
+    alone[HOURS] = 24.0
+    live(mut a)
+    live(mut alone)
+    // Seven or so in a day out of twenty that eat, and nobody dies because of it.
+    assert a[ASTRAY]+a[ASTRAY+1]+a[ASTRAY+2] >= 4.0 && heads(a) > 48.0 && heads(a) < 60.0
+    assert a[GONE+3] == 0.0 && a[NET] >= 0.0 && a[PEOPLE] == alone[PEOPLE]
+    a[HOURS] = 2000.0
+    live(mut a)
+    assert heads(a) >= a[PASTURE] && a[HERD] > 10.0 && a[HERD+1] > 10.0
+    // Nobody loses any while they are sheltered.
+    let b = ranch(20.0,20.0,20.0,20.0)
+    b[STOCK] = 0.0
+    b[RATIONS] = 100.0
+    b[PATIENCE] = 48.0
+    b[HOURS] = 47.0
+    live(mut b)
+    assert heads(b) == 60.0
+}
+test "The horse of whoever goes away stays, and it does not matter who looks" {
+    let a = ranch(12.0,3.0,2.0,20.0)
+    a[GUARD+2] = 60.0
+    a[MOUTHS] = 60.0
+    a[STOCK+2] = 0.0
+    a[RATIONS] = 40.0
+    let b = Vec.filled<f64>(LIFE,0.0)
+    for n in 0..LIFE { b[n] = a[n] }
+    a[HOURS] = 1.0
+    let c = Vec.filled<f64>(LIFE,0.0)
+    for n in 0..LIFE { c[n] = a[n] }
+    live(mut c)
+    assert c[GONE+2] > 0.0 && c[HERD+1] >= 3.0+c[GONE+2]
+    a[HOURS] = 96.0
+    live(mut a)
+    for _ in 0..960u64 {
+        b[HOURS] = 0.1
+        live(mut b)
+    }
+    for n in 0..3u64 { assert a[HERD+n] == b[HERD+n] }
+    assert std.f64.abs(a[STOCK]-b[STOCK]) < 0.01
+}
+test "What everybody already had is measured by their army" {
+    assert tropilla(MARES,0.0,0.0) == 4.0 && tropilla(HORSES,0.0,0.0) == 3.0 && tropilla(MULES,0.0,0.0) == 2.0
+    assert tropilla(MARES,30.0,250.0) == 11.0 && tropilla(HORSES,30.0,250.0) == 13.0 && tropilla(MULES,30.0,250.0) == 25.0
+    // A rider still costs what he did, with the horse.
+    assert recruit(4.0,2,0.0)+MOUNT == price(4.0,2,0.0)*2.0
+}
