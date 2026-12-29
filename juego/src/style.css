@@ -4404,6 +4404,40 @@ button.line b {
   max-width: 560px;
   padding: 0;
 }
+#talk [data-do="equipo"] {
+  flex-direction: column;
+}
+#talk [data-do="equipo"] fieldset {
+  margin: 0;
+}
+#talk .sheet [data-do="equipo"] label {
+  display: inline-flex;
+  min-height: 44px;
+  margin-right: 28px;
+  padding: 0;
+}
+#talk textarea {
+  min-height: 96px;
+  padding: 10px 12px;
+  /* Smaller letters make phones zoom in. */
+  font: 16px/1.4 var(--texto);
+  color: inherit;
+  background: var(--hueco);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#talk .goes {
+  color: var(--apagado);
+  font-size: 13px;
+}
+#talk [data-do="equipo"] > button {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 4px;
+}
 #talk .sheet form + .empty {
   margin-top: 10px;
 }
@@ -4928,6 +4962,15 @@ button.line b {
     display: none;
   }
 }
+/* Both rooms and the four buttons, side by side. */
+@media (max-width: 380px) {
+  #talk .top nav button {
+    padding: 0 12px;
+  }
+  #talk .top > button {
+    width: 42px;
+  }
+}
 @media (max-width: 860px) and (orientation: landscape) {
   #realm {
     --ancho: 270px;
@@ -4979,6 +5022,10 @@ button.line b {
   }
   #talk .unread {
     padding-block: 2px;
+  }
+  #talk textarea {
+    height: 66px;
+    min-height: 0;
   }
   #talk form {
     padding-block: 6px 10px;
