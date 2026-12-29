@@ -20,6 +20,7 @@ import { CAPITULOS, ficha, lamina, OBRAS, PROLOGO } from "./capitulos.js";
 import { dateOf } from "./cronica.js";
 import { effect } from "./epoca.js";
 import { safe } from "./game.js";
+import { lasts, timeline } from "./linea.js";
 import { reached, readingPace, voiceOf, words } from "./lectura.js";
 import "./historia.css";
 
@@ -108,37 +109,59 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
   }
   const years = (c) => c.epoca.replace(/^.* de (?=\d{4}$)/, "");
   /** What comes next has no name, only how long it will take. */
-  function soon() {
-    const { day, begun: n, rule, pace } = era();
-    if (n >= CAPITULOS.length) return "";
-    const days = (rule(72, n) - day) / pace,
-      left =
-        days <= 1
-          ? days * 24 <= 1
-            ? "Menos de una hora"
-            : `${Math.ceil(days * 24)} horas`
-          : `${Math.ceil(days)} días`;
-    const rest = CAPITULOS.length - n;
-    return `<li class="falta"><b>${left}</b><span>Falta poco para el próximo capítulo</span></li>
-      ${rest > 1 ? `<li class="resto">Después quedan ${rest - 1} más, hasta 1852.</li>` : ""}`;
+  function soon({ next, rest, last }) {
+    if (!next) return "";
+    return `<li class="falta"><b>En ${next}</b><span>Se abre otro capítulo<small>Qué trae, se sabe ese día.</small></span></li>
+      ${rest ? `<li class="resto">Después ${rest > 1 ? `quedan ${rest} más. El último se abre` : "queda uno más, que se abre"} en ${last}.</li>` : ""}`;
   }
   function contents() {
     const known = memory().read,
-      now = begun();
-    const row = (c, n) =>
-      `<li><button type="button" data-chapter="${n}" ${n === now - 1 ? 'aria-current="true"' : ""} class="${known.includes(c.id) ? "leido" : ""}"><b>${years(c)}</b><span>${c.titulo}</span></button></li>`;
+      now = begun(),
+      line = timeline(era()),
+      { rule } = era();
+    const row = (c, n) => {
+      // The end of this world is not a chapter of the rules.
+      const turn =
+        n >= PROLOGO &&
+        n < CAPITULOS.length &&
+        (effect(rule, n) ||
+          (lasts(rule, n) && `${lasts(rule, n)} Hasta el final.`) ||
+          "Solo se cuenta: no cambia nada.");
+      return `<li><button type="button" data-chapter="${n}" ${n === now - 1 ? 'aria-current="true"' : ""} class="${known.includes(c.id) ? "leido" : ""}"><b>${years(c)}</b><span>${c.titulo}${turn ? `<small>${turn}</small>` : ""}</span></button></li>`;
+    };
     const part = (title, a, b) =>
       now > a
-        ? `<h3>${title}</h3><ol>${chapters
+        ? `${title}<ol>${chapters
             .slice(a, Math.min(b, now))
             .map((c, i) => row(c, a + i))
-            .join("")}${now <= b ? soon() : ""}</ol>`
+            .join("")}${now <= b ? soon(line) : ""}</ol>`
         : "";
     return side(
       "indice",
-      `${part("Antes de empezar", 0, PROLOGO)}
-      ${now === PROLOGO ? "" : part("La partida", PROLOGO, chapters.length)}`,
+      `${part("<h3>Antes de empezar</h3>", 0, PROLOGO)}
+      ${now === PROLOGO ? "" : part("<h3>La partida</h3><p>Lo que cambia cada capítulo vale mientras dura.</p>", PROLOGO, chapters.length)}`,
     );
+  }
+  /** From 1810 to 1852 at a glance, and what rules today. */
+  function line() {
+    const { today, marks, years: signs, now, next, over } = timeline(era()),
+      left = (at) => `left:${(at * 100).toFixed(2)}%`,
+      done = marks.filter((m) => m.open).length;
+    const rules = now
+      .map(({ text, left }) => `<p>${text} <b>Por ${left} más.</b></p>`)
+      .join("");
+    return `<div class="linea" role="img" aria-label="De 1810 a 1852: se ${done === 1 ? "abrió 1 capítulo" : `abrieron ${done} capítulos`} de ${marks.length}.">
+        <i class="ido" style="width:${(today * 100).toFixed(2)}%"></i>
+        ${marks.map((m) => `<i class="${m.open ? "marca abierta" : "marca"}" style="${left(m.at)}"></i>`).join("")}
+        ${over ? "" : `<i class="hoy" style="${left(today)}"></i>`}
+        ${signs.map((y) => `<span style="${left(y.at)}">${y.year}</span>`).join("")}
+      </div>
+      <div class="rige"><h3>${over ? "La temporada terminó" : "Lo que rige ahora"}</h3>${
+        rules ||
+        (over
+          ? ""
+          : `<p>Nada fuera de lo común${next ? `, por ${next} más` : ""}.</p>`)
+      }</div>`;
   }
   function cover(n) {
     const c = chapters[n],
@@ -146,7 +169,7 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
     el.classList.add("tapa");
     el.insertAdjacentHTML(
       "afterbegin",
-      `<header><h2>Crónica</h2><p>La partida va por ${dateOf(era().rule(70, era().day))}</p></header>`,
+      `<header><h2>Crónica</h2><p>La partida va por ${dateOf(era().rule(70, era().day))}</p></header>${line()}`,
     );
     el.insertAdjacentHTML(
       "beforeend",
@@ -171,8 +194,11 @@ export function bookOf({ icon, era, calm, sound, leave, read, memory }) {
   /** The list opens at what is happening now, also on the leaf that turns. */
   function aim() {
     for (const now of root.querySelectorAll("[aria-current]")) {
-      const list = now.closest(".indice");
-      list.scrollTop = now.offsetTop - list.clientHeight + now.offsetHeight * 4;
+      const list = now.closest(".indice"),
+        row = now.parentNode;
+      // With room below for what is coming.
+      list.scrollTop =
+        row.offsetTop + row.offsetHeight + 175 - list.clientHeight;
     }
   }
   /** Turns the leaf: `way` is 1 forward, -1 back and 0 to put it down at once. */
