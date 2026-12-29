@@ -207,7 +207,7 @@ test("Two caudillos trade", async (t) => {
   await ask(
     0,
     { march: other.marches[0].id, op: "volver" },
-    "cancelar un ataque"
+    "acordado con otro"
   );
 
   // Delivered on both sides, over the limit of the store if need be.

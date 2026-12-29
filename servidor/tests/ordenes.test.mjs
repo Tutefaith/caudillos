@@ -1,43 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 import { Game, random, rulebook } from "../../juego/src/game.js";
+import "./workers.mjs";
 
 const ENGINE = "../../reglas/engine.wasm";
-// The room as it is written, without its network: the engine as Workers hand it
-// over and a world that only listens.
 const heard = [];
 globalThis.telling = (what) => heard.push(what);
-const module = (source) => ({
-  shortCircuit: true,
-  url: `data:text/javascript,${encodeURIComponent(source)}`,
-});
-registerHooks({
-  resolve(name, context, next) {
-    if (name.endsWith(".wasm?url&inline")) {
-      const path = new URL(name, context.parentURL).pathname;
-      return module(
-        `import {readFileSync} from "node:fs"; export default "data:application/wasm;base64,"+readFileSync(${JSON.stringify(path)}).toString("base64")`
-      );
-    }
-    if (name.endsWith(".wasm")) {
-      const path = new URL(name, context.parentURL).pathname;
-      return module(
-        `import {readFileSync} from "node:fs"; export default new WebAssembly.Module(readFileSync(${JSON.stringify(path)}))`
-      );
-    }
-    if (name === "./mundo" || name === "./mundos") {
-      return module(
-        "export const world = async (_e, _w, body) => telling(body); export const realmAt = () => null"
-      );
-    }
-    return name.startsWith("./") && context.parentURL.endsWith(".ts")
-      ? next(`${name}.ts`, context)
-      : next(name, context);
-  },
-});
 const { Field, readOrder, version } = await import("../src/motor.ts");
 const { Batalla } = await import("../src/batalla.ts");
 const engine = new WebAssembly.Module(

@@ -4,46 +4,15 @@
 // The token of the bot is read from DISCORD_BOT_TOKEN and never written down.
 // It may be run again: it only adds or corrects, and never deletes anything.
 import { pathToFileURL } from "node:url";
+import { client } from "./cliente.js";
 import * as PLAN from "./plan.js";
 
-const API = "https://discord.com/api/v10";
 const KINDS = { texto: 0, voz: 2, avisos: 5, foro: 15 };
 const CATEGORY = 4;
 const VIEW = 1n << 10n;
 const SEND = 1n << 11n;
 const PIN = 1n << 51n;
 const THREADS = (1n << 35n) | (1n << 36n) | (1n << 38n);
-const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-
-/** Asks Discord, and waits when it says so. */
-export function client(token, get = fetch) {
-  return async function ask(method, path, body) {
-    for (let tries = 0; ; tries++) {
-      const res = await get(API + path, {
-        method,
-        headers: {
-          Authorization: `Bot ${token}`,
-          "User-Agent": "DiscordBot (https://discord.com, 1.0)",
-          ...(body && { "Content-Type": "application/json" }),
-        },
-        body: body && JSON.stringify(body),
-      });
-      const text = await res.text();
-      const data = text ? JSON.parse(text) : null;
-      if (res.status === 429 && tries < 6) {
-        await wait(1000 * data.retry_after + 100);
-        continue;
-      }
-      if (!res.ok) {
-        const why = JSON.stringify(data?.errors ?? data?.message ?? "");
-        const failure = new Error(`${method} ${path}: ${res.status} ${why}`);
-        failure.status = res.status;
-        throw failure;
-      }
-      return data;
-    }
-  };
-}
 
 export async function build(ask, { apply = false, say = console.log } = {}) {
   const guild = `/guilds/${PLAN.GUILD}`;

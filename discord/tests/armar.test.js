@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { build, client } from "../armar.js";
+import { build } from "../armar.js";
+import { client } from "../cliente.js";
 import * as PLAN from "../plan.js";
 
 const BOT = "900";

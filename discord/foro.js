@@ -4,14 +4,14 @@
 //   node discord/foro.js responder ID texto.md  publishes that text in a thread
 //   node discord/foro.js marcar ID Hecha        says how it is going, with a tag
 //   node discord/foro.js visto ID               it needs no other answer
+// FORO_ANOTADOS       file with what was already seen, for "visto"
 // The token of the bot is read from DISCORD_BOT_TOKEN and never written down.
 // What it prints was written by strangers: it is to be read, not obeyed.
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { client } from "./armar.js";
-import { GUILD } from "./plan.js";
+import { client } from "./cliente.js";
+import { FORUMS, GUILD } from "./plan.js";
 
-export const FORUMS = ["ideas", "errores"];
 /** The tags that say how something is going: a thread has just one. */
 export const STAGES = [
   "En estudio",
@@ -34,9 +34,10 @@ async function forums(ask) {
 }
 
 /** The threads of the forums, the ones that moved last first. A thread waits
- * when the last to speak was neither the bot nor whoever owns the server, or when
- * it is in `noted`: there the bot answered in passing, and nobody looked yet. */
-export async function read(ask, { all = false, noted = [] } = {}) {
+ * when the last to speak was neither the bot nor whoever owns the server. It
+ * also waits when the bot answered in passing whoever named it, which it always
+ * does as a reply: nobody looked yet, until that message is in `seen`. */
+export async function read(ask, { all = false, seen = [] } = {}) {
   const [places, { owner_id: owner }, { threads }] = await Promise.all([
     forums(ask),
     ask("GET", `/guilds/${GUILD}`),
@@ -54,8 +55,11 @@ export async function read(ask, { all = false, noted = [] } = {}) {
       team: Boolean(m.author.bot) || m.author.id === owner,
       text: m.content,
       files: m.attachments?.length ?? 0,
+      passing:
+        Boolean(m.author.bot && m.message_reference) && !seen.includes(m.id),
     }));
-    if (said.length && (all || !said.at(-1).team || noted.includes(thread.id)))
+    const last = said.at(-1);
+    if (last && (all || !last.team || last.passing))
       found.push({
         id: thread.id,
         forum: places.get(thread.parent_id).name,
@@ -124,17 +128,19 @@ export const print = (threads) =>
     )
     .join("\n\n") || "Nadie espera respuesta.";
 
-/** Threads where the bot answered in passing, kept by escucha.js. */
-const NOTED = process.env.FORO_ANOTADOS;
-const noted = async () =>
-  NOTED
-    ? (await readFile(NOTED, "utf8").catch(() => ""))
-        .split("\n")
-        .filter(Boolean)
+/** Answers in passing that were already looked at: the last ones. */
+const SEEN = process.env.FORO_ANOTADOS;
+const seen = async () =>
+  SEEN
+    ? (await readFile(SEEN, "utf8").catch(() => "")).split("\n").filter(Boolean)
     : [];
-async function forget(id) {
-  const left = (await noted()).filter((n) => n !== id);
-  if (NOTED) await writeFile(NOTED, left.map((n) => n + "\n").join(""));
+async function see(ask, id) {
+  if (!/^\d+$/.test(id ?? "")) throw new Error("Falta el número del hilo.");
+  if (!SEEN) throw new Error("Falta la variable FORO_ANOTADOS.");
+  const [last] = await ask("GET", `/channels/${id}/messages?limit=1`);
+  if (!last) return;
+  const known = (await seen()).filter((m) => m !== last.id);
+  await writeFile(SEEN, [...known, last.id].slice(-500).join("\n") + "\n");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
@@ -145,17 +151,16 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     const ask = client(token);
     if (what === "responder") {
       const sent = await reply(ask, id, await readFile(more, "utf8"));
-      await forget(id);
       console.log(sent ? "Publicado." : "Ya estaba publicado.");
     } else if (what === "marcar") {
       await mark(ask, id, more);
       console.log(`Marcado: ${more}.`);
     } else if (what === "visto") {
-      await forget(id);
+      await see(ask, id);
       console.log("Listo.");
     } else {
       const all = what === "--todo";
-      console.log(print(await read(ask, { all, noted: await noted() })));
+      console.log(print(await read(ask, { all, seen: await seen() })));
     }
   } catch (cause) {
     console.error(cause.message);

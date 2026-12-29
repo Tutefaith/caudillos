@@ -395,3 +395,36 @@ test("Si lo último leído ya no está cargado, todo lo que se ve es nuevo", (t)
   assert.equal(talk.firstNew("@Benicio"), 5);
   assert.equal(talk.firstNew("mundo"), undefined, "hay una sola marca");
 });
+
+test("Un aviso para todos cuenta como mención solo a quien le llega", (t) => {
+  const { talk, lines } = start(t);
+  const [line] = lines;
+  const rooms = [{ room: "mundo", messages: [], seen: 1 }];
+  line.hear(full(rooms, { mentionsSeen: 1 }));
+  const mine = message(5, "mundo", { all: true, called: true });
+  line.hear({ t: "mensaje", message: mine });
+  line.hear({ t: "mensaje", message: message(6, "mundo", { all: true }) });
+  assert.equal(talk.yours, 1);
+  talk.saw([mine]);
+  assert.equal(talk.yours, 0);
+  assert.deepEqual(line.sent.at(-1), { t: "visto", room: "menciones", id: 5 });
+});
+
+test("El @ ofrece llamar a todos solo a un admin", (t) => {
+  const { talk, lines } = start(t);
+  const messages = ["Tomas", "Todosantos", "Allende"].map((user, n) =>
+    message(n + 1, "mundo", { user }),
+  );
+  const rooms = [{ room: "mundo", messages, seen: 3 }];
+  const meant = (text) => talk.meant("mundo", text).map((p) => p.user);
+  lines[0].hear(full(rooms));
+  assert.deepEqual(meant("todos"), ["Todosantos"]);
+  assert.deepEqual(meant("all"), ["Allende"]);
+  const { settings } = talk;
+  lines[0].hear({ t: "ajustes", settings: { ...settings, admin: true } });
+  // Last while it could be somebody else, first once it is written.
+  assert.deepEqual(meant("to"), ["Todosantos", "Tomas", "todos"]);
+  assert.deepEqual(meant("todos"), ["todos", "Todosantos"]);
+  assert.deepEqual(meant("ALL"), ["all", "Allende"]);
+  assert.deepEqual(meant("al"), ["Allende"]);
+});
