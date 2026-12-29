@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { past, rules } from "./past.mjs";
+import "./workers.mjs";
+
+const { Field, reckon } = await import("../src/motor.ts");
+const { dismount, withRiders } = await import("../src/montados.ts");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rule = await rules();
@@ -233,4 +237,48 @@ test("Those who were on their way before there were any go on as they left", asy
   await hurry();
   await wait((s) => !s.marches.length);
   assert.ok(herdOf(await look()).horses >= 30);
+});
+
+test("Led or not, those who rode come back as lancers and nobody is added", () => {
+  const troops = [20, 16, 4, 0];
+  const foe = [0, 14, 0];
+  const setup = withRiders(
+    [1, 2, 0, 1, ...troops.slice(0, 3), 2, 0, 0, ...foe, 0],
+    troops,
+    23
+  );
+  const field = new Field(setup);
+  const count = (fits) => {
+    let n = 0;
+    for (let i = 32; i < field.w[0]; i += 24) {
+      n += Number(field.w[i + 1] === 0 && fits(field.w[i], field.w[i + 11]));
+    }
+    return n;
+  };
+  // Twenty lancers ride and three horses are for riflemen, who get down.
+  assert.equal(
+    count((k, mark) => k === 4 && mark === -2),
+    20
+  );
+  assert.equal(
+    count((k) => k === 2),
+    0
+  );
+  assert.equal(
+    count((k) => k === 4),
+    25
+  );
+  assert.deepEqual(field.outcome().left, troops.slice(0, 3));
+  assert.equal(field.outcome().riding, 20);
+  field.finish();
+  for (const end of [field.outcome(), reckon(setup)]) {
+    assert.equal(end.won, true);
+    assert.ok(end.riding <= Math.min(20, end.left[0]));
+    assert.ok(end.left.every((n, k) => n >= 0 && n <= troops[k]));
+    const { kept, loose } = dismount({ trip: { mounts: 23 }, troops }, end);
+    assert.equal(kept + loose, 23);
+    assert.equal(kept, 3 + end.riding);
+  }
+  // Without horses the setup is what it always was.
+  assert.deepEqual(withRiders([1, 2], troops), [1, 2]);
 });

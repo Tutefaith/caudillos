@@ -47,7 +47,11 @@ export function saddle(
  * behind, and are only lost with whoever flees. */
 export function dismount(
   { trip, troops }: { trip: Drove; troops: number[] },
-  { left, riding: still, won }: Pick<Outcome, "left" | "riding" | "won">
+  {
+    left,
+    riding: still = 0,
+    won,
+  }: Pick<Outcome, "left" | "won"> & Partial<Pick<Outcome, "riding">>
 ) {
   const { mounts = 0 } = trip;
   const alive = mounts - (riding(troops, mounts) - still);
