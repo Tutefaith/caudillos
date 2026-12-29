@@ -244,3 +244,142 @@ test("A town that is lost takes its loads with it", async (t) => {
   assert.equal((await forget("persona-0")).status, 200);
   assert.deepEqual((await ask(0, { op: "estado" })).convoys, []);
 });
+
+// Second thoughts --------------------------------------------------------------
+
+const back = (march) => ({ march, op: "volver" });
+const LOAD = [0, 500, 0, 0, 100];
+const send = { goods: LOAD, op: "enviar", to: 2, town: 1 };
+const BIG = [6, 1, 1, 1, 1, 20, 1, 0, 0, 6];
+/** Three towns with room to spare. */
+const roomy = (more = {}) =>
+  [1, 2, 3].map((id) =>
+    town(id, 0, { levels: BIG, res: [5000, 1000, 5000, 0, 1000], ...more })
+  );
+const crew = [...roomy(), town(4, 1)];
+/** Everybody left two seconds ago and has a long way ahead. */
+const halfway = () => {
+  const now = Date.now();
+  return `UPDATE march SET depart=${now - 2000}, arrive=${now + 120_000}`;
+};
+const ARRIVED =
+  "UPDATE march SET depart=depart-90000000, arrive=depart-80000000";
+/** A few hides grow meanwhile, fewer than these tens. */
+const tens = (n) => Math.round(n / 10) * 10;
+const hides = (state) => state.towns.map((x) => tens(x.res[4]));
+/** None can appear or go missing. */
+const every = (state) =>
+  sum(hides(state)) + sum(state.marches.map((m) => m.loot[4]));
+
+test("Carts sent to another town turn round with the whole load", async (t) => {
+  const { ask, edit } = await open(t, crew);
+  await ask(0, send);
+  let state = await edit(halfway());
+  const [out] = state.marches;
+  assert.deepEqual([out.kind, out.loot], ["comercio", LOAD]);
+  await ask(1, back(out.id), "no es tuya");
+  state = await ask(0, back(out.id));
+  const [home] = state.marches;
+  assert.equal(state.marches.length, 1);
+  assert.deepEqual(
+    [home.kind, home.loot, home.x, home.y, home.origin],
+    ["comercio", LOAD, ...cells[0], 1]
+  );
+  assert.equal(home.arrive - home.depart, home.depart - out.depart);
+  // Still on the road: neither the goods nor the carts are back.
+  assert.equal(state.towns[0].carts, CARTS - 600);
+  assert.deepEqual([hides(state), every(state)], [[900, 1000, 1000], 3000]);
+  await ask(0, back(out.id), "ya llegó");
+  await ask(0, back(home.id), "Ya están volviendo");
+  state = await edit(ARRIVED);
+  assert.deepEqual(state.marches, []);
+  assert.deepEqual(hides(state), [1000, 1000, 1000]);
+  assert.equal(state.towns[0].carts, CARTS);
+  assert.deepEqual(
+    state.reports.map((r) => [r.kind, r.place, r.loot]),
+    [["comercio", "Pueblo 1", LOAD]]
+  );
+  await ask(0, back(home.id), "ya llegó");
+});
+
+test("Several orders at once turn the carts round only once", async (t) => {
+  const { ask, edit } = await open(t, crew);
+  await ask(0, send);
+  const [{ id }] = (await edit(halfway())).marches;
+  const tries = await Promise.allSettled([0, 1, 2].map(() => ask(0, back(id))));
+  assert.equal(tries.filter((x) => x.status === "fulfilled").length, 1);
+  assert.equal(every(await ask(0, { op: "estado" })), 3000);
+  assert.deepEqual(hides(await edit(ARRIVED)), [1000, 1000, 1000]);
+  // The order that gets there when the carts already did changes nothing.
+  await ask(0, send);
+  const [late] = (await ask(0, { op: "estado" })).marches;
+  await edit(ARRIVED);
+  await ask(0, back(late.id), "ya llegó");
+  assert.deepEqual(hides(await ask(0, { op: "estado" })), [900, 1100, 1000]);
+});
+
+test("Turning a scheduled load round leaves its schedule alone", async (t) => {
+  const { ask, edit } = await open(t, crew);
+  await ask(0, plan());
+  let state = await edit(halfway());
+  const { convoys } = state;
+  state = await ask(0, back(state.marches[0].id));
+  assert.deepEqual(state.convoys, convoys);
+  assert.deepEqual(state.marches[0].loot, WOOD);
+  state = await edit(...LATER);
+  assert.equal(state.marches.length, 1, "the next one leaves on time");
+  assert.deepEqual([state.marches[0].x, state.marches[0].y], cells[1]);
+  assert.deepEqual([hides(state), every(state)], [[900, 1000, 1000], 3000]);
+});
+
+test("What no longer fits at home is lost, as with any cart", async (t) => {
+  const { ask, edit } = await open(t, crew);
+  await ask(0, send);
+  const [{ id }] = (await edit(halfway())).marches;
+  await ask(0, back(id));
+  const state = await edit(
+    ARRIVED,
+    `UPDATE town SET res='[5000,1000,5000,0,${PLACE - 40}]' WHERE id=1`
+  );
+  assert.equal(state.towns[0].res[4], PLACE);
+});
+
+test("Carts whose town was lost go to another one", async (t) => {
+  const { ask, edit } = await open(t, crew);
+  await ask(0, send);
+  let [march] = (await edit(halfway())).marches;
+  await ask(0, back(march.id));
+  const taken = "UPDATE town SET owner='persona-1' WHERE id=1";
+  const now = Date.now();
+  let state = await edit(
+    taken,
+    `UPDATE march SET depart=${now - 5000}, arrive=${now - 100}`
+  );
+  [march] = state.marches;
+  assert.deepEqual([march.loot, march.x, march.y], [LOAD, ...cells[1]]);
+  await ask(0, back(march.id), "Ya están volviendo");
+  state = await edit(ARRIVED);
+  assert.deepEqual([state.marches, hides(state)], [[], [1100, 1000]]);
+
+  // If it was lost before the order, they go on.
+  await edit("UPDATE town SET owner='persona-0' WHERE id=1");
+  await ask(0, send);
+  [march] = (await edit(halfway(), taken)).marches;
+  await ask(0, back(march.id), "ya no es tuyo");
+  state = await edit(ARRIVED);
+  assert.deepEqual(hides(state), [1200, 1000]);
+});
+
+test("Loads from before this turn round, and those of no town do not", async (t) => {
+  const { edit, ask } = await open(t, crew);
+  const now = Date.now();
+  const load = (origin, [x, y]) =>
+    `INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES ('persona-0','comercio',${origin},${x},${y},${cells[0]},'[0,0,0,0]',0,'[0,0,0,0,50]','',0,${now - 60_000},${now + 600_000 + origin},'{}')`;
+  let state = await edit(load(0, cells[1]), load(1, cells[1]));
+  const [loose, own] = state.marches;
+  assert.deepEqual([loose.origin, own.origin], [0, 1]);
+  await ask(0, back(loose.id), "no salió de un pueblo");
+  await ask(0, back(own.id));
+  state = await edit(ARRIVED);
+  assert.deepEqual(hides(state), [1050, 1050, 1000]);
+});

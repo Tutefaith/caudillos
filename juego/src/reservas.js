@@ -8,6 +8,15 @@ const KEEP = 24;
 const MOST = 3;
 /** Marches that leave their load where they arrive. */
 const LADEN = ["comercio", "vuelta"];
+/** Errands of one's own soldiers and settlers. */
+const ERRANDS = [
+  "ataque",
+  "fundar",
+  "mangrullo",
+  "persecucion",
+  "puesto",
+  "refuerzo",
+];
 /** Everybody who is counted, in the order of a town: face and name. */
 const RANKS = [
   ["lancero", "Lanceros"],
@@ -25,6 +34,18 @@ export const inbound = (marches, incoming, t) => [
   ),
   ...incoming.filter((m) => m.town === t.id && sum(m.loot ?? [])),
 ];
+/** Carts with goods that are nobody else's yet: help for a friend is a gift. */
+export const isCart = (m) =>
+  m.kind === "abasto" || m.kind === "comercio" || !!m.ayuda;
+/** Carts on the way back are heading to the town they left. */
+export const homebound = (m, towns) =>
+  isCart(m) &&
+  towns.some((o) => o.id === m.origin && o.x === m.x && o.y === m.y);
+/** Who can still turn round. What was sold cannot, nor carts that did not leave
+ * a town of one's own. */
+export const recallable = (m, towns) =>
+  ERRANDS.includes(m.kind) ||
+  (isCart(m) && towns.some((o) => o.id === m.origin) && !homebound(m, towns));
 /** What is still missing to pay a price, with what is about to arrive. */
 export const missing = (price, stock, loads) => {
   const have = loads.reduce((all, m) => add(all, m.loot), stock);

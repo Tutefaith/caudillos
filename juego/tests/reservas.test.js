@@ -1,10 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  homebound,
   inbound,
   load,
   missing,
   rank,
+  recallable,
   roll,
   spare,
   stores,
@@ -217,4 +219,39 @@ test("La lista de tropa dice dónde está cada uno y con quién va el caudillo",
   assert.doesNotMatch(calm, /En camino|De guardia|En batalla/);
   assert.match(calm, /Paso<\/button><small>Con Ana Sosa, herido</);
   assert.match(depot(towns, rest).everything(), /Tus recursos/);
+});
+test("Vuelve lo propio que va, no lo vendido ni lo que ya viene", () => {
+  const towns = [place(1, "Rincón", []), place(2, "Paso", [])];
+  const cart = (more) => ({
+    kind: "comercio",
+    origin: 1,
+    x: 20,
+    y: 0,
+    ...more,
+  });
+  for (const m of [
+    cart(),
+    cart({ kind: "abasto", x: 50 }),
+    cart({ kind: "venta", x: 50, ayuda: true }),
+    ...[
+      "ataque",
+      "refuerzo",
+      "fundar",
+      "mangrullo",
+      "puesto",
+      "persecucion",
+    ].map((kind) => cart({ kind, origin: 9 })),
+  ])
+    assert.equal(recallable(m, towns), true, m.kind);
+  for (const m of [
+    cart({ x: 10 }), // on the way home
+    cart({ origin: 0 }), // from an outpost or a house
+    cart({ origin: 9 }), // its town was lost
+    cart({ kind: "venta" }),
+    cart({ kind: "vuelta" }),
+    cart({ kind: "chasqui" }),
+  ])
+    assert.equal(recallable(m, towns), false, JSON.stringify(m));
+  assert.equal(homebound(cart({ x: 10 }), towns), true);
+  assert.equal(homebound(cart(), towns), false);
 });

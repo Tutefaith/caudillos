@@ -4,12 +4,13 @@ import {
   AtSign,
   ChevronLeft,
   createElement,
+  Megaphone,
   MessageSquareReply,
   Settings,
   SmilePlus,
   Users,
 } from "lucide";
-import { calling, KINDS } from "./charla.js";
+import { calling, CROWD, KINDS } from "./charla.js";
 import { civs, safe } from "./game.js";
 import { honour, titleOf } from "./invitaciones.js";
 import { livery } from "./world.js";
@@ -38,6 +39,8 @@ const follows = (m, before) =>
   Boolean(before) &&
   !m.quiet &&
   !before.quiet &&
+  !m.all &&
+  !before.all &&
   m.user === before.user &&
   m.at - before.at < RUN;
 /** Where reading stopped: a slip of old paper held by a wax seal. */
@@ -71,9 +74,21 @@ const laurel = ({ brought }) =>
 const faces = (r) =>
   r.who.map(safe).join(", ") +
   (r.n > r.who.length ? ` y ${r.n - r.who.length} más` : "");
+/** Whoever calls everybody does it as an admin. */
+const rank = (m) => (m.all ? `<em class="rank">Admin</em>` : "");
+const EVERYBODY = new RegExp(
+  `(^|[^\\p{L}\\p{M}\\p{N}_@])(@(?:${CROWD.join("|")}))(?![\\p{L}\\p{M}\\p{N}_])`,
+  "giu",
+);
 /** What was said, with the names it calls. They are only letters and numbers. */
 function said(m, user) {
-  const text = safe(m.text);
+  const plain = safe(m.text),
+    text = m.all
+      ? plain.replace(
+          EVERYBODY,
+          `$1<mark${m.called ? ' class="me"' : ""}>$2</mark>`,
+        )
+      : plain;
   return m.names?.length
     ? text.replace(
         new RegExp(`(^|[^\\w@])@(${m.names.join("|")})(?!\\w)`, "gi"),
@@ -208,8 +223,8 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
       ),
       { last, n } = m.answers ?? {};
     const own = view ? 0 : (talk.threads.get(m.id)?.unread ?? 0);
-    return `<div class="line${m.mine ? " mine" : ""}${active ? " open" : ""}${can ? " can" : ""}${talk.forMe(m) ? " named" : ""}${follows(m, before) ? " same" : ""}" data-id="${m.id}">
-      <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${safe(m.user)}</button>` : `<b>${safe(m.user)}</b>`}${laurel(m)} <span>${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
+    return `<div class="line${m.mine ? " mine" : ""}${active ? " open" : ""}${can ? " can" : ""}${talk.forMe(m) ? " named" : ""}${m.all ? " call" : ""}${follows(m, before) ? " same" : ""}" data-id="${m.id}">
+      <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${safe(m.user)}</button>` : `<b>${safe(m.user)}</b>`}${laurel(m)}${rank(m)} <span>${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
         talk.settings && !active
           ? `<div class="quick" aria-hidden="true"><button tabindex="-1" title="Reaccionar">${icon(SmilePlus)}</button>${view || letter() ? "" : `<button tabindex="-1" data-act="responder" title="Responder">${icon(MessageSquareReply)}</button>`}</div>`
           : ""
@@ -245,7 +260,7 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
         ? ""
         : `<p class="empty">Cuando alguien te nombre con @ o responda en un hilo tuyo, lo vas a encontrar acá.</p>`) +
       (mentions.length
-        ? `<h3>Te nombraron</h3>${mentions.map((m) => `<button class="row${fresh.has(m.id) ? " new" : ""}" data-jump="${m.id}"><small>${flag(m.faction)}<b>${safe(m.user)}</b> en ${m.thread ? "un hilo de " : ""}${place(m)}<time>${day(m.at)}</time></small><span>${said(m, talk.user)}</span></button>`).join("")}`
+        ? `<h3>Te nombraron</h3>${mentions.map((m) => `<button class="row${fresh.has(m.id) ? " new" : ""}" data-jump="${m.id}"><small>${flag(m.faction)}<b>${safe(m.user)}</b>${rank(m)} ${m.all ? "a todos " : ""}en ${m.thread ? "un hilo de " : ""}${place(m)}<time>${day(m.at)}</time></small><span>${said(m, talk.user)}</span></button>`).join("")}`
         : "") +
       (threads.length
         ? `<h3>Tus hilos</h3>${threads.map((o) => `<button class="row${o.unread ? " new" : ""}" data-unfold="${o.id}"><small>${flag(o.faction)}<b>${safe(o.user)}</b> en ${place(o)}${o.unread ? `<i class="fresh">${count(o.unread)} sin leer</i>` : ""}</small><span>${said(o, talk.user)}</span></button>`).join("")}`
@@ -258,7 +273,7 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
       `<label class="switch"><span><b>${title}</b><small>${about}</small></span><input type="checkbox" role="switch" name="${name}"${s[name] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
     return (
       (s
-        ? `${box("world", "Participar en Mundo", "Si lo apagás, dejás de recibir lo que se dice en Mundo y desaparece de tu lista. Podés volver cuando quieras.")}${box("mentions", "Que me nombren con @ en Mundo", "Si lo apagás, tu nombre queda como texto común y no te llega como mención.", !s.world)}
+        ? `${box("world", "Participar en Mundo", "Si lo apagás, dejás de recibir lo que se dice en Mundo y desaparece de tu lista. Podés volver cuando quieras.")}${box("mentions", "Que me nombren con @ en Mundo", "Si lo apagás, tu nombre queda como texto común y no te llega como mención. Tampoco los avisos para todos.", !s.world)}
           <fieldset><legend>Quién me puede escribir en privado${talk.grouped ? " o invitar a un grupo" : ""}</legend>${LETTERS.map(([id, title, about]) => `<label><input type="radio" name="letters" value="${id}"${s.letters === id ? " checked" : ""}><span><b>${title}</b>${about ? `<small>${about}</small>` : ""}</span></label>`).join("")}</fieldset>`
         : "") +
       `<h3>Personas silenciadas</h3>${muted.length ? muted.map((u) => `<p class="muted"><span>${safe(u)}</span><button data-hear="${safe(u)}">Volver a escuchar</button></p>`).join("") : `<p class="empty">No silenciaste a nadie. Para hacerlo, tocá un mensaje suyo.</p>`}`
@@ -824,7 +839,7 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
     names.innerHTML = offered
       .map(
         (p, n) =>
-          `<li id="talk-name-${n}" role="option" aria-selected="${n === choice}" data-user="${safe(p.user)}">${flag(p.faction)}<b>${safe(p.user)}</b><small>${safe(p.name)}</small></li>`,
+          `<li id="talk-name-${n}" role="option" aria-selected="${n === choice}" data-user="${safe(p.user)}">${p.all ? icon(Megaphone, 15) : flag(p.faction)}<b>${safe(p.user)}</b><small>${p.all ? "Le avisa a cada uno de esta charla" : safe(p.name)}</small></li>`,
       )
       .join("");
     input.setAttribute("aria-expanded", offered.length > 0);
