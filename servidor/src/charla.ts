@@ -57,6 +57,7 @@ const TITLE = 30;
 const NAMELESS = "Grupo sin nombre";
 const REALM = /^[a-z]+(?:-t\d+)?$/;
 const TEAM = /^g:(\d{1,15})$/;
+const AID = /^[0-9a-f-]{36}$/;
 const READS = /[\p{L}\p{N}]/u;
 const START = /^\w{2,20}$/;
 const WHO = new Set(["todos", "aliados", "nadie"]);
@@ -87,6 +88,9 @@ CREATE INDEX IF NOT EXISTS invite_author ON invite (author, at);
 const COLUMNS = [
   ["message", "thread", "INTEGER NOT NULL DEFAULT 0"],
   ["message", "names", "TEXT NOT NULL DEFAULT ''"],
+  // The key of a request for help, and the only side that reads it.
+  ["message", "aid", "TEXT NOT NULL DEFAULT ''"],
+  ["message", "side", "TEXT NOT NULL DEFAULT ''"],
   ["person", "world", "INTEGER NOT NULL DEFAULT 1"],
   ["person", "mentions", "INTEGER NOT NULL DEFAULT 1"],
   ["person", "letters", "TEXT NOT NULL DEFAULT 'todos'"],
@@ -147,6 +151,8 @@ interface Person {
   world: number;
 }
 interface Message {
+  /** The request for help it carries, or nothing. */
+  aid: string;
   at: number;
   author: string;
   brought?: number;
@@ -156,6 +162,8 @@ interface Message {
   name: string;
   names: string;
   room: string;
+  /** A faction of one world, if nobody else in the room may read it. */
+  side: string;
   text: string;
   /** The message this one answers, or 0. */
   thread: number;
@@ -172,6 +180,7 @@ interface Team {
   owner: string;
 }
 interface Told {
+  aid?: unknown;
   id?: unknown;
   kind?: unknown;
   letters?: unknown;
@@ -225,6 +234,8 @@ const pair = (a: string, b: string) => `d:${[a, b].sort().join(":")}`;
 const worldRoom = ({ at }: Person) => (at ? `mundo@${at}` : "mundo");
 const factionRoom = ({ at, faction }: Person) =>
   at ? `f:${faction}@${at}` : `f:${faction}`;
+/** The faction of somebody in the world on their screen. */
+const sideOf = ({ at, faction }: Person) => `${faction}@${at}`;
 const isWorld = (room: string) => room.startsWith("mundo");
 /** Groups are not here: who is in each is in its table. */
 const inside = (room: string, person: Person) =>
@@ -597,7 +608,10 @@ export class Charla {
   }
   /** Whether they are in the room of a message. In a group, also since before
    * it was said, or before the thread it belongs to began. */
-  private sees(person: Person, { id, room, thread }: Message) {
+  private sees(person: Person, { id, room, side: only, thread }: Message) {
+    if (only && only !== sideOf(person)) {
+      return false;
+    }
     return isTeam(room)
       ? (thread || id) > this.since(teamIn(room), person.id)
       : inside(room, person);
@@ -673,6 +687,17 @@ export class Charla {
     return { named, shy: all.filter((p) => !reached(p)) };
   }
 
+  /** The request a message shows, and who may read it. Those of other factions
+   * do not learn who needs what, nor where, nor what is answered. */
+  private carried(person: Person, where: string, key: unknown, root?: Message) {
+    if (root) {
+      return { aid: "", only: root.side };
+    }
+    return isTeam(where) && AID.test(String(key))
+      ? { aid: String(key), only: sideOf(person) }
+      : { aid: "", only: "" };
+  }
+
   private say(socket: WebSocket, person: Person, told: Told) {
     const now = Date.now();
     this.silenced(person, now);
@@ -689,14 +714,17 @@ export class Charla {
     this.hurried(person, line, where, root?.id ?? 0, now);
     const { named, shy } = this.named(person, where, line, now, root);
     const names = named.map((p) => p.user).join(",");
+    const { aid, only } = this.carried(person, where, told.aid, root);
     const [{ id }] = this.rows<{ id: number }>(
-      "INSERT INTO message (room,author,text,at,thread,names) VALUES (?,?,?,?,?,?) RETURNING id",
+      "INSERT INTO message (room,author,text,at,thread,names,aid,side) VALUES (?,?,?,?,?,?,?,?) RETURNING id",
       where,
       person.id,
       line,
       now,
       root?.id ?? 0,
-      names
+      names,
+      aid,
+      only
     );
     const deaf = this.deafTo(person.id);
     for (const other of named) {
@@ -710,19 +738,21 @@ export class Charla {
     }
     const message: Message = {
       ...person,
+      aid,
       at: now,
       author: person.id,
       hidden: 0,
       id,
       names,
       room: where,
+      side: only,
       text: line,
       thread: root?.id ?? 0,
     };
     if (root) {
       this.answer(message, root, deaf);
     } else {
-      for (const [to, who] of this.audience(where, deaf, id)) {
+      for (const [to, who] of this.audience(where, deaf, id, only)) {
         this.tell(to, {
           t: "mensaje",
           message: this.show(who, message),
@@ -761,7 +791,12 @@ export class Charla {
       ).map((r) => r.person)
     );
     const away = this.deafTo(root.author);
-    for (const [socket, who] of this.audience(root.room, deaf, root.id)) {
+    for (const [socket, who] of this.audience(
+      root.room,
+      deaf,
+      root.id,
+      root.side
+    )) {
       this.tell(socket, {
         t: "respuesta",
         message: this.show(who, message),
@@ -835,7 +870,8 @@ export class Charla {
     for (const [to] of this.audience(
       message.room,
       this.deafTo(person.id),
-      message.thread || message.id
+      message.thread || message.id,
+      message.side
     )) {
       this.tell(to, news);
     }
@@ -929,8 +965,8 @@ export class Charla {
     );
   }
   /** The open pages that can see a room. In a group, those of who was already
-   * there when the message `first` was said. */
-  private audience(room: string, deaf: Set<string>, first = 0) {
+   * there when the message `first` was said, and only of one side if it says. */
+  private audience(room: string, deaf: Set<string>, first = 0, only = "") {
     if (isTeam(room)) {
       return this.rows<{ person: string }>(
         "SELECT person FROM member WHERE team=? AND since<?",
@@ -939,7 +975,8 @@ export class Charla {
       )
         .filter(({ person }) => !deaf.has(person))
         .flatMap(({ person }) => this.ctx.getWebSockets(person))
-        .map((socket) => [socket, seat(socket)] as const);
+        .map((socket) => [socket, seat(socket)] as const)
+        .filter(([, who]) => !only || only === sideOf(who));
     }
     const sockets = room.startsWith("d:")
       ? room
@@ -993,6 +1030,7 @@ export class Charla {
       room: this.label(person, m.room),
       text: m.text,
       user: m.user,
+      ...(m.aid && { aid: m.aid }),
       ...(m.brought && { brought: m.brought }),
       ...(m.names && { names: m.names.split(",") }),
       ...(m.thread && { thread: m.thread }),
@@ -1086,11 +1124,12 @@ export class Charla {
     const past = (room: string, since: number) =>
       this.rows<Message>(
         `SELECT m.*, p.user, p.name, ${side(person.at)} FROM message m JOIN person p ON p.id=m.author
-         WHERE m.room=?1 AND m.thread=0 AND m.hidden=0 AND m.author NOT IN (SELECT other FROM mute WHERE person=?2) AND m.id>?3
+         WHERE m.room=?1 AND m.thread=0 AND m.hidden=0 AND m.author NOT IN (SELECT other FROM mute WHERE person=?2) AND m.id>?3 AND m.side IN ('',?4)
          ORDER BY m.id DESC LIMIT ${HISTORY}`,
         room,
         person.id,
-        since
+        since,
+        sideOf(person)
       ).reverse();
     const seen = new Map(
       this.rows<{ last: number; room: string }>(
