@@ -1,6 +1,5 @@
 // What is written on the map and how it finds room: names that never pile up,
 // crowds of towns gathered in one mark, and the geography of the time.
-import { stage } from "./plano.js";
 
 /** Gives each label the first free place around its mark, the important ones
  * first. `solid` are marks that no foreign name may cover, unless they are soft
@@ -98,9 +97,8 @@ export function gather(towns, s) {
   return { alone, groups: list };
 }
 
-/** How a place looks from afar: 0 a farmhouse, 1 a hamlet, 2 a village, 3 a town. */
-export const looks = (size = 0) => [0, 1, 2, 3, 3][stage([size])];
-/** Pieces of each one: icon, place and size, from back to front. */
+export { looks } from "../../reglas/tamanos.js";
+/** Pieces of each look: icon, place and size, from back to front. */
 export const HAMLETS = [
   [["casa", 0, 0, 1]],
   [

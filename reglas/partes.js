@@ -16,6 +16,7 @@ export const REPORTS = /** @type {const} */ ([
   "escasez",
   "faena",
   "fundar",
+  "hallazgo",
   "lena",
   "intruso",
   "levantado",
