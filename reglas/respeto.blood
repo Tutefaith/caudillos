@@ -1,0 +1,89 @@
+/// The respect a caudillo earns, and the people who follow them for it. It
+/// never makes anybody hit harder: whoever joins fights like any lancer or
+/// rider, and there is a limit to how many come.
+namespace dominios
+
+/// From what respect somebody follows, and how many at most.
+const ESTEEM: [f64; 3] = [25.0,60.0,85.0]
+const BANDS: [f64; 4] = [0.0,4.0,8.0,12.0]
+fn esteem(v: f64) -> f64 {
+    let n: u64 = 0
+    while n < 3 && v >= ESTEEM[n] { n += 1 }
+    n.to_f64()
+}
+/// What is heard about somebody: 0 a gift, 1 a treaty, 2 a barter, 3 alms, 4 a
+/// battle with the caudillo in it, 5 a raid turned back, and then what costs
+/// respect: 6 a broken treaty, 7 calling the boys, 8 plundering a chapel.
+const FEAT: [f64; 9] = [1.0,3.0,1.0,1.0,2.0,3.0,-15.0,-5.0,-5.0]
+/// Points for so many units given to a city in trouble.
+fn succour(units: f64) -> f64 { std.num.min(3.0,std.num.max(0.0,units)/160.0) }
+/// The most that can be earned in a day, 0 in all and 1 by fighting.
+const QUOTA: [f64; 2] = [6.0,3.0]
+fn left_today(left: f64, hours: f64, k: u64) -> f64 { std.num.min(QUOTA[k],left+QUOTA[k]*std.num.max(0.0,hours)/24.0) }
+/// Whoever does nothing is talked about less, down to three quarters of their best.
+fn talked(v: f64, best: f64, hours: f64) -> f64 {
+    std.num.min(v,std.num.max(best*LASTING,v-std.num.max(0.0,hours)/FORGET))
+}
+/// How strong an army is at a glance, to know whether a battle was a fair one.
+fn glance(l: f64, f: f64, j: f64, hero: f64) -> f64 { l+f*0.8+(j+hero*1.13)*1.24 }
+/// Whether people talk about a battle: they were at least half as many, and so
+/// was whoever lost it.
+fn worthy(mine: f64, theirs: f64, won: f64) -> bool { mine > 0.0 && theirs*2.0 >= mine && (won > 0.0 || mine*2.0 >= theirs) }
+/// Outlaws who join after losing to somebody, by the size of their camp.
+fn turncoats(level: f64) -> f64 { if level >= 1.0 && level <= 5.0 { level+1.0 } else { 0.0 } }
+/// Riders of a nation: 0 how many come at once, 1 food for each, 2 hours
+/// between two invitations.
+const GUESTS: [f64; 3] = [6.0,25.0,24.0]
+
+fn fame(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
+    if op == 230 { return esteem(a) }
+    if op == 231 { return if a >= 1.0 && a < 4.0 { ESTEEM[a.to_u64()-1] } else { 0.0 } }
+    if op == 232 { return if a >= 0.0 && a < 4.0 { BANDS[a.to_u64()] } else { 0.0 } }
+    if op == 233 { return if a >= 0.0 && a < 9.0 { FEAT[a.to_u64()] } else { 0.0 } }
+    if op == 234 { return succour(a) }
+    if op == 235 { return if c >= 0.0 && c < 2.0 { left_today(a,b,c.to_u64()) } else { 0.0 } }
+    if op == 236 { return talked(a,b,c) }
+    if op == 237 { return glance(a,b,c,d) }
+    if op == 238 { return if worthy(a,b,c) { 1.0 } else { 0.0 } }
+    if op == 239 { return turncoats(a) }
+    if op == 240 { return if a >= 0.0 && a < 3.0 { GUESTS[a.to_u64()] } else { 0.0 } }
+    0.0
+}
+
+test "Respect takes days, not hours, and nobody is left behind for long" {
+    // Everything there is to earn, every day.
+    let days = ESTEEM[2]/QUOTA[0]
+    assert days >= 12.0 && days <= 16.0
+    // Fighting alone also gets there, in twice the time.
+    assert QUOTA[1]*2.0 == QUOTA[0]
+    assert left_today(0.0,12.0,0) == 3.0 && left_today(5.0,99.0,0) == 6.0 && left_today(0.0,8.0,1) == 1.0
+    assert succour(0.0) == 0.0 && succour(160.0) == 1.0 && succour(99999.0) == 3.0
+}
+
+test "It fades slowly and never as if nothing had happened" {
+    assert talked(80.0,80.0,48.0) == 79.0
+    assert talked(80.0,80.0,99999.0) == 60.0
+    // After a treaty was broken there is no way up but to earn it.
+    assert talked(20.0,80.0,99999.0) == 20.0 && talked(0.0,0.0,999.0) == 0.0
+}
+
+test "Whoever follows is a handful, whatever the respect" {
+    assert esteem(0.0) == 0.0 && esteem(24.9) == 0.0 && esteem(25.0) == 1.0 && esteem(60.0) == 2.0 && esteem(100.0) == 3.0
+    for n in 1..4u64 { assert BANDS[n] > BANDS[n-1] }
+    // Less than a quarter of an army, and they take the place of others in it.
+    assert BANDS[3]*4.0 < ARMY
+    for l in 1..6u64 {
+        let k = l.to_f64()
+        assert turncoats(k) <= outlaws(k,2.0)+outlaws(k,3.0)+outlaws(k,4.0)
+    }
+    assert turncoats(0.0) == 0.0 && turncoats(6.0) == 0.0
+}
+
+test "Only a fair fight is talked about" {
+    let camp = glance(3.0,0.0,0.0,0.0)
+    // Neither a crowd against three, nor a caudillo who goes to lose alone.
+    assert !worthy(glance(20.0,0.0,0.0,1.0),camp,1.0)
+    assert !worthy(glance(0.0,0.0,0.0,1.0),camp,0.0)
+    assert worthy(glance(4.0,0.0,0.0,1.0),camp,1.0)
+    assert worthy(20.0,30.0,0.0) && worthy(20.0,90.0,1.0) && !worthy(20.0,90.0,0.0) && !worthy(0.0,9.0,1.0)
+}

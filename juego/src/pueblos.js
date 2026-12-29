@@ -80,8 +80,20 @@ export function peoples(on) {
     const t = on.town(),
       why = stop || on.short(t, price);
     return `<div class="pact"><h3>${title}</h3><p>${text}</p>${on.priceTag(t, price)}${extra}
-      <button class="go" data-pact="${que}" data-with="${n}" ${why ? "disabled" : ""}>${{ obsequio: "Mandar el obsequio", tratado: "Parlamentar", trueque: "Hacer el trueque", lanzas: "Pedir lanzas" }[que]}</button>
+      <button class="go" data-pact="${que}" data-with="${n}" ${why ? "disabled" : ""}>${{ obsequio: "Mandar el obsequio", tratado: "Parlamentar", trueque: "Hacer el trueque", lanzas: "Pedir lanzas", partida: "Invitarlos" }[que]}</button>
       ${why ? `<p class="why">${why}</p>` : ""}</div>`;
+  }
+  /** Riders who would go wherever the caudillo goes. */
+  function follow(n, p, t) {
+    const { food, many, why } = on.guests(p, t);
+    return deal(
+      n,
+      "partida",
+      "Invitar a tu partida",
+      `${fmt(many)} ${many === 1 ? "jinete suyo sigue" : "jinetes suyos siguen"} a tu caudillo adonde vaya. Si rompés el tratado, se vuelven.`,
+      only(0, food),
+      why,
+    );
   }
   function parley(n, p) {
     const t = on.town(),
@@ -137,7 +149,8 @@ export function peoples(on) {
           : trusts(SPEARS)
             ? wait(p.spears)
             : "Todavía no confían tanto en vos.",
-      )}</section>`;
+      )}
+      ${follow(n, p, t)}</section>`;
   }
   /** Everything about a nation. `place` adds what can be done right there. */
   function card(n, { title, note = "", place = "" } = {}) {
