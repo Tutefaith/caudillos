@@ -63,6 +63,7 @@ test("De los ajenos no se dice más de lo que ya se ve", () => {
   const unknown = card("7");
   assert.match(unknown, /Jinetes de Ceferina/);
   assert.match(unknown, /no se distingue/);
+  assert.match(unknown, /quizás los puedas contar/);
   assert.doesNotMatch(unknown, /Son \d|Ejército de|Atacar|data-form/);
   assert.match(card("8"), /Ejército de Ceferina.*Son 60 personas/s);
   assert.match(card("9"), /Carretas de &lt;b&gt;Tito/);

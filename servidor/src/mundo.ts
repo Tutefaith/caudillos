@@ -464,6 +464,12 @@ type Errand =
   | "venta"
   | "veta"
   | "vuelta";
+/** The order that a chasqui takes: which army it is for, and where it has to go. */
+interface Bid {
+  march?: number;
+  x: number;
+  y: number;
+}
 interface March {
   arrive: number;
   depart: number;
@@ -489,7 +495,7 @@ interface March {
     /** One of the loads that leave again and again. Nobody is told of each. */
     auto?: boolean;
     /** Where the army that a chasqui is after has to go. Only to tell it. */
-    bid?: { x: number; y: number };
+    bid?: Bid;
     /** What some chasquis are going to do in a town, and when they get there. */
     aim?: Aim & { at: number };
     /** What they saw. It is only told once they are back. */
@@ -3744,7 +3750,7 @@ export class Mundo {
     now: number,
     back?: {
       aim?: Aim;
-      bid?: { x: number; y: number };
+      bid?: Bid;
       lasts: number;
       mail?: boolean;
       route: Route;
@@ -4408,8 +4414,8 @@ export class Mundo {
         owner?.leader.faction ?? -1,
         Number(onWheels(march)),
         owner?.user ?? (march.name || alias(march.owner)),
-        // Only from a mangrullo can they be counted.
-        sees(lookouts, x, y)
+        // Only from a mangrullo can they be counted, if there are soldiers.
+        sees(lookouts, x, y) && march.kind !== "chasqui"
           ? marchers(march) +
             travellers(march.trip.camp) +
             headcount(march.trip.crew ?? [])
@@ -5463,11 +5469,7 @@ export class Mundo {
     { x, y }: { x: number; y: number },
     mail: boolean,
     now: number,
-    {
-      aim,
-      bid,
-      count = 1,
-    }: { aim?: Aim; bid?: { x: number; y: number }; count?: number } = {}
+    { aim, bid, count = 1 }: { aim?: Aim; bid?: Bid; count?: number } = {}
   ) {
     const { cost, route } = travel([town.x, town.y], [x, y]);
     this.depart(
@@ -5639,7 +5641,9 @@ export class Mundo {
           : "No les alcanza la comida para ir hasta ahí y volver."
       );
     }
-    this.gallopTo(player, town, spot, false, now, { bid: { x, y } });
+    this.gallopTo(player, town, spot, false, now, {
+      bid: { march: march.id, x, y },
+    });
     const trip = { ...march.trip, word: { at: spot.at, x, y } };
     this.sql.exec(
       "UPDATE march SET trip=? WHERE id=?",
@@ -5727,7 +5731,11 @@ export class Mundo {
 
   /** A chasqui is called back, or stops doing his run. */
   private whistle(march: March, now: number) {
-    const { arrive, depart, owner, trip } = march;
+    const { arrive, depart, fx, fy, owner, trip, x, y } = march;
+    // Whoever has an order may find the army still at the gates.
+    if (x === fx && y === fy && !trip.bid) {
+      refuse("Ya está volviendo.");
+    }
     if (now >= (arrive + depart) / 2) {
       if (!trip.mail) {
         refuse("Ya está volviendo.");
@@ -5745,6 +5753,9 @@ export class Mundo {
     if (trip.aim) {
       this.glances.undo(owner, trip.aim.who);
     }
+    if (trip.bid) {
+      this.revoke(march, trip.bid);
+    }
     this.recount(march, now);
     this.untrack(march.id);
     if (now <= depart) {
@@ -5756,6 +5767,28 @@ export class Mundo {
       route: backwards(march, now),
     });
     this.unload(owner, march.id, now, next);
+  }
+
+  /** An order goes back with whoever was taking it. An army waits for one at
+   * most, so it is that one. */
+  private revoke({ arrive, depart, owner }: March, { march, x, y }: Bid) {
+    // The first ones did not say whose they were: he gets there just in time.
+    const off = ({ trip: { word } }: March) =>
+      Math.abs((word?.at ?? 0) - (arrive + depart) / 2);
+    const army = march
+      ? this.marches().get(march)
+      : this.marchesOf(owner)
+          .filter(({ trip: { word } }) => word?.x === x && word.y === y)
+          .sort((a, b) => off(a) - off(b))[0];
+    if (!army?.trip.word) {
+      return;
+    }
+    this.sql.exec(
+      "UPDATE march SET trip=? WHERE id=?",
+      JSON.stringify({ ...army.trip, word: undefined }),
+      army.id
+    );
+    this.track(army.id);
   }
 
   // Mangrullos ----------------------------------------------------------------
@@ -11148,7 +11181,8 @@ export class Mundo {
         mira: (trip.aim ?? trip.picture)?.manner,
         // The order that one of them takes to an army.
         orden: trip.bid && {
-          ...trip.bid,
+          x: trip.bid.x,
+          y: trip.bid.y,
           to: label(trip.bid.x, trip.bid.y),
         },
         // Animals that somebody sends or sells.
