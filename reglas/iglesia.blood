@@ -8,7 +8,8 @@
 /// 15 San Miguel.
 ///
 /// It takes no side. It has no soldiers, nobody can attack it, and no rule in
-/// here gives goods, people or points.
+/// here gives goods or points. A chapel and its favour bring people a little
+/// sooner, as reglas/poblacion.blood tells.
 namespace dominios
 
 const MISSIONS: f64 = 15.0

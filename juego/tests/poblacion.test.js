@@ -125,10 +125,12 @@ test("A los muchachos solo se los puede llamar cuando no quedan hombres", () => 
 });
 test("Llega gente mientras haya lugar y qué comer", () => {
   const come = (more) => {
-    const t = town(more);
-    return arriving(rule, t, sums(t));
+    const t = town({ troops: [0, 0, 0, 0], ...more });
+    return arriving(rule, t, sums(t)).come;
   };
-  assert.equal(come(), rule(83, 200));
+  // With no bread to spare nor soldiers, the pace is the usual one.
+  const even = { rations: 60 };
+  assert.equal(come({ ...even, draw: [0, 0, 0, 0] }), rule(83, 200));
   assert.equal(come({ room: 141 }), 0);
   assert.equal(come({ room: 143 }), 2);
   assert.equal(come({ rations: 90 }), 0);
@@ -137,6 +139,31 @@ test("Llega gente mientras haya lugar y qué comer", () => {
   assert.equal(come({ rations: 90, folk: few }), 2);
   assert.equal(come({ rations: 200, res: [0, 0, 9, 0, 0] }), 0);
   assert.ok(roomAt(rule, town(), 6, 4) > roomAt(rule, town(), 6, 3));
+});
+test("El buen nombre, el alimento y la tropa traen gente", () => {
+  const at = (more) => {
+    const t = town(more);
+    return arriving(rule, t, sums(t));
+  };
+  const none = { rations: 60, troops: [0, 0, 0, 0], room: 400 };
+  const plain = at(none).come;
+  assert.ok(at({ ...none, draw: [0.15, 0.1, 0.15, 0.2] }).come > plain);
+  assert.ok(at({ ...none, draw: [-0.15, 0, -0.15, -0.2] }).come < plain);
+  assert.ok(at({ room: 400 }).come > plain, "bread to spare and soldiers");
+  // More women, more children, but none where nobody fits.
+  const [some, more] = [30, 60].map(
+    (women) => at({ room: 400, folk: but({ 6: women }) }).born,
+  );
+  assert.ok(some > 0 && more > some);
+  assert.equal(at({ room: 141 }).born, 0);
+  // The panel says how much each thing does, and what to do about it.
+  const { census } = panels();
+  const text = words(census(town({ room: 400, draw: [-0.03, 0.1, 0, 0.2] })));
+  assert.match(text, /Llegan \d+ personas por hora y nacen \d+ chicos/);
+  assert.match(text, /Qué trae gente Hoy crece más rápido/);
+  assert.match(text, /Tu nombre en las ciudades .+? \+20 %/);
+  assert.match(text, /Trato con la Iglesia .+? −3 %/);
+  assert.match(text, /Pueblos originarios .+? 0 %/);
 });
 test("Avisa lo que se gasta de más y cuánto dura", () => {
   assert.deepEqual(shortages(sums(town()), [500, 0, 500]), []);

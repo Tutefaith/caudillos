@@ -55,9 +55,26 @@ Son decisiones de juego, no datos históricos. Se eligieron con una simulación 
 | Compras e impuestos      | 0,4 de oro por hora cada habitante                                               | Sin esto, un pueblo sin mina quedaba trabado al pagar a los peones                                                      |
 | Comida por hora          | 0,3 cada uno; los de 0 a 13, la mitad                                            | Hay más gente que antes, y entre todos comen parecido                                                                   |
 | Peón que no cobra        | Rinde la mitad                                                                   | Nunca cero, para poder salir del pozo                                                                                   |
+| Gente que llega          | 4 % del lugar por hora, por lo que atrae el pueblo                               | Un pueblo más grande crece más rápido                                                                                   |
+| Chicos que nacen         | 0,03 por hora cada mujer de 18 a 49, si hay lugar y comida                       | A más gente, más hijos. Más que en la vida real, porque acá las semanas pasan en horas                                  |
 | Hombres que se reponen   | 1 % por hora de los que tendría que haber                                        | Perder un ejército se nota unos cuatro días                                                                             |
 | Hambre                   | 0,5 % por hora; 1 % los menores de 14 y los mayores de 49                        | Avisa y da tiempo a corregir                                                                                            |
 | Piso del hambre          | 20 personas o un quinto del lugar                                                | Todo pueblo se puede recuperar                                                                                          |
 | Leva de muchachos        | Doble de tiempo, −10 con la Iglesia, 48 horas sin gente nueva                    | Tiene que doler                                                                                                         |
 
 La tropa se cuenta entre los hombres de su pueblo, esté donde esté. La gente entra, se va o muere solo cuando se cumple una hora del mundo, así que da lo mismo cuántas veces se mire.
+
+## Qué trae gente
+
+Sobre el ritmo normal, cada cosa suma o resta. Todo junto nunca llega a duplicarlo ni a frenarlo del todo, y quien recién empieza no tiene nada en contra.
+
+| Qué                    | Suma hasta | Resta hasta | Cómo se mide                                                            |
+| ---------------------- | ---------- | ----------- | ----------------------------------------------------------------------- |
+| Nombre en las ciudades | 20 %       | 20 %        | La ciudad que mejor te conoce y la que peor, desde donde empezaste      |
+| Trato con la Iglesia   | 15 %       | 15 %        | De 0 a 100; en 50 no cambia nada                                        |
+| Pueblos originarios    | 15 %       | 15 %        | La nación más amiga y la más enojada, desde donde empezó con tu facción |
+| Alimento de sobra      | 15 %       |             | Al máximo si sobra la mitad de lo que se come                           |
+| Capilla                | 10 %       |             | Mientras la Iglesia no esté ofendida                                    |
+| Tropa en el pueblo     | 10 %       |             | Al máximo con un soldado cada cinco habitantes                          |
+
+Cuando algo cambia tu nombre, lo que ya creció no se toca: cuenta desde ese momento.

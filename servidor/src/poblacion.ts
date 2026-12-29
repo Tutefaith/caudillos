@@ -46,6 +46,8 @@ export interface Household extends Dependents, Land {
   /** Levels of the works that give each of the goods. */
   levels: Five;
   limit: number;
+  /** How much sooner people come for what is said of its caudillo. */
+  name: number;
   /** Hours in which nobody leaves or dies, even if there is nothing for them. */
   patience: number;
   people: number;
@@ -73,6 +75,16 @@ export const crew = (levels: number) => rule(84, levels);
 export const shunned = () => rule(128);
 /** How many times longer it takes to train them. */
 export const green = () => rule(129);
+
+/** What the name of a caudillo does for the pace at which people come: how the
+ * Church, a chapel, the nations and the cities add to it, or take from it. */
+export type Draw = [number, number, number, number];
+/** Of those who think well of somebody and those who do not, the best and the
+ * worst are what people hear about. */
+export function heard(kind: 2 | 3, all: { base: number; value: number }[]) {
+  const parts = all.map(({ base, value }) => rule(134, kind, value, base));
+  return Math.max(0, ...parts) + Math.min(0, ...parts);
+}
 
 /** So many families, as a cart of settlers takes. */
 export const families = (count: number): Folk =>
@@ -141,7 +153,8 @@ export function dwell(h: Household) {
     h.patience,
     h.barred,
     h.wagons,
-    ...new Array(28).fill(0),
+    h.name,
+    ...new Array(27).fill(0),
     // Whoever is not known by age yet, or was counted by somebody who did not
     // know about ages, is given the usual one.
     ...h.folk,

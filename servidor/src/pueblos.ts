@@ -100,6 +100,9 @@ export interface Watcher extends Place {
 /** What the nations need from the world. */
 export interface Host {
   haste: number;
+  /** Before somebody is thought of in another way. What went by until then went
+   * by with their old name. */
+  renamed?: (owner: string, now: number) => void;
   rows: <T>(query: string, ...values: (number | string)[]) => T[];
   write: (query: string, ...values: (number | string)[]) => void;
 }
@@ -292,6 +295,7 @@ export class Peoples {
     more: Partial<Bond> = {}
   ) {
     const delta = rule(97, DEED[kind]);
+    this.host.renamed?.(id, now);
     const bond = this.bond(id, faction, nation, now);
     const value = Math.max(-100, Math.min(100, bond.value + delta));
     // A point that was about to fade does not start its twelve hours again.
@@ -305,6 +309,14 @@ export class Peoples {
       }
     }
     return value;
+  }
+
+  /** What each nation that knows somebody thinks of them, and where it began. */
+  opinions(owner: string, now: number) {
+    return [...this.bonds(owner).values()].map((b) => ({
+      base: b.base,
+      value: this.now(b, now),
+    }));
   }
 
   hasTreaty(owner: string, nation: number, now: number) {

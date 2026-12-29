@@ -19,6 +19,7 @@ const FIVE = [0, 1, 2, 3, 4];
 const GROUPS = 10,
   YOUNG = 4,
   LADS = 5,
+  WOMEN = 6,
   MEN = 7;
 const AGES = ["0 a 9", "10 a 13", "14 a 17", "18 a 49", "50 y más"];
 const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -123,18 +124,31 @@ export const recruitable = (rule, t, kind) =>
     : t.folk[MEN];
 /** Boys who could be called to the war, and only when no men are left. */
 export const callable = (t) => (t.folk[MEN] ? 0 : t.folk[LADS]);
-/** People who come to live in an hour: none if there is no room, or nothing for
- * them to eat. */
+/** What makes people come, and how much each thing adds to the usual pace or
+ * takes from it: the Church, a chapel, the nations, the cities, the bread to
+ * spare and the soldiers at home. */
+export function draws(rule, t, sums) {
+  return [
+    ...(t.draw ?? [0, 0, 0, 0]),
+    rule(134, 4, sums.net[FOOD], sums.eaten.people + sums.eaten.troops),
+    rule(134, 5, sum(t.troops.slice(0, 3)), t.people),
+  ];
+}
+/** People who come to live in an hour, and children who are born: nobody if
+ * there is no room, or nothing for them to eat. */
 export function arriving(rule, t, sums) {
-  if (t.res[FOOD] <= 0 && sums.net[FOOD] < 0) return 0;
+  if (t.res[FOOD] <= 0 && sums.net[FOOD] < 0) return { come: 0, born: 0 };
   const bread = Math.max(
     sums.needed - sums.able,
     Math.floor(sums.net[FOOD] / rule(88) + 1e-6),
   );
-  return Math.max(
-    0,
-    Math.min(rule(83, t.room), bread, t.room - t.people - t.mouths),
-  );
+  const most = Math.max(0, Math.min(bread, t.room - t.people - t.mouths)),
+    come = Math.min(rule(83, t.room, sum(draws(rule, t, sums))), most);
+  const cradles = [0, 1].some((g) => t.folk[g] < rule(125, g, t.room));
+  return {
+    come,
+    born: cradles ? Math.min(rule(135, t.folk[WOMEN]), most - come) : 0,
+  };
 }
 /** What is being spent faster than it comes in, and the hours it will last. */
 export const shortages = (sums, stock) =>
@@ -192,15 +206,58 @@ export function household({
   };
 
   const growth = (t, s) => {
-    const n = arriving(rule(), t, s) * pace();
+    const hour = arriving(rule(), t, s),
+      n = hour.come * pace(),
+      born = hour.born * pace();
     if (t.barred > now())
       return `${plague?.(t) ? "Por la epidemia" : "Por la leva de muchachos"} no viene nadie hasta dentro de ${clockTag(t.barred)}.`;
     if (t.people + t.mouths >= t.room)
       return "Está lleno. Para que venga más gente, ampliá las casas.";
     return n
-      ? `${n === 1 ? "Llega una persona" : `Llegan ${fmt(n)} personas`} por hora mientras haya lugar y comida.`
+      ? `${n === 1 ? "Llega una persona" : `Llegan ${fmt(n)} personas`} por hora${born ? ` y ${births(born)}` : ""}, mientras haya lugar y comida.`
       : "No viene nadie más: no alcanza el alimento.";
   };
+  /** Children, by the hour or, where there are few women, by the day. */
+  const births = (n) => {
+    const day = n < 1,
+      many = Math.round(day ? n * 24 : n);
+    return `${many === 1 ? "nace un chico" : `nacen ${fmt(many)} chicos`}${day ? " por día" : ""}`;
+  };
+  /** What brings people, or keeps them away, and what to do about it. */
+  function calling(t, s) {
+    // Rounded one by one, so what is seen adds up.
+    const all = draws(rule(), t, s).map((n) => Math.round(n * 100)),
+      total = sum(all),
+      sign = (n) => (n ? `${n < 0 ? "−" : "+"}${Math.abs(n)} %` : "0 %");
+    const rows = [
+      [4, "Alimento de sobra", "Que entre bastante más de lo que se come."],
+      [5, "Tropa en el pueblo", "Soldados que lo cuiden, sin salir de ahí."],
+      [
+        3,
+        "Tu nombre en las ciudades",
+        "Comerciá con ellas y ayudalas. Atacarlas espanta.",
+      ],
+      [
+        0,
+        "Trato con la Iglesia",
+        "Visitas y limosnas. La leva de muchachos lo baja.",
+      ],
+      [1, "Capilla", "Dale un terreno a la Iglesia cuando te lo pida."],
+      [
+        2,
+        "Pueblos originarios",
+        "Regalos y tratados. Pelear con ellos espanta.",
+      ],
+    ];
+    return `<div class="draws"><div class="step total"><span>Qué trae gente<small>${total ? `Hoy crece ${total < 0 ? "más lento" : "más rápido"} de lo normal.` : "Hoy crece al ritmo normal."}</small></span><b class="${total < 0 ? "less" : total ? "more" : ""}">${sign(total)}</b></div>
+      ${rows
+        .map(([k, name, how]) => {
+          const n = all[k];
+          return `<div class="step"><span>${name}<small>${how}</small></span><b class="${n < 0 ? "less" : n ? "more" : ""}">${sign(n)}</b></div>`;
+        })
+        .join("")}
+      <p>También nacen chicos: cuantas más mujeres de 18 a 49 haya, más nacen. Y las casas dan lugar: un pueblo más grande crece más rápido.</p></div>`;
+  }
   /** Everybody by age, the women on one side and the men on the other. It is a
    * table with a bar behind each number, so it can also be read aloud. */
   function pyramid(t) {
@@ -242,8 +299,8 @@ export function household({
       ${row("Sin tarea", fmt(s.idle))}
       ${lacking(s)}
       <p>${able(t)}</p></section>
+      <section><h3>Crece</h3><p>${growth(t, s)}</p>${calling(t, s)}${roomier(t)}</section>
       ${pyramid(t)}
-      <p>${growth(t, s)}</p>${roomier(t)}
       <section><h3>Comen por hora</h3>
       <button class="line" data-good="${FOOD}">${tile(goods[FOOD])}<span>El pueblo${young ? "<small>Hasta los 13 años, media ración</small>" : ""}</span><b>${each(s.eaten.people)}</b></button>
       ${s.eaten.troops ? row("La tropa", each(s.eaten.troops)) : ""}</section>

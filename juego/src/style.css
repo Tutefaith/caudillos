@@ -2927,6 +2927,20 @@ kbd {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+/* What brings people to a place, or keeps them away */
+.draws .step span {
+  flex-shrink: 1;
+  max-width: none;
+}
+.draws .step b {
+  flex: none;
+}
+.draws .more {
+  color: #a5c26a;
+}
+.draws .less {
+  color: #e8b45c;
+}
 /* How many are hired for a kind of work */
 .hire {
   display: grid;

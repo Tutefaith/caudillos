@@ -12,6 +12,7 @@ const GROUPS: u64 = 10
 /// From the first to before the last of those who eat less, and of those who work.
 const YOUNG: u64 = 4
 const GROWN: u64 = 8
+const WOMEN: u64 = 6
 const LADS: u64 = 5
 const MEN: u64 = 7
 /// Out of a thousand people when nothing out of the ordinary has happened.
@@ -50,6 +51,17 @@ const STARVE: f64 = 0.005
 /// Hunger stops when there are this many left, or this part of the room.
 const ROOTED: f64 = 20.0
 const REMNANT: f64 = 0.2
+/// Children born in an hour for each woman of 18 to 49. A place that is full or
+/// has no more bread raises no more people than it had.
+const BIRTH: f64 = 0.03
+/// What makes a place grow faster or slower, as a part of the usual pace: how
+/// the Church gets on with its caudillo, a chapel, the nations, the name they
+/// have in the cities, the bread to spare and the soldiers who look after it.
+const DRAW: [f64; 6] = [0.15,0.10,0.15,0.20,0.15,0.10]
+/// Bread to spare, for what is eaten, and soldiers at home for each villager
+/// that people already find enough.
+const PLENTY: f64 = 0.5
+const SAFE: f64 = 0.2
 /// Real hours that those who were here before have to get used to all of this.
 const GRACE: f64 = 48.0
 /// Taking boys of 14 to 17: hours in which nobody comes to live there, and how
@@ -58,7 +70,21 @@ const SHUNNED: f64 = 48.0
 const GREEN: f64 = 2.0
 
 fn quarters(houses: f64, home: f64, works: f64) -> f64 { 4.0*housing(houses,home)+2.0*works }
-fn arrivals(room: f64) -> f64 { std.num.max(1.0,std.f64.floor(room*ARRIVE+0.5)) }
+fn arrivals(room: f64, draw: f64) -> f64 { std.num.max(1.0,std.f64.floor(room*ARRIVE*(1.0+draw)+0.5)) }
+/// What each thing adds to the pace, or takes from it. Of the Church it is
+/// what it thinks, of a chapel whether there is one, and the rest are measured
+/// against `base`: where the nation or the city began, what is eaten, or how
+/// many live there.
+fn draw(kind: f64, value: f64, base: f64) -> f64 {
+    if !(kind >= 0.0 && kind < 6.0) { return 0.0 }
+    let part: f64 = 0.0
+    if kind == 0.0 { part = (value-MIDDLE)/MIDDLE }
+    else if kind == 1.0 { part = if value > 0.0 { 1.0 } else { 0.0 } }
+    else if kind == 2.0 { part = (value-base)/50.0 }
+    else if kind == 3.0 { part = if value > base { (value-base)/(100.0-base) } else { (value-base)/std.num.max(1.0,base) } }
+    else if base > 0.0 { part = std.num.max(0.0,value/base/(if kind == 4.0 { PLENTY } else { SAFE })) }
+    DRAW[kind.to_u64()]*std.num.max(-1.0,std.num.min(1.0,part))
+}
 fn leaving(n: f64) -> f64 { std.num.max(1.0,std.f64.floor(n*LEAVE+0.5)) }
 fn remnant(room: f64) -> f64 { std.num.max(ROOTED,std.f64.floor(room*REMNANT)) }
 /// What is left of the harvest with some of the peons it needs.
@@ -107,7 +133,7 @@ fn dwellers(people: f64, soldiers: f64, g: u64) -> f64 {
 
 fn folk(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 82 { return quarters(a,b,c) }
-    if op == 83 { return arrivals(a) }
+    if op == 83 { return arrivals(a,b) }
     if op == 84 { return CREW*a }
     if op == 85 { return tended(a,b) }
     if op == 86 { return extra(a,b) }
@@ -127,6 +153,8 @@ fn folk(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 131 { return CHILD }
     if op == 132 { return UNPAID }
     if op == 133 { return RETURN }
+    if op == 134 { return draw(a,b,c) }
+    if op == 135 { return BIRTH*a }
     0.0
 }
 
@@ -160,6 +188,9 @@ const PATIENCE: u64 = 33
 /// settlers, who are not soldiers.
 const BARRED: u64 = 34
 const CARTS: u64 = 35
+/// What the name of the caudillo adds to the pace at which people come. The
+/// rest is in the place itself.
+const NAME: u64 = 36
 /// What it writes, besides bringing all of that up to date: what comes in, what
 /// is left after eating and paying, the hands at work, the peons that the works
 /// need, food for villagers and troops, gold for hands and troops, and who is
@@ -308,6 +339,26 @@ fn plenty(a: [f64], most: bool, room: f64) -> u64 {
     }
     k
 }
+/// What makes people come, all together.
+fn appeal(a: [f64]) -> f64 {
+    a[NAME]+draw(4.0,a[NET],a[EATEN]+a[EATEN+1])+draw(5.0,a[GUARD]+a[GUARD+1]+a[GUARD+2],a[PEOPLE])
+}
+/// Children are born where there is a place and bread for them, up to as many
+/// as is usual.
+fn births(mut a: [f64], room: f64, most: f64) {
+    a[DUE] += a[FOLK+WOMEN]*BIRTH
+    let left = most
+    while a[DUE] >= 1.0 && left >= 1.0 {
+        let girls = share(room,0,true)-a[FOLK]
+        let boys = share(room,1,true)-a[FOLK+1]
+        if girls < 1.0 && boys < 1.0 { break }
+        let g: u64 = if girls >= boys { 0 } else { 1 }
+        a[FOLK+g] += 1.0
+        a[DUE] -= 1.0
+        left -= 1.0
+    }
+    a[DUE] = std.num.min(1.0,a[DUE])
+}
 /// Some more come to live. Families bring as many men as is usual, but those
 /// whom the war took are only replaced little by little, by boys who grow up and
 /// men who come alone. So are the boys, if they were taken too.
@@ -316,7 +367,8 @@ fn settle_in(mut a: [f64]) {
     // Nobody comes where there would be no bread for them, unless they are
     // needed to make it.
     let bread = std.num.max(a[NEEDED]-a[ABLE],std.f64.floor(a[NET]/BREAD+DUST))
-    let more = std.num.max(0.0,std.num.min(std.num.min(arrivals(room),bread),room-a[PEOPLE]-a[MOUTHS]))
+    let most = std.num.max(0.0,std.num.min(bread,room-a[PEOPLE]-a[MOUTHS]))
+    let more = std.num.min(arrivals(room,appeal(a)),most)
     let places: f64 = 0.0
     for g in 0..GROUPS {
         a[DUE+g] = std.num.max(0.0,a[DUE+g])
@@ -353,6 +405,7 @@ fn settle_in(mut a: [f64]) {
         a[FOLK+k] += 1.0
         come -= 1.0
     }
+    births(mut a,room,most-more)
     everybody(mut a)
 }
 
@@ -483,7 +536,7 @@ test "Houses and works make room, and the works need peons" {
     assert tended(0.0,10.0) == 0.25 && tended(10.0,10.0) == 1.0 && tended(99.0,10.0) == 1.0
     assert tended(5.0,10.0) == 0.625 && tended(0.0,0.0) == 1.0
     assert extra(4.0,4.0) == 0.5 && extra(2.0,4.0) == 0.25 && extra(3.0,0.0) == 0.0
-    assert arrivals(22.0) == 1.0 && arrivals(100.0) == 4.0
+    assert arrivals(22.0,0.0) == 1.0 && arrivals(100.0,0.0) == 4.0
     assert leaving(3.0) == 1.0 && leaving(100.0) == 4.0
     assert wage(5.0) == 0.0 && wage(4.0) == 2.0*wage(2.0) && wage(0.0) < wage(1.0)
 }
@@ -550,6 +603,53 @@ test "People come until there is no more room, or no more bread" {
     b[HOURS] = 300.0
     live(mut b)
     assert b[NET] >= 0.0 && b[NET] < 1.0 && b[PEOPLE] > 100.0 && b[PEOPLE] < 200.0 && whole(b)
+}
+test "A good name, bread and soldiers bring people, and a bad one keeps them away" {
+    // Nobody is better or worse off for having just begun.
+    assert draw(0.0,MIDDLE,0.0) == 0.0 && draw(1.0,0.0,0.0) == 0.0
+    assert draw(2.0,-20.0,-20.0) == 0.0 && draw(3.0,10.0,10.0) == 0.0
+    assert draw(4.0,-9.0,30.0) == 0.0 && draw(5.0,0.0,30.0) == 0.0 && draw(5.0,9.0,0.0) == 0.0
+    let best: f64 = 0.0
+    for k in 0..6u64 {
+        best += DRAW[k]
+        assert draw(k.to_f64(),1000.0,1.0) == DRAW[k]
+        assert draw(k.to_f64(),-1000.0,1.0) >= 0.0-DRAW[k]
+    }
+    // It never doubles the pace, nor stops it.
+    assert best < 1.0 && DRAW[0]+DRAW[2]+DRAW[3] <= 0.5
+    assert arrivals(300.0,0.5) == 18.0 && arrivals(300.0,-0.5) == 6.0
+    // Nobody was born there, so all of them came.
+    let after: [f64; 3] = [0.0,0.0,0.0]
+    for n in 0..3u64 {
+        let a = hamlet(40.0,0.0)
+        a[GIVES] = 400.0
+        for g in 0..GROUPS { a[FOLK+g] = if g == MEN { 40.0 } else { 0.0 } }
+        a[NAME] = if n == 0 { -0.5 } else if n == 1 { 0.0 } else { 0.5 }
+        a[HOURS] = 1.0
+        live(mut a)
+        after[n] = a[PEOPLE]
+        assert whole(a)
+    }
+    assert after[0] < after[1] && after[1] < after[2]
+}
+test "The more women there are, the more children are born" {
+    let few = hamlet(60.0,0.0)
+    let many = hamlet(120.0,0.0)
+    few[GIVES] = 400.0
+    many[GIVES] = 400.0
+    few[ROOM] = 400.0
+    many[ROOM] = 400.0
+    few[HOURS] = 10.0
+    many[HOURS] = 10.0
+    live(mut few)
+    live(mut many)
+    // With the same room as many come from elsewhere: the rest are born there.
+    assert many[PEOPLE]-120.0 > few[PEOPLE]-60.0 && whole(few) && whole(many)
+    // It fills up with the usual people, not with children.
+    many[HOURS] = 200.0
+    live(mut many)
+    assert many[PEOPLE] == 400.0
+    for g in 0..GROUPS { assert many[FOLK+g] == share(400.0,g,true) }
 }
 test "The men whom the war took are missed for days, and then come back" {
     let a = hamlet(152.0,0.0)

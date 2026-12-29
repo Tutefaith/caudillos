@@ -62,6 +62,7 @@ import {
 import {
   crew,
   type Dependents,
+  type Draw,
   dwell,
   type Folk,
   families,
@@ -69,6 +70,7 @@ import {
   grace,
   green,
   headcount,
+  heard,
   joined,
   type Land,
   lads,
@@ -812,6 +814,7 @@ export class Mundo {
       write: (query, ...values) => {
         this.sql.exec(query, ...values);
       },
+      renamed: (owner, now) => this.renamed(owner, now),
     };
     this.peoples = new Peoples(host);
     this.church = new Church(host);
@@ -1514,6 +1517,36 @@ export class Mundo {
     return rule(37, this.happening("pozos", "town", town.id) ? 1 : 0);
   }
 
+  /** What is said of the caudillo of a place, for those who think of going. */
+  private draw({ id, owner }: Town, now: number): Draw {
+    return owner
+      ? [
+          rule(134, 0, this.church.faith(owner, now).value),
+          rule(134, 1, Number(this.church.helps(id, now))),
+          heard(2, this.peoples.opinions(owner, now)),
+          heard(3, this.commerce.opinions(owner, now)),
+        ]
+      : [0, 0, 0, 0];
+  }
+
+  /** Whether the towns of somebody are being brought up to date for that. */
+  private renaming = false;
+  /** Somebody is about to be thought of in another way. Whoever came until now
+   * came for their old name. */
+  private renamed(owner: string, now: number) {
+    if (this.renaming) {
+      return;
+    }
+    this.renaming = true;
+    try {
+      for (const town of this.townsOf(owner)) {
+        this.settle(town, now);
+      }
+    } finally {
+      this.renaming = false;
+    }
+  }
+
   /** Brings a settlement up to a moment: its stores, its people and whoever left
    * because there was nothing to pay them with. */
   private grow(town: Town, at: number) {
@@ -1522,7 +1555,15 @@ export class Mundo {
     const land = this.tilled(town, player);
     const barred = Math.max(town.barred, this.fortunes.barred(town.city));
     const calm = Math.max(town.calm, this.fortunes.calm(town.city));
-    const life = { ...land, ...dependents, barred, calm, gone: [0, 0, 0, 0] };
+    const draw = this.draw(town, at);
+    const life = {
+      ...land,
+      ...dependents,
+      barred,
+      calm,
+      draw,
+      gone: [0, 0, 0, 0],
+    };
     if (!player) {
       town.at = Math.max(town.at, at);
       return { ...life, rates: nothing() };
@@ -1539,6 +1580,7 @@ export class Mundo {
       hours: Math.max(0, at - town.at) / beat,
       levels: crops(town),
       limit: rule(4, town.levels[STORE]),
+      name: sum(draw),
       patience: (Math.max(calm, player.shield) - town.at) / beat,
       people: town.people,
       room: roomOf(town),

@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-5",
+    title: "Tu nombre trae gente",
+    items: [
+      {
+        title: "Por qué crece un pueblo",
+        text: "Hasta ahora contaban solo el lugar y la comida. Desde hoy llega más gente si te conocen bien en las ciudades, te llevás bien con la Iglesia y los pueblos originarios, tenés capilla, sobra el alimento y hay tropa cuidando. Atacar y ofender la espanta. Y nacen chicos: cuantas más mujeres, más nacen. Tocá la gente, arriba, y mirá cuánto suma cada cosa y cómo mejorarla. La idea salió del Discord.",
+        video: AT + "2026-12-29-5-gente.mp4",
+        poster: AT + "2026-12-29-5-gente.jpg",
+        alt: "Se toca la gente, arriba, y el panel muestra qué trae gente al pueblo: cuánto suman el alimento, la tropa, las ciudades y la Iglesia.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-3",
     title: "Escondé el panel y mirá más pueblo",
     items: [

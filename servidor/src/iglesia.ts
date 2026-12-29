@@ -195,6 +195,7 @@ export class Church {
     now: number,
     more: Partial<Faith> = {}
   ) {
+    this.host.renamed?.(owner, now);
     const before = this.faith(owner, now);
     const value = rule(142, before.value, DEED[kind]);
     const faith = { ...before, ...more, at: now, value };
@@ -271,9 +272,10 @@ export class Church {
   }
 
   remove(owner: string, town: number, now: number) {
+    // First what they think, so its town grows with the chapel until now.
+    this.deed(owner, "remove", now);
     this.chapels().delete(town);
     this.host.write("DELETE FROM chapel WHERE town=?", town);
-    this.deed(owner, "remove", now);
   }
 
   stands(town: number, now: number) {

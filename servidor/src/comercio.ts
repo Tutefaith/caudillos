@@ -236,6 +236,14 @@ export class Commerce<T extends Market> {
     return this.fame(owner, city, now).value;
   }
 
+  /** How each city that knows somebody thinks of them, and where it began. */
+  opinions(owner: string, now: number) {
+    return [...this.famous(owner).keys()].map((city) => ({
+      base: rule(202),
+      value: this.value(owner, city, now),
+    }));
+  }
+
   private keep(fame: Fame) {
     const { aid, at, city, owner, peak, room, value } = fame;
     // What a house has made until now was made at the old pace.
@@ -262,6 +270,7 @@ export class Commerce<T extends Market> {
     if (this.over(now)) {
       return 0;
     }
+    this.world.renamed?.(owner, now);
     const fame = this.fame(owner, city, now);
     const more = rule(208, fame.value, units, fame.room);
     const value = fame.value + more;
@@ -300,6 +309,7 @@ export class Commerce<T extends Market> {
   }
 
   private harm(owner: string, city: number, kind: number, now: number) {
+    this.world.renamed?.(owner, now);
     const fame = this.fame(owner, city, now);
     const value = Math.max(0, fame.value - rule(210, kind));
     // Whoever attacks a city starts again. A plundered town is forgiven.

@@ -279,6 +279,43 @@ test("Boys are the last resort, and nobody under fourteen", async (t) => {
   assert.ok(later.folk[MEN] > 0 && later.folk[LADS] >= 2);
 });
 
+test("People come sooner to whoever has a good name", async (t) => {
+  // Two caudillos with the same town, one loved by the Church and one not.
+  const { ask, edit, look } = await open(t, [row(1, 0), row(2, 1)]);
+  const now = Date.now();
+  const few = usual(60, 16);
+  const hours = 3;
+  const away = `UPDATE town SET at=${now - hours * HOUR}, calm=0, res='${JSON.stringify(PLENTY)}'`;
+  await edit(
+    settle(few, "id IN (1,2)"),
+    away,
+    ["INSERT INTO faith VALUES (?,?,?,0,0)", ["persona-0", 100, now]],
+    ["INSERT INTO faith VALUES (?,?,?,0,0)", ["persona-1", 0, now]]
+  );
+  const [loved] = (await look()).towns;
+  const [feared] = (await look(1)).towns;
+  assert.deepEqual(loved.draw, [rule(134, 0, 100), 0, 0, 0]);
+  assert.deepEqual(feared.draw, [rule(134, 0, 0), 0, 0, 0]);
+  assert.ok(loved.people > feared.people && feared.people > 60);
+  assert.equal(sum(loved.folk.slice(0, 10)), loved.people);
+
+  // Losing that name does not send away those who had come for it.
+  const blessed = [
+    settle(few),
+    `${away} WHERE id=1`,
+    ["INSERT OR REPLACE INTO chapel VALUES (1,?,1,0,1)", ["persona-0"]],
+  ];
+  await edit(...blessed);
+  const [chapel] = (await look()).towns;
+  assert.ok(chapel.draw[1] > 0 && chapel.people > loved.people);
+  await edit(...blessed);
+  const [without] = (await ask({ op: "iglesia", que: "quitar", town: 1 }))
+    .towns;
+  assert.equal(without.draw[1], 0);
+  assert.ok(without.draw[0] < chapel.draw[0]);
+  assert.equal(without.people, chapel.people);
+});
+
 test("Whoever works is paid, and hired hands get more out of a work", async (t) => {
   const { ask, edit } = await open(t, [
     row(1, 0, {
