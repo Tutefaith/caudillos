@@ -330,7 +330,7 @@ interface Player {
 async function profile(env: Bindings, user: Player, load = false) {
   const [row, worlds, keepsakes] = await Promise.all([
     env.DOMINIOS_DB.prepare(
-      'SELECT revision, snapshot, caudillo, caudillo_revision, EXISTS(SELECT 1 FROM staff WHERE staff.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors, (SELECT COUNT(*) FROM guest WHERE host_id=player.user_id AND played IS NOT NULL) AS brought FROM player WHERE user_id = ?'
+      'SELECT revision, snapshot, caudillo, caudillo_revision, skill_at, EXISTS(SELECT 1 FROM staff WHERE staff.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors, (SELECT COUNT(*) FROM guest WHERE host_id=player.user_id AND played IS NOT NULL) AS brought FROM player WHERE user_id = ?'
     )
       .bind(user.id)
       .first<{
@@ -338,6 +338,7 @@ async function profile(env: Bindings, user: Player, load = false) {
         snapshot: string | null;
         caudillo: string | null;
         caudillo_revision: number;
+        skill_at: number;
         staff: number;
         doors: string | null;
         brought: number;
@@ -352,6 +353,8 @@ async function profile(env: Bindings, user: Player, load = false) {
     revision: row?.revision ?? 0,
     caudillo: row?.caudillo ? JSON.parse(row.caudillo) : null,
     caudilloRevision: row?.caudillo_revision ?? 0,
+    // Until when whoever has a town keeps their skill.
+    skillUntil: row?.skill_at ? row.skill_at + SKILL_REST : 0,
     saved: save
       ? { civ: save.civ, map: save.map, seconds: save.data[1] }
       : null,
@@ -545,6 +548,33 @@ function readLeader(value?: Caudillo): Caudillo | null {
   return { first, last, story, faction, portrait, emblem, skill };
 }
 
+/** With a town, the skill changes once in this time. */
+const SKILL_REST = 7 * 86_400_000;
+const dayName = (time: number) =>
+  new Date(time).toLocaleDateString("es-AR", {
+    day: "numeric",
+    month: "long",
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+const governs = async (env: Bindings, id: string) => {
+  const all = await Promise.all(
+    (await opened(env)).map((realm) =>
+      world<{ settled: boolean }>(env, "bando", { id }, realm)
+    )
+  );
+  return all.some((there) => there.settled);
+};
+/** When the skill was last changed, if this changes it and it is not free. */
+async function retrain(env: Bindings, id: string, skill: number) {
+  const row = await env.DOMINIOS_DB.prepare(
+    "SELECT json_extract(caudillo,'$.skill') AS skill, skill_at FROM player WHERE user_id=?"
+  )
+    .bind(id)
+    .first<{ skill: number | null; skill_at: number }>();
+  const changes = row && row.skill !== null && row.skill !== skill;
+  return changes && (await governs(env, id)) ? row.skill_at : null;
+}
+
 async function saveLeader(env: Bindings, input: Command, user: Player) {
   const leader = readLeader(input.caudillo);
   const revision = input.caudilloRevision;
@@ -558,10 +588,18 @@ async function saveLeader(env: Bindings, input: Command, user: Player) {
       "Revisá los datos del caudillo. Usá letras para el nombre y el apellido."
     );
   }
+  const now = Date.now();
+  const last = await retrain(env, user.id, leader.skill);
+  if (last && now < last + SKILL_REST) {
+    return error(
+      `Con un pueblo fundado, la habilidad se cambia una vez cada 7 días. Podés volver a cambiarla el ${dayName(last + SKILL_REST)}.`,
+      409
+    );
+  }
   const row = await env.DOMINIOS_DB.prepare(
-    "UPDATE player SET caudillo=?, caudillo_revision=caudillo_revision+1 WHERE user_id=? AND caudillo_revision=? RETURNING caudillo_revision"
+    "UPDATE player SET caudillo=?1, caudillo_revision=caudillo_revision+1, skill_at=COALESCE(?4,skill_at) WHERE user_id=?2 AND caudillo_revision=?3 RETURNING caudillo_revision"
   )
-    .bind(JSON.stringify(leader), user.id, revision)
+    .bind(JSON.stringify(leader), user.id, revision, last === null ? null : now)
     .first();
   if (!row) {
     return error(
@@ -722,7 +760,8 @@ async function follow(
       .bind(order.faction, id)
       .run();
   }
-  if (order?.op === "bando") {
+  // The room of a faction opens with the first town.
+  if (order?.op === "bando" || order?.op === "fundacion") {
     await changeRooms(env, id);
   }
 }
@@ -1107,7 +1146,10 @@ async function greet(request: Request, env: Bindings, url: URL) {
   }
   const seat = await seatOf(env, session.user);
   const version = url.searchParams.get("version") ?? "";
-  return seat ? { seat, version } : error("Creá tu caudillo para entrar.");
+  const born = new Date(session.user.createdAt).getTime();
+  return seat
+    ? { born, seat, version }
+    : error("Creá tu caudillo para entrar.");
 }
 function connect(
   rooms: DurableObjectNamespace,
@@ -1139,6 +1181,7 @@ async function enterChat(request: Request, env: Bindings, url: URL) {
     : talkIn(
         env,
         guest.seat,
+        guest.born,
         await realmOf(env, url.searchParams.get("mundo"))
       );
 }
@@ -1147,23 +1190,20 @@ async function enterChat(request: Request, env: Bindings, url: URL) {
 async function talkIn(
   env: Bindings,
   seat: NonNullable<Awaited<ReturnType<typeof seatOf>>>,
+  born: number,
   realm?: Realm
 ) {
   if (!realm) {
     return error("Ese mundo todavía no abrió.", 409);
   }
   const at = roomsOf(realm);
-  const { faction } = elective(realm)
-    ? await world<{ faction: number | null }>(
-        env,
-        "bando",
-        { id: seat.id },
-        realm
-      )
-    : { faction: null };
+  const { faction, settled } = await world<{
+    faction: number | null;
+    settled: boolean;
+  }>(env, "bando", { id: seat.id }, realm);
   const caudillo = {
     ...seat.caudillo,
-    faction: faction ?? seat.caudillo.faction,
+    faction: (elective(realm) ? faction : null) ?? seat.caudillo.faction,
   };
   // Nobody stays out of the chat because of this.
   const brought = await broughtBy(env.DOMINIOS_DB, seat.id).catch(() => 0);
@@ -1171,7 +1211,7 @@ async function talkIn(
     env.DOMINIOS_CHARLA,
     chatRoom,
     {},
-    { ...seat, at, brought, caudillo }
+    { ...seat, at, born, brought, caudillo, settled }
   );
 }
 

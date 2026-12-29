@@ -49,7 +49,8 @@ export const banner = (faction) => shield(faction, [1, 0, 0, 2, 3][faction]);
 
 /** `side` is the faction in the world on screen, once it cannot be changed from
  * here: they already have a town, or it is chosen when arriving there. `host` is
- * whoever invited them, whose faction is offered first. */
+ * whoever invited them, whose faction is offered first. With a town, `settled`,
+ * the skill changes once a week. */
 export function editLeader({
   accounts,
   modal,
@@ -58,6 +59,7 @@ export function editLeader({
   done,
   side,
   host,
+  settled,
 }) {
   const existing = accounts.player.caudillo;
   const draft = existing
@@ -71,7 +73,9 @@ export function editLeader({
         skill: 1,
         faction: host?.faction ?? 2,
       };
-  const revision = accounts.player.caudilloRevision;
+  const revision = accounts.player.caudilloRevision,
+    until = accounts.player.skillUntil,
+    resting = settled && Date.now() < until;
   const choices = [2, 3, 4, 0, 1];
   function factions() {
     modal(
@@ -119,11 +123,12 @@ export function editLeader({
         <section>
           <div class="personal">${["Nombre", "Apellido"].map((label, i) => `<label>${label}<input required maxlength="28" autocomplete="off" name="${i ? "last" : "first"}" placeholder="${i ? "Sosa" : "Cruz"}"></label>`).join("")}</div>
           <label>Historia opcional<textarea rows="2" name="story" maxlength="280" placeholder="¿De dónde venís y por qué peleás?"></textarea></label>
-          <label for="skill">Habilidad</label><select name="skill" id="skill">${skills
+          <label for="skill">Habilidad</label><select name="skill" id="skill" ${resting ? "disabled" : ""}>${skills
             .slice(1)
             .map(([skill], i) => `<option value="${i + 1}">${skill}</option>`)
             .join("")}</select>
           <div id="talent" aria-live="polite"></div>
+          ${settled ? `<small>${resting ? `Podés cambiar la habilidad de nuevo el ${new Date(until).toLocaleDateString("es-AR", { day: "numeric", month: "long" })}.` : "Con un pueblo fundado, la habilidad se cambia una vez cada 7 días."}</small>` : ""}
           <div class="emblems">Escudo ${motifs.map((title, i) => `<button type="button" title="${title}" aria-label="${title}" data-emblem="${i}">${shield(side ?? draft.faction, i)}</button>`).join("")}</div>
         </section>
       </div>

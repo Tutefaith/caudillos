@@ -13,7 +13,7 @@ const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 test("The world of Caudillos on the compiled worker", async (t) => {
   const way = await ways();
-  const { mf } = await site(
+  const { db, mf } = await site(
     t,
     { DOMINIOS_PRISA: String(HASTE), DOMINIOS_SUERTE: "calma" },
     5000
@@ -167,7 +167,17 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.ok(state.shield > state.now);
   await ana.ask({ op: "fundacion", province: 3, name: "Otra" }, "Ya tenés");
   assert.equal((await ana.lead({ faction: 0 }, 1)).res.status, 409);
+  // The first change of skill is free. The next one waits seven days, and does
+  // not get in the way of the rest.
   assert.equal((await ana.lead({ skill: 2 }, 1)).res.status, 200);
+  const soon = await ana.lead({ skill: 3 }, 2);
+  assert.equal(soon.res.status, 409);
+  assert.ok(soon.data.error.includes("una vez cada 7 días"));
+  assert.equal((await ana.lead({ skill: 2 }, 2)).res.status, 200);
+  await db.exec("UPDATE player SET skill_at=skill_at-604800000");
+  assert.equal((await ana.lead({ skill: 3 }, 3)).res.status, 200);
+  await db.exec("UPDATE player SET skill_at=1");
+  assert.equal((await ana.lead({ skill: 2 }, 4)).res.status, 200);
 
   // Newcomers are safe for a while. Checked at once: here it lasts seconds.
   state = await blas.ask({ op: "fundacion", province: 3, name: "Villa Blas" });

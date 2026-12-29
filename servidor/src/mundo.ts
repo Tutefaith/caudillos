@@ -966,7 +966,10 @@ export class Mundo {
       case "cartel":
         return this.sign(now);
       case "bando":
-        return { faction: this.player(body.id)?.leader.faction ?? null };
+        return {
+          faction: this.player(body.id)?.leader.faction ?? null,
+          settled: this.townsOf(body.id).length > 0,
+        };
       case "salir":
         return this.distrust(body.id);
       case "entrar":

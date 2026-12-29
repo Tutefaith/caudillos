@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { prepare } from "../src/charla.ts";
-import { answered, heard, said, warned } from "./plaza.mjs";
+import { answered, heard, plaza, said, warned } from "./plaza.mjs";
 import { listen, origin, site } from "./site.mjs";
 
 /** A site with a way to register people and to open their chat. */
@@ -40,7 +40,14 @@ async function town(t) {
     const hello = await seat.next((m) => m.t === "hola");
     return { ...seat, hello };
   };
-  const join = async (name, faction) => {
+  /** The first town of somebody, which opens the room of their faction. */
+  const found = (who) =>
+    call(
+      "mundo",
+      { order: { name: "Posta", op: "fundacion", province: 5 } },
+      who
+    );
+  const join = async (name, faction, settled = true) => {
     const password = randomBytes(18).toString("hex");
     const { cookie } = await call("register", { name, password });
     const who = { cookie, name, password };
@@ -54,13 +61,22 @@ async function town(t) {
       story: "",
     };
     await call("caudillo", { caudillo, caudilloRevision: 0 }, who);
+    if (settled) {
+      await found(who);
+    }
     return who;
   };
-  return { call, db, door, enter, join, mf };
+  /** As if everybody had come to the game that many days ago. */
+  const since = (days) =>
+    db
+      .prepare('UPDATE "user" SET "createdAt"=?')
+      .bind(new Date(Date.now() - days * 86_400_000).toISOString())
+      .run();
+  return { call, db, door, enter, found, join, mf, since };
 }
 
 test("Players talk, choose whom to hear and the staff keeps order", async (t) => {
-  const { call, db, door, enter, join, mf } = await town(t);
+  const { call, db, door, enter, join, mf, since } = await town(t);
   assert.equal((await door(undefined)).status, 401);
   const people = await Promise.all([
     join("Rosario", 1),
@@ -70,6 +86,7 @@ test("Players talk, choose whom to hear and the staff keeps order", async (t) =>
     join("Gobierno", 0),
   ]);
   const [rosario, benicio, lautaro, clemente, owner] = people;
+  await since(4);
   assert.equal((await door(rosario, "https://otro.example")).status, 403);
   const [ro, be, la] = await Promise.all(
     [rosario, benicio, lautaro].map(enter)
@@ -508,20 +525,50 @@ test("What was said before threads existed is still there", () => {
   );
 });
 
-test("Whoever changes sides leaves the rooms of the old one", async (t) => {
-  const { call, enter, join } = await town(t);
-  const [ana, berta] = await Promise.all([join("Anahi", 1), join("Berta", 1)]);
+test("The room of a faction opens with the first town", async (t) => {
+  const { enter, found, join } = await town(t);
+  const [ana, berta] = await Promise.all([
+    join("Anahi", 1, false),
+    join("Berta", 1),
+  ]);
   const [an, be] = await Promise.all([ana, berta].map(enter));
+  assert.deepEqual(
+    an.hello.rooms.map((r) => r.room),
+    ["mundo"]
+  );
+  be.send({ t: "decir", room: "faccion", text: "@Anahi, en el vado" });
+  const { message } = await be.next(heard("@Anahi, en el vado"));
+  an.send({ t: "decir", room: "faccion", text: "¿A qué hora?" });
+  await an.next(warned("cuando fundás tu primer pueblo"));
+  for (const order of [
+    { t: "abrir", id: message.id },
+    { t: "decir", thread: message.id, text: "¿A qué hora?" },
+    { t: "denunciar", id: message.id, why: "spam" },
+  ]) {
+    an.send(order);
+    await an.next(warned("ya no está"));
+  }
+  // Coming back does not tell it either, not even that they were named.
+  const before = await enter(ana);
+  assert.equal(JSON.stringify(before.hello).includes("vado"), false);
+  await assert.rejects(an.next(heard("@Anahi, en el vado"), 300));
+
+  // The page that was open is closed, and comes back with the room.
+  await found(ana);
+  const now = await enter(ana);
+  assert.deepEqual(said(now.hello, "faccion"), ["@Anahi, en el vado"]);
+  now.send({ t: "decir", room: "faccion", text: "Llegué" });
+  await be.next(heard("Llegué"));
+});
+
+test("Whoever changes sides leaves the rooms of the old one", async (t) => {
+  const { ask, enter } = await plaza(t);
+  const [an, be] = [await enter("Anahi", 1), await enter("Berta", 1)];
   be.send({ t: "decir", room: "faccion", text: "Nos vemos en el vado" });
   await an.next(heard("Nos vemos en el vado"));
 
-  const { caudillo } = await call("session", {}, ana);
-  await call(
-    "caudillo",
-    { caudillo: { ...caudillo, faction: 3 }, caudilloRevision: 1 },
-    ana
-  );
   // The page that was open hears and says nothing more.
+  await ask("mudar", { id: an.id });
   be.send({ t: "decir", room: "faccion", text: "Mejor en la posta" });
   await be.next(heard("Mejor en la posta"));
   await assert.rejects(an.next(heard("Mejor en la posta"), 400));
@@ -530,13 +577,36 @@ test("Whoever changes sides leaves the rooms of the old one", async (t) => {
   } catch {
     // It is already closed.
   }
-  const now = await enter(ana);
+  const now = await enter("Anahi", 3);
   assert.deepEqual(said(now.hello, "faccion"), []);
   now.send({ t: "decir", room: "faccion", text: "Llegué" });
   await now.next(heard("Llegué"));
-  const other = await enter(berta);
+  const other = await enter("Berta", 1);
   assert.deepEqual(said(other.hello, "faccion"), [
     "Nos vemos en el vado",
     "Mejor en la posta",
   ]);
+});
+
+test("Accounts made for it do not hide what others say", async (t) => {
+  const { enter } = await plaza(t);
+  const fresh = { born: Date.now() - 86_400_000 };
+  const ro = await enter("Rosario");
+  ro.send({ t: "decir", room: "mundo", text: "Vendo caballos" });
+  const { id } = (await ro.next(heard("Vendo caballos"))).message;
+  const report = async (name, more) => {
+    const seat = await enter(name, 1, "", more);
+    seat.send({ t: "denunciar", id, why: "spam" });
+    await seat.next((m) => m.t === "aviso");
+  };
+  const gone = (m) => m.t === "borrado" && m.id === id;
+  // Without a town, or too new: the staff reads them, and that is all.
+  await report("Uno", fresh);
+  await report("Dos", fresh);
+  await report("Tres", { settled: false });
+  await report("Cuatro");
+  await report("Cinco");
+  await assert.rejects(ro.next(gone, 300));
+  await report("Seis");
+  await ro.next(gone);
 });

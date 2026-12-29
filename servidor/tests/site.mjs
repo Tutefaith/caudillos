@@ -82,10 +82,11 @@ export function listen(res, patience = 5000) {
   socket.accept();
   const next = (want, most = patience) =>
     new Promise((resolve, reject) => {
-      const timeout = setTimeout(
-        () => reject(new Error(`Missing ${want}`)),
-        most
-      );
+      const timeout = setTimeout(() => {
+        // What comes later is for whoever asks later.
+        waiting.splice(waiting.indexOf(check), 1);
+        reject(new Error(`Missing ${want}`));
+      }, most);
       const check = () => {
         const n = inbox.findIndex(want);
         if (n >= 0) {
