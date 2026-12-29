@@ -95,7 +95,9 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Los animales comen primero el pasto de la tierra del pueblo; las chacras y sobre todo las vaquerías dan más, y una sequía lo baja. Los que no tienen pasto comen 2 de alimento por hora cada uno. Si falta comida dejan de criar y se pierden un 2 % por hora.
 - Con menos de 5 caballos y pasto libre, la gente amansa un caballo cimarrón cada 12 horas, aunque no haya establo.
 - En una batalla, el que gana se queda con la mitad de los caballos de los caídos. También se pueden faenar animales: 10 de cueros y 10 de alimento cada uno.
-- Los pueblos que ya existían el 29 de diciembre recibieron una tropilla de regalo. Los jinetes de antes siguen con su caballo. No se pueden mandar animales solos de un pueblo a otro ni venderlos: los caballos pasan si la tropa va montada a ese pueblo.
+- Los pueblos que ya existían el 29 de diciembre recibieron una tropilla de regalo. Los jinetes de antes siguen con su caballo. En Tucumán, Salta, Catamarca y La Rioja, por cada dos mulas que nacen, nace una más.
+- Vender y mandar caballos y mulas: desde el mercado. En Mandar van a otro pueblo tuyo; en Tratos se venden a otro jugador, desde el mercado 3, y llegan tres veces más lejos que los recursos. Para la regla del doble, un caballo cuenta como 60 y una mula como 150. Van caminando: no ocupan carretas. Si hay peaje, se paga en oro. Los envíos programados no llevan animales, y las yeguas no se venden.
+- Comprar en ciudades: Corrientes vende caballos (de 172 a 131 de oro) y Salta vende mulas (de 429 a 327), hasta 10 por día a cada uno; cuanta más reputación, más barato. Potosí compra mulas (de 105 a 138) y caballos (de 42 a 55). Con otro jugador siempre conviene más. Está en la ficha de cada ciudad y en Mercado, Ciudades.
 
 # Atacar y defender
 
@@ -181,7 +183,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Esconder tropa en los bosques. Alianzas entre jugadores, tropa de apoyo para amigos y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Esconder tropa en los bosques. Productos propios de cada región, como yerba, ponchos o pólvora (caballos y mulas sí se venden). Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
 
 # El Discord
 

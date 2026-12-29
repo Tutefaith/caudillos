@@ -142,7 +142,8 @@ export function stable({ draft, fmt, market, pace, rule, sums, tile }) {
   }
   /** Where they are sold, and what the land gives. */
   function deals(t) {
-    const known = renown(rule(), t.x, t.y);
+    // The first town has the same grass everywhere, so only mules are told.
+    const known = rule()(339, t.x, t.y) ? renown(rule(), t.x, t.y) : "";
     return `${known ? `<p>${known}</p>` : ""}${
       market(t)
         ? '<button class="quiet" data-drover>Vender o comprar animales</button>'

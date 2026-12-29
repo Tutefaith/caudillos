@@ -1919,10 +1919,10 @@ export function realm({
     return `<div class="offer"><h3>${safe(o.name)}</h3>
       <small>De ${safe(o.user)}, ${civs[o.faction][0]}. ${o.to === t.id ? "Te lo propone a vos." : o.to === KIN ? "Es solo para tu facción." : ""}</small>
       <div class="swapped"><div><small>Recibís</small>${loot(only(o.give, o.given))}</div><div><small>Das</small>${priceTag(t, only(o.ask, o.asked))}</div></div>
-      <small>Las carretas tardan ${span(drive(o))}. Vence en ${clockTag(o.until)}</small>
+      <small>${isBeast(o.give) ? "Tardan" : "Las carretas tardan"} ${span(drive(o))}. Vence en ${clockTag(o.until)}</small>
       ${stop || note ? `<p class="why">${stop || note}</p>` : ""}
       <button class="go" data-accept="${o.id}" ${stop ? "disabled" : ""}>Aceptar</button>
-      ${o.x === null ? "<small>Todavía no sabés dónde queda. Las carretas van con sus baqueanos.</small>" : `<button class="quiet" data-go="${o.x},${o.y}">Ver en el mapa</button>`}</div>`;
+      ${o.x === null ? "<small>Todavía no sabés dónde queda. Van con sus baqueanos.</small>" : `<button class="quiet" data-go="${o.x},${o.y}">Ver en el mapa</button>`}</div>`;
   }
   const pledge = (o) =>
     `<div class="line pledge"><span>${amountOf(o.give, o.given)} por ${amountOf(o.ask, o.asked)}<small>${o.to === KIN ? "Solo para tu facción" : o.to ? `Para ${safe(country.towns.find((c) => c[0] === o.to)?.[5] ?? "un pueblo")}` : "Para cualquiera"}. Vence en ${clockTag(o.until)}</small></span><button class="quiet" data-withdraw="${o.id}">Retirar</button></div>`;
@@ -1947,12 +1947,18 @@ export function realm({
   /** What is being offered. It starts with what the town has most and least of. */
   function terms(t) {
     const order = each((r) => r).sort((a, b) => has(t, b) - has(t, a));
-    return {
-      give: (draft.ogive ??= order[0]),
-      given: draft.ogiven ?? 100,
-      ask: (draft.oask ??= order.at(-1)),
-      asked: draft.oasked ?? 100,
-    };
+    const give = (draft.ogive ??= order[0]),
+      ask = (draft.oask ??= order.at(-1)),
+      herd = isBeast(give) || isBeast(ask);
+    // With animals it starts with one, for what it is worth.
+    const given =
+      draft.ogiven ??
+      (herd && !isBeast(give) ? rule(331, ask) : herd ? 1 : 100);
+    const fair = Math.max(
+      1,
+      Math.round((given * rule(331, give)) / rule(331, ask)),
+    );
+    return { give, given, ask, asked: draft.oasked ?? (herd ? fair : 100) };
   }
   /** The animal that a town has the most of. */
   const finest = (t) => (has(t, HORSE) > has(t, MULE) ? HORSE : MULE);
@@ -3422,7 +3428,7 @@ export function realm({
       look({ site: SHOP });
       draft.counter = "tratos";
       draft.oto = Number(d.to ?? 0);
-      if ("herd" in d) draft.ogive = finest(town());
+      if ("herd" in d) [draft.ogive, draft.oask] = [finest(town()), GOLD];
       show();
       // Whoever came to propose something finds the form at once.
       if (d.to)
@@ -3432,7 +3438,7 @@ export function realm({
     } else if ("drover" in d) {
       look({ site: SHOP });
       draft.counter = t.levels[SHOP] < OPENS ? "ciudades" : "tratos";
-      draft.ogive = finest(t);
+      [draft.ogive, draft.oask] = [finest(t), GOLD];
       show();
       board
         .querySelector("[data-form=ofrecer]")
