@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-18",
+    title: "La herrería",
+    items: [
+      {
+        title: "Tus vecinos salen a defender el pueblo",
+        text: "Hay un edificio nuevo, la herrería, que se abre con la comandancia en nivel 2. Ahí forjás lanzas, cinco por nivel. Cuando atacan el pueblo, cada hombre que está en casa toma una y pelea al lado de tu tropa, estés o no conectado. No cobran y siguen trabajando, pero valen la mitad que un lancero y no marchan. De los que caen, la mitad muere y la otra vuelve herida. Si preferís que se queden en su casa, lo elegís ahí mismo. La idea salió del Discord.",
+        video: AT + "2026-12-29-18-herreria.mp4",
+        poster: AT + "2026-12-29-18-herreria.jpg",
+        alt: "En el pueblo, el herrero trabaja en la fragua con humo en la chimenea. Se abre la herrería, se piden cinco lanzas y quedan en la fragua con su reloj.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-17",
     title: "Sin ruido de fondo",
     items: [
