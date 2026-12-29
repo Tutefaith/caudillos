@@ -806,42 +806,42 @@ td {
   }
 }
 
-/* Reports from the chat */
-#reports h3 {
+/* Reports from the chat, and what players tell the team */
+:is(#reports, #notes) h3 {
   margin-top: 0;
 }
-#reports h3 b {
+:is(#reports, #notes) h3 b {
   padding: 1px 7px;
   border-radius: 9px;
   background: #d2452f;
   font-size: 12px;
 }
-#reports article {
+:is(#reports, #notes) article {
   display: grid;
   gap: 6px;
   margin-bottom: 2px;
   padding: 12px;
   background: var(--hueco);
 }
-#reports p {
+:is(#reports, #notes) p {
   overflow-wrap: anywhere;
 }
-#reports .before {
+:is(#reports, #notes) .before {
   padding-left: 10px;
   border-left: 1px solid var(--linea);
   color: var(--apagado);
   font-size: 13px;
 }
-#reports .said {
+:is(#reports, #notes) .said {
   font-size: 16px;
 }
-#reports .acts {
+:is(#reports, #notes) .acts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-#reports .acts span {
+:is(#reports, #notes) .acts span {
   margin-left: 12px;
   color: var(--apagado);
   font-size: 13px;

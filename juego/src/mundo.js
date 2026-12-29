@@ -454,6 +454,10 @@ export function realm({
       notice,
       faction: () => me().faction,
       help,
+      team: {
+        name: () => `${me().first} ${me().last}`,
+        send: accounts.tell,
+      },
     });
   plots.innerHTML =
     PLACED.map((n) => `<button data-site="${n}"></button>`).join("") +
