@@ -355,6 +355,79 @@ test("News of an army come with a chasqui or with the army", async (t) => {
   assert.ok(at(state, lone)[9] < second, "but it was before");
 });
 
+test("A chasqui only rides by himself with something new", async (t) => {
+  const [a, b, c] = row(0, 25, 50);
+  const lone = [b[0], b[1] + 1];
+  const { ask, edit, wait } = await open(t, {
+    factions: [2, 3, 2],
+    haste: 3000,
+    riders: 1,
+    rows: [town(1, 0, a), town(2, 0, c), town(3, 1, lone)],
+  });
+  /** Hours go by, and maybe something changes. */
+  const later = (...changes) =>
+    edit([
+      ...changes,
+      [
+        "UPDATE known SET data=json_set(data, ?1, json_extract(data, ?1)-36e5) WHERE owner='persona-0'",
+        [`$.towns."${lone}".at`],
+      ],
+    ]);
+  /** Somebody goes from one town to the other: whether a chasqui left them,
+   * and what is known in the end. */
+  const trip = async (order) => {
+    let rode = false;
+    const { now } = await ask(0, { play: false, town: 1, ...order });
+    const state = await wait(0, (s) => {
+      rode ||= s.rides.length > 0 || s.riders < 1;
+      return !s.marches.some((m) => m.x === c[0] && m.y === c[1]);
+    });
+    const seen = at(state, lone);
+    assert.ok(seen[9] > now, "the date is of this trip");
+    return { rode, seen };
+  };
+  const army = {
+    hero: false,
+    kind: "refuerzo",
+    op: "marchar",
+    troops: [5, 0, 0],
+    x: c[0],
+    y: c[1],
+  };
+  const carts = { goods: [0, 100, 0, 0, 0], op: "enviar", to: 2 };
+  await edit(["DELETE FROM known"]);
+  assert.equal((await trip(army)).rode, true, "nobody knew that place");
+  await later();
+  assert.equal((await trip(army)).rode, false, "it is the same as before");
+  await later();
+  assert.equal((await trip(carts)).rode, false, "also for the carts");
+
+  // A town that grows is not worth a ride, but it is told on arrival.
+  await later(
+    "UPDATE town SET levels='[4,2,2,2,2,0,0,0,0,3,0,0,0,0,0,0,0]' WHERE id=3"
+  );
+  const grown = await trip(army);
+  assert.equal(grown.rode, false);
+  assert.equal(grown.seen[7], 15);
+
+  // Another owner is.
+  await later("UPDATE town SET owner='persona-2' WHERE id=3");
+  const taken = await trip(army);
+  assert.equal(taken.rode, true);
+  assert.equal(taken.seen[6], "Persona2");
+
+  // And so is an empty place.
+  await later("DELETE FROM town WHERE id=3");
+  let rode = false;
+  await ask(0, { ...army, play: false, town: 1 });
+  const state = await wait(0, (s) => {
+    rode ||= s.rides.length > 0;
+    return !s.marches.length;
+  });
+  assert.equal(rode, true);
+  assert.equal(at(state, lone), undefined);
+});
+
 test("A mangrullo sees while its people eat", async (t) => {
   const [a, b] = row(0, 20);
   // Any place with nobody and no bandits will do.

@@ -62,6 +62,8 @@ export interface Memory extends Sightings {
 export type Eye = [x: number, y: number, far: number];
 
 const MOST = 500;
+/** Where the size of a place is. */
+const SIZE = 7;
 export const nothingKnown = (): Memory => ({ news: [], posts: {}, towns: {} });
 export const cellOf = (x: number, y: number) => `${x},${y}`;
 export const sees = (eyes: Eye[], x: number, y: number) =>
@@ -152,4 +154,58 @@ export function hear(mind: Memory, now: number) {
     }
   }
   return true;
+}
+
+/** Whether some news are worth a ride: a place that nobody knew, that is not
+ * there any more, or that changed in something that matters. How much a town
+ * grew can wait, and so can whatever is in sight from home or is already on its
+ * way with another chasqui. `far` is how much a camp has to move. */
+export function worthTelling(
+  mind: Memory,
+  { camps = {}, gone, missions = [], posts, towns }: Omit<News, "left">,
+  eyes: Eye[],
+  far: number
+) {
+  const known: Memory = {
+    ...mind,
+    news: mind.news.filter((n) => n.route).map((n) => ({ ...n, heard: 0 })),
+    posts: { ...mind.posts },
+    towns: { ...mind.towns },
+  };
+  hear(known, 0);
+  const hidden = (cell: string) => {
+    const [x, y] = cell.split(",").map(Number);
+    return !sees(eyes, x, y);
+  };
+  const differs = <T extends Place | Watch>(
+    before: Record<string, Seen<T>>,
+    after: Record<string, Seen<T>>,
+    gist: (what: T) => unknown
+  ) =>
+    Object.entries(after).some(([cell, { at, what }]) => {
+      const last = before[cell];
+      return (
+        hidden(cell) &&
+        !(
+          last &&
+          (last.at >= at ||
+            JSON.stringify(gist(last.what)) === JSON.stringify(gist(what)))
+        )
+      );
+    });
+  return (
+    differs(known.towns, towns, (what) => what.filter((_, n) => n !== SIZE)) ||
+    differs(known.posts, posts, (what) => what) ||
+    gone.some(
+      (cell) => hidden(cell) && (known.posts[cell] || known.towns[cell])
+    ) ||
+    missions.some((id) => !known.missions?.includes(id)) ||
+    Object.entries(camps).some(([id, { x, y }]) => {
+      const last = known.camps?.[id];
+      return !(
+        sees(eyes, x, y) ||
+        (last && Math.hypot(last.x - x, last.y - y) <= far)
+      );
+    })
+  );
 }

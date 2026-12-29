@@ -105,6 +105,7 @@ import {
   type Place,
   sees,
   type Watch,
+  worthTelling,
 } from "./niebla";
 import {
   CLOSED,
@@ -3525,7 +3526,8 @@ export class Mundo {
   }
 
   /** What a column has seen since the last time. It gets home with a chasqui,
-   * if there is one, and otherwise when the column arrives somewhere. */
+   * if there is one and it is something new, and otherwise when the column
+   * arrives somewhere. */
   private recount(march: March, now: number) {
     if (!this.player(march.owner)) {
       return;
@@ -3624,7 +3626,13 @@ export class Mundo {
       (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)
     );
     const free = this.freeRiders(march.owner, mind, towns, left);
-    if (player && town && march.kind !== "chasqui" && free > 0) {
+    if (
+      player &&
+      town &&
+      march.kind !== "chasqui" &&
+      free > 0 &&
+      worthTelling(mind, news, this.eyes(player.id, towns), rule(53, 3))
+    ) {
       const { cost, route } = travel(
         [Math.round(x), Math.round(y)],
         [town.x, town.y]
