@@ -113,8 +113,8 @@ test("Whoever was here before fills with people and loses nothing", async (t) =>
   const { leva, towns } = await look();
   const [home, camp] = towns;
   assert.equal(leva, 14);
-  assert.deepEqual(home.troops, [10, 4, 2, 1]);
-  assert.deepEqual(camp.troops, [80, 50, 20, 0]);
+  assert.deepEqual(home.troops, [10, 4, 2, 1, 0]);
+  assert.deepEqual(camp.troops, [80, 50, 20, 0, 0]);
   assert.equal(home.room, ROOM);
   assert.equal(home.people, ROOM - 17);
   // The troops were some of its men, and carts take whole families.
@@ -165,8 +165,8 @@ test("The world of yesterday gets ages, and keeps what it made", async (t) => {
   close(made(1), 5 * gives[1]);
   close(made(2), 5 * (gives[2] - 24 - spent(87, [10, 4, 2, 1])));
   assert.deepEqual(home.hands, [6, 0, 0, 0, 0]);
-  assert.deepEqual(home.troops, [10, 4, 2, 1]);
-  assert.deepEqual(camp.troops, [70, 30, 0, 0]);
+  assert.deepEqual(home.troops, [10, 4, 2, 1, 0]);
+  assert.deepEqual(camp.troops, [70, 30, 0, 0, 0]);
   for (const [n, town] of [home, small, camp].entries()) {
     assert.ok(town.people >= [60, 8, 40][n]);
     assert.ok(town.people + town.mouths <= town.room);
@@ -209,7 +209,7 @@ test("Soldiers come from the men, and go back to them", async (t) => {
   await go([-1, 2, 0], "a quiénes");
   await go([1, 0, 0, 1], "a quiénes");
   [town] = (await go([4, 5, 1])).towns;
-  assert.deepEqual([town.folk[MEN], ...town.troops], [10, 6, 0, 2, 1]);
+  assert.deepEqual([town.folk[MEN], ...town.troops], [10, 6, 0, 2, 1, 0]);
   const [, other] = (await look()).towns;
   await ask({
     hero: false,
@@ -396,7 +396,7 @@ test("An army that cannot be paid goes home, and it is told once", async (t) => 
   await edit(
     `UPDATE town SET res='[0,0,0,0,0]', at=${Date.now() - 5 * BEAT} WHERE id=1`
   );
-  assert.deepEqual((await look()).towns[0].troops, [80, 60, 60, 1]);
+  assert.deepEqual((await look()).towns[0].troops, [80, 60, 60, 1, 0]);
   await edit(
     `UPDATE town SET calm=0, res='[0,0,0,0,0]', at=${Date.now() - 2 * BEAT}`
   );
@@ -409,7 +409,7 @@ test("An army that cannot be paid goes home, and it is told once", async (t) => 
   assert.ok(left > 0 && left < some, `${left}`);
   // The carts are of those who are leaving to settle somewhere else.
   assert.equal(town.troops[3], 1);
-  assert.deepEqual(calm.troops, [10, 4, 2, 1]);
+  assert.deepEqual(calm.troops, [10, 4, 2, 1, 0]);
   const told = read((await dump()).report).map(({ data }) =>
     typeof data === "string" ? JSON.parse(data) : data
   );
@@ -432,7 +432,7 @@ test("Newcomers keep their people while they are protected", async (t) => {
     `UPDATE player SET shield=${now + HOUR}`,
     `UPDATE town SET calm=0, res='[0,0,0,0,0]', at=${now - 30 * HOUR}`
   );
-  assert.deepEqual((await look()).towns[0].troops, [80, 60, 60, 0]);
+  assert.deepEqual((await look()).towns[0].troops, [80, 60, 60, 0, 0]);
 });
 
 test("It does not matter how many times somebody looks", async (t) => {

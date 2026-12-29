@@ -213,7 +213,7 @@ async function company(t) {
   answer = await play(0, { ...move, troops: [6, 0, 0] });
   assert.equal(answer.status, 200, answer.data.error);
   let state = await until(play, (s) => !s.marches.length);
-  assert.deepEqual(state.towns[1].troops, [6, 0, 0, 0]);
+  assert.deepEqual(state.towns[1].troops, [6, 0, 0, 0, 0]);
   assert.equal(state.respeto.town, 1);
   // The caudillo may go alone.
   answer = await play(0, {
@@ -224,7 +224,7 @@ async function company(t) {
   });
   assert.equal(answer.data.respeto.town, 1);
   state = await until(play, (s) => s.hero.home === 2);
-  assert.deepEqual(state.towns[0].troops, [4, 0, 6, 0]);
+  assert.deepEqual(state.towns[0].troops, [4, 0, 6, 0, 0]);
   answer = await play(0, {
     ...move,
     hero: true,
@@ -238,19 +238,19 @@ async function company(t) {
   // And then with all of them, who are not counted among those chosen.
   answer = await play(0, { ...move, hero: true, troops: [0, 0, 1] });
   assert.equal(answer.status, 200, answer.data.error);
-  assert.deepEqual(answer.data.marches[0].troops, [4, 0, 3, 0]);
+  assert.deepEqual(answer.data.marches[0].troops, [4, 0, 3, 0, 0]);
   assert.equal(answer.data.respeto.town, 0);
   state = await until(play, (s) => s.hero.home === 2);
   assert.equal(state.respeto.town, 2);
   assert.deepEqual(state.respeto.men, { 0: 4, [RANQUELES]: 2 });
-  assert.deepEqual(state.towns[1].troops, [10, 0, 3, 0]);
+  assert.deepEqual(state.towns[1].troops, [10, 0, 3, 0, 0]);
   // Until they are told goodbye.
   assert.equal((await play(0, { op: "partida", que: "otra" })).status, 409);
   answer = await play(0, { abierta: false, op: "partida", que: "abrir" });
   assert.equal(answer.data.respeto.abierta, false);
   answer = await play(0, { op: "partida", que: "despedir" });
   assert.deepEqual(answer.data.respeto.men, {});
-  assert.deepEqual(answer.data.towns[1].troops, [6, 0, 1, 0]);
+  assert.deepEqual(answer.data.towns[1].troops, [6, 0, 1, 0, 0]);
   answer = await play(0, { op: "partida", que: "despedir" });
   assert.equal(answer.status, 409);
 }
