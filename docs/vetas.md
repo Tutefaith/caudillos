@@ -143,7 +143,7 @@ Y el caso más duro, un pueblo que **nunca** tuvo mina ni cantera:
 | 2 días     | 92 de 92              | −13 %      | 0             | 92 de 92              | 0             |
 
 - **Nadie se queda sin salida.** Con negocios, el oro alcanza para los sueldos toda la temporada, y no se va nadie. Sin ninguno hay horas sin oro: los peones trabajan a media máquina, pero tampoco se va nadie.
-- **Hay que comerciar.** Quien se queda sin minas y no cambia nada produce de 23 a 40 % menos si entra una o dos veces por día.
+- **Hay que comerciar.** Quien se queda sin minas y no cambia nada produce de 20 a 40 % menos si entra una o dos veces por día.
 - **La piedra no traba a nadie.** El mercado propio cambia cualquier recurso por piedra, sin tope por día. También se puede ir a una veta de piedra del mapa, que pide 50 de madera, 4 personas y 2 soldados.
 - No hizo falta tocar precios ni cupos. La regla de que nadie saca oro de lo que llega de afuera sigue igual.
 
