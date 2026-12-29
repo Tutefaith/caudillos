@@ -177,12 +177,13 @@ fn city(x: f64, y: f64) -> f64 {
     }
     0.0
 }
-/// Strength of the outlaw band that roams a cell, 0 where there is none.
+/// Strength of the outlaw band that roams a cell, 0 where there is none. They
+/// keep off the postas, the fords and the passes.
 fn band(x: f64, y: f64) -> f64 {
     let p = tract(x,y)%32
     if p == 0 || p > PROVINCES || city(x,y) > 0.0 { return 0.0 }
     let seed = dice(dice(dice(y.to_u64()*977+x.to_u64()*131+7)))
-    if (seed/65536)%1000 >= 45 { return 0.0 }
+    if (seed/65536)%1000 >= 45 || halt(x,y) > 0.0 { return 0.0 }
     let luck = (dice(seed)/65536)%100
     // Beyond the border these are imperial patrols.
     if p >= EMPIRE { return if luck < 50 { 3.0 } else if luck < 80 { 4.0 } else { 5.0 } }

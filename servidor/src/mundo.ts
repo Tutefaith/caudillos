@@ -1528,6 +1528,7 @@ export class Mundo {
       );
     }
     this.lowerFog();
+    this.dismiss(Date.now());
     this.peoples.begin(Date.now());
     this.church.begin(() => this.occupied());
     if (!this.hasColumn("town", "warm")) {
@@ -1540,6 +1541,19 @@ export class Mundo {
     // The last, because the others may bring the towns up to date.
     if (endless) {
       this.limitMines(Date.now());
+    }
+  }
+
+  /** Until the last days of 2026 there were outlaws on a posta. Whoever is
+   * waiting there for a battle comes back. */
+  private dismiss(now: number) {
+    for (const battle of this.rows<Battle>(
+      "SELECT * FROM battle WHERE since=0 AND until>?",
+      now
+    )) {
+      if (this.isPointless(battle)) {
+        this.sql.exec("UPDATE battle SET until=? WHERE id=?", now, battle.id);
+      }
     }
   }
 
@@ -8935,6 +8949,10 @@ export class Mundo {
   /** Nobody came to lead: strength and luck settle it. */
   private decide(id: string, now: number) {
     let [battle] = this.rows<Battle>("SELECT * FROM battle WHERE id=?", id);
+    if (this.isPointless(battle)) {
+      this.standEasy(battle, now);
+      return;
+    }
     if (!battle.since) {
       try {
         battle = this.open(battle, now);
@@ -9498,19 +9516,29 @@ export class Mundo {
       "SELECT * FROM battle WHERE post=? AND since=0",
       post.id
     )) {
-      this.sql.exec("DELETE FROM battle WHERE id=?", battle.id);
-      const chief = this.player(battle.owner);
-      if (chief) {
-        this.report(chief.id, now, { kind: "vacio", x: battle.x, y: battle.y });
-        this.goHome(
-          chief,
-          battle,
-          battle.troops,
-          battle.trip.loot ?? nothing(),
-          now
-        );
-      }
+      this.standEasy(battle, now);
     }
+  }
+
+  /** There is nobody left to fight, so they come back. */
+  private standEasy(battle: Battle, now: number) {
+    this.sql.exec("DELETE FROM battle WHERE id=?", battle.id);
+    const chief = this.player(battle.owner);
+    if (chief) {
+      this.report(chief.id, now, { kind: "vacio", x: battle.x, y: battle.y });
+      this.goHome(
+        chief,
+        battle,
+        battle.troops,
+        battle.trip.loot ?? nothing(),
+        now
+      );
+    }
+  }
+
+  /** Whether they wait for outlaws of a cell where the rules have none now. */
+  private isPointless({ foeowner, post, since, town, trip, x, y }: Battle) {
+    return !(since || town || post || foeowner || trip.prey || rule(15, x, y));
   }
 
   /** Armies still waiting outside a city meet its new owner. */
