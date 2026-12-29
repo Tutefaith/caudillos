@@ -42,9 +42,14 @@ const NAMES = [
   "mision",
   "ruinas",
   "herreria",
+  "caballo",
+  "mula",
+  "yegua",
+  "establo",
+  "hospital",
 ];
 export const COLS = 6,
-  ROWS = 6;
+  ROWS = 7;
 const KINDS = [
   "",
   "peon",

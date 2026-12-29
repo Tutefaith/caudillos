@@ -163,11 +163,15 @@ async function older(t) {
     change("levels=?,land=?", JSON.stringify(LEVELS), land),
   ]);
   const { data } = await play(0, { op: "estado" });
-  assert.deepEqual(data.towns[0].levels, [...LEVELS, 0]);
+  // Whatever came after them starts empty.
+  const { levels } = data.towns[0];
+  const now = [...LEVELS, ...levels.slice(LEVELS.length).fill(0)];
+  assert.ok(levels.length > FORGE);
+  assert.deepEqual(levels, now);
   assert.deepEqual(data.towns[0].land, JSON.parse(land));
   await close();
   await write([]);
   const again = await (await alive()).play(0, { op: "estado" });
-  assert.deepEqual(again.data.towns[0].levels, [...LEVELS, 0]);
+  assert.deepEqual(again.data.towns[0].levels, now);
   assert.deepEqual(again.data.towns[0].land, JSON.parse(land));
 }

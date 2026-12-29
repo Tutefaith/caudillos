@@ -72,7 +72,7 @@ export function church(on) {
   /** What a chapel is good for, in a line for each thing. */
   const gives = () =>
     `<ul class="gives"><li>Si tu caudillo cae herido y se repone en ese pueblo, tarda ${on.rule(150, HEAL) === 0.5 ? "la mitad" : `${Math.round(on.rule(150, HEAL) * 100)} % de lo normal`}.</li>
-      <li>Si te atacan ahí, se cura y vuelve el ${Math.round(on.rule(150, NURSED) * 100)} % de los que cayeron.</li>
+      <li>Si te atacan ahí, se salva un ${Math.round(on.rule(150, NURSED) * 100)} % más de los que caen. Se reponen en el pueblo.</li>
       <li>Los malones hacia ese pueblo se ven venir ${hours(on.rule(150, WARNED))} antes.</li></ul>`;
 
   /** Something to do for them: what it is, its price and what stops it. */
@@ -247,14 +247,9 @@ export function church(on) {
   function detail(r) {
     const m = MISSIONS[r.mission];
     if (r.kind === "batalla")
-      return (
-        (r.nursed
-          ? `<p>En la capilla se curaron ${fmt(r.nursed)} de los que cayeron.</p>`
-          : "") +
-        (r.chapel
-          ? "<p>El pueblo tenía una capilla. La Iglesia se ofendió por el saqueo.</p>"
-          : "")
-      );
+      return r.chapel
+        ? "<p>El pueblo tenía una capilla. La Iglesia se ofendió por el saqueo.</p>"
+        : "";
     if (!m) return "";
     const more = `<button class="quiet" data-mission="${r.mission}">Ver ${m.short}</button>`;
     if (r.kind === "mision")

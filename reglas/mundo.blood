@@ -2,7 +2,8 @@
 /// holds. The server and the browser read these same rules, so neither can
 /// disagree with the other. Buildings: 0 comandancia, 1 chacra, 2 aserradero,
 /// 3 mina, 4 cantera, 5 galpón, 6 casas, 7 cuartel, 8 mangrullo, 9 mercado,
-/// 10 vaquería, 11 posta, 12 herrería. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
+/// 10 vaquería, 11 posta, 12 herrería, 13 hospital, 20 establo. Goods: 0 food,
+/// 1 wood, 2 gold, 3 stone, 4 hides.
 /// Troops: 2 lancer, 3 rifleman, 4 rider, 5 settlers' cart.
 namespace dominios
 
@@ -14,7 +15,7 @@ const EMPIRE: u64 = 24
 /// What the first level of each work costs, in food, wood, gold, stone and
 /// hides. A work of any of the first four gives the same, so together they ask
 /// for about as much of each: a little less food, which people also eat.
-const COST: [f64; 65] = [
+const COST: [f64; 70] = [
     110.0,140.0,80.0,130.0,0.0,
     30.0,70.0,50.0,50.0,0.0,
     50.0,40.0,40.0,50.0,0.0,
@@ -27,12 +28,19 @@ const COST: [f64; 65] = [
     80.0,90.0,120.0,60.0,30.0,
     50.0,0.0,80.0,80.0,0.0,
     60.0,90.0,60.0,50.0,30.0,
-    60.0,110.0,90.0,90.0,20.0
+    60.0,110.0,90.0,90.0,20.0,
+    100.0,80.0,100.0,90.0,30.0
 ]
 /// Seconds that the first level takes.
-const WORK: [f64; 13] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0,70.0,100.0]
+const WORK: [f64; 14] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0,70.0,100.0,110.0]
+/// The establo has a number of its own, away from the rest: the ones between them
+/// belong to other buildings.
+const ESTABLO: u64 = 20
+const BARN: [f64; 5] = [60.0,110.0,60.0,70.0,40.0]
+/// Whether there is such a building.
+fn exists(a: f64) -> bool { (a >= 0.0 && a < 14.0) || a == ESTABLO.to_f64() }
 /// Comandancia level that each building asks for.
-const NEEDS: [f64; 13] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0,1.0,2.0]
+const NEEDS: [f64; 14] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0,1.0,2.0,3.0]
 
 /// The calendar of a season: ninety real days that go from May 1810 to February
 /// 1852, when Rosas falls. Each chapter of the chronicle has a historic date and
@@ -110,9 +118,9 @@ fn power(b: f64, n: f64) -> f64 {
 fn tidy(v: f64, step: f64) -> f64 { std.f64.floor(v/step+0.5)*step }
 
 /// Price of raising building b to a level, in resource r.
-fn works(b: u64, level: f64, r: u64) -> f64 { tidy(COST[b*5+r]*power(1.58,level-1.0),5.0) }
+fn works(b: u64, level: f64, r: u64) -> f64 { tidy((if b == ESTABLO { BARN[r] } else { COST[b*5+r] })*power(1.58,level-1.0),5.0) }
 fn span(b: u64, level: f64, home: f64) -> f64 {
-    std.f64.floor(WORK[b]*power(1.86,level-1.0)*(1.0-0.04*std.num.max(0.0,home-1.0)))
+    std.f64.floor((if b == ESTABLO { 110.0 } else { WORK[b] })*power(1.86,level-1.0)*(1.0-0.04*std.num.max(0.0,home-1.0)))
 }
 /// Units of resource r per hour before the troops eat.
 fn harvest(r: f64, level: f64, civ: f64, skill: f64, extra: f64) -> f64 {
@@ -131,7 +139,8 @@ fn recruit(k: f64, r: u64, civ: f64) -> f64 {
     // Saddles, and the hides that cover a cart.
     if r == 4 { return if k == 4.0 { 60.0 } else if k == 5.0 { 200.0 } else { 0.0 } }
     if k == 5.0 { return 800.0 }
-    price(k,r,civ)*2.0
+    // The horse of a rider comes from the herd, and is not paid for here.
+    price(k,r,civ)*2.0-(if k == 4.0 && r == 2 { MOUNT } else { 0.0 })
 }
 fn drill(k: f64, barracks: f64) -> f64 {
     let base: f64 = if k == 2.0 { 80.0 } else if k == 3.0 { 105.0 } else if k == 4.0 { 200.0 } else { return 1500.0 }
@@ -391,9 +400,9 @@ fn might(aux: [f64], s: u64, o: u64) -> f64 {
     let guns = aux[o+4]*0.57
     let horse = (aux[o+5]+(if aux[o+2] > 0.0 { 1.13 } else { 0.0 }))*1.24
     let all = std.num.max(1.0,foot+guns+horse)
-    let v = (aux[s+3]+levies(aux,s)*NEIGHBOUR)*(1.0+0.2*horse/all)
-    v += aux[s+4]*0.57*(1.0+1.2*foot/all)*(if civ == 1.0 { 1.26 } else { 1.0 })
-    v += (aux[s+5]+hero)*1.24*(1.0+0.4*guns/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
+    let v = (aux[s+3]*geared(aux,s,guns/all)+levies(aux,s)*NEIGHBOUR)*(1.0+0.2*horse/all)
+    v += aux[s+4]*0.57*geared(aux,s,horse/all)*(1.0+1.2*foot/all)*(if civ == 1.0 { 1.26 } else { 1.0 })
+    v += (aux[s+5]+hero)*1.24*geared(aux,s,foot/all)*(1.0+0.4*guns/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
     if aux[s+2] > 0.0 && aux[s+1] == 2.0 { v *= 1.1 }
     v
 }
@@ -447,8 +456,8 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
 
 @export("rule")
 pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
-    if op == 1 { return if a < 13.0 && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
-    if op == 2 { return if a < 13.0 && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
+    if op == 1 { return if exists(a) && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
+    if op == 2 { return if exists(a) && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
     if op == 3 { return harvest(a,b,c,d,e) }
     if op == 4 { return storage(a) }
     if op == 5 { return hidden(a) }
@@ -466,7 +475,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 17 { return plunder(a) }
     if op == 18 { return scene(a,b) }
     if op == 220 { return battleground(a) }
-    if op == 19 { return if a < 13.0 { NEEDS[a.to_u64()] } else { 99.0 } }
+    if op == 19 { return if !exists(a) { 99.0 } else if a == ESTABLO.to_f64() { 2.0 } else { NEEDS[a.to_u64()] } }
     // What a mercado hands over for each unit, and what its carts can move.
     if op == 20 { return 0.5+0.03*a }
     if op == 21 { return 600.0*a }
@@ -537,12 +546,16 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 90 && op < 120 { return nations(op,a,b,c,d) }
     if op >= 140 && op < 160 { return church(op,a,b) }
     if op >= 160 && op < 180 { return cities(op,a,b,c) }
+    if op >= 270 && op < 280 { return stable(op,a,b,c) }
     if op >= 200 && op < 220 { return trade(op,a,b,c) }
+    if op >= 290 && op < 296 { return supplies(op,a,b,c) }
     // How a new settlement is founded and takes root: see raices.blood.
     // What the neighbours ask of whoever governs: see cabildo.blood.
     if op == 289 { return council(a.to_u64()) }
     if op >= 280 && op < 290 { return founding(op,a,b) }
     if op >= 250 && op < 260 { return arms(op,a,b,c) }
+    if op >= 260 && op < 266 { return craft(op,a,b,c) }
+    if op >= 266 && op < 270 { return health(op,a,b,c,d) }
     if op >= 230 && op < 250 { return fame(op,a,b,c,d) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
@@ -552,7 +565,7 @@ test "A whole town asks for about as much of each good" {
     // With the land of whoever begins: two works of each good.
     let all: [f64; 5] = [0.0,0.0,0.0,0.0,0.0]
     let sum: f64 = 0.0
-    for b in 0..13u64 {
+    for b in 0..14u64 {
         let times = if (b >= 1 && b <= 4) || b == 10 { 2.0 } else { 1.0 }
         for r in 0..5u64 {
             all[r] += times*COST[b*5+r]
