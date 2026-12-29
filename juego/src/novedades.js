@@ -8,6 +8,16 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-54",
+    title: "Los hombres que faltan, bien contados",
+    items: [
+      {
+        title: "Cuántos llegan y cuánto tardan",
+        text: "Cuando solo faltaban hombres, por ejemplo después de perder tropa, el panel de la gente prometía muchos más de los que llegan. Ahora dice cuántos vienen por día y en cuánto se completan los peones. La gente llega igual que antes: solo estaba mal el número.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-53",
     title: "El chasqui cuenta lo que encontró",
     items: [
