@@ -23,7 +23,7 @@ const FAMILY: [f64; 10] = [1.0,1.0,1.0,1.0,1.0,1.0,3.0,3.0,0.0,0.0]
 const FRAIL: [f64; 10] = [2.0,2.0,2.0,2.0,1.0,1.0,1.0,1.0,2.0,2.0]
 
 /// Peons that every level of a work needs, and how many more it may hire.
-const PEONS: f64 = 4.0
+const PEONS: f64 = 3.0
 const CREW: f64 = 2.0
 /// What the works still give when nobody looks after them.
 const ALONE: f64 = 0.25
@@ -543,15 +543,19 @@ test "Houses and works make room, and the works need peons" {
 test "With everybody in their place the harvest is the one of the works" {
     let a = hamlet(100.0,0.0)
     live(mut a)
-    // Fifty five can work, and forty do. The children eat half as much.
-    assert a[ABLE] == 55.0 && a[NEEDED] == 40.0 && a[GROSS] == 127.0 && a[GROSS+1] == 98.0
+    // Fifty five can work, and thirty do. The children eat half as much.
+    assert a[ABLE] == 55.0 && a[NEEDED] == 30.0 && a[GROSS] == 127.0 && a[GROSS+1] == 98.0
     assert std.f64.abs(a[EATEN]-(100.0-19.5)*BREAD) < DUST
-    assert std.f64.abs(a[NET+2]-(98.0+100.0*DUTY-40.0*DAILY)) < DUST
+    assert std.f64.abs(a[NET+2]-(98.0+100.0*DUTY-30.0*DAILY)) < DUST
     // Women, girls and boys keep the works going when the men are away.
     let b = hamlet(76.0,24.0)
     live(mut b)
-    assert b[FOLK+MEN] == 0.0 && b[ABLE] == 31.0
-    assert std.f64.abs(b[SHARE]-tended(31.0,40.0)) < DUST
+    assert b[FOLK+MEN] == 0.0 && b[ABLE] == 31.0 && b[SHARE] == 1.0
+    // With fewer of them they give less.
+    let c = hamlet(56.0,24.0)
+    live(mut c)
+    assert c[ABLE] < 30.0
+    assert std.f64.abs(c[SHARE]-tended(c[ABLE],30.0)) < DUST
 }
 test "Hired hands get more out of a work while there is gold for them" {
     let a = hamlet(100.0,0.0)
@@ -561,10 +565,10 @@ test "Hired hands get more out of a work while there is gold for them" {
     // No more than another crew, and fewer if there is nobody idle.
     a[WANTED+1] = 50.0
     a[WANTED+3] = 4.0
-    a[PEOPLE] = 80.0
+    a[PEOPLE] = 63.0
     a[FOLK] = 0.0
     live(mut a)
-    assert a[ABLE] == 45.0 && a[HANDS+1] == 2.5 && a[HANDS+3] == 2.5
+    assert a[ABLE] == 35.0 && a[HANDS+1] == 2.5 && a[HANDS+3] == 2.5
 }
 test "Without gold the hands stop first, then peons slow down, and never stop" {
     for w in 0..60u64 {
@@ -573,15 +577,16 @@ test "Without gold the hands stop first, then peons slow down, and never stop" {
         a[STOCK+2] = 0.0
         a[WAGES] = w.to_f64()*4.0
         live(mut a)
-        assert a[SHARE] >= tended(40.0*UNPAID,40.0) && a[SHARE] <= 1.0
+        assert a[SHARE] >= tended(30.0*UNPAID,30.0) && a[SHARE] <= 1.0
         // Whoever is hired is only paid once every peon has been, and there is
         // something missing only when not even the soldiers can be.
         if a[PAID] > 0.0 { assert a[HONEST] == 1.0 }
         if a[NET+2] < 0.0 { assert a[HONEST] == 0.0 }
     }
     let b = hamlet(100.0,0.0)
+    b[GIVES+2] = 60.0
     b[STOCK+2] = 0.0
-    b[WAGES] = 100.0
+    b[WAGES] = 75.0
     live(mut b)
     assert b[HONEST] > 0.0 && b[HONEST] < 1.0 && b[NET+2] == 0.0 && b[HANDS+1] == 0.0
     // A chest that is empty does not make it a bargain not to pay.

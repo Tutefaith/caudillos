@@ -325,7 +325,7 @@ test("Whoever works is paid, and hired hands get more out of a work", async (t) 
   ]);
   const hire = (good, count, refused) =>
     ask({ count, good, op: "conchabar", town: 1 }, refused);
-  // Six levels of works ask for four peons each.
+  // Six levels of works ask for three peons each.
   const PEONS = rule(124, 6);
   const DUTY = rule(130);
   const eaten = ({ folk, people }) =>
@@ -493,4 +493,43 @@ test("A city that falls has half its people and hires nobody", async (t) => {
   assert.deepEqual(city.hands, NOBODY);
   near(city.people, city.room / 2);
   assert.equal(sum(city.folk.slice(0, 10)), city.people);
+});
+
+test("Two works go on at once, and two levels of the same in order", async (t) => {
+  const { ask, edit, look } = await open(t, [row(1, 0), row(2, 0)], 50);
+  const works = async (n = 0) => (await look()).towns[n].jobs;
+  const build = (what, refused) =>
+    ask({ op: "construir", town: 1, what }, refused);
+  await build(0);
+  await build(1);
+  const [farm, mill] = await works();
+  assert.ok(mill.start < farm.done);
+  assert.equal(mill.done, mill.start + mill.each);
+  await build(2, "dos obras");
+
+  // Each one takes the level where the other leaves it.
+  await edit("DELETE FROM job");
+  await build(0);
+  await build(0);
+  const [first, second] = await works();
+  assert.equal(second.start, first.done);
+  assert.ok(second.each > first.each);
+
+  // Those that were waiting for another one stop doing so, and just those.
+  const queued = (town, what, start) => [
+    "INSERT INTO job (town,kind,what,qty,start,each,done) VALUES (?,'obra',?,1,?,?,?)",
+    [town, what, start, HOUR, start + HOUR],
+  ];
+  const soon = Date.now() + HOUR;
+  await edit(
+    "DELETE FROM job",
+    queued(1, 0, soon - HOUR),
+    queued(1, 1, soon),
+    queued(2, 0, soon - HOUR),
+    queued(2, 0, soon)
+  );
+  const [, moved] = await works();
+  assert.ok(moved.start < soon && moved.done === moved.start + HOUR);
+  const [, kept] = await works(1);
+  assert.equal(kept.start, soon);
 });

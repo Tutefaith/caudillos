@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-10",
+    title: "Dos obras al mismo tiempo",
+    items: [
+      {
+        title: "La segunda obra ya no espera a la primera",
+        text: "Había un error: podías encargar dos obras, pero la segunda recién arrancaba al terminar la otra. Ahora avanzan juntas, y las que estaban esperando ya arrancaron. Solo dos niveles del mismo edificio van uno después del otro. Además, cada obra pide 3 peones por nivel en vez de 4: podés tener más tropa sin que el campo rinda menos, o te queda más gente para conchabar. El aviso del error llegó por el Discord.",
+        video: AT + "2026-12-29-10-obras.mp4",
+        poster: AT + "2026-12-29-10-obras.jpg",
+        alt: "Se amplían la comandancia y una chacra, una detrás de la otra. En el panel del pueblo quedan las dos en obra, cada una con su propio reloj corriendo.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-9",
     title: "Tu pueblo crece solo",
     items: [

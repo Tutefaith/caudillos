@@ -2109,12 +2109,17 @@ export function realm({
   /** Only that, for whoever has the board away. */
   const urgent = () =>
     `<h2 class="urgent">Para atender</h2>${[...perils(), ...matters()].join("")}`;
+  /** Two levels of the same building go one after the other. */
+  const after = (t, j) =>
+    jobs(t, "obra").some((o) => o.what === j.what && o.id < j.id)
+      ? "<small>Arranca cuando termine el nivel anterior.</small>"
+      : "";
   function overview() {
     const t = town();
     const lines = [];
     for (const j of t.jobs)
       lines.push(
-        `<div class="line">${j.kind === "obra" ? icon(Hammer, 16) : tile(j.kind === "chasqui" ? "chasqui" : FACES[j.what] || "jinete")}<span>${j.kind === "chasqui" ? "Chasqui" : j.kind === "obra" ? WORKS[workOf(j.what, t.land)][0] : plural(j.qty, unitName(j.what, -1) ?? "carreta", TROOPS[j.what].toLowerCase())}</span>${clockTag(j.kind === "obra" ? j.done : j.done + (j.qty - 1) * j.each)}</div>`,
+        `<div class="line">${j.kind === "obra" ? icon(Hammer, 16) : tile(j.kind === "chasqui" ? "chasqui" : FACES[j.what] || "jinete")}<span>${j.kind === "chasqui" ? "Chasqui" : j.kind === "obra" ? WORKS[workOf(j.what, t.land)][0] : plural(j.qty, unitName(j.what, -1) ?? "carreta", TROOPS[j.what].toLowerCase())}${after(t, j)}</span>${clockTag(j.kind === "obra" ? j.done : j.done + (j.qty - 1) * j.each)}</div>`,
       );
     const roads = state.marches.flatMap((m) => {
       if (m.kind === "chasqui") return [];

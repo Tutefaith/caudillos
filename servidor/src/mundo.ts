@@ -1102,6 +1102,13 @@ export class Mundo {
   /** Before 2027 there were four goods and no lots in the country. Whatever is
    * still like that catches up, and the rest is left alone. */
   private modernize() {
+    // Works used to wait for whatever else was being built.
+    this.sql.exec(
+      `UPDATE job SET start=?1, done=?1+each WHERE kind='obra' AND start>?1
+       AND NOT EXISTS (SELECT 1 FROM job AS other WHERE other.town=job.town
+       AND other.kind='obra' AND other.what=job.what AND other.id<job.id)`,
+      Date.now()
+    );
     if (!this.hasColumn("town", "land")) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${LAND}`);
     }
@@ -2382,7 +2389,10 @@ export class Mundo {
     seconds: number,
     now: number
   ) {
-    const last = this.jobs(town, kind).at(-1);
+    // Two crews build at once, though not two levels of the same thing.
+    const last = this.jobs(town, kind)
+      .filter((j) => kind !== "obra" || j.what === what)
+      .at(-1);
     const start = last ? last.done + (last.qty - 1) * last.each : now;
     const each = Math.max(1, Math.round((seconds * 1000) / this.haste));
     this.sql.exec(
