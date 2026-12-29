@@ -267,13 +267,24 @@ async function raid(t) {
   ]);
   world = await alive({ DOMINIOS_PRISA: String(HASTE) });
   const before = (await world.play(0, { op: "estado" })).data;
-  const wrong = await world.play(0, {
+  const riders = {
     kind: "ataque",
     march: theft.id,
     op: "perseguir",
     town: 1,
     troops: [0, 0, 80],
-  });
+  };
+  // Called back, they leave the robbers alone and can go after them again.
+  let { data } = await world.play(0, riders);
+  data = (await world.play(0, { march: data.marches[0].id, op: "volver" }))
+    .data;
+  assert.deepEqual(
+    data.marches.map((m) => [m.kind, m.troops]),
+    [["vuelta", [0, 0, 80, 0]]]
+  );
+  assert.equal(data.robos.length, 1);
+  await until(world.play, (s) => !s.marches.length);
+  const wrong = await world.play(0, riders);
   assert.equal(wrong.status, 200, wrong.data.error);
   assert.equal(wrong.data.marches[0].kind, "persecucion");
   assert.equal(before.robos.length, 1);

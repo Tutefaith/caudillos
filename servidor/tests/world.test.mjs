@@ -307,7 +307,11 @@ test("The world of Caudillos on the compiled worker", async (t) => {
     goods: [50, 0, 0, 0, 0],
   });
   const recall = (id) => ({ op: "volver", march: id });
-  await ana.ask(recall(state.marches[0].id), "Solo podés cancelar un ataque");
+  state = await ana.ask(recall(state.marches[0].id));
+  assert.deepEqual(
+    [state.marches[0].kind, state.marches[0].loot[0], state.marches[0].x],
+    ["comercio", 50, state.towns.find((x) => x.id === t1).x]
+  );
   const back = {
     ...attack(town.x, town.y, [1, 0, 0], false),
     kind: "refuerzo",

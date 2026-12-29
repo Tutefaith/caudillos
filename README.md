@@ -63,7 +63,7 @@ El cálculo de las batallas sin nadie tiene en cuenta lo mismo.
 
 Al tocar un lugar en el mapa ves cuánto se tarda en llegar. Un ataque se puede cancelar mientras va en camino: la tropa vuelve sin pelear y tarda lo que llevaba de viaje.
 
-Entre tus pueblos y ciudades la tropa se mueve desde el panel del pueblo, con **Mandar tropa** y **Traer tropa**. Puede ir tu caudillo. Queda ahí, come de ese pueblo y sale a pelear desde ahí. Mientras va en camino también la podés hacer volver.
+Entre tus pueblos y ciudades la tropa se mueve desde el panel del pueblo, con **Mandar tropa** y **Traer tropa**. Puede ir tu caudillo. Queda ahí, come de ese pueblo y sale a pelear desde ahí. Mientras va en camino también la podés hacer volver. Lo mismo con las carretas entre tus pueblos: vuelven con toda la carga y tardan lo que llevaban de viaje. Lo que ya acordaste con otro caudillo llega igual.
 
 Desde que el ejército llega hay dos horas para entrar. Si te vas en el medio, la IA sigue por vos. Los que caen, caen de verdad: el parte cuenta quiénes quedaron y qué se llevaron. Si cae tu caudillo, se repone en seis horas.
 
