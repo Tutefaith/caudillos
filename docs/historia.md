@@ -67,6 +67,10 @@ La historia sale por partes, para poder contar cada una a fondo.
 
 Los capítulos de las que faltan, y otros siete que llegan hasta 1983, están escritos, ilustrados y narrados en [juego/entregas](../juego/entregas/guardados.js). El juego no los carga ni los publica. La campaña de Rosas de 1833 también espera a la tercera, para contar ese tema entero.
 
+## La línea de tiempo
+
+En la Crónica, [juego/src/linea.js](../juego/src/linea.js) arma una línea de 1810 a 1852 con los datos que ya trae el mundo: dónde va la partida, qué rige y por cuánto, y qué cambió cada capítulo abierto. El largo se mide en días de temporada, no en años, así que el mismo tramo es siempre la misma espera. De lo que viene se dice cuándo, nunca el nombre ni qué cambia. Los capítulos no habilitan edificios ni tropas.
+
 ## Cuándo se abre el libro
 
 - Solo, una vez por capítulo, al entrar a la provincia y si hay un pueblo fundado. Quien recién llega ve la marca sobre la fecha y lo abre cuando quiere.
