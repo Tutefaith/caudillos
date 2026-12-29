@@ -23,6 +23,8 @@ export async function plaza(t, more = {}) {
           "x-seat": encodeURIComponent(
             JSON.stringify({
               at,
+              born: Date.now() - 30 * 86_400_000,
+              settled: true,
               ...more,
               caudillo: { faction, first: "Ana", last: user },
               id,

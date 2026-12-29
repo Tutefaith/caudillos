@@ -24,8 +24,10 @@ const LETTERS = 40;
 const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
 const KEEP = 30 * DAY;
-/** So many different people hide a message until somebody looks at it. */
+/** So many different people hide a message until somebody looks at it. Only
+ * those with a town and some days in the game count for this. */
 const ENOUGH = 3;
+const KNOWN = 3 * DAY;
 const TABS = 4;
 const WHY = new Set(["insultos", "spam", "otro"]);
 /** What a reaction can be. Each page draws them its own way. */
@@ -101,13 +103,18 @@ const COLUMNS = [
   ["person", "brought", "INTEGER NOT NULL DEFAULT 0"],
   // Whether they were ever in a group or invited to one. The rest are not asked.
   ["person", "teams", "INTEGER NOT NULL DEFAULT 0"],
-  // The last message before they came to the first world, or -1 if they never
-  // did, and before they last let the world call them.
+  // The last message before they came to the first world, before the room of
+  // their faction opened to them there, or -1 if it did not happen, and before
+  // they last let the world call them.
   ["person", "since", "INTEGER NOT NULL DEFAULT 0"],
+  ["person", "home", "INTEGER NOT NULL DEFAULT 0"],
   ["person", "called", "INTEGER NOT NULL DEFAULT 0"],
   ["side", "since", "INTEGER NOT NULL DEFAULT 0"],
+  ["side", "home", "INTEGER NOT NULL DEFAULT 0"],
   // The name the group had when it was reported.
   ["report", "place", "TEXT NOT NULL DEFAULT ''"],
+  // Whether it counts to hide what was said. The staff reads them all.
+  ["report", "counts", "INTEGER NOT NULL DEFAULT 1"],
 ];
 /** Creates what is missing and keeps everything that was said. */
 export function prepare(sql: Pick<SqlStorage, "exec">) {
@@ -139,10 +146,14 @@ export interface Guest {
   /** The world they come from and its season, or nothing if it is the first of
    * the first. */
   at?: string;
+  /** When their account was made. */
+  born?: number;
   /** How many friends they brought to the game. */
   brought?: number;
   caudillo: { faction: number; first: string; last: string };
   id: string;
+  /** Whether they have a town there. */
+  settled?: boolean;
   user: string;
 }
 interface Person {
@@ -150,19 +161,25 @@ interface Person {
   admin: boolean;
   /** The world on screen: "" is the first one. */
   at: string;
+  /** When their account was made. */
+  born: number;
   /** How many friends they brought to the game. */
   brought: number;
   /** The last message before they last let the world call them. */
   called: number;
   /** Their side in that world. */
   faction: number;
+  /** The last message before the room of their faction opened to them there. */
+  home: number;
   id: string;
   /** Who may write to them: "todos", "aliados" or "nadie". */
   letters: string;
   /** Whether others may name them with @ in the world. */
   mentions: number;
   name: string;
-  /** The last message before they came to that world or to their side. */
+  /** Whether they have a town there, which opens the room of their faction. */
+  settled: boolean;
+  /** The last message before they came to that world. */
   since: number;
   /** Whether they were ever in a group or invited to one. */
   teams: number;
@@ -255,7 +272,7 @@ const isWorld = (room: string) => room.startsWith("mundo");
 /** Groups are not here: who is in each is in its table. */
 const inside = (room: string, person: Person) =>
   (room === worldRoom(person) && person.world !== 0) ||
-  room === factionRoom(person) ||
+  (room === factionRoom(person) && person.settled) ||
   (room.startsWith("d:") && room.slice(2).split(":").includes(person.id));
 
 /** Whether they let others call them in a room. */
@@ -281,15 +298,22 @@ const seat = (socket: WebSocket): Person =>
   ({
     admin: false,
     at: "",
+    born: Date.now(),
     brought: 0,
     called: 0,
+    home: 0,
     letters: "todos",
     mentions: 1,
+    settled: false,
     since: 0,
     teams: 0,
     world: 1,
     ...(socket.deserializeAttachment() as Partial<Person>),
   }) as Person;
+/** The room of a faction opens with the first town, and is another one for who
+ * changes sides. What was said to everybody there before is not for them. */
+const opens = (faction: string, now: string) =>
+  `CASE WHEN ${now}<0 THEN -1 WHEN home<0 OR faction<>${faction} THEN ${now} ELSE home END`;
 const SILENT = "SELECT other FROM mute WHERE person=";
 
 /** Whether they are an admin now. Only the panel says who is. */
@@ -352,6 +376,11 @@ export class Charla {
       case "/limpiar":
         this.sweep(body.now);
         return Response.json({});
+      case "/mudar":
+        for (const socket of this.ctx.getWebSockets(body.id)) {
+          this.shut(socket);
+        }
+        return Response.json({});
       case "/olvidar":
         this.forget(body.id);
         return Response.json({});
@@ -405,9 +434,11 @@ export class Charla {
     const {
       admin = false,
       at = "",
+      born = Date.now(),
       brought = 0,
       caudillo,
       id,
+      settled = false,
       user,
     }: Guest = JSON.parse(
       decodeURIComponent(request.headers.get("x-seat") ?? "null")
@@ -415,26 +446,42 @@ export class Charla {
     const name = clean(`${caudillo.first} ${caudillo.last}`);
     const { faction } = caudillo;
     const last = this.newest();
-    const [row] = this.rows<Omit<Person, "admin" | "at">>(
-      `INSERT INTO person (id,user,name,faction,brought,since) VALUES (?1,?2,?3,?4,?5,${at ? "-1" : "?6"}) ON CONFLICT(id) DO UPDATE SET user=?2, name=?3, brought=?5${at ? "" : ", since=CASE WHEN since<0 OR faction<>?4 THEN ?6 ELSE since END, faction=?4"} RETURNING *`,
+    const home = settled ? last : -1;
+    const [row] = this.rows<Omit<Person, "admin" | "at" | "born" | "settled">>(
+      `INSERT INTO person (id,user,name,faction,brought,since,home) VALUES (?1,?2,?3,?4,?5,${at ? "-1,-1" : "?6,?7"}) ON CONFLICT(id) DO UPDATE SET user=?2, name=?3, brought=?5${at ? "" : `, since=CASE WHEN since<0 THEN ?6 ELSE since END, home=${opens("?4", "?7")}, faction=?4`} RETURNING *`,
       id,
       user,
       name,
       faction,
       brought,
-      ...(at ? [] : [last])
+      ...(at ? [] : [last, home])
     );
-    let { since } = row;
-    if (at) {
-      [{ since }] = this.rows<{ since: number }>(
-        "INSERT INTO side (person,world,faction,since) VALUES (?1,?2,?3,?4) ON CONFLICT(person,world) DO UPDATE SET since=CASE WHEN faction<>?3 THEN ?4 ELSE since END, faction=?3 RETURNING since",
-        id,
-        at,
-        faction,
-        last
-      );
+    const [marks] = at
+      ? this.rows<Pick<Person, "home" | "since">>(
+          `INSERT INTO side (person,world,faction,since,home) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(person,world) DO UPDATE SET home=${opens("?3", "?5")}, faction=?3 RETURNING home, since`,
+          id,
+          at,
+          faction,
+          last,
+          home
+        )
+      : [];
+    const person: Person = {
+      ...row,
+      ...marks,
+      admin,
+      at,
+      born,
+      faction,
+      settled,
+    };
+    for (const old of this.ctx.getWebSockets(id)) {
+      const before = seat(old);
+      const same = before.faction === faction && before.settled === settled;
+      if (before.at === at && !same) {
+        this.shut(old);
+      }
     }
-    const person: Person = { ...row, admin, at, faction, since };
     for (const old of this.ctx.getWebSockets(id).slice(TABS - 1)) {
       old.close(1000, "Otra pestaña");
     }
@@ -453,7 +500,21 @@ export class Charla {
     socket.close(code === 1005 || code === 1006 ? 1000 : code);
   }
 
+  /** The page comes back on its own, as who they are now. */
+  private shut(socket: WebSocket) {
+    // Without a side, nothing more of theirs reaches it while it leaves.
+    socket.serializeAttachment({
+      ...seat(socket),
+      faction: -1,
+      settled: false,
+    });
+    socket.close(1000);
+  }
+
   async webSocketMessage(socket: WebSocket, data: string | ArrayBuffer) {
+    if (socket.readyState !== 1) {
+      return;
+    }
     try {
       const told = JSON.parse(String(data).slice(0, 4000)) as Told;
       // Everything else is heard at once, in order.
@@ -461,6 +522,10 @@ export class Charla {
         told.t === "decir" && seat(socket).admin && ALL.test(clean(told.text))
           ? await this.confirmed(seat(socket).id)
           : false;
+      // It may have been told to leave meanwhile.
+      if (socket.readyState !== 1) {
+        return;
+      }
       const person = seat(socket);
       this.ctx.storage.transactionSync(() =>
         this.hear(socket, person, told, admin)
@@ -596,7 +661,11 @@ export class Charla {
         : refuse("No estás en Mundo. Podés volver desde Ajustes de la charla.");
     }
     if (room === "faccion") {
-      return factionRoom(person);
+      return person.settled
+        ? factionRoom(person)
+        : refuse(
+            "La charla de tu facción se abre cuando fundás tu primer pueblo."
+          );
     }
     if (typeof room === "string" && isTeam(room)) {
       return teamRoom(this.teamOf(person, room).id);
@@ -956,7 +1025,7 @@ export class Charla {
     const start = String(text).toLowerCase();
     // The page already knows who is in a group. Who is connected, only this would
     // tell.
-    if (isTeam(String(room))) {
+    if (isTeam(String(room)) || (room === "faccion" && !person.settled)) {
       return;
     }
     if (!(START.test(start) && this.calm(`n:${person.id}`, 15))) {
@@ -1204,7 +1273,7 @@ export class Charla {
    * made in their rooms since they are there, by whom they hear. */
   private callsTo(person: Person) {
     const rooms = Object.fromEntries([
-      [factionRoom(person), person.since],
+      ...(person.settled ? [[factionRoom(person), person.home]] : []),
       ...(callable("mundo", person)
         ? [[worldRoom(person), Math.max(person.since, person.called)]]
         : []),
@@ -1285,7 +1354,7 @@ export class Charla {
       ).map((r) => r.user),
       rooms: [
         ...(person.world ? [open(worldRoom(person))] : []),
-        open(factionRoom(person)),
+        ...(person.settled ? [open(factionRoom(person))] : []),
         ...circles.groups.map(({ room }) => ({
           ...open(room, this.since(teamIn(room), person.id)),
           other: this.facing(person, room),
@@ -1703,7 +1772,7 @@ export class Charla {
     }
   ) {
     this.sql.exec(
-      "INSERT OR IGNORE INTO report (message,reporter,author,why,at,text,room,before,place) VALUES (?,?,?,?,?,?,?,?,?)",
+      "INSERT OR IGNORE INTO report (message,reporter,author,why,at,text,room,before,place,counts) VALUES (?,?,?,?,?,?,?,?,?,?)",
       what.id,
       person.id,
       what.author,
@@ -1712,10 +1781,14 @@ export class Charla {
       what.text,
       what.room.slice(0, 1),
       what.before,
-      what.place
+      what.place,
+      Number(person.settled && Date.now() - person.born > KNOWN)
     );
     if (
-      this.count("FROM report WHERE message=? AND done=0", what.id) >= ENOUGH
+      this.count(
+        "FROM report WHERE message=? AND done=0 AND counts=1",
+        what.id
+      ) >= ENOUGH
     ) {
       this.hide(what.id);
     }

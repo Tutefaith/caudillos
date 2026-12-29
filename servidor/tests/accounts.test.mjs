@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { listen, origin, site } from "./site.mjs";
+import { listen, origin, site, version } from "./site.mjs";
 
 const player = {
   name: "Player_One",
@@ -62,7 +62,6 @@ test("Dominios accounts on the compiled Cloudflare worker", async (t) => {
   }
   // A room for two: codes, turns, reconnection, impostors and surrender.
   async function duel(host, guest) {
-    const version = "0123456789abcdef";
     const enter = async (cookie, query, source = origin) => {
       const res = await mf.dispatchFetch(
         `${origin}/api/dominios/duelo?${new URLSearchParams({ version, ...query })}`,
@@ -91,6 +90,8 @@ test("Dominios accounts on the compiled Cloudflare worker", async (t) => {
     const missing = await enter(host, { codigo: "ZZZZZ" });
     assert.ok((await missing.next(type("fin"))).text.includes("no existe"));
 
+    const strange = await enter(host, { mapa: 1, version: "0".repeat(16) });
+    assert.ok((await strange.next(type("fin"))).text.includes("versión nueva"));
     const a = await enter(host, { mapa: 1 });
     const { code } = await a.next(type("sala"));
     assert.equal(code.length, 5);
@@ -133,8 +134,12 @@ test("Dominios accounts on the compiled Cloudflare worker", async (t) => {
 
     b.close();
     await a.next(type("espera"));
+    // Nobody brings turns that the room has not had.
+    const ahead = await enter(guest.cookie, { codigo: code, desde: 90 });
+    assert.ok((await ahead.next(type("inicio"))).turn < 50);
     b = await enter(guest.cookie, { codigo: code });
     const back = await b.next(type("inicio"));
+    assert.ok(back.turn < 50);
     assert.deepEqual(back.log, [ordered]);
     b.send({ t: "listo" });
     await a.next(type("sigue"));

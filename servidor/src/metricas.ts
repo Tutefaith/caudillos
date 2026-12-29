@@ -22,8 +22,51 @@ const SLOT = 5 * MINUTE;
 /** What this copy of the server counted last, to try only once each time. */
 let slotted = 0;
 const PHONE = /Mobi|Android|iPhone|iPad/i;
-const IDLE = new Set(["estado", "leer"]);
-const ORDER = /^[a-z]{3,12}$/;
+/** What a caudillo can be counted doing. Whatever the world learns to obey goes
+ * here too, except looking and reading. */
+export const ORDERS: ReadonlySet<unknown> = new Set([
+  "bando",
+  "fundacion",
+  "construir",
+  "entrenar",
+  "licenciar",
+  "conchabar",
+  "marchar",
+  "enviar",
+  "programar",
+  "suspender",
+  "cambiar",
+  "socorrer",
+  "feriar",
+  "comerciar",
+  "abrircasa",
+  "acopiar",
+  "cerrarcasa",
+  "gobernar",
+  "ofrecer",
+  "aceptar",
+  "retirar",
+  "nombrar",
+  "postura",
+  "volver",
+  "tratar",
+  "parlamentar",
+  "pozos",
+  "pueblo",
+  "iglesia",
+  "perseguir",
+  "chasquis",
+  "desviar",
+  "chasqui",
+  "levantar",
+  "abastecer",
+  "reglas",
+  "recaudar",
+  "coalicion",
+  "desarmar",
+]);
+/** Different errors kept each day. */
+const FAULTS = 200;
 
 const daysAgo = (now: number, n: number) => dayOf(now - n * 1440 * MINUTE);
 
@@ -80,8 +123,7 @@ export async function touch(
 ) {
   const now = Date.now();
   const day = dayOf(now);
-  const order =
-    typeof op === "string" && ORDER.test(op) && !IDLE.has(op) ? op : "";
+  const order = ORDERS.has(op) ? String(op) : "";
   const writes = [
     db
       .prepare(
@@ -187,7 +229,9 @@ export async function pulse(
       writes.push(
         db
           .prepare(
-            "INSERT INTO fault (day,text,n,last) VALUES (?1,?2,1,?3) ON CONFLICT(day,text) DO UPDATE SET n=n+1, last=?3"
+            `INSERT INTO fault (day,text,n,last) SELECT ?1,?2,1,?3
+             WHERE EXISTS(SELECT 1 FROM fault WHERE day=?1 AND text=?2) OR (SELECT COUNT(*) FROM fault WHERE day=?1)<${FAULTS}
+             ON CONFLICT(day,text) DO UPDATE SET n=n+1, last=?3`
           )
           .bind(day, text, now)
       );

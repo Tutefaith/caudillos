@@ -3,18 +3,17 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { ways } from "./past.mjs";
-import { listen, origin, site } from "./site.mjs";
+import { listen, origin, site, version } from "./site.mjs";
 
 // One hour of this world lasts under a second.
 const HASTE = 6000;
-const version = "0123456789abcdef";
 const SOON = /alcanzan|dos obras|llena|lugar|en nivel/;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 test("The world of Caudillos on the compiled worker", async (t) => {
   const way = await ways();
-  const { mf } = await site(
+  const { db, mf } = await site(
     t,
     { DOMINIOS_PRISA: String(HASTE), DOMINIOS_SUERTE: "calma" },
     5000
@@ -168,7 +167,17 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.ok(state.shield > state.now);
   await ana.ask({ op: "fundacion", province: 3, name: "Otra" }, "Ya tenés");
   assert.equal((await ana.lead({ faction: 0 }, 1)).res.status, 409);
+  // The first change of skill is free. The next one waits seven days, and does
+  // not get in the way of the rest.
   assert.equal((await ana.lead({ skill: 2 }, 1)).res.status, 200);
+  const soon = await ana.lead({ skill: 3 }, 2);
+  assert.equal(soon.res.status, 409);
+  assert.ok(soon.data.error.includes("una vez cada 7 días"));
+  assert.equal((await ana.lead({ skill: 2 }, 2)).res.status, 200);
+  await db.exec("UPDATE player SET skill_at=skill_at-604800000");
+  assert.equal((await ana.lead({ skill: 3 }, 3)).res.status, 200);
+  await db.exec("UPDATE player SET skill_at=1");
+  assert.equal((await ana.lead({ skill: 2 }, 4)).res.status, 200);
 
   // Newcomers are safe for a while. Checked at once: here it lasts seconds.
   state = await blas.ask({ op: "fundacion", province: 3, name: "Villa Blas" });
@@ -393,8 +402,9 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   // What comes in and what is spent is counted for each of the goods.
   assert.deepEqual([fights("entra:").length, fights("gasta:").length], [5, 5]);
 
-  // Turning round halfway takes as long as they had been walking.
-  const away = camp(town, 1, 80);
+  // Turning round halfway takes as long as they had been walking. Far enough for
+  // a slow machine to call them back in time.
+  const away = camp(town, 1, 150);
   const [here] = won.towns.filter((x) => x.id === t1);
   state = await ana.ask(attack(away.x, away.y, [1, 1, 0], false));
   const [out] = state.marches;
@@ -405,7 +415,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
     out.arrive - out.depart,
     Math.round((road.cost * rule(12, 2, 4, 0) * roads * 1000) / HASTE)
   );
-  await sleep(1200);
+  await sleep(600);
   state = await ana.ask(recall(out.id));
   const [turned] = state.marches;
   assert.equal(turned.depart, state.now);
@@ -422,7 +432,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
 
   // If they lost their city meanwhile, they walk to the town that is left.
   const { troops } = state.towns.find((x) => x.id === city.id);
-  const farther = camp(city, 1, 110);
+  const farther = camp(city, 1, 150);
   state = await ana.ask({
     ...attack(farther.x, farther.y, troops.slice(0, 3), true),
     town: city.id,

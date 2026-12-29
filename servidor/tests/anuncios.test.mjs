@@ -67,13 +67,14 @@ test("An admin calls everybody in the world, here or not", async (t) => {
 });
 
 test("A call in a faction or in a thread stays where it was said", async (t) => {
-  const { back, beto, lauro, rosa, say } = await square(t);
+  const { back, beto, enter, rosa, say } = await square(t);
   const plan = await say(rosa, "@todos a las armas", "faccion");
   await beto.next(heard("@todos a las armas"));
   assert.deepEqual(ids(await back("Beto", 1)), [plan]);
   assert.deepEqual(ids(await back("Lauro", 3)), []);
   // Whoever changes sides does not get what was called there before.
-  assert.deepEqual(ids(await back("Lauro", 1)), []);
+  const lauro = await enter("Lauro", 1);
+  assert.deepEqual(ids(lauro.hello), []);
   assert.deepEqual(ids(await back("Beto", 1)), [plan]);
 
   const root = await say(beto, "¿Cuándo empieza?");
@@ -84,6 +85,36 @@ test("A call in a faction or in a thread stays where it was said", async (t) => 
   const hello = await back("Beto", 1);
   assert.deepEqual(ids(hello), [plan, answer], "once, though also by name");
   assert.equal(hello.threads[0].unread, 0, "nor again as an answer");
+});
+
+test("The first town opens the faction without its old calls", async (t) => {
+  const { back, enter, rosa, say } = await square(t);
+  const place = async (settled, at = "") => {
+    const seat = await enter("Caro", 1, at, { settled });
+    seat.close();
+    return seat.hello;
+  };
+  await place(false);
+  const world = await say(rosa, "A todos, @todos");
+  const old = await say(rosa, "Los de acá, @todos", "faccion");
+  assert.deepEqual(ids(await place(false)), [world]);
+  // The world was already theirs, so what it called them for is still news.
+  const now = await place(true);
+  assert.deepEqual(ids(now), [world]);
+  const { messages } = now.rooms.find((r) => r.room === "faccion");
+  assert.deepEqual([messages[0].id, messages[0].called], [old, undefined]);
+  const next = await say(rosa, "Ahora sí, @todos", "faccion");
+  assert.deepEqual(ids(await place(true)), [world, next]);
+  assert.deepEqual(ids(await back("Beto", 1)), [world, old, next]);
+
+  // In another world it opens apart.
+  const away = await enter("Rosa", 1, "doble", ADMIN);
+  await place(false, "doble");
+  await say(away, "Acá también, @todos", "faccion");
+  assert.deepEqual(ids(await place(true, "doble")), []);
+  const last = await say(away, "Y ahora, @todos", "faccion");
+  assert.deepEqual(ids(await place(true, "doble")), [last]);
+  assert.deepEqual(ids(await place(true)), [world, next]);
 });
 
 test("In a group it calls those who were there", async (t) => {
