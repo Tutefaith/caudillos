@@ -27,7 +27,7 @@ Son **una decisión del juego**. No apareció ninguna cifra de cuántos heridos 
 
 En el mundo rápido, la mitad del tiempo. Antes la capilla devolvía el 15 % en el momento; ahora salva al doble que un pueblo sin nada, pero pasan por la cama. Los vecinos heridos volvían al trabajo enseguida, y ahora también se reponen primero.
 
-El hospital se abre con la comandancia en nivel 3. El primer nivel cuesta 100 de alimento, 80 de madera, 100 de oro, 90 de piedra y 30 de cueros. Tiene su propio lugar: nadie tiene que demoler nada.
+El hospital se abre con la comandancia en nivel 3. El primer nivel cuesta 140 de alimento, 130 de oro y 130 de piedra. Tiene su propio lugar: nadie tiene que demoler nada.
 
 ## Cómo se midió
 

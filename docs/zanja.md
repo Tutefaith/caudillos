@@ -46,7 +46,7 @@ Son 16 tramos y tres portones. En los edificios de los Federales del Litoral cad
 
 **Quien no dirige la batalla.** En la cuenta, la defensa suma según el nivel y cuántos fusileros tenga. Con la mitad de fusileros: 2 % en el nivel 1, 6 % en el 3, 8 % en el 4 y 12 % en el 10. Sin fusileros suma un tercio de eso, y si son todos, hasta 21 %. Sale de las batallas medidas abajo. Con dos cañones del otro lado no suma nada.
 
-**Lo que cuesta.** El nivel 1 pide la comandancia en 2, 80 de alimento, 140 de madera, 30 de oro, 40 de piedra y 20 de cueros. Los demás suben como en cualquier obra.
+**Lo que cuesta.** El nivel 1 pide la comandancia en 2, 120 de alimento, 150 de madera y 40 de cueros. Los demás suben como en cualquier obra.
 
 ## Cómo se midió
 

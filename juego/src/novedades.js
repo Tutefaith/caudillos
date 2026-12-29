@@ -8,6 +8,18 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-57",
+    title: "Cada edificio pide lo suyo",
+    items: [
+      {
+        title: "Dos o tres recursos, y no cinco",
+        text: "Los edificios del pueblo y los negocios ahora piden solo dos o tres recursos, en todos los niveles. En total cuestan lo mismo que antes: por ejemplo, las casas en nivel 1 llevan 110 de alimento y 110 de madera. La comandancia sigue pidiendo de casi todo, y las obras del campo no cambian. Lo que ya construiste y lo que está en obra queda como estaba. La idea salió del Discord.",
+        poster: AT + "2026-12-29-57-edificios.jpg",
+        alt: "Lo que pide cada edificio. Galpón y mangrullo: madera y piedra. Casas: alimento y madera. Cuartel y hospital: alimento, oro y piedra. Mercado y negocios: alimento, madera y oro. Posta, establo y zanja: alimento, madera y cueros. Herrería y artillería: madera, oro y piedra.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-56",
     title: "La Posta del Valle Fértil, libre",
     items: [

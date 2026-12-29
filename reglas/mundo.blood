@@ -14,35 +14,36 @@ const PROVINCES: u64 = 26
 const EMPIRE: u64 = 24
 /// What the first level of each work costs, in food, wood, gold, stone and
 /// hides. A work of any of the first four gives the same, so together they ask
-/// for about as much of each: a little less food, which people also eat. None of
-/// those that give something asks for it: see docs/costos.md.
+/// for about as much of each. None of those that give something asks for it, and
+/// each building asks for two or three goods of its own. Only the comandancia
+/// takes some of almost everything: see docs/costos.md.
 const COST: [f64; 75] = [
     110.0,140.0,80.0,130.0,0.0,
     0.0,80.0,60.0,60.0,0.0,
     65.0,0.0,50.0,65.0,0.0,
     70.0,95.0,0.0,95.0,0.0,
     55.0,90.0,65.0,0.0,0.0,
-    40.0,100.0,50.0,80.0,0.0,
-    50.0,80.0,40.0,50.0,0.0,
-    100.0,110.0,100.0,110.0,50.0,
-    50.0,140.0,60.0,130.0,0.0,
-    80.0,90.0,120.0,60.0,30.0,
+    0.0,130.0,0.0,140.0,0.0,
+    110.0,110.0,0.0,0.0,0.0,
+    120.0,0.0,150.0,200.0,0.0,
+    0.0,200.0,0.0,180.0,0.0,
+    110.0,110.0,160.0,0.0,0.0,
     50.0,0.0,80.0,80.0,0.0,
-    60.0,90.0,60.0,50.0,30.0,
-    60.0,110.0,90.0,90.0,20.0,
-    100.0,80.0,100.0,90.0,30.0,
-    100.0,160.0,170.0,180.0,60.0
+    130.0,90.0,0.0,0.0,70.0,
+    0.0,110.0,120.0,140.0,0.0,
+    140.0,0.0,130.0,130.0,0.0,
+    0.0,160.0,240.0,270.0,0.0
 ]
 /// Seconds that the first level takes.
 const WORK: [f64; 15] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0,70.0,100.0,110.0,150.0]
 /// The establo has a number of its own, away from the rest: the ones between them
 /// belong to other buildings.
 const ESTABLO: u64 = 20
-const BARN: [f64; 5] = [60.0,110.0,60.0,70.0,40.0]
+const BARN: [f64; 5] = [100.0,150.0,0.0,0.0,90.0]
 /// So does the ditch with its palisade: see zanja.blood. It takes stakes, hide to
 /// tie them and food for those who dig.
 const ZANJA: u64 = 21
-const MOAT: [f64; 5] = [80.0,140.0,30.0,40.0,20.0]
+const MOAT: [f64; 5] = [120.0,150.0,0.0,0.0,40.0]
 /// Whether there is such a building.
 fn exists(a: f64) -> bool { (a >= 0.0 && a < 15.0) || a == ESTABLO.to_f64() || a == ZANJA.to_f64() }
 /// Comandancia level that each building asks for.
@@ -635,11 +636,23 @@ test "Nothing that gives a good asks for it, so whoever is short of one is not s
         assert sum == whole[r]
     }
 }
+test "Every building asks for two or three goods, and for as much as it always did" {
+    let town: [u64; 11] = [5,6,7,8,9,11,12,13,14,20,21]
+    let whole: [f64; 11] = [270.0,220.0,470.0,380.0,380.0,290.0,370.0,400.0,670.0,340.0,310.0]
+    for n in 0..11u64 {
+        let sum: f64 = 0.0
+        let goods: f64 = 0.0
+        for r in 0..5u64 {
+            let part = works(town[n],1.0,r)
+            sum += part
+            if part > 0.0 { goods += 1.0 }
+        }
+        assert sum == whole[n] && goods >= 2.0 && goods <= 3.0
+    }
+}
 test "Growth costs more every level and the cities stand in their provinces" {
     for b in 0..10u64 {
-        // All of them ask for stone but the quarry, which asks for wood.
-        let r: u64 = if b == 4 { 1 } else { 3 }
-        assert works(b,5.0,r) > works(b,4.0,r)
+        for r in 0..5u64 { assert works(b,5.0,r) > works(b,4.0,r) || COST[b*5+r] == 0.0 }
         assert span(b,5.0,1.0) > span(b,5.0,8.0)
     }
     assert harvest(0.0,3.0,2.0,1.0,0.0) > harvest(0.0,3.0,0.0,1.0,0.0)

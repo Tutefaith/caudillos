@@ -60,6 +60,38 @@ test("Ninguna obra pide el recurso que da, y cuesta lo mismo en total", () => {
     }
   });
 });
+test("Cada edificio pide dos o tres recursos, y cuesta lo mismo que antes", () => {
+  // What each one cost in all when it asked for four or five.
+  const whole = {
+    5: 270,
+    6: 220,
+    7: 470,
+    8: 380,
+    9: 380,
+    11: 290,
+    12: 370,
+    13: 400,
+    14: 670,
+    20: 340,
+    21: 310,
+    shop: 360,
+  };
+  for (const [work, total] of Object.entries(whole))
+    for (let level = 1; level <= 10; level++) {
+      const price = [0, 1, 2, 3, 4].map((r) =>
+        work === "shop" ? rule(301, 0, level, r) : rule(1, work, level, r),
+      );
+      const goods = price.filter((n) => n).length;
+      assert(goods === 2 || goods === 3, `${work} ${level}`);
+      const usual = total * 1.58 ** (level - 1);
+      assert(Math.abs(sum(price) - usual) <= 10, `${work} ${level}`);
+      // It fits in the largest storehouse.
+      assert(Math.max(...price) <= rule(4, 10));
+    }
+  // Only the comandancia takes some of almost everything.
+  const home = [0, 1, 2, 3, 4].map((r) => rule(1, 0, 1, r));
+  assert.deepEqual(home, [110, 140, 80, 130, 0]);
+});
 test("Una batalla dirigida empieza con la tropa enviada y termina", () => {
   const g = Game.battle(engine, setup([20, 4, 0], [6, 2, 0]), 0);
   const count = (team) => [2, 3, 4].map((k) => g.cmd(12, k, team));
