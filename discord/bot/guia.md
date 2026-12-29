@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-12.
+Novedades incluidas hasta: 2026-12-29-17.
 
 # Qué es Caudillos
 
@@ -80,6 +80,7 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Al mandar un ejército, o al ver venir uno, elegís si vas a dirigir la batalla. Las 2 horas para entrar corren desde que el ejército llega, y son un límite: si nadie marcó que la dirige, se resuelve al llegar; y si uno de los dos entra antes, la batalla empieza ahí, con la IA por el que falta.
 - Si nadie la dirige se calcula con la fuerza de cada bando, qué tropa llevó y algo de suerte (15 % para cada lado). Quienes caen, caen de verdad. Una batalla dirigida dura 13 minutos como mucho.
 - Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no vuelve.
+- Respeto del caudillo: sube por pelear parejo, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja, por ejemplo, si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: con 25 se le suman bandoleros vencidos y con 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él. Se ve tocando al caudillo en el panel del pueblo.
 - Bandoleros: campamentos en el mapa, de nivel 1 a 5, buenos para empezar. Nivel 1: 3 lanceros, botín de hasta 110 de cada cosa. Nivel 2: 5 lanceros y 3 fusileros, 190. Nivel 3: 9, 6 y 2 jinetes, 340. Nivel 4: 14, 11 y 6, 590. Nivel 5: 22, 18 y 12, 1030. Vuelven entre 8 y 16 horas después.
 
 Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctica en Practicar una batalla):
@@ -89,7 +90,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
 - Formaciones: Línea para un poco de todo; Abierta contra fusiles y torres, pero sufre a los jinetes; Cerrada, solo para los de a pie, contra jinetes, pero marcha lento y sufre a los fusiles. Formarse lleva 4 segundos.
 - Hay niebla: ves lo que ven los tuyos. Desde las lomas se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
-- También se puede jugar uno contra uno con un amigo, con un código de sala. No cambia nada en el mundo.
+- También se puede jugar uno contra uno con un amigo, con un código de sala: menú, Practicar una batalla, Jugar contra otra persona. El juego sigue la pelea y decide quién ganó. No cambia nada en el mundo.
 
 # Más pueblos
 
@@ -101,8 +102,8 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 - Cambiar: por cada 100 que das recibís 53 con mercado 1, 65 con nivel 5 y 80 con nivel 10.
 - Mandar: carretas con recursos a otro pueblo tuyo, una vez o solas cada 1, 2, 3, 4, 6, 8, 12 o 24 horas, o a una hora fija. Hasta 5 envíos programados por mercado. Cada nivel de mercado permite llevar 600 en total.
-- Las carretas con recursos entre pueblos tuyos no se pueden cancelar una vez que salieron: hay que esperar que lleguen y mandarlos de vuelta.
-- Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. No hay forma de regalarle recursos a otro jugador fuera de un trato.
+- Las carretas que van a otro pueblo tuyo se pueden hacer volver: en la lista En camino, Que vuelvan. Traen toda la carga y tardan lo que llevaban de viaje. También la ayuda a un amigo, los colonos, los víveres y quienes van a levantar un mangrullo o un puesto. Lo que al volver no entra en el galpón se pierde. Lo acordado con otro jugador en un trato no vuelve. Un envío programado sigue saliendo a su hora.
+- Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. Para regalar recursos está Pedir ayuda, en los grupos de la charla.
 - Ciudades: cada una compra lo que le falta y vende algo suyo. Tu reputación en cada ciudad va de 0 a 100 y arranca en 10. Por cada 100 te dan 70; con 25 de reputación, 78; con 60, 86; con 85, 92. Sube hasta 6 por día comerciando y al ayudar en una crisis; baja 30 si la atacás. Con 60 abrís una casa de comercio (2400 de madera, 1200 de oro, 1800 de piedra y 600 de cueros la primera), que junta 260 por hora del producto de esa ciudad. Una con mercado 3, dos con 6, tres con 9. La perdés si atacás esa ciudad.
 - Mensaje "En las carretas libres entran X, y hacen falta Y": tu mercado no tiene carretas libres para llevar lo que pide esa orden. Las ocupan los envíos en viaje y las ofertas de tratos. Se arregla subiendo el mercado, esperando que vuelvan o retirando ofertas.
 
@@ -136,7 +137,8 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Hablar con otros y ajustes
 
-- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Un grupo es para hasta 20 personas de cualquier facción: botón de las dos personas, ponés nombre e invitás por nombre de usuario. No comparte mapa, recursos ni tropa. Los mensajes se borran a los 30 días. Se puede silenciar o denunciar un mensaje tocándolo.
+- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Un grupo es para hasta 20 personas de cualquier facción: botón de las dos personas, ponés nombre e invitás por nombre de usuario. No comparte mapa ni tropa. Los mensajes se borran a los 30 días. Se puede silenciar o denunciar un mensaje tocándolo.
+- Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y para qué pueblo, y queda una tarjeta que ven solo los de tu facción. Cada uno manda lo que quiera con las carretas de su mercado. Dura 2 días y hay un pedido abierto por pueblo. En un día podés recibir hasta lo que tus pueblos producen en 6 horas, y 1500 como mínimo. Con protección de principiante podés pedir, pero no mandar. Desde afuera de un grupo no se puede.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca tuyo, hasta 10 casilleros. Da un título y laureles, nunca recursos.
 - Avisos en el celular: en el menú. Avisan ataques, obras terminadas y galpones llenos. En iPhone hace falta iOS 16.4 y agregar el juego a la pantalla de inicio.
 - Esconder el panel: la flecha del borde o la tecla P.
@@ -144,7 +146,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Lo que hoy no está en el juego
 
-Cañones, artillería y barcos de guerra. Mejorar o equipar soldados. Niveles o experiencia del caudillo. Esconder tropa en los bosques. Alianzas entre jugadores, tropa de apoyo para amigos y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras o carretas con recursos ya enviadas. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
+Cañones, artillería y barcos de guerra. Mejorar o equipar soldados. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Esconder tropa en los bosques. Alianzas entre jugadores, tropa de apoyo para amigos y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
 
 # El Discord
 
