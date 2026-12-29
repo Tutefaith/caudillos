@@ -3,8 +3,8 @@ import test from "node:test";
 import { past, rules } from "./past.mjs";
 import "./workers.mjs";
 
-const { Field, reckon } = await import("../src/motor.ts");
-const { dismount, withRiders } = await import("../src/montados.ts");
+const { Field, reckon, withMore } = await import("../src/motor.ts");
+const { dismount, riding } = await import("../src/montados.ts");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rule = await rules();
@@ -112,7 +112,7 @@ test("Lancers learn something else for the difference, and riders take a horse",
   const before = (await look()).towns[0];
   const teach = (what, count) => ({ count, op: "especializar", town: 1, what });
   let [here] = (await ask(teach(3, 5))).towns;
-  assert.deepEqual(here.troops, [45, 20, 10, 0]);
+  assert.deepEqual(here.troops, [45, 20, 10, 0, 0]);
   assert.equal(here.mouths, before.mouths);
   assert.equal(here.people, before.people);
   for (const r of [1, 2, 3, 4]) {
@@ -127,7 +127,7 @@ test("Lancers learn something else for the difference, and riders take a horse",
   // They come out as what they learnt, and nobody is lost.
   await edit("UPDATE job SET start=0, done=0, each=1");
   [here] = (await look()).towns;
-  assert.deepEqual(here.troops, [39, 25, 16, 0]);
+  assert.deepEqual(here.troops, [39, 25, 16, 0, 0]);
   assert.equal(here.mouths, before.mouths);
   await edit(
     `UPDATE town SET levels='${JSON.stringify([8, 1, 1, 1, 1, 9, 9, 3, 0, 0])}'`
@@ -242,11 +242,16 @@ test("Those who were on their way before there were any go on as they left", asy
 test("Led or not, those who rode come back as lancers and nobody is added", () => {
   const troops = [20, 16, 4, 0];
   const foe = [0, 14, 0];
-  const setup = withRiders(
-    [1, 2, 0, 1, ...troops.slice(0, 3), 2, 0, 0, ...foe, 0],
-    troops,
-    23
-  );
+  const plain = [1, 2, 0, 1, ...troops.slice(0, 3), 2, 0, 0, ...foe, 0];
+  const more = (mounts, guns) =>
+    withMore(plain, {
+      guns,
+      kits: [],
+      militia: 0,
+      riding: riding(troops, mounts),
+    });
+  // With guns behind them, which stand on their own ground.
+  const setup = more(23, [2, 0]);
   const field = new Field(setup);
   const count = (fits) => {
     let n = 0;
@@ -270,6 +275,7 @@ test("Led or not, those who rode come back as lancers and nobody is added", () =
   );
   assert.deepEqual(field.outcome().left, troops.slice(0, 3));
   assert.equal(field.outcome().riding, 20);
+  assert.deepEqual(field.outcome().guns, [2, 0]);
   field.finish();
   for (const end of [field.outcome(), reckon(setup)]) {
     assert.equal(end.won, true);
@@ -280,5 +286,5 @@ test("Led or not, those who rode come back as lancers and nobody is added", () =
     assert.equal(kept, 3 + end.riding);
   }
   // Without horses the setup is what it always was.
-  assert.deepEqual(withRiders([1, 2], troops), [1, 2]);
+  assert.equal(more(0, [0, 0]), plain);
 });
