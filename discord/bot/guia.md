@@ -58,6 +58,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 - La gente vive en el lugar que hay. Cada nivel de casas da lugar para 40 personas y cada nivel de comandancia para 16; cada nivel de obra del campo suma 2.
 - No llega de golpe: por hora entra cerca del 4 % del lugar que hay, hasta que se llena. Tocá la gente, arriba, para ver cuánta llega y qué suma cada cosa.
+- Los hombres y muchachos que se pierden en la guerra vuelven más despacio que las familias: cerca de un 1 % por hora de los que el pueblo debería tener. Si solo faltan ellos, el panel de la gente lo dice y cuenta cuántos llegan por día.
 - Cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
 - Trabajan hombres y mujeres de 14 a 49 años. Los niños y los mayores no trabajan, pero comen. Cada obra del campo pide 3 peones por nivel y los toma sola. Si faltan, rinde menos (mínimo 25 %).
 - Si faltan peones, el contador de gente se marca: tocalo y dice en cuánto se completan o si faltan casas. También sirve licenciar soldados.

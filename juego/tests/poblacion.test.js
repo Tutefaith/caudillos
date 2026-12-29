@@ -6,6 +6,7 @@ import {
   arriving,
   brigade,
   callable,
+  cramped,
   household,
   jobsFor,
   ledger,
@@ -181,6 +182,7 @@ test("Avisa lo que se gasta de más y cuánto dura", () => {
 const panels = (t, { pace = 1, shield = 0 } = {}) =>
   household({
     clockTag: (at) => `<time>${at}</time>`,
+    day: () => 0,
     fmt: (n) => String(Math.floor(n)),
     goods: ["alimento", "madera", "oro", "piedra", "cueros"],
     has: (o, r) => o.res[r],
@@ -366,8 +368,8 @@ test("Lo que dice cada obra ya descuenta los peones que faltan", () => {
   // Hired hands are told apart, and change nothing of it.
   near(reaped(sums, { ...few, hands: [4, 0, 0, 0, 0] }), left);
 });
-/** The hours that the rules take to bring the peons, one after the other. */
-function waited(t) {
+/** The town as the rules leave it after so many hours, one after the other. */
+function* later(t) {
   const { exports: e } = new WebAssembly.Instance(module),
     page = e.memory.grow(1) * 65_536,
     works = [...t.levels.slice(1, 5), 0];
@@ -380,11 +382,16 @@ function waited(t) {
     a.set([t.rations, t.wages, hour ? 1 : 0, 1], 29);
     a.set(folk, 64);
     e.live(page, 144);
-    if (a[84] >= a[55]) return hour;
     folk = [...a.slice(64, 84)];
     people = a[24];
     res = [...a.slice(15, 20)];
+    yield { able: a[84], hour, needed: a[55], people };
   }
+}
+/** The hours that they take to bring the peons. */
+function waited(t) {
+  for (const { able, hour, needed } of later(t))
+    if (able >= needed) return hour;
   return Infinity;
 }
 test("Cuando faltan peones dice cuánto tardan, o que hacen falta casas", () => {
@@ -394,9 +401,10 @@ test("Cuando faltan peones dice cuánto tardan, o que hacen falta casas", () => 
   // There is room for more than enough: they are on their way.
   for (const room of [160, 200, 300]) {
     const t = { ...lacking, room },
-      { cramped, hours } = relief(rule, t, sums);
-    assert.equal(cramped, false);
-    assert.ok(Math.abs(Math.ceil(hours) - waited(t)) <= 1, `${room} ${hours}`);
+      hours = relief(t, sums);
+    assert.equal(cramped(rule, t, sums), false);
+    assert.ok(hours > 0);
+    assert.equal(hours, waited(t), `with room for ${room}`);
   }
   assert.match(
     words(panels().census(lacking)),
@@ -407,7 +415,7 @@ test("Cuando faltan peones dice cuánto tardan, o que hacen falta casas", () => 
   // Not even full would it have them: only houses bring them.
   const small = { ...lacking, room: 70 };
   const { asks, census, counsel, missing } = panels();
-  assert.equal(relief(rule, small, sums).cramped, true);
+  assert.equal(cramped(rule, small, sums), true);
   assert.equal(missing(small), brigade(sums, small).missing);
   const [site, why] = counsel(small);
   assert.equal(site, 6);
@@ -435,6 +443,63 @@ test("Cuando faltan peones dice cuánto tardan, o que hacen falta casas", () => 
   );
   // The houses ask for nobody.
   assert.equal(asks(town(), town().levels, town().levels.with(6, 4)), "");
+});
+test("Si solo faltan hombres, dice lo que tardan de verdad", () => {
+  // A full town of 400 that lost some men, and has bread and gold to spare.
+  const home = Array.from({ length: 10 }, (_, g) => rule(125, g, 400)),
+    at = (lost, more = {}) =>
+      town({
+        folk: home.map((n, g) => n - (lost[g] ?? 0)),
+        gives: [900, 80, 900, 80, 0],
+        mouths: 0,
+        res: [900, 900, 900, 900, 900],
+        room: 400,
+        troops: [0, 0, 0, 0],
+        ...more,
+      });
+  const says = (t) => words(panels().census(t));
+  const pace = (t) => arriving(rule, t, sums(t));
+  for (const lost of [
+    { [MEN]: 40 },
+    { [LADS]: 15 },
+    { [LADS]: 15, [MEN]: 40 },
+    { 0: 20, 6: 30, [MEN]: 40 },
+  ]) {
+    const t = at(lost),
+      { come } = pace(t),
+      people = [...later(t)].map((h) => h.people);
+    // Over a few hours, since it is whole people who come.
+    const hours = lost[6] ? 2 : 20,
+      real = (people[hours] - people[0]) / hours;
+    assert.ok(Math.abs(come - real) <= 0.1 * real + 0.05, `${come} ${real}`);
+  }
+  // The sixteen or so an hour of before were families, and none is missing.
+  assert.ok(rule(83, 400) >= 16 && pace(at({ [MEN]: 40 })).come < 1);
+  assert.match(
+    says(at({ [MEN]: 40 })),
+    /Solo faltan hombres, y llegan de a poco: unos 23 por día, mientras haya/,
+  );
+  assert.match(says(at({ [LADS]: 15 })), /Solo faltan muchachos, y/);
+  assert.match(
+    says(at({ [LADS]: 9, [MEN]: 9 })),
+    /Solo faltan hombres y muchachos, y/,
+  );
+  assert.match(says(at({ 6: 40, [MEN]: 40 })), /Llegan \d+ personas por hora/);
+  // Soldiers are men of the place too: with them away, none is missing.
+  const army = at({ [MEN]: 40 }, { mouths: 40, troops: [40, 0, 0, 0] });
+  assert.match(says(army), /Está lleno\./);
+  // Nor does the time until the peons are there promise too much.
+  const works = [3, 14, 14, 14, 14, 3, 3, 3, ...new Array(9).fill(0)],
+    short = at({ [MEN]: 90 }, { levels: works });
+  const hours = relief(short, sums);
+  assert.equal(hours, waited(short));
+  assert.ok(hours > 20, String(hours));
+  assert.match(
+    says(short),
+    new RegExp(
+      `se completan en ${hours < 48 ? `unas ${hours} horas` : `unos ${Math.round(hours / 24)} días`}\\.`,
+    ),
+  );
 });
 test("La alarma respeta los días de gracia y no molesta de más", () => {
   const poor = { wages: 118 },
