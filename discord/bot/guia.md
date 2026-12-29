@@ -74,6 +74,9 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 
 - Tenés que haber visto el lugar para atacarlo. No se ataca a alguien de tu facción ni a quien tiene protección.
 - Un pueblo de otro jugador se saquea, pero nadie te lo puede quitar. Las ciudades históricas sí se conquistan.
+- Provisiones: si la ida y la vuelta suman hasta 2 horas del mundo (unas 24 leguas a pie o 38 a caballo) van con lo puesto, sin comida ni mulas. Más lejos, cargan del galpón la comida de ida y vuelta, un 10 % de más, y la llevan en mulas: una cada 60 de alimento. La ventana de salida dice cuánto hace falta y cuánto tenés. Si faltan mulas, se mandan menos soldados o se crían en el Establo. Lo que sobra y las mulas vuelven. Si no vuelve nadie, se lo queda quien defendió su pueblo. Solo es para atacar: defender, mandar tropa a un pueblo tuyo, fundar y comerciar no lo piden.
+- Llevar comida de más: uno de cada cinco vencidos se rinde, y con comida de más algunos se vienen a vivir a tu pueblo (hasta uno por cada cuatro soldados que mandaste). No son soldados, son vecinos. Yendo con lo puesto viene uno por cada soldado que perdiste. A los que no se pueden alimentar los sueltan. Los guerreros de los pueblos originarios no se suman.
+- Cambiar el rumbo de un ejército solo se puede hasta donde les alcance la comida para ir y volver.
 - El botín es lo que el galpón no esconde, hasta lo que la tropa pueda cargar.
 - Un ataque se puede cancelar mientras va en camino: la tropa vuelve y tarda lo que ya había viajado.
 - Cuando viene un ejército siempre te avisa y dice cuándo llega. Cuántos son, solo si lo ves desde un mangrullo tuyo o de un aliado.
