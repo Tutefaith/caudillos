@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-13",
+    title: "Pedile ayuda a tu grupo",
+    items: [
+      {
+        title: "Una mano entre amigos",
+        text: "En la charla de un grupo ahora tenés Pedir ayuda. Elegís qué te falta, cuánto y para qué pueblo, y queda una tarjeta que ven solo los de tu facción. Desde ahí cada uno manda lo que quiera, con las carretas de su mercado. El pedido cuenta dónde queda ese pueblo y nada más de tu mapa. Dura dos días, y en un día podés recibir hasta lo que tus pueblos producen en seis horas. La idea salió del Discord.",
+        video: AT + "2026-12-29-13-ayuda.mp4",
+        poster: AT + "2026-12-29-13-ayuda.jpg",
+        alt: "En un grupo de la charla se toca Pedir ayuda y se eligen 800 de madera. Aparece la tarjeta del pedido y la barra se llena cuando un amigo manda sus carretas.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-12",
     title: "El mangrullo cuenta a los que vienen",
     items: [
