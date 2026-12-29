@@ -29,7 +29,7 @@ export const VEIN_NAMES = [
   "Veta de plata",
   "Veta de piedra",
   "Monte tupido",
-  "Hacienda cimarrona",
+  "Hacienda alzada",
   "Campo fértil",
 ];
 

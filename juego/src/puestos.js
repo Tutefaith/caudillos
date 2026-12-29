@@ -475,7 +475,9 @@ export function outposts(on) {
     if (pack === "collect")
       return [
         { op: "recaudar", post: post.id, town: t.id },
-        "Salieron las carretas con lo cobrado.",
+        FACES[post.kind]
+          ? "Salieron las carretas con lo cobrado."
+          : "Salió la carreta con lo que juntaron.",
       ];
     return [{ op: "desarmar", post: post.id }, "Vuelven a casa."];
   }

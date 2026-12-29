@@ -8,6 +8,34 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-38",
+    title: "Vetas, montes y campos para trabajar",
+    items: [
+      {
+        title: "Mandá gente a un lugar rico",
+        text: "En el mapa aparecen vetas de plata y de piedra, montes tupidos, hacienda alzada y campos fértiles que no son de nadie. Tocá uno y mandá gente de tu pueblo, con soldados que la cuiden. Hay chicos, medianos y grandes, según tu comandancia, y cada caudillo puede tener uno por vez. La idea salió del Discord.",
+        video: AT + "2026-12-29-38-veta.mp4",
+        poster: AT + "2026-12-29-38-veta.jpg",
+        alt: "El mapa se acerca a San Lorenzo, al pie de una sierra. Se toca una veta de plata, el panel dice cuánto queda y cuánto se saca por día, y salen 20 personas con 5 lanceros.",
+      },
+      {
+        title: "Lo que sacan vuelve solo",
+        text: "Cada 8 horas sale una carreta a tu pueblo, y también podés mandarla cuando quieras. Elegí lo que te falte: con el galpón lleno, la carga espera allá.",
+        video: AT + "2026-12-29-38-carreta.mp4",
+        poster: AT + "2026-12-29-38-carreta.jpg",
+        alt: "Se toca la veta donde ya trabaja la gente del pueblo. El panel dice que queda el 72 por ciento y cuándo sale la próxima carreta. Se manda lo que hay y la carreta aparece en el camino.",
+      },
+      {
+        title: "La sierra tiene los minerales",
+        text: "La plata y la piedra se acaban para siempre, y aparece otra veta en otro lado. Las más grandes están en las sierras. El monte, la hacienda y los campos se gastan, pero vuelven a crecer en el mismo lugar. Las minas de tu pueblo siguen como siempre.",
+      },
+      {
+        title: "Se puede pelear por ellos",
+        text: "Si otro caudillo le gana a tu guardia, se lleva lo que estaba listo para mandar y tiene 12 horas para ocupar el lugar antes que nadie. Tu gente vuelve sana. Y si ves a otro trabajando, podés hacer lo mismo.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-37",
     title: "Zanja y palo a pique",
     items: [

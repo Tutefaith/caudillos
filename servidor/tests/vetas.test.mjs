@@ -259,6 +259,35 @@ test("Whoever gets there late comes back with everything", async (t) => {
   assert.deepEqual(state.towns[0].troops, towns[0].troops);
 });
 
+test("They can be called back before they get there", async (t) => {
+  const { ask, wait } = await open(t, { haste: 60 });
+  const before = (await ask(0, { op: "estado" })).towns[0];
+  const { marches } = await ask(0, send());
+  let state = await ask(0, { march: marches[0].id, op: "volver" });
+  assert.equal(state.marches[0].kind, "vuelta");
+  assert.equal(state.marches[0].gente, 10);
+  state = await wait(0, still);
+  assert.ok(everybody(state.towns[0]) >= everybody(before));
+  assert.deepEqual(state.towns[0].troops, before.troops);
+});
+
+test("Whoever does not come back for days leaves the place", async (t) => {
+  // Three days are a quarter of an hour, and a cart leaves in two and a half.
+  const { ask, edit, wait } = await open(t, { haste: 300 });
+  await ask(0, send());
+  await wait(0, working);
+  // Nothing is drawn in this world, so nobody had counted their visits.
+  await edit(
+    `INSERT INTO fate (owner,at,seen) VALUES ('persona-0',${Date.now() + HOUR},1)`,
+    "UPDATE post SET due=1, warned=1"
+  );
+  await ask(1, { op: "estado" });
+  const state = await wait(0, (s) => !working(s));
+  assert.ok(state.reports.some((r) => r.kind === "dejada"));
+  assert.equal(state.map.vetas.length, 1);
+  await wait(0, still);
+});
+
 test("Nobody builds on a rich place", async (t) => {
   const { ask } = await open(t);
   await ask(

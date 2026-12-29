@@ -199,6 +199,7 @@ test("The news are told in words", () => {
     { kind: "faena", what: 2, hands: 10, x: 1, y: 1 },
     { kind: "agotada", what: 0, mine: true },
     { kind: "agotada", what: 4, mine: false },
+    { kind: "dejada", what: 4, mine: false },
     ...["agotada", "gente", "ganada", "crece"].map((why) => ({
       kind: "sinlugar",
       why,

@@ -5812,6 +5812,15 @@ export class Mundo {
       this.breakCamp(post, now, "agotada");
       return;
     }
+    // A place is not kept from the rest by somebody who does not come back.
+    const [fate] = this.rows<{ seen: number }>(
+      "SELECT seen FROM fate WHERE owner=?",
+      post.owner
+    );
+    if (fate && fate.seen < now - AWAY / this.rush) {
+      this.breakCamp(post, now, "dejada");
+      return;
+    }
     if (now >= post.warned) {
       this.settle(town, now);
       this.cart(player, town, post, now);

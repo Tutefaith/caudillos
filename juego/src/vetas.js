@@ -20,7 +20,7 @@ export const KINDS = [
   { name: "Veta de piedra", face: "cantera", sizes: a, gives: "piedra" },
   { name: "Monte tupido", face: "monte", sizes: o, gives: "madera" },
   {
-    name: "Hacienda cimarrona",
+    name: "Hacienda alzada",
     face: "vaqueria",
     sizes: a,
     gives: "cueros y alimento",
@@ -248,7 +248,7 @@ export function veins(on) {
       .sort((p, q) => distance(t, p) - distance(t, q))
       .slice(0, 3);
     return open.length
-      ? `<section><h3>Lugares ricos cerca</h3>${open
+      ? `<section><h3>Para mandar gente a trabajar</h3>${open
           .map(
             (v) =>
               `<div class="line" data-post="${v.x},${v.y}">${tile(KINDS[v.kind].face)}<span>${title(v)}<small>Para sacar ${KINDS[v.kind].gives}, a ${plural(Math.round(distance(t, v)), "legua", "leguas")}</small></span></div>`,
@@ -311,6 +311,8 @@ export function veins(on) {
       return r.mine
         ? `Se terminó la ${name.toLowerCase()}`
         : `No queda nada por ahora: ${name.toLowerCase()}`;
+    if (r.kind === "dejada")
+      return `Tu gente dejó el lugar: ${name.toLowerCase()}`;
     if (r.kind === "sinlugar") return "Tu gente vuelve sin haber empezado";
     if (r.kind === "batalla" && r.post === CAMP) {
       const place = safe(r.place).toLowerCase();
@@ -333,6 +335,8 @@ export function veins(on) {
         `<p>${plural(r.hands, "persona armó", "personas armaron")} los ranchos. Lo que saquen va solo a tu pueblo en carretas.</p>${look(r)}`,
       agotada: () =>
         `<p>Tu gente vuelve a casa con lo último que sacó. ${r.mine ? "Esa veta no vuelve, pero va a aparecer otra en otro lado." : "El lugar sigue ahí y se va a recuperar solo."}</p>`,
+      dejada: () =>
+        "<p>Pasaron varios días sin que entraras y volvieron a casa, con lo que tenían listo. Lo que quedaba sigue ahí, para cualquiera.</p>",
       sinlugar: () =>
         `<p>${
           {
