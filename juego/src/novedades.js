@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-99",
+    title: "Los cañones",
+    items: [
+      {
+        title: "Para abrir una defensa",
+        text: "Con la comandancia en nivel 5 podés levantar el parque de artillería, que mantiene un cañón por nivel. El cañón rompe mangrullos y edificios desde más lejos de lo que ellos tiran, y lastima a la tropa que está apretada. A cambio es caro, todo el ejército marcha a su paso, tarda en acomodarse y de cerca no se defiende: llevalo con quien lo cuide. En la batalla tocá Cañones y después el blanco. Si perdés, la mitad queda para el que gana. Contra los pueblos que recién empiezan no se pueden llevar. La idea salió del Discord.",
+        video: AT + "2026-12-29-99-canones.mp4",
+        poster: AT + "2026-12-29-99-canones.jpg",
+        alt: "Cuatro cañones con sus mulas llegan al campo, se acomodan y tiran contra un mangrullo entre el humo, con la tropa adelante.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-18",
     title: "La herrería",
     items: [
