@@ -79,7 +79,8 @@ fn town(mut w: [f64], aux: [f64], t: u64, team: f64, country: bool) {
 }
 
 /// Setup in aux from IDS: field, then for each side faction, talent, leader and
-/// lancers, riflemen, riders; then 1 for a settlement and its ten levels.
+/// lancers, riflemen, riders; then 1 for a settlement and its ten levels. Its
+/// militia comes after what reckon writes: see milicia.blood.
 @export("deploy")
 pub fn deploy(mut w: [f64], aux: [f64]) {
     for slot in mut w { slot = 0.0 }
@@ -107,6 +108,7 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
             if leader > 0 { w[w[0].to_u64()-24+5] *= 1.6; w[w[0].to_u64()-24+4] = w[w[0].to_u64()-24+5] }
         }
         let next = muster(mut w,team,2.0,aux[s+3],0,front)
+        if side == 1 { next = neighbours(mut w,team,aux[IDS+CALLED],next,front) }
         next = muster(mut w,team,3.0,aux[s+4],((next+13)/14)*14,front)
         muster(mut w,team,4.0,aux[s+5],((next+13)/14)*14,front)
     }

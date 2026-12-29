@@ -119,6 +119,7 @@ const TAKEN = [
   [-5.6, 14.5, 1.3],
   [-9.6, 14, 1.2],
   [-0.4, -5, 1.2],
+  [1.9, 16.3, 2], // the smithy
 ];
 /** Whether a street may go through here. */
 function open(map, x, z) {

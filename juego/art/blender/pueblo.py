@@ -318,3 +318,33 @@ def atalaya(P,M):
     gable(P,M,0,0,.98,.92,.92,H+.95,H+1.6,'thatch'); [rod(M['cane'],P,(.95+.16*s,-.95,0),(.62+.16*s,-.72,H),.04) for s in(-1,1)]; [rod(M['cane'],P,(.79-.33*k/7,-.95+.23*k/7,H*k/7+.1),(1.11-.33*k/7,-.95+.23*k/7,H*k/7+.1),.032) for k in range(7)]
     rod(M['cane'],P,(-.55,.3,H),(-.55,.3,H+2.75),.05,.035); surf(M['team'],P,[[V(-.55+u*1.35,.3+.1*sin(u*7+v)*u,H+2.68-v*.8-.1*u*u+.05*sin(u*7)*u) for u in[i/10 for i in range(11)]] for v in(0,.33,.66,1)],close=False,thick=.012)
 SPR.update({'posta':(posta(False),H,7,5.4,.8),'posta2':(posta(True),H,8.6,5.8,.8),'puesto':(puesto,-.3,6.4,5.6,1.3),'atalaya':(atalaya,.4,6,7,2.2)})
+def yunque(P,M,x,y,r=0,s=1):
+    G=sub(P,(x,y,0),r); lathe(M['wood'],G,(0,0,0),[(.21*s,0),(.19*s,.12*s),(.185*s,.34*s),(0,.35*s)],seg=14,sub=0)
+    box(M['iron'],G,(0,0,.39*s),(.3*s,.2*s,.09*s),bevel=.015); box(M['iron'],G,(0,0,.48*s),(.17*s,.12*s,.12*s),bevel=.02); box(M['steel'],G,(.02*s,0,.58*s),(.4*s,.17*s,.11*s),bevel=.012); rod(M['iron'],G,(-.17*s,0,.59*s),(-.45*s,0,.61*s),.055*s,.008*s)
+def lanzas(P,M,x,y,n=6,w=1.5,h=1.5):
+    # Finished lances leaning on their rack, each with its pennant.
+    for s in(-1,1): rod(M['beam'],P,(x+s*w/2,y,0),(x+s*w/2,y,h*.62),.05,.045)
+    for z in(.26,.58): rod(M['beam'],P,(x-w/2-.1,y,h*z),(x+w/2+.1,y,h*z),.035)
+    for i in range(n):
+        u=x-w/2+.12+(w-.24)*i/(n-1); a,b=V(u,y-.26,0),V(u+rnd.uniform(-.03,.03),y+.16,h*rnd.uniform(1.22,1.32)); rod(M['cane'],P,a,b,.026,.02); d=(b-a).normalized(); rod(M['steel'],P,b,b+d*.27,.048,.002,6)
+        if i%2==0: surf(M['team'],P,[[b-d*(.04+.2*v)+V(.36*k*(1-.3*abs(v-.5)*k),-.02*sin(k*6+i),-.05*k) for k in(0,.33,.66,1)] for v in(0,.33,.66,1)],close=False,thick=.01)
+def herreria(P,M):
+    # Smithy: an open shed with its forge under a brick chimney, the anvil in front and the lances ready.
+    E=mat('ceniza',(.12,.1,.085),1,noise=.5,scale=7,bump=.5); W=1.55; box(E,P,(0,-.55,.025),(2*W+.3,1.7,.05),bevel=.02)
+    box(M['cal'],P,(-.72,.62,.72),(1.7,1.15,1.44),bevel=.025); prism(M['cal'],P,-1.56,.12,[(.05,1.42),(1.19,1.42),(.62,1.92)])
+    box(M['cal'],P,(.85,1.1,.72),(1.44,.18,1.44),bevel=.02); gable(P,M,0,.5,W+.16,1.45,.85,1.22,2.06,'tile',zb=1.32)
+    for x in(-W+.03,-.1,W-.05): rod(M['beam'],P,(x,-.88,0),(x,-.88,1.22),.06,.05)
+    for s in(-1,1): rod(M['beam'],P,(-.1,-.88,.98),(-.1+s*.24,-.88,1.22),.03)
+    rod(M['beam'],P,(-W-.1,-.88,1.22),(W+.1,-.88,1.24),.055); door(P,M,-1.05,.035,.03,.5,1.02,'old'); window(P,M,-.38,.035,.85,.3,.32)
+    # the chimney over the roof, and in front the hearth with its coals lit
+    box(M['brick'],P,(.88,.86,1.2),(.74,.4,1.6),bevel=.02); box(M['piso'],P,(.88,.9,2.35),(.52,.46,1.0),bevel=.02); box(M['cal2'],P,(.88,.9,2.86),(.64,.58,.1),bevel=.02); box(M['void'],P,(.88,.9,2.92),(.34,.28,.03))
+    box(M['piso'],P,(1.42,-1.2,.27),(.86,.66,.54),bevel=.02); box(M['cal2'],P,(1.42,-1.2,.56),(.94,.74,.06),bevel=.015); box(M['void'],P,(1.42,-1.2,.6),(.68,.5,.03))
+    F=mat('brasa',(1,.22,.03),.9,noise=.5,scale=26); e=F.node_tree.nodes['Principled BSDF']; e.inputs['Emission Color'].default_value=(1,.2,.02,1); e.inputs['Emission Strength'].default_value=5
+    body(M['void'],P,[((1.42+x,-1.2+y,.62),(.13,.12,.07),(0,0,x)) for x,y in((-.2,.08),(.2,-.09),(.1,.14),(-.12,-.13))],.03,2); body(F,P,[((1.44,-1.2,.64),(.2,.14,.07),(0,0,.2)),((1.28,-1.14,.63),(.08,.08,.06),(0,0,0))],.025,2)
+    rod(M['iron'],P,(1.5,-1.25,.68),(2.0,-1.5,.72),.02)
+    # bellows, anvil and coal
+    body(M['leather'],P,[((1.45,-.62,.5),(.2,.26,.17),(.25,0,0)),((1.43,-.84,.55),(.06,.1,.06),(0,0,0))],.025,3); yunque(P,M,.42,-1.4,.35,1.35)
+    body(M['void'],P,[((1.95,-.35,.08),(.3,.26,.17),(0,0,0)),((2.1,-.6,.05),(.2,.18,.1),(0,0,0))],.035,2)
+    lanzas(P,M,-1.0,-1.35,6,1.35,1.42)
+    [rod(M['iron'],P,(1.3+.11*i,-.93,1.15),(1.3+.11*i,-.95,1.15-l),.015) for i,l in enumerate((.42,.5,.36))]
+SPR.update({'herreria':(herreria,H,6.6,5.4,1.0)})

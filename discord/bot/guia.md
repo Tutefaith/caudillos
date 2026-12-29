@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-17.
+Novedades incluidas hasta: 2026-12-29-18.
 
 # Qué es Caudillos
 
@@ -24,15 +24,15 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 
 # Obras
 
-- En el pueblo: comandancia, galpón, casas, cuartel, mangrullo, mercado y posta. En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más. En el primer pueblo esos 6 son otra chacra, aserradero, mina y cantera, y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances antes de fundar. El nivel máximo es 10.
+- En el pueblo: comandancia, galpón, casas, cuartel, mangrullo, mercado, posta y herrería. En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más. En el primer pueblo esos 6 son otra chacra, aserradero, mina y cantera, y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances antes de fundar. El nivel máximo es 10.
 - Dos obras a la vez por pueblo, y avanzan juntas. Solo dos niveles del mismo edificio van uno después del otro. No se puede poner una tercera hasta que termine una.
 - No se puede cancelar una obra, demoler ni abandonar un pueblo.
-- Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo y mercado, nivel 2. Cada nivel de comandancia acelera las obras un 4 %.
+- Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado y herrería, nivel 2. Cada nivel de comandancia acelera las obras un 4 %.
 - Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más. El nivel 1 tarda uno o dos minutos; el 5, de 10 a 26 minutos; el 10, entre 4 y 10 horas.
 
 Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 
-- Comandancia 110, 140, 80, 130, 0. Galpón 40, 100, 50, 80, 0. Casas 50, 80, 40, 50, 0. Cuartel 100, 110, 100, 110, 50. Mangrullo 50, 140, 60, 130, 0. Mercado 80, 90, 120, 60, 30. Posta 60, 90, 60, 50, 30.
+- Comandancia 110, 140, 80, 130, 0. Galpón 40, 100, 50, 80, 0. Casas 50, 80, 40, 50, 0. Cuartel 100, 110, 100, 110, 50. Mangrullo 50, 140, 60, 130, 0. Mercado 80, 90, 120, 60, 30. Posta 60, 90, 60, 50, 30. Herrería 60, 110, 90, 90, 20.
 - Chacra 30, 70, 50, 50, 0. Aserradero 50, 40, 40, 50, 0. Mina 60, 80, 40, 80, 0. Cantera 50, 80, 60, 20, 0. Vaquería 50, 0, 80, 80, 0.
 - Comandancia nivel 5: 685, 870, 500, 810. Nivel 10: 6750, 8590, 4910, 7975.
 
@@ -69,6 +69,7 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Un ejército lleva hasta 90. En la defensa de un pueblo pelean hasta 110. Cada soldado a pie carga 45 de botín y cada jinete, 75.
 - Mandar tropa a otro pueblo o ciudad tuya: desde el panel del pueblo, Mandar tropa o Traer tropa. Puede ir el caudillo. Al llegar se queda ahí, come de ese pueblo y podés mandarla a atacar desde ahí. Mientras viaja la podés hacer volver.
 - No se puede mandar tropa a defender a otro jugador.
+- Vecinos con lanza: en la herrería forjás lanzas, a 60 de madera y 30 de oro cada una, hasta 5 por nivel. Cuando atacan el pueblo, cada hombre de 18 a 49 que está en casa toma una y pelea al lado de la tropa, estés o no conectado. Siguen trabajando, no cobran sueldo y no marchan. Valen la mitad que un lancero. De los que caen, la mitad muere y la otra vuelve herida al trabajo; esas lanzas se pierden. En la misma herrería podés elegir que no salgan. Cuentan dentro de los 110 que pueden defender.
 
 # Atacar y defender
 

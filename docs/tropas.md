@@ -1,0 +1,49 @@
+# Tropas y quiénes pelean
+
+Qué se averiguó para sumar maneras de conseguir gente de pelea, de dónde sale y qué es decisión del juego. **[T]** es una fuente de la que se consultó el texto. **[R]** es una que se conoce por un resumen.
+
+## Criterio
+
+- Hay tres familias y el triángulo no cambia: lancero le gana a jinete, jinete a fusilero y fusilero a lancero. Lo nuevo entra en una de las tres.
+- Cada tropa nueva se consigue de otra manera. No es otro botón del cuartel con otros números.
+- Los guerreros indígenas llegan por un trato con una nación concreta. No hay una unidad genérica ni barata.
+- La deserción no es rasgo de ningún pueblo. En las fuentes se van soldados y milicianos por falta de paga y de ropa, malos tratos o miedo a perder la cosecha [1, 3]. Si algún día hay lealtad, es la misma regla para todos.
+
+## Los vecinos con lanza
+
+La herrería guarda lanzas, cinco por nivel. Cuando atacan un pueblo con dueño, cada hombre que está en casa toma una y pelea. No marchan, no cobran y no comen de más, porque siguen siendo gente del pueblo.
+
+- Una lanza cuesta 60 de madera y 30 de oro.
+- Un vecino tiene el 70 % de la vida y el 60 % de la fuerza de un lancero. Para las cuentas de una batalla sin nadie presente vale medio lancero.
+- Salen tantos como lanzas y hombres haya, sin pasar de 110 defensores entre todos. El dueño puede pedir que no salga nadie.
+- De los que caen muere la mitad, redondeando para arriba. Los demás vuelven heridos al trabajo. La lanza se pierde siempre. Eso lo dice un solo lugar, `bury` en [herreria.ts](../servidor/src/herreria.ts).
+
+Medido con el motor en los cuatro campos, de los dos lados y gastando lo mismo, 32 batallas por cruce:
+
+| Vecinos contra | Ganan     |
+| -------------- | --------- |
+| Lanceros       | 0 a 9 %   |
+| Fusileros      | 41 a 44 % |
+| Jinetes        | 100 %     |
+
+De igual a igual en cantidad pierden contra las tres. Con 30 lanzas, un pueblo chico o mediano obliga a traer entre 10 y 15 soldados más, y se sigue pudiendo tomar.
+
+### De dónde sale
+
+- La Ley de Milicia de Buenos Aires, de diciembre de 1823, dividió a la infantería en activa y pasiva. A la activa iban los varones de 17 a 45 años, primero los solteros y después los casados con menos hijos [1].
+- En la frontera, en 1836, los milicianos se movilizaban rápido y cobraban solo mientras duraba [2].
+- En la ciudad estaban los tercios cívicos. En los sumarios, soldados y milicianos aparecen con su oficio: zapateros, labradores, aguateros, sastres [3].
+
+**Dudas.** No hay una fuente directa para un depósito de lanzas del pueblo ni para que las hiciera el herrero de cada uno: es una decisión del juego. Los números también.
+
+## Para otras vueltas
+
+- **Auxiliares por tratado.** En 1836 pelearon pampas "de lanza y bola" junto a la tropa y los milicianos de Azul, y cada cacique decidía por su cuenta [2]. En 1813 Cumbay ofreció 500 flecheros a los Padilla [4]; no dice si iban a pie.
+- **Compañías extranjeras.** Falta completar las fuentes sobre las legiones de Montevideo.
+
+## Fuentes
+
+1. J. C. Garavaglia, _Anuario IEHS_ 18, 2003. https://ojs2.fch.unicen.edu.ar/ojs-3.1.0/index.php/anuario-ies/article/download/2308/2179/6518 [T]
+2. S. Ratto, _Anuario IEHS_ 18, 2003. https://ojs2.fch.unicen.edu.ar/ojs-3.1.0/index.php/anuario-ies/article/download/2307/2178 [T]
+3. G. Di Meglio, _Anuario IEHS_ 18, 2003. https://ojs2.fch.unicen.edu.ar/ojs-3.1.0/index.php/anuario-ies/article/download/2304/2175/6514 [T]
+4. T. Saignes, sobre los chiriguanos. https://books.openedition.org/ifea/5338 [R]

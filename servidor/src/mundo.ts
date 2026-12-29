@@ -38,10 +38,11 @@ import {
 } from "./ciudades";
 import { Commerce, TRADING, type Errand as Trading } from "./comercio";
 import type { Bindings } from "./cuentas";
+import { SMITHY, Smithy, type Toll } from "./herreria";
 import { Church, FAITHFUL, type Mission } from "./iglesia";
 import { SCORE, Score, seasonDay } from "./marcador";
 import { stumble } from "./metricas";
-import { type Outcome, reckon, rule, type Troops } from "./motor";
+import { type Outcome, reckon, rule, type Troops, withMilitia } from "./motor";
 import { elective, levyAge, MAIN, type Realm, seasons, turnOf } from "./mundos";
 import {
   beside,
@@ -150,6 +151,8 @@ const TOP = 10;
 const YIELDS = LANDS;
 /** The posta came last, so its place goes after those of the country. */
 const POSTA = 16;
+/** And after it the smithy. */
+const FORGE = 17;
 /** What a chasqui is, for rule 12. */
 const RIDER = 6;
 /** Whatever is seen within this time travels together. */
@@ -213,6 +216,7 @@ const WORK_NAMES = [
   "Mercado",
   "Vaquería",
   "Posta",
+  "Herrería",
 ];
 const GOOD_NAMES = ["alimento", "madera", "oro", "piedra", "cueros"];
 
@@ -396,6 +400,8 @@ interface Battle {
     loot?: Goods;
     /** Warriors who were caught on their way home, with what they took. */
     prey?: { camp: number; loot: Goods; troops: Army; victim?: number };
+    /** Neighbours who came out to defend their town. */
+    militia?: number;
     onward?: Pick<March, "kind" | "name" | "play" | "trip" | "x" | "y">;
     /** Whether those who follow the caudillo are among the attackers. */
     party?: boolean;
@@ -448,7 +454,7 @@ interface Job {
   done: number;
   each: number;
   id: number;
-  kind: "chasqui" | "obra" | "tropa";
+  kind: "chasqui" | "lanza" | "obra" | "tropa";
   qty: number;
   start: number;
   town: number;
@@ -626,6 +632,7 @@ ${PACT}
 ${BOND}
 ${FAITHFUL}
 ${RENOWN}
+${SMITHY}
 ${FORTUNE}
 ${TRADING}
 ${SUPPORT}
@@ -823,6 +830,7 @@ export class Mundo {
   private readonly peoples: Peoples;
   private readonly church: Church;
   private readonly renown: Renown;
+  private readonly smithy: Smithy;
   private readonly fortunes: Fortunes;
   private readonly commerce: Commerce<Town>;
   private readonly support: Support<Town>;
@@ -854,6 +862,7 @@ export class Mundo {
     this.peoples = new Peoples(host);
     this.church = new Church(host);
     this.renown = new Renown(host);
+    this.smithy = new Smithy(host);
     this.fortunes = new Fortunes(host, CITIES, !env.DOMINIOS_SUERTE);
     this.commerce = this.merchants(host);
     this.support = this.friends();
@@ -1725,6 +1734,8 @@ export class Mundo {
       this.boast(town, job);
     } else if (job.kind === "chasqui") {
       town.riders += 1;
+    } else if (job.kind === "lanza") {
+      this.smithy.forged(town.id);
     } else {
       town.troops[job.what - 2] += 1;
     }
@@ -2084,6 +2095,12 @@ export class Mundo {
         break;
       case "chasquis":
         this.hire(mine(), order, now);
+        break;
+      case "lanzas":
+        this.forge(mine(), order, now);
+        break;
+      case "milicia":
+        this.smithy.tell(mine().id, order.sale === true);
         break;
       case "desviar":
         this.divert(player, order, now);
@@ -3311,6 +3328,57 @@ export class Mundo {
         Math.round(until),
       ],
     ];
+  }
+
+  // The smithy ----------------------------------------------------------------
+
+  /** Lances for the neighbours. They go on working, and take them when somebody
+   * attacks their town. */
+  private forge(town: Town, order: Record<string, unknown>, now: number) {
+    const { count } = order;
+    const level = town.levels[FORGE];
+    if (!(natural(count, 50) && count)) {
+      return refuse("Elegí cuántas.");
+    }
+    if (!level) {
+      refuse("Necesitás una herrería.");
+    }
+    const waiting = sum(this.jobs(town.id, "lanza").map((j) => j.qty));
+    if (count > this.smithy.room(town.id, level, waiting)) {
+      refuse(
+        `Tu herrería guarda ${rule(250, level)} lanzas. Ampliala para tener más.`
+      );
+    }
+    this.pay(
+      town,
+      goods((r) => rule(251, r) * count)
+    );
+    this.queue(town.id, "lanza", 0, count, rule(252, level), now);
+    this.note("lanzas", now);
+  }
+
+  /** Neighbours who come out when somebody attacks. */
+  private summon(battle: Battle, town: Town) {
+    const militia = town.owner
+      ? this.smithy.called(town.id, men(town.folk), battle.foe)
+      : 0;
+    if (militia) {
+      battle.trip = { ...battle.trip, militia };
+    }
+  }
+
+  /** Neighbours who fell for their town. The dead are men who lived there. */
+  private bury(
+    { trip }: Battle,
+    town: Town | undefined,
+    { militia }: Outcome
+  ): Toll | undefined {
+    if (!(town && trip.militia)) {
+      return;
+    }
+    const toll = this.smithy.bury(town.id, trip.militia, militia);
+    this.gather(town, onlyMen(-Math.min(toll.dead, men(town.folk))));
+    return toll;
   }
 
   // Chasquis ------------------------------------------------------------------
@@ -5731,6 +5799,7 @@ export class Mundo {
       }
       town.troops = town.troops.map((n, i) => n - (battle.foe[i] ?? 0)) as Army;
       this.store(town);
+      this.summon(battle, town);
     } else if (post) {
       battle.foe = post.troops;
       battle.foeowner = post.owner;
@@ -5789,21 +5858,24 @@ export class Mundo {
     return {
       id: battle.id,
       place: (town ?? post)?.name ?? band,
-      setup: [
-        // The map, and what battles have since the fog. See niebla.blood.
-        rule(220, rule(18, battle.x, battle.y)),
-        // Without a caudillo they fight like the outlaws of the country.
-        attacker?.leader.faction ?? 4,
-        attacker?.leader.skill ?? 0,
-        battle.hero,
-        ...battle.troops.slice(0, 3),
-        defender?.leader.faction ?? (empire && !cart ? 1 : 4),
-        defender?.leader.skill ?? 0,
-        battle.foehero,
-        ...battle.foe,
-        town ? 1 : 0,
-        ...(town?.levels.slice(0, FIXED) ?? new Array(FIXED).fill(0)),
-      ],
+      setup: withMilitia(
+        [
+          // The map, and what battles have since the fog. See niebla.blood.
+          rule(220, rule(18, battle.x, battle.y)),
+          // Without a caudillo they fight like the outlaws of the country.
+          attacker?.leader.faction ?? 4,
+          attacker?.leader.skill ?? 0,
+          battle.hero,
+          ...battle.troops.slice(0, 3),
+          defender?.leader.faction ?? (empire && !cart ? 1 : 4),
+          defender?.leader.skill ?? 0,
+          battle.foehero,
+          ...battle.foe,
+          town ? 1 : 0,
+          ...(town?.levels.slice(0, FIXED) ?? new Array(FIXED).fill(0)),
+        ],
+        battle.trip.militia ?? 0
+      ),
       sides: [
         side(attacker, alias(battle.owner)),
         {
@@ -5879,6 +5951,7 @@ export class Mundo {
     if (post) {
       this.afterStand(post, outcome, now);
     }
+    const militia = this.bury(battle, town, outcome);
     if (town) {
       this.afterDefence(battle, town, outcome, conquered, now);
     }
@@ -5889,6 +5962,7 @@ export class Mundo {
       conquered,
       foeName: this.player(battle.foeowner)?.user ?? place,
       loot,
+      militia,
       name: attacker?.user ?? alias(battle.owner),
       nation: (nationOf(battle.owner) ?? nationOf(battle.foeowner))?.nation,
       place,
@@ -5939,7 +6013,10 @@ export class Mundo {
     const seen = ([l, f, j]: number[], chief: number) =>
       rule(237, l, f, j, chief);
     const mine = seen(battle.troops, hero);
-    const theirs = seen(foe, foehero);
+    // The neighbours who came out count too, for what they are worth.
+    const [lancers, ...others] = foe;
+    const levies = (battle.trip.militia ?? 0) * rule(255, 2);
+    const theirs = seen([lancers + levies, ...others], foehero);
     const earn = (id: string, feat: "battle" | "raid") =>
       this.renown.earn(id, feat, now) || undefined;
     const rival = foeowner && !outsider(foeowner);
@@ -6100,6 +6177,7 @@ export class Mundo {
     if (conquered) {
       this.witness(town.x, town.y, now);
       town.riders = 0;
+      this.smithy.empty(town.id);
       this.sql.exec("DELETE FROM job WHERE town=?", town.id);
       this.withdraw(town);
       this.settleAll(
@@ -7525,12 +7603,15 @@ export class Mundo {
         rest: now,
         riders: 0,
       });
+      this.smithy.empty(town.id);
       this.sql.exec("DELETE FROM job WHERE town=?", town.id);
     }
-    this.sql.exec(
-      "DELETE FROM job WHERE town IN (SELECT id FROM town WHERE owner=?)",
-      id
-    );
+    for (const table of ["job", "lanza"]) {
+      this.sql.exec(
+        `DELETE FROM ${table} WHERE town IN (SELECT id FROM town WHERE owner=?)`,
+        id
+      );
+    }
     this.sql.exec("DELETE FROM town WHERE owner=?", id);
     // What they had sold was already paid for, and goes on without them.
     this.sql.exec(
@@ -7681,6 +7762,7 @@ export class Mundo {
         // Until when it does not rain, and whether there are wells.
         dry: this.happening("sequia", "province", province(town.x, town.y))
           ?.until,
+        forge: town.levels[FORGE] ? this.smithy.view(town.id) : undefined,
         room: roomOf(town),
         wells: this.happening("pozos", "town", town.id) !== undefined,
       };
