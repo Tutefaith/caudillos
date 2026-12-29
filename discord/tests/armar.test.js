@@ -102,7 +102,10 @@ test("Arma todo una vez y después no toca nada", async () => {
   assert.equal(texts.length, 3);
   for (const { content } of texts) {
     assert.ok(content.length <= 2000);
-    assert.doesNotMatch(content, /<#[^\d]|https?:(?!\/\/caudillos\.xyz\b)/);
+    assert.doesNotMatch(
+      content,
+      /<#[^\d]|https?:(?!\/\/(caudillos\.xyz\b|github\.com\/users\/ataschz\/projects\/1>))/,
+    );
   }
   const again = await build(ask, { apply: true, say });
   assert.equal(again.changes, 0);
