@@ -308,3 +308,54 @@ test("El horno, el lavadero y las barras no pisan nada de los vecinos", () => {
       }
   assert(seen > 1000);
 });
+
+test("La chacra, la cantera y la vaquería ganan algo en cada nivel, en cualquier lugar", () => {
+  for (const [lot, kind] of [
+    [0, 1],
+    [3, 4],
+    [4, 10],
+  ]) {
+    const lots = new Array(LOTS).fill(lot),
+      works = FIELDS.filter((n) => workOf(n, lots) === kind);
+    assert(works.length > 10);
+    for (const map of [0, 1, 2, 3])
+      for (const n of works) {
+        let before = new Set();
+        for (let level = 1; level < 11; level++) {
+          const only = everywhere(0).map((_, k) => (k === n ? level : 0)),
+            things = new Set(
+              pieces(map, only, lots)
+                .filter((p) => p.wild === null)
+                .map((p) => [p.name, p.x, p.z].join()),
+            );
+          assert(
+            [...things].some((p) => !before.has(p)),
+            `tierra ${lot}, obra ${n}, mapa ${map}, nivel ${level}`,
+          );
+          before = things;
+        }
+      }
+  }
+});
+
+test("Con todas las obras al máximo, lo nuevo no se encima con nada", () => {
+  const LATE =
+    /^(noria|casco|granero|cosecha|molino|rastra|calera|grua|talladas|bebedero|yerra|estancia|barraca|graseria|carretacueros)$/;
+  for (const map of [0, 1, 2, 3])
+    for (const lots of [
+      undefined,
+      ...KINDS.map((k) => new Array(LOTS).fill(k)),
+    ]) {
+      const all = pieces(map, everywhere(10), lots).filter(
+        (p) => p.wild === null && p.r > 0,
+      );
+      for (const a of all)
+        if (LATE.test(a.name))
+          for (const b of all)
+            if (a !== b)
+              assert(
+                Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r - 0.8,
+                `${a.name} y ${b.name}, mapa ${map}, tierra ${lots?.[0]}`,
+              );
+    }
+});

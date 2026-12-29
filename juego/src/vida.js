@@ -178,6 +178,8 @@ const FLUES = {
   fonda: [1.5, 2.6, -0.9],
   tahona2: [1.3, 2.9, -0.9],
   fundicion: [0, 2.4, -0.1],
+  calera: [0, 2.2, 0],
+  graseria: [0, 2.1, -0.55],
 };
 /** What a step costs among the stakes or in the ditch. */
 const WORKS = 12;
@@ -773,7 +775,7 @@ export class Life {
   wood(n, level) {
     for (const { at, high } of sawsOf(n, level)) this.saw(at, high);
     this.crew(n, -3, -2.6, -3.6, -3, false, WOOD);
-    if (level > 3) this.crew(n, 3.1, -2.1, 3.7, -2.6, true, WOOD);
+    if (level > 3 && level < 7) this.crew(n, 3.1, -2.1, 3.7, -2.6, true, WOOD);
     if (level > 6) this.crew(n, -1.9, -3.4, -1.2, -3.9, true, WOOD);
   }
   /** Two men and a blade: face to face over a log on the ground, or one on top
@@ -830,14 +832,14 @@ export class Life {
         b: beside(n, ...b),
       });
     if (!this.few || n % 2) carry([0.5, level > 6 ? 1.6 : 0.4], [-1.4, 1.4]);
-    if (level > 5 && !this.few) carry([-0.3, 1.7], [-0.1, 2.9]);
-    if (level > 7 && !this.few) carry([1.8, 0], [1.6, 1.4]);
+    if (level > 5 && !this.few) carry([1.3, 0.8], [0.9, 2.7]);
+    if (level > 7 && !this.few) carry([1.9, 0.3], [4.1, 0.1]);
   }
   quarry(n, level) {
     this.crew(n, -0.75, -0.95, -1.5, -1.6, false, STONE);
     if (level > 1) this.crew(n, 0.1, -0.9, 0.85, -1.5, true, STONE);
-    if (level > 4) this.crew(n, -1.4, 1.6, -2.1, 1.4, true);
-    if (level > 6) this.crew(n, -2.95, -1.85, -3.75, -2.35, true, STONE);
+    if (level > 4) this.crew(n, -1, 2, -1.8, 1.6, true, STONE);
+    if (level > 6) this.crew(n, 2.2, 0.05, 1.7, -0.75, true, STONE);
     if (!this.few || n % 2)
       this.add("peon", beside(n, -0.8, 0.9), {
         go: "carry",
@@ -1358,7 +1360,7 @@ export class Life {
       } else {
         const cloth = (n) =>
           CLOTH[Math.floor(luck(p.x, p.z, n) * CLOTH.length)];
-        p.team ??= /^(posta|herreria|parque)/.test(p.name)
+        p.team ??= /^(posta|herreria|parque|estancia)/.test(p.name)
           ? this.tint
           : p.name === "parral"
             ? SKIN // leaves have no cloth to dye

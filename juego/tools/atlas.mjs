@@ -197,7 +197,9 @@ async function battlefield() {
     "comandancia casa cuartel cuartel_b mangrullo granja frutales monte veta cantera obra ruina puente " +
     "arbol1 arbol2 arbol3 arbol4 arbol5 arbol6 mata1 mata2 mata3 pasto1 pasto2 seco1 seco2 " +
     "cortadera1 cortadera2 roca1 roca2 roca3 cerro1 cerro2 cerro3 " +
-    "galpon pulperia carreta";
+    "galpon pulperia carreta " +
+    "aflora tajo rastra calera talladas grua casco noria granero molino cosecha " +
+    "estancia bebedero yerra barraca graseria carretacueros";
   for (const name of names.split(" ")) {
     const img = await read(`${dir}/w/${name}.png`),
       m = `${dir}/w/${name}_m.png`;
