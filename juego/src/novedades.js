@@ -50,7 +50,7 @@ export const UPDATES = [
     items: [
       {
         title: "Para abrir una defensa",
-        text: "Con la comandancia en nivel 5 podés levantar el parque de artillería, que mantiene un cañón por nivel. El cañón rompe mangrullos y edificios desde más lejos de lo que ellos tiran, y lastima a la tropa que está apretada. A cambio es caro, para salir lo tiran cuatro mulas del Establo, todo el ejército marcha a su paso, tarda en acomodarse y de cerca no se defiende: llevalo con quien lo cuide. En la batalla tocá Cañones y después el blanco. Si perdés, la mitad queda para el que gana. Contra los pueblos que recién empiezan no se pueden llevar. La idea salió del Discord.",
+        text: "Con la comandancia en nivel 5 podés levantar el parque de artillería, que mantiene un cañón por nivel. El cañón rompe mangrullos y edificios desde más lejos de lo que ellos tiran, y lastima a la tropa que está apretada. A cambio es caro, para salir lo tiran cuatro mulas del Establo, todo el ejército marcha a su paso, tarda en acomodarse y de cerca no se defiende: llevalo con quien lo cuide. En la batalla tocá Cañones y después el blanco. Si perdés, la mitad queda para el que gana. Contra los pueblos que recién empiezan no se pueden llevar.",
         video: AT + "2026-12-29-25-canones.mp4",
         poster: AT + "2026-12-29-25-canones.jpg",
         alt: "Cuatro cañones, con sus artilleros y sus mulas, tiran dos veces contra un mangrullo entre el humo. La segunda lo voltea.",
