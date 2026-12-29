@@ -53,14 +53,14 @@ export function crafts(on) {
       level = t.crafts[i],
       top = rule(263),
       open = on.draft.craft === i && level < top;
-    const head = `<span>${CRAFTS[i].name}<small>${level ? what(rule, i, level) : "Sin mejorar"}</small></span><b>${level} de ${top}</b>`;
+    const head = `<span>${CRAFTS[i].name}<small>${level ? what(rule, i, level) : "Sin mejorar"}</small></span><b>${level} de ${top}${level < top && !open ? "<small>Mejorar</small>" : ""}</b>`;
     if (level >= top) return `<div class="step craft">${head}</div>`;
     const button = `<button class="step craft" data-craft="${i}" aria-expanded="${open}">${head}</button>`;
     if (!open) return button;
     const need = rule(262, i, level + 1),
       price = on.each((r) => rule(260, i, level + 1, r)),
       takes = rule(261, i, level + 1) / on.pace();
-    return `${button}<div class="offer"><p>Nivel ${level + 1}: ${what(rule, i, level + 1).replace(/^./, (c) => c.toLowerCase())}.</p>${
+    return `${button}<div class="upgrade"><p>Nivel ${level + 1}: ${what(rule, i, level + 1).replace(/^./, (c) => c.toLowerCase())}.</p>${
       t.levels[FORGE] < need
         ? `<p class="why">Necesitás la herrería en nivel ${need}.</p>`
         : `${on.priceTag(t, price)}<button class="go" data-do="mejorar" ${busy ? "disabled" : ""}>Mejorar <small>${span(takes)}</small></button><p class="why">${busy ? "El herrero hace una mejora a la vez." : on.short(t, price)}</p>`

@@ -5147,8 +5147,15 @@ details.pass summary {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.crafts .offer {
-  padding: 2px 0 12px;
+.craft b small {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.upgrade {
+  padding: 0 0 12px;
+}
+.upgrade p {
+  margin-top: 0;
 }
 
 /* What happens to a historic city */
