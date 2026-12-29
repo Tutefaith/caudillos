@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
+import { MODEL } from "../bot/pensar.js";
 import { stamp } from "../bot/ronda.js";
 
 const TOKEN = "un-token";
@@ -104,7 +105,7 @@ test("Prendido contesta desde el Worker, y se acuerda", async (t) => {
   await Promise.all([minute(), minute()]);
   await minute();
   assert.equal(messages.length, 2);
-  assert.equal(messages[1].content, "@cf/zai-org/glm-4.7-flash 2 caudi-bot");
+  assert.equal(messages[1].content, `${MODEL} 2 caudi-bot`);
   assert.equal(calls.filter((c) => c.startsWith("POST")).length, 1);
   assert.equal(calls.filter((c) => c.endsWith("/@me")).length, 1);
 });

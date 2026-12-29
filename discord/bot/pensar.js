@@ -13,7 +13,8 @@ export const MODELS = {
     options: { reasoning_effort: "none" },
   },
 };
-export const MODEL = "@cf/zai-org/glm-4.7-flash";
+// Rehearsed on 2026-12-29: GLM said wrong things that the guide has right.
+export const MODEL = "@cf/deepseek-ai/deepseek-v4.1-flash-1214";
 /** Neurons in a day. Cloudflare gives 10,000 to the whole account. */
 export const CAP = 8000;
 const WORDS = 500;

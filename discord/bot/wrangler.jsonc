@@ -21,7 +21,7 @@
     // it starts from that moment and leaves what was said before.
     "CAUDI_PRENDIDO": "",
     // One of MODELS, in pensar.js.
-    "CAUDI_MODELO": "@cf/zai-org/glm-4.7-flash",
+    "CAUDI_MODELO": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
   },
   "ai": { "binding": "AI" },
   "durable_objects": {

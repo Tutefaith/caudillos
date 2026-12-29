@@ -319,7 +319,7 @@ test("Seis por hora para cada persona, y las demás siguen", async () => {
 });
 
 test("Al llegar al tope lo dice una vez a cada uno, hasta el otro día", async () => {
-  const it = town({ cap: 100 });
+  const it = town({ cap: 150 });
   await it.next();
   it.write("10", "5", "uno");
   it.write("10", "5", "dos");
