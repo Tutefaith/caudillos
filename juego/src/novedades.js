@@ -7,27 +7,27 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-20",
+    id: "2026-12-29-23",
     title: "La tropa sale con comida",
     items: [
       {
         title: "Lejos se va con mulas",
         text: "Cerca, tus soldados van con lo puesto, como siempre. Para atacar lejos, ahora cargan comida para la ida y la vuelta, y la llevan en mulas. La ventana de salida te dice cuánta comida y cuántas mulas hacen falta, y cuántas tenés. La gastan en el camino, y lo que sobra vuelve al galpón. Si llevan de más y ganan, algunos de los vencidos se vienen a vivir a tu pueblo. Las mulas se crían en el Establo. Los ejércitos que ya estaban en camino siguen como salieron.",
-        video: AT + "2026-12-29-20-provisiones.mp4",
-        poster: AT + "2026-12-29-20-provisiones.jpg",
+        video: AT + "2026-12-29-23-provisiones.mp4",
+        poster: AT + "2026-12-29-23-provisiones.jpg",
         alt: "En la ventana de salida se ve la comida y las mulas que hacen falta, y se marca llevar de más. En el camino se ve cuánta comida queda. El parte cuenta cuántos vencidos se sumaron y cuánto alimento vuelve.",
       },
     ],
   },
   {
-    id: "2026-12-29-19",
+    id: "2026-12-29-22",
     title: "El Establo",
     items: [
       {
         title: "Ahora los caballos se crían",
         text: "Cada pueblo tiene su tropilla de yeguas, caballos y mulas. El Establo se abre con la comandancia en nivel 2, y con el primer nivel llegan seis yeguas. Las yeguas crían solas, y vos elegís para qué son las crías: más yeguas, caballos o mulas. Los animales comen el pasto de tu tierra. Cuando no alcanza, comen del galpón, y si falta comida se pierden de a poco.",
-        video: AT + "2026-12-29-19-establo.mp4",
-        poster: AT + "2026-12-29-19-establo.jpg",
+        video: AT + "2026-12-29-22-establo.mp4",
+        poster: AT + "2026-12-29-22-establo.jpg",
         alt: "En el corral del pueblo pastan yeguas, caballos y una cría. Se abre el Establo y se elige que nazcan más caballos.",
       },
       {
@@ -37,6 +37,32 @@ export const UPDATES = [
       {
         title: "Tus pueblos ya tienen animales",
         text: "A los pueblos que ya estaban les dimos una tropilla de regalo, según los jinetes y la gente que tienen. Los jinetes que ya entrenaste siguen igual, con su caballo. Fijate cuántos te tocaron: tocá el lugar del Establo, en la entrada del pueblo.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-21",
+    title: "Heridos y hospital",
+    items: [
+      {
+        title: "No todos los que caen se pierden",
+        text: "Desde ahora, una parte de los que caen queda herida, se repone en su pueblo y vuelve sola a la tropa. Mientras tanto come, pero no cobra ni pelea. Con un hospital se salvan más y tardan menos: se abre con la comandancia en nivel 3. Una capilla suma cuando te atacan ahí, y si perdés lejos de casa se salva menos gente. Nunca vuelve más de la mitad.",
+        video: AT + "2026-12-29-21-hospital.mp4",
+        poster: AT + "2026-12-29-21-hospital.jpg",
+        alt: "El hospital del pueblo, con su carpa, un catre y sábanas al sol. Se abre su ventana y muestra cuántos se salvan y los siete heridos que se reponen, con su reloj.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-20",
+    title: "La herrería mejora tu pueblo",
+    items: [
+      {
+        title: "Armas, ropa y herramientas: elegí qué va primero",
+        text: "En la herrería ahora podés mejorar lo que lleva tu tropa, para que pegue más o reciba menos, y las herramientas del pueblo, para sacar más alimento, madera, oro o piedra. Son tres niveles de cada cosa y se hace una a la vez. Las mejoras son de todo el pueblo, y tus soldados pelean con lo que había cuando salieron. Quién le gana a quién no cambia: contra el fusil, un lancero bien armado cae igual. La idea salió del Discord.",
+        video: AT + "2026-12-29-20-mejoras.mp4",
+        poster: AT + "2026-12-29-20-mejoras.jpg",
+        alt: "En la herrería se toca Armas y después Arados: cada una muestra qué da, cuánto cuesta y cuánto tarda. Se elige Arados y queda en obra con su reloj.",
       },
     ],
   },

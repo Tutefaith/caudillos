@@ -5,7 +5,6 @@ import { Game } from "../src/game.js";
 import {
   COUNTRY,
   FIELDS,
-  FORGE,
   paths,
   pieces,
   SITES,
@@ -47,7 +46,7 @@ test("Los edificios están donde dice el plano, en los cuatro terrenos", () => {
       at,
     ])) {
       assert(land(map, x, z, 0.5), `obra ${n} en el mapa ${map}`);
-      if (FIELDS.includes(n) || n === 8 || n > 15) continue;
+      if (FIELDS.includes(n) || n === 8 || n >= 16) continue;
       assert(
         places.some(([a, b]) => Math.hypot(a - x, b - z) < 0.6),
         `obra ${n} en el mapa ${map}: ${JSON.stringify(places)}`,

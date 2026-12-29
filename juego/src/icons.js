@@ -46,6 +46,7 @@ const NAMES = [
   "mula",
   "yegua",
   "establo",
+  "hospital",
 ];
 export const COLS = 6,
   ROWS = 7;
