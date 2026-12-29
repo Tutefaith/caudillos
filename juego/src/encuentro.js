@@ -99,7 +99,7 @@ export function encounters(on) {
 
   const count = (size) =>
     size === null || size === undefined
-      ? "Desde un mangrullo los podrías contar."
+      ? "Desde un mangrullo quizás los puedas contar."
       : size > 0
         ? `Son ${plural(size, "persona", "personas")}.`
         : "No llevan soldados.";
