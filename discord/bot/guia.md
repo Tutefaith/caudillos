@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-34.
+Novedades incluidas hasta: 2026-12-29-35.
 
 # Qué es Caudillos
 
@@ -64,6 +64,7 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Conchabados: gente que tomás por un sueldo mayor para que una obra rinda hasta 50 % más. Hasta 2 por nivel de la obra. Solo se conchaba a quien sobra después de cubrir los peones de todas las obras. Si tenés gente libre y no podés, son niños o mayores, o a las obras todavía les faltan peones. La ficha de la obra muestra la cuenta.
 - Sueldos en oro por hora: peón 1, conchabado 4, lancero y fusilero 1, jinete 2. Cada vecino deja 0,4 de oro por hora en compras e impuestos.
 - Comida por hora: vecino 0,3 (los chicos hasta 13, la mitad), lancero y fusilero 2, jinete 4.
+- Leña: los primeros 150 vecinos de cada pueblo juntan la suya. Cada uno de los demás gasta madera por hora: 0,05 en primavera y verano, 0,08 en otoño y 0,12 en invierno, según la fecha del juego. Al tocar la gente o la madera se ve cuánto y cuándo cambia. Los pueblos nuevos no gastan los primeros 3 días, y los que ya estaban el 29 de diciembre, los primeros 4. Si falta, llega hasta un 20 % menos de gente; nadie muere ni se va, ni se frena una obra.
 - Por qué baja la gente: porque la reclutaste para la tropa, porque salió una expedición a fundar otro pueblo (se lleva 60 o más), o por hambre. Sin alimento mueren de a poco (0,5 % por hora, el doble niños y mayores) y la tropa se va. Sin oro paran los conchabados, después los peones trabajan a media fuerza y la tropa se va un 4 % por hora.
 - Los hombres que mueren en la guerra tardan unos 4 días en ser reemplazados por gente nueva.
 - Si no queda ningún hombre de 18 a 49 se puede llamar a muchachos de 14 a 17, solo como lanceros: tardan el doble, no llega gente por 48 horas y baja el trato con la Iglesia.
