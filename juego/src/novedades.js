@@ -7,6 +7,27 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-25",
+    title: "Los negocios",
+    items: [
+      {
+        title: "Una calle con negocios",
+        text: "Entre las casas ahora podés abrir una pulpería, una fonda, una tahona, un saladero, una curtiembre, una platería o un almacén. Dan trabajo a tus vecinos y dejan oro solos. Antes de abrir uno ves cuánto dejaría en tu pueblo.",
+        video: AT + "2026-12-29-25-negocios.mp4",
+        poster: AT + "2026-12-29-25-negocios.jpg",
+        alt: "Un pueblo con una pulpería, una fonda y una curtiembre entre las casas. Se toca un lugar vacío y se abre la lista de negocios, con el oro que dejaría cada uno.",
+      },
+      {
+        title: "Entran cuatro, y no se repiten",
+        text: "Los lugares se abren con el mercado en 2, 4, 6 y 8. La pulpería vive de tu gente, la fonda de los caminos, y el saladero y la curtiembre compran lo que te sobra. Si precisás los brazos en el campo, cerralos un tiempo.",
+      },
+      {
+        title: "Más rico, más tentador",
+        text: "Con cada nivel el galpón esconde un poco menos de oro. Un pueblo que vive del comercio necesita buenos amigos o quien lo cuide.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-24",
     title: "Las afueras",
     items: [

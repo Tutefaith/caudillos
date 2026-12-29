@@ -122,6 +122,12 @@ test("Se elige entre los que faltan, y uno cerrado lo dice", () => {
   assert.equal(list.match(/data-trade/g).length, TRADES.length - 2);
   assert.ok(!list.includes(`data-trade="${PUB}"`));
   assert.ok(!list.includes('data-do="build"'));
+  assert.ok(!list.includes("falta gente"));
+  const few = [0, 0, 0, 0, 0, 0, 10, 10, 0, 0, ...new Array(10).fill(0)];
+  assert.match(
+    panels({}).panel(town({}, { town: { folk: few, people: 20 } }), STALLS[0]),
+    /falta gente/,
+  );
   assert.match(
     panels({ trade: SALTING }).panel(t, STALLS[1]),
     /Abrir el saladero/,

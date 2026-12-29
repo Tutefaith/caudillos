@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-24.
+Novedades incluidas hasta: 2026-12-29-25.
 
 # Qué es Caudillos
 
@@ -26,6 +26,8 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 
 - En el pueblo: comandancia, galpón, casas, cuartel, mangrullo, mercado, posta, herrería, hospital y establo. En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más. En el primer pueblo esos 6 son otra chacra, aserradero, mina y cantera, y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances antes de fundar. El nivel máximo es 10.
 - Las afueras, al este del pueblo, suman 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y vos elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra. Los pueblos que ya estaban los recibieron vacíos y no perdieron nada.
+- Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 2 vecinos y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran el alimento y los cueros que sobran de la cosecha, nunca lo guardado. El panel muestra cuánto dejaría cada uno.
+- Un negocio se puede cerrar un tiempo y volver a abrir, o dejar para poner otro, y ahí se pierde lo gastado. Con cada nivel de negocio el galpón esconde un poco menos de oro.
 - Dos obras a la vez por pueblo, y avanzan juntas. Solo dos niveles del mismo edificio van uno después del otro. No se puede poner una tercera hasta que termine una.
 - No se puede cancelar una obra, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería y establo, nivel 2; hospital, nivel 3. Cada nivel de comandancia acelera las obras un 4 %.

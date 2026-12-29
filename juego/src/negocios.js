@@ -180,8 +180,11 @@ export function shops(on) {
         return `${head("pulperia", "Un lugar para un negocio", "Entre las casas del pueblo.")}
           <p>${next ? `Para abrir ${taken.length ? "otro" : "un"} negocio necesitás el mercado en nivel ${next}. En total entran ${MOST}, y ninguno se repite.` : `Ya tenés tus ${MOST} negocios.`}</p>
           ${next ? `<button class="quiet" data-site="${MARKET}">Ver el mercado</button>` : ""}`;
-      const chosen = on.draft.trade;
+      const chosen = on.draft.trade,
+        // With nobody to spare, a new shop takes hands away from the country.
+        { missing } = worth(on.sums, t, place, chosen || 1, 1);
       return `${head(chosen ? faceOf(chosen) : "pulperia", "Un negocio nuevo", `Entran ${MOST} en el pueblo y no se repiten. Elegí los que le sirvan al tuyo.`)}
+        ${missing > 0 ? `<p class="why">En el pueblo falta gente: el que atienda un negocio deja el campo, y el campo rinde menos.</p>` : ""}
         ${choices(t, place)}
         ${chosen ? works(t, place, chosen, 1) : ""}${cost()}`;
     }
