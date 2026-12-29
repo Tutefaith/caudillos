@@ -8,6 +8,16 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-57",
+    title: "Quién va a caballo",
+    items: [
+      {
+        title: "Los jinetes también cuentan",
+        text: "Al sumar caballos a la tropa, el texto dejaba afuera a los jinetes y parecía que iban a pie. Ahora dice cuántos lanceros y fusileros montan, cuántos caminan y que los jinetes ya tienen caballo propio. En camino dice lo mismo. Solo cambió el texto: la marcha es la de siempre. Lo avisó un jugador en la charla.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-56",
     title: "La Posta del Valle Fértil, libre",
     items: [
