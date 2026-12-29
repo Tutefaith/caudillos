@@ -8896,6 +8896,11 @@ export class Mundo {
       this.wards.empty(town.id);
       this.sql.exec("DELETE FROM job WHERE town=?", town.id);
       this.withdraw(town);
+      // The smugglers were dealing with whoever lost it.
+      this.sql.exec(
+        "DELETE FROM happening WHERE kind='trato' AND town=?",
+        town.id
+      );
       this.settleAll(
         [attackerFaction, chief?.leader.faction].filter((f) => f !== undefined),
         now
@@ -10747,15 +10752,18 @@ export class Mundo {
       deals: this.rows<Happening>(
         "SELECT * FROM happening WHERE kind='trato' AND owner=?",
         id
-      ).map(({ id: key, level, terms, town, until, x, y }) => ({
-        id: key,
-        level,
-        terms,
-        town,
-        until,
-        x,
-        y,
-      })),
+      )
+        // Some were left behind by cities that changed hands.
+        .filter((deal) => towns.some((t) => t.id === deal.town))
+        .map(({ id: key, level, terms, town, until, x, y }) => ({
+          id: key,
+          level,
+          terms,
+          town,
+          until,
+          x,
+          y,
+        })),
       boosts: player
         ? [0, 1, 2, 3, DRILL, ROADS].map((g) =>
             this.boost(player.leader.faction, g)

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Meter, cardName, quantile } from "../src/medidor.js";
+import { Meter, attempt, cardName, quantile } from "../src/medidor.js";
 
 test("El medidor cuenta cuadros, tirones y descansos", () => {
   const m = new Meter();
@@ -72,4 +72,18 @@ test("El nombre de la placa queda legible", () => {
     "NVIDIA GeForce GTX 1650",
   );
   assert.equal(cardName("Apple GPU"), "Apple GPU");
+});
+
+test("Lo que falla solo falta, y queda contado", (t) => {
+  t.mock.method(console, "error", () => {});
+  const m = new Meter();
+  assert.equal(
+    attempt(() => 7, 0, m),
+    7,
+  );
+  const broken = () => attempt(() => undefined.levels, "", m);
+  assert.equal(broken() + broken(), "");
+  const { errors } = m.harvest();
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /levels/);
 });
