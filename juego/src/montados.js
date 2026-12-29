@@ -33,6 +33,29 @@ export function horsemen(on) {
   const { fmt, plural, tile } = on;
   const some = (n) => plural(n, "lancero", "lanceros");
 
+  /** Lancers and riflemen, in words, without the kind that has nobody. */
+  const named = ([lancers, riflemen]) =>
+    [
+      lancers && some(lancers),
+      riflemen && plural(riflemen, "fusilero", "fusileros"),
+    ]
+      .filter(Boolean)
+      .join(" y ");
+  /** Those who take a horse of the town. Lancers mount first. */
+  const mounted = ([lancers, riflemen], mounts) => {
+    const ride = on.rule(323, lancers, mounts);
+    return [ride, Math.min(riflemen, mounts - ride)];
+  };
+  /** Everybody on horseback. Riders are told apart: they have their own. */
+  const saddles = (troops, mounts) =>
+    `A caballo: ${[
+      named(mounted(troops, mounts)),
+      troops[RIDER - 2] &&
+        `${plural(troops[RIDER - 2], "jinete", "jinetes")} con caballo propio`,
+    ]
+      .filter(Boolean)
+      .join(", más ")}`;
+
   /** The row of the horses in the form of an army, and what it means. */
   function row(t, { all, mounts }, attack = false) {
     const { horses } = herdOf(t),
@@ -43,19 +66,18 @@ export function horsemen(on) {
     return `<label>${tile("caballo")}<span>Caballos</span><input type="number" name="horses" min="0" max="${horses}" value="${shown}"><button type="button" data-horses="${horses}">de ${fmt(horses)}</button></label>${foot ? told(all, mounts, attack) : ""}`;
   }
   function told(all, mounts, attack) {
-    const [lancers, riflemen] = all,
-      foot = lancers + riflemen,
-      ride = on.rule(323, lancers, mounts);
+    const foot = onFoot(all),
+      [ride, behind] = mounted(all, mounts);
     if (!mounts)
-      return `<p class="riding">${all[GUNS] ? "Con cañones, los caballos no apuran la marcha." : "Con un caballo para cada uno de a pie, van más rápido."}</p>`;
+      return `<p class="riding">${all[GUNS] ? "Con cañones, los caballos no apuran la marcha." : `${all[RIDER - 2] ? "Los jinetes tienen caballo propio. " : ""}Con un caballo para cada uno de a pie, van más rápido.`}</p>`;
     const pace =
       mounts >= foot
         ? `Van todos a caballo, al paso de los ${all[GUNS] ? "cañones" : "jinetes"}.`
-        : `${fmt(mounts)} a caballo y ${fmt(foot - mounts)} a pie: van al paso de los de a pie.`;
+        : `${saddles(all, mounts)}. A pie: ${named([all[0] - ride, all[1] - behind])}. Van al paso de los ${all[GUNS] ? "cañones" : "de a pie"}.`;
     const fight = [
       ride &&
         "Los lanceros montados pelean a caballo: mejor contra fusileros, peor contra lanceros.",
-      mounts > ride && "Los fusileros se bajan para pelear.",
+      behind > 0 && "Los fusileros se bajan para pelear.",
     ].filter(Boolean);
     return `<p class="riding"><b>${pace}</b>${attack ? ` ${fight.join(" ")}` : ""}</p>`;
   }
@@ -101,11 +123,18 @@ export function horsemen(on) {
     ];
   };
 
-  /** The line of those who are on their way. */
-  const line = ({ montados }) =>
-    montados
-      ? `<small>${plural(montados, "caballo", "caballos")} para los de a pie</small>`
-      : "";
+  /** The line of those who are on their way. After a victory there may be more
+   * horses than people to ride them. */
+  const line = ({ montados, troops }) => {
+    if (!montados) return "";
+    const loose = Math.max(0, montados - onFoot(troops));
+    return `<small>${[
+      loose < montados && saddles(troops, montados),
+      loose && plural(loose, "caballo suelto", "caballos sueltos"),
+    ]
+      .filter(Boolean)
+      .join(". ")}</small>`;
+  };
   /** What a report says of the lancers who fought on horseback. */
   function detail({ astride, side }) {
     if (!astride) return "";
