@@ -32,6 +32,16 @@ const LETTERS = [
     "Tampoco vas a poder escribir ni invitar vos. Lo que ya hablaron queda para leer.",
   ],
 ];
+/** A run of messages of one person carries the name once, if they came close. */
+const RUN = 10 * 60_000;
+const follows = (m, before) =>
+  Boolean(before) &&
+  !m.quiet &&
+  !before.quiet &&
+  m.user === before.user &&
+  m.at - before.at < RUN;
+/** Where reading stopped: a slip of old paper held by a wax seal. */
+const UNREAD = `<div class="unread" role="separator" aria-label="Mensajes nuevos"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path class="wax" d="M16 1.6c3-.5 4.7 1.3 7.2 2.2 2.7 1 4.9 2 5.7 4.8.7 2.4.2 4 .9 6.5.7 2.7.6 5.2-1.1 7.3-1.6 2-2 3.7-4.2 5.3-2.3 1.7-4.6 1.3-7.1 2.1-2.9.9-5.3.4-7.6-1.5-2-1.6-4-2-5.4-4.3-1.5-2.4-.9-4.5-1.7-7.1-.8-2.8-.2-5.2 1.6-7.4C5.8 7.6 6 5.7 8.4 4.2 11 2.6 13.2 2.1 16 1.6z"/><circle class="rim" cx="16" cy="16" r="9.6"/><path class="sun" d="M16 8.5l1.3 4.3 3.9-2.1-2.1 3.9 4.3 1.4-4.3 1.3 2.1 3.9-3.9-2.1L16 23.5l-1.3-4.4-3.9 2.1 2.1-3.9L8.6 16l4.3-1.4-2.1-3.9 3.9 2.1z"/></svg><span>Mensajes nuevos</span></div>`;
 const face = Object.fromEntries(KINDS.map(([id, drawn]) => [id, drawn])),
   mood = Object.fromEntries(KINDS.map(([id, , label]) => [id, label]));
 
@@ -131,7 +141,9 @@ export function talkPage({ root, talk, day, notice, faction }) {
     wish = "", // a group to enter as soon as it is here
     seek = 0, // message to show as soon as it is here
     bottom = true, // whether the last line is in sight
-    back = 0, // where the room was left to read a thread
+    back = 0, // where the room was left to read a thread, or -1 at the end
+    came = true, // whether the room has just come into sight
+    news = false, // whether something new was waiting there
     fresh = new Set(), // what was new when "Para vos" was opened
     offered = [], // names offered to finish an @
     choice = 0,
@@ -145,6 +157,22 @@ export function talkPage({ root, talk, day, notice, faction }) {
   lines.onscroll = () => {
     bottom = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 60;
   };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) came = true;
+  });
+  /** To the last line, or to where reading stopped if it would be out of sight. */
+  function land() {
+    lines.scrollTop = lines.scrollHeight;
+    const mark = news && lines.querySelector(".unread");
+    if (mark) {
+      const over =
+        mark.getBoundingClientRect().top -
+        lines.getBoundingClientRect().top -
+        Math.min(56, lines.clientHeight / 5);
+      if (over < 0) lines.scrollTop += over;
+    }
+    bottom = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 60;
+  }
   const letter = () => room[0] === "@";
   const group = () => talk.rooms.get(room)?.group;
   const place = (m) => roomName(talk.rooms.get(m.room) ?? { room: "mundo" });
@@ -168,7 +196,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
         : `${letter() ? "" : `<button data-act="escribir">Escribirle</button>`}<button data-act="silenciar">Silenciar</button><button data-act="denunciar">Denunciar</button>`
     }`;
   }
-  function one(m) {
+  function one(m, before) {
     if (m.quiet)
       return `<div class="line mine"><p><span class="quiet">Un mensaje de alguien que silenciaste.</span></p></div>`;
     const active = m.id === open,
@@ -179,7 +207,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
       ),
       { last, n } = m.answers ?? {};
     const own = view ? 0 : (talk.threads.get(m.id)?.unread ?? 0);
-    return `<div class="line${m.mine ? " mine" : ""}${active ? " open" : ""}${can ? " can" : ""}${talk.forMe(m) ? " named" : ""}" data-id="${m.id}">
+    return `<div class="line${m.mine ? " mine" : ""}${active ? " open" : ""}${can ? " can" : ""}${talk.forMe(m) ? " named" : ""}${follows(m, before) ? " same" : ""}" data-id="${m.id}">
       <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${safe(m.user)}</button>` : `<b>${safe(m.user)}</b>`}${laurel(m)} <span>${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
         talk.settings && !active
           ? `<div class="quick" aria-hidden="true"><button tabindex="-1" title="Reaccionar">${icon(SmilePlus)}</button>${view || letter() ? "" : `<button tabindex="-1" data-act="responder" title="Responder">${icon(MessageSquareReply)}</button>`}</div>`
@@ -395,6 +423,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
       // What was being said there is not for whoever reads the next one.
       input.blur();
       room = talk.rooms.keys().next().value;
+      came = true;
       open = 0;
       input.value = drafts.get(room) ?? "";
     }
@@ -429,19 +458,49 @@ export function talkPage({ root, talk, day, notice, faction }) {
     const low = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 60,
       was = lines.scrollTop,
       all = thread ? (thread.messages ?? []) : r.messages;
-    const items = all.map((m) => [m.id, one(m)]);
+    // Whoever is still going through what was new keeps the mark where it is.
+    if (!talk.on && (!talk.mark || low)) came = true;
+    news = !thread && came && talk.on && !document.hidden && talk.pin(room);
+    if (!thread && talk.on && !document.hidden) came = false;
+    const first = thread ? undefined : talk.firstNew(room);
+    const items = all.map((m, n) => [
+      m.id,
+      one(m, m.id === first ? undefined : all[n - 1]),
+    ]);
+    if (first)
+      items.splice(
+        all.findIndex((m) => m.id === first),
+        0,
+        ["unread", UNREAD],
+      );
     if (thread) {
-      const { root: first } = thread;
-      if (first) items.unshift([first.id, one(first)]);
+      const { root } = thread;
+      if (root) items.unshift([root.id, one(root)]);
       items.splice(1, 0, [
         "n",
         `<p class="rule">${thread.messages ? (all.length ? answers(all.length) : "Todavía no hay respuestas") : "Abriendo…"}</p>`,
       ]);
     } else if (!all.length)
       items.push(["empty", `<p class="empty">${empty(r)}</p>`]);
-    fill(lines, items);
-    lines.scrollTop = low && !stay ? lines.scrollHeight : was;
-    bottom = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 60;
+    if (low && !stay) {
+      fill(lines, items);
+      land();
+    } else {
+      // What is being read stays in place, whatever comes or goes above it.
+      const edge = lines.getBoundingClientRect().top,
+        held = [...lines.children]
+          .map((n) => [n.dataset.key, n.getBoundingClientRect()])
+          .filter(([, box]) => box.bottom > edge)
+          // One seen whole is a better hold than one cut by the edge.
+          .sort(([, a], [, b]) => (a.top < edge) - (b.top < edge));
+      fill(lines, items);
+      lines.scrollTop = was;
+      const now = new Map([...lines.children].map((n) => [n.dataset.key, n])),
+        [key, box] = held.find(([k]) => now.has(k)) ?? [];
+      if (box)
+        lines.scrollTop += now.get(key).getBoundingClientRect().top - box.top;
+      bottom = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 60;
+    }
     const found = seek && lines.querySelector(`[data-id="${seek}"]`);
     if (found) {
       found.scrollIntoView({ block: "center" });
@@ -485,6 +544,8 @@ export function talkPage({ root, talk, day, notice, faction }) {
     sure = wish = "";
   }
   function enter(id) {
+    if (id !== room) talk.mark = null;
+    came = true;
     // Coming back to the tab finds it as it was.
     if (id) {
       leave();
@@ -492,13 +553,13 @@ export function talkPage({ root, talk, day, notice, faction }) {
       input.value = drafts.get(id) ?? "";
     }
     draw();
-    if (!view || view === "thread") lines.scrollTop = lines.scrollHeight;
+    if (!view || view === "thread") land();
     nav
       .querySelector("[aria-current=true]")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   function show(what) {
-    if (!view) back = lines.scrollTop;
+    if (!view) back = bottom ? -1 : lines.scrollTop;
     leave();
     view = what;
     if (what === "yours") fresh = new Set(talk.newMentions.map((m) => m.id));
@@ -510,7 +571,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
     bar.firstElementChild.focus({ preventScroll: true });
   }
   function unfold(id, from = room) {
-    if (!view) back = lines.scrollTop;
+    if (!view) back = bottom ? -1 : lines.scrollTop;
     leave();
     if (!talk.unfold(id))
       return notice("Se cortó la charla. Probá en unos segundos.", 3000);
@@ -527,8 +588,10 @@ export function talkPage({ root, talk, day, notice, faction }) {
   function close() {
     const from = view === "thread" && talk.thread?.id;
     leave();
+    came = true;
     draw();
-    lines.scrollTop = back;
+    if (back < 0) land();
+    else lines.scrollTop = back;
     const line = from ? lines.querySelector(`[data-id="${from}"]`) : undefined;
     const spot = line?.querySelector(".answers") ?? line?.querySelector(".who");
     (spot ?? lines).focus({ preventScroll: true });
@@ -676,9 +739,9 @@ export function talkPage({ root, talk, day, notice, faction }) {
     }
     draw(true);
     const now = lines.querySelector(".line.open");
+    if (b && !kind) now?.querySelector(why ? "[data-why]" : ".who")?.focus();
     // On a phone lying down they may not fit together with the message.
     now?.querySelector(".acts").scrollIntoView({ block: "nearest" });
-    if (b && !kind) now?.querySelector(why ? "[data-why]" : ".who")?.focus();
   };
 
   // Writing -----------------------------------------------------------------

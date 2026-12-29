@@ -68,6 +68,7 @@ export class Talk {
     this.mentions = [];
     this.mentionsSeen = 0;
     this.met = new Set(); // mentions already read where they were said
+    this.mark = null; // where reading stopped in the room on screen
     this.names = [];
     // Without these too the server is older than the page.
     this.grouped = false;
@@ -155,7 +156,11 @@ export class Talk {
       r.draft = false;
       r.messages.push(m.message);
       r.messages.splice(0, r.messages.length - HISTORY);
-      if (mine) this.sent = null;
+      if (mine) {
+        this.sent = null;
+        // Whoever answers has caught up.
+        if (this.mark?.room === room) this.mark = null;
+      }
       this.called(m.message);
       this.change("message", m.message);
     } else if (m.t === "respuesta") this.answered(m);
@@ -352,6 +357,23 @@ export class Talk {
     // What was said before your first visit is not news.
     if (!r || (!r.seen && place(room) < 2)) return 0;
     return r.messages.filter((m) => !m.mine && m.id > r.seen).length;
+  }
+  /** Fixes where reading stopped, before what is new counts as read. What comes
+   * later does not move it. Returns whether there was something new. */
+  pin(room) {
+    if (!this.unread(room)) return false;
+    const { seen, messages } = this.rooms.get(room);
+    this.mark = { room, after: seen, last: messages.at(-1).id };
+    return true;
+  }
+  /** The message under the mark, the next one if it was deleted, or nothing. */
+  firstNew(room) {
+    const { mark } = this;
+    if (mark?.room !== room) return undefined;
+    return this.rooms
+      .get(room)
+      ?.messages.find((m) => !m.mine && m.id > mark.after && m.id <= mark.last)
+      ?.id;
   }
   readThread() {
     const { thread } = this,
