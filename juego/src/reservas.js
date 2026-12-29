@@ -15,6 +15,9 @@ const RANKS = [
   ["jinete", "Jinetes"],
   ["carreta", "Carretas de colonos"],
 ];
+/** Settlers' carts are not prepared any more: only for whoever still has one. */
+const ranks = (...counts) =>
+  counts.some((n) => n[3]) ? RANKS : RANKS.slice(0, 3);
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const add = (a, b) => a.map((n, r) => n + (b?.[r] ?? 0));
 
@@ -190,7 +193,7 @@ export function stores({
     )}${row(
       "tropa",
       "Ver la tropa de cada pueblo",
-      RANKS.map(([face, name], k) => [face, name, force[k]]),
+      ranks(force).map(([face, name], k) => [face, name, force[k]]),
     )}</section>`;
   }
   /** What there is of a good in each town. */
@@ -233,9 +236,16 @@ export function stores({
   function army() {
     const { places, road, guard, fight, total: all, training } = roll(state()),
       { hero, marches } = state(),
-      span = RANKS.length;
+      shown = ranks(all, training),
+      span = shown.length;
     const cells = (list, extra = []) =>
-      `<tr>${list.map((n, k) => `<td class="${n ? "" : "none"}">${fmt(n)}${extra[k] ? `<small>+${fmt(extra[k])}</small>` : ""}</td>`).join("")}</tr>`;
+      `<tr>${list
+        .slice(0, span)
+        .map(
+          (n, k) =>
+            `<td class="${n ? "" : "none"}">${fmt(n)}${extra[k] ? `<small>+${fmt(extra[k])}</small>` : ""}</td>`,
+        )
+        .join("")}</tr>`;
     const chief = `Con ${safe(leader())}${hero.healed > now() ? ", herido" : ""}`,
       away = marches.some((m) => m.hero);
     const elsewhere = [
@@ -243,7 +253,7 @@ export function stores({
       ["De guardia en puestos y mangrullos", guard],
       ["En batalla", fight],
     ].filter(([, n, note]) => sum(n) || note);
-    return `<table class="stores">${columns(RANKS)}
+    return `<table class="stores">${columns(shown)}
       <tbody class="all">${title("En total", span)}${cells(all, training)}</tbody>
       ${elsewhere.map(([text, n, note]) => `<tbody>${title(text, span, note || "")}${cells(n)}</tbody>`).join("")}
       ${places
