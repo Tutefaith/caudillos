@@ -2256,6 +2256,15 @@ kbd {
   background: #171411a0;
   color: #d3c9b5;
 }
+/* A place that waits for a bigger comandancia */
+#plots .shut b {
+  background: none;
+  color: inherit;
+  padding-right: 0;
+}
+#plots .shut:not(:hover, .chosen) {
+  opacity: 0.78;
+}
 #plots button:hover,
 #plots .chosen {
   z-index: 1;

@@ -6,6 +6,7 @@ import { census, grow, luck } from "./barrio.js";
 import { random } from "./game.js";
 import {
   beside,
+  COMMONS,
   face,
   FIELDS,
   FIRST_LAND,
@@ -114,12 +115,7 @@ const LOADING = {
 const MILL = 0.75;
 
 // Open country beyond the houses, for the animals that lose their place.
-const MEADOWS = [
-  [8, -20],
-  [21, -23],
-  [32, -17],
-  [-34, 27],
-];
+const MEADOWS = COMMONS.map(([x, z]) => [x, z]);
 
 // A heap of [cost, cell], the cheapest first.
 function push(heap, item) {
@@ -191,14 +187,12 @@ export class Life {
     this.saws = [];
     this.mills = [];
     // Open ground without trees: free sites, the yard and where animals graze.
-    this.clearings = SITES.map(([x, z], n) => [
-      x,
-      z,
-      FIELDS.includes(n) ? 3.6 : 2.6,
-    ]);
+    this.clearings = SITES.flatMap((at, n) =>
+      at ? [[...at, FIELDS.includes(n) ? 3.6 : 2.6]] : [],
+    );
     this.clearings.push([...spot(-11.5, 4.6), 3.6]);
     if (levels[16]) this.clearings.push([...spot(-6, 13.5), 4]);
-    this.path = paths(levels, 1, this.lots, hood.streets);
+    this.path = paths(levels, 1, this.lots, hood.streets, map);
     /** What the ground is painted from. It is only painted again when `key`
      * changes, and that takes a moment. */
     this.plan = {
@@ -246,8 +240,7 @@ export class Life {
           land(this.map, x, z, 0.9) ||
           // The planks of the bridge, and nobody by the rail.
           (this.map === 0 &&
-            bridge(z + Math.sign(z - 14) * 0.5) &&
-            z > 0 &&
+            bridge(z + Math.sign(z * z - 196) * Math.sign(z) * 0.5) &&
             land(0, x, z))
         )
           this.cost[j * WIDE + i] = this.ground(x, z) ? 1 : 2.4;

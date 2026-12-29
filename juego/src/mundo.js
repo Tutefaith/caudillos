@@ -9,6 +9,7 @@ import {
   Church,
   Flag,
   Hammer,
+  Lock,
   Map as MapIcon,
   ListOrdered,
   Menu,
@@ -42,6 +43,7 @@ import {
   VOLUNTEERS,
   WORKS as BUILDING,
 } from "./epoca.js";
+import { LOTS } from "../../reglas/lugares.js";
 import { honour } from "./invitaciones.js";
 import { elective, MAIN, nextSeason } from "./mundos.js";
 import { Chart, provinces, terrains } from "./mapa.js";
@@ -50,6 +52,7 @@ import { census } from "./barrio.js";
 import {
   CHURCH,
   COUNTRY,
+  EAST,
   FIELDS,
   SITES,
   stage as growth,
@@ -101,8 +104,10 @@ import {
   describe,
   KINDS,
   kindOf,
+  LYING,
   nextPlace,
   odds,
+  outskirts,
   placesOf,
   riches,
   richIn,
@@ -156,6 +161,9 @@ const PLACES = [
   { the: "las vaquerías", at: "en las vaquerías", many: true },
 ];
 const inCountry = (n) => FIELDS.includes(n);
+/** What the camera can look at: the town, its country and the outskirts. */
+const AREAS = ["Centro", "Campo", "Afueras"];
+const areaOf = (n) => (EAST.includes(n) ? 2 : inCountry(n) ? 1 : 0);
 const TALL = [3.6, 1.8, 3.4, 2.4, 2.6, 2.1, 1.9, 2.3, 4.6, 2, 2.2, 2];
 const nothing = () => ({
   troops: [0, 0, 0],
@@ -277,7 +285,7 @@ export function realm({
     <canvas id="pais" hidden></canvas>
     <a id="sources" href="/mapa" target="_blank" hidden>Fuentes del mapa</a>
     <div id="plots"></div>
-    <div id="places" role="group" aria-label="Qué mirar"><button data-area="0">Pueblo</button><button data-area="1">Campo</button><span></span></div>
+    <div id="places" role="group" aria-label="Qué mirar">${AREAS.map((name, n) => `<button data-area="${n}">${name}</button>`).join("")}<span></span></div>
     <button id="riches" aria-pressed="true" hidden>Tierras ricas</button>
     <header id="crown">
       <button id="r-leader" data-tip="Tu caudillo"><span class="pennant"></span></button>
@@ -335,8 +343,9 @@ export function realm({
       faction: () => me().faction,
     });
   plots.innerHTML =
-    SITES.map((_, n) => `<button data-site="${n}"></button>`).join("") +
-    "<button data-church hidden></button>";
+    SITES.map(
+      (at, n) => `<button data-site="${n}" ${at ? "" : "hidden"}></button>`,
+    ).join("") + "<button data-church hidden></button>";
   const signs = plots.querySelectorAll("[data-site]"),
     bell = plots.querySelector("[data-church]");
 
@@ -819,6 +828,8 @@ export function realm({
   });
 
   // The settlement --------------------------------------------------------------
+  /** The country from side to side. */
+  const WHOLE = [COUNTRY[0][0], COUNTRY[0][1], COUNTRY[1][2], COUNTRY[0][3]];
   /** How far a town is seen from. Battles keep the limit of the camera. */
   const FARTHEST = 0.46;
   const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -893,26 +904,40 @@ export function realm({
     const [ox, oz, oldZoom] = [world.x, world.z, world.zoom];
     const grown = growth(town().levels);
     // The frame opens as the place grows.
-    const [x1, z1, x2, z2] = area
-      ? COUNTRY
-      : [
-          [-25, 7, -6, 23],
-          [-26, 6, -6, 24],
-          [-27, 6, -6, 25],
-          [-30, 5, -4, 26],
-          [-32, 4, -2, 27],
-        ][grown];
+    const fits = ([x1, z1, x2, z2]) => {
+      [world.x, world.z, world.zoom] = [(x1 + x2) / 2, (z1 + z2) / 2, 1];
+      world.focus();
+      return Math.min(
+        w / ((x2 - x1 + 3) * world.unit),
+        h / (((z2 - z1) * FLAT + 5) * world.unit),
+      );
+    };
     rig.stop();
-    [world.x, world.z, world.zoom] = [(x1 + x2) / 2, (z1 + z2) / 2, 1];
-    world.focus();
-    const wide = (x2 - x1 + 3) * world.unit,
-      tall = ((z2 - z1) * FLAT + 5) * world.unit;
-    const zoom = clamp(Math.min(w / wide, h / tall), 0.62, 1.5),
+    // A wide screen has room for the whole country at once.
+    const whole = area === 1 && fits(WHOLE) > 0.72;
+    const zoom = clamp(
+        fits(
+          whole
+            ? WHOLE
+            : area
+              ? COUNTRY[area - 1]
+              : [
+                  [-25, 7, -6, 23],
+                  [-26, 6, -6, 24],
+                  [-27, 6, -6, 25],
+                  [-30, 5, -4, 26],
+                  [-32, 4, -2, 27],
+                ][grown],
+        ),
+        0.62,
+        1.5,
+      ),
       unit = world.unit * zoom;
     const to = {
       x: world.x + right / 2 / unit,
       z: world.z + ((bottom - top) / 2 / unit - 1.2) / FLAT,
       zoom,
+      whole,
     };
     framed = to;
     detour = null;
@@ -980,14 +1005,15 @@ export function realm({
     detour = null;
   }
   function wander(to) {
-    if (area === to) return;
+    // The whole country may be on screen already.
+    if (area === to || (area && to && settled(framed) && framed.whole)) return;
     area = to;
     frame();
   }
   /** The switch follows whatever is on screen. */
   function follow() {
     if (rig.goal) return;
-    const seen = world.z < -1 ? 1 : 0;
+    const seen = world.z >= -1 ? 0 : world.x > 9 && world.z < -7 ? 2 : 1;
     if (seen === area) return;
     area = seen;
     for (const b of root.querySelectorAll("[data-area]"))
@@ -999,11 +1025,14 @@ export function realm({
     const doing = new Map();
     for (const j of jobs(t, "obra"))
       if (!doing.has(j.what)) doing.set(j.what, j);
+    const { shut } = outskirts(rule, t.levels, [...doing.keys()]);
     signs.forEach((el, n) => {
+      if (!SITES[n]) return;
       const level = t.levels[n],
         work = workOf(n, t.land),
         job = doing.get(n),
-        open = t.levels[HOME] >= rule(19, work),
+        closed = shut(n),
+        open = !closed && t.levels[HOME] >= rule(19, work),
         next = planned(t, n) + 1;
       const ready =
         open &&
@@ -1012,16 +1041,16 @@ export function realm({
         GOODS.every((_, r) => has(t, r) >= rule(1, work, next, r));
       el.className = [
         level ? "" : "empty",
-        job ? "doing" : ready ? "ready" : "",
+        job ? "doing" : ready ? "ready" : closed ? "shut" : "",
         focus?.site === n ? "chosen" : "",
       ].join(" ");
-      const html = `<b>${job ? icon(Hammer, 13) : level || "+"}</b><span>${WORKS[work][0]}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
+      const html = `<b>${job ? icon(Hammer, 13) : closed ? icon(Lock, 11) : level || "+"}</b><span>${WORKS[work][0]}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
       if (el.dataset.html !== html.replace(/>[\d: dh]+<\/time>/, "")) {
         el.dataset.html = html.replace(/>[\d: dh]+<\/time>/, "");
         el.innerHTML = html;
         el.setAttribute(
           "aria-label",
-          `${WORKS[work][0]}, ${level ? "nivel " + level : "sin construir"}`,
+          `${WORKS[work][0]}, ${level ? "nivel " + level : closed ? "todavía cerrado" : "sin construir"}`,
         );
       }
     });
@@ -1057,6 +1086,7 @@ export function realm({
       bell.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     }
     signs.forEach((el, n) => {
+      if (!SITES[n]) return;
       const [x, y] = world.screen(
         SITES[n][0],
         TALL[workOf(n, land)] * (levels[n] ? 1 : 0.2) + 0.5,
@@ -1087,11 +1117,19 @@ export function realm({
     drag = null;
     if (!tapped) return;
     const [x, z] = world.point(e.clientX, e.clientY);
-    const near = SITES.map(([a, b], n) => [
-      n,
-      Math.hypot(a - x, b - z - TALL[workOf(n, town().land)] * 0.4) -
-        (inCountry(n) ? 1.5 : 0),
-    ]).sort((a, b) => a[1] - b[1])[0];
+    const near = SITES.flatMap((at, n) =>
+      at
+        ? [
+            [
+              n,
+              Math.hypot(
+                at[0] - x,
+                at[1] - z - TALL[workOf(n, town().land)] * 0.4,
+              ) - (inCountry(n) ? 1.5 : 0),
+            ],
+          ]
+        : [],
+    ).sort((a, b) => a[1] - b[1])[0];
     const temple = village?.life.church,
       door = temple ? Math.hypot(temple[0] - x, temple[1] - z - 1) : 9;
     if (door < Math.min(3, near[1])) return look({ church: true });
@@ -1128,8 +1166,7 @@ export function realm({
     )
       say("orden", 0.48);
     focus = what;
-    if (what?.site !== undefined && tab === "pueblo")
-      wander(inCountry(what.site) ? 1 : 0);
+    if (what?.site !== undefined && tab === "pueblo") wander(areaOf(what.site));
     if (what) draft = nothing();
     chart?.select(what?.cell ?? null);
     document.body.classList.toggle("boarded", !!what);
@@ -1230,9 +1267,11 @@ export function realm({
       next = planned(t, n) + 1,
       need = rule(19, work),
       price = each((r) => rule(1, work, next, r)),
-      job = jobs(t, "obra").find((j) => j.what === n);
+      job = jobs(t, "obra").find((j) => j.what === n),
+      edge = EAST.includes(n) && next === 1 ? afield(t) : null;
     const effect = (l) => {
-      if (n === HOME) return `Obras ${4 * Math.max(0, l - 1)} % más rápidas`;
+      if (n === HOME)
+        return `Obras ${4 * Math.max(0, l - 1)} % más rápidas${rule(290, l) > rule(290, l - 1) && l > level ? " y otro lugar en las afueras" : ""}`;
       if (kind >= 0) return output(t, kind, yields(t, kind, l));
       if (n === STORE)
         return `Guarda ${fmt(rule(4, l))}, esconde ${fmt(rule(5, l))}`;
@@ -1249,17 +1288,23 @@ export function realm({
     if (next > 10) action = "<p>Ya está en el nivel máximo.</p>";
     else if (t.levels[HOME] < need)
       action = `<p>Necesitás la comandancia en nivel ${need}.</p>`;
+    else if (edge?.shut(n))
+      action = edge.next
+        ? `<p>${edge.taken ? "Para trabajar otro lugar de las afueras" : "Para trabajar las afueras"} necesitás la comandancia en nivel ${edge.next}. Vos elegís cuál de los ${EAST.length}.</p><button class="quiet" data-site="${HOME}">Ver la comandancia</button>`
+        : `<p>Ya elegiste tus ${edge.taken} lugares de las afueras.</p>`;
     else {
       const full = jobs(t, "obra").length >= 2;
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
         ${priceTag(t, price)}
         <button class="go" data-do="build" data-price="${price}" ${full ? "disabled" : ""}>${level ? "Ampliar" : "Construir"} <small>${span((rule(2, work, next, t.levels[HOME]) * times(BUILDING, t)) / pace())}</small></button>
+        ${edge ? `<p>Te ${edge.limit - edge.taken === 1 ? "queda un lugar" : `quedan ${edge.limit - edge.taken} lugares`} para abrir en las afueras. Pensá en qué querés volcar el pueblo: en total son ${rule(290, 10)} de ${EAST.length}.</p>` : ""}
         <p class="why" data-why="${price}">${full ? "Ya tenés dos obras en marcha." : short(t, price)}</p>${reason(BUILDING, t)}${depot.bring(t, price)}`;
     }
     const recruits =
       n === BARRACKS && level ? [2, 3, 4] : n === HOME ? [CART] : [];
     return `<header>${tile(face, me().faction)}<div><h2>${name}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
       ${level ? `<div class="step"><span>Hoy</span><b>${effect(level)}</b></div>` : ""}
+      ${kind >= 0 && !level ? `<p class="epoca">${LYING[kind]}</p>` : ""}
       ${kind >= 0 ? kindred(t, kind) : ""}
       ${kind >= 0 && level ? home.crew(t, kind, draft.hire) : ""}
       ${(kind === FOOD || kind === HIDES) && t.dry ? `<p>Hay sequía: ${kind ? "la carne" : ""} rinde ${t.wells ? "un poco menos, gracias a los pozos" : "la mitad"}.</p>` : ""}
@@ -1274,6 +1319,13 @@ export function realm({
       ${n === BARRACKS ? dismissal(t) : ""}
       ${n === HOME && !t.city ? `<form data-form="nombrar" class="inline"><input name="name" maxlength="24" minlength="2" required value="${safe(draft.name ?? t.name)}" aria-label="Nombre del pueblo"><button>Renombrar</button></form>` : ""}`;
   }
+  /** What of the outskirts is taken, and what is still shut. */
+  const afield = (t) =>
+    outskirts(
+      rule,
+      t.levels,
+      jobs(t, "obra").map((j) => j.what),
+    );
   /** The form to send soldiers back to the plough. */
   const dismissal = (t) =>
     sum(t.troops.slice(0, 3))
@@ -1844,13 +1896,13 @@ export function realm({
             `<li>${tile(KINDS[kind].face)}<span>${KINDS[kind].name}</span><i><i style="width:${percent}%"></i></i><b>${percent} %</b></li>`,
         )
         .join("")}</ul>
-      <p>Todo pueblo tiene lugar para una chacra, un aserradero, una mina y una cantera. Cuando llegan los colonos se sortean seis lugares más, cada uno con estas chances.</p></section>`;
+      <p>Todo pueblo tiene lugar para una chacra, un aserradero, una mina y una cantera. Cuando llegan los colonos se sortean seis lugares más y las tres zonas de las afueras, con estas chances.</p></section>`;
   }
   function cityInfo(city, ruled) {
     const weight = rule(28, city),
       gift = rule(27, city);
     const joins = [2, 3].map((k) => times(VOLUNTEERS) * rule(31, city, k));
-    const lots = [0, 1, 2, 3, 4, 5].map((i) => rule(46, city, i));
+    const lots = Array.from({ length: LOTS }, (_, i) => rule(46, city, i));
     return `<div class="step"><span>Fundada en ${FOUNDED[city]}</span><b>+${weight * 2} % ${GIFTS[gift]}</b></div>
       ${ruled ? "" : `<p>Tierra: ${describe(lots)}.</p>`}
       <p>Quien la gobierna le da esa ventaja a toda su facción${city <= 26 ? `, y produce un 25 % más en ${provinces[city]}` : ""}.</p>
@@ -1995,7 +2047,8 @@ export function realm({
 
   /** The next thing worth doing, for somebody who has just arrived. */
   function advice(t) {
-    const hunts = placesOf(HIDES, t.land);
+    const hunts = placesOf(HIDES, t.land),
+      east = afield(t);
     const steps = [
       [
         t.levels[2] && t.levels[3] && t.levels[4],
@@ -2034,8 +2087,15 @@ export function realm({
       ],
       [
         FIELDS.filter((n) => planned(t, n)).length > 5,
-        KINDS.map((_, k) => nextPlace(k, t.land, t.levels)).find((n) => n > 9),
+        KINDS.map((_, k) => nextPlace(k, t.land, t.levels, east.shut)).find(
+          (n) => n > 9,
+        ),
         "Tu tierra tiene lugar para más. Levantá otra obra en el campo.",
+      ],
+      [
+        east.taken >= east.limit,
+        EAST.find((n) => !planned(t, n)),
+        "Podés trabajar un lugar nuevo en las afueras. Elegí cuál te conviene.",
       ],
       [
         sum(t.hands) || sums(t).idle < 4 || t.rates[2] < 20,
@@ -2169,7 +2229,7 @@ export function realm({
           const places = placesOf(kind, t.land).length,
             up = built(kind, t.land, t.levels).length;
           return places
-            ? `<button data-site="${nextPlace(kind, t.land, t.levels)}" title="${many[0].toUpperCase() + many.slice(1)}: ${up} de ${places}" aria-label="${many}, ${up} de ${places}">${tile(face)}<span><b>${up}</b>/${places}</span></button>`
+            ? `<button data-site="${nextPlace(kind, t.land, t.levels, afield(t).shut)}" title="${many[0].toUpperCase() + many.slice(1)}: ${up} de ${places}" aria-label="${many}, ${up} de ${places}">${tile(face)}<span><b>${up}</b>/${places}</span></button>`
             : "";
         },
       ).join("")}</div></section>

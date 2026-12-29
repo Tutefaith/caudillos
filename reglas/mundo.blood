@@ -212,10 +212,15 @@ fn scene(x: f64, y: f64) -> f64 {
 }
 
 /// The land. Every settlement has one place for each of the four basic works
-/// and six more that depend on where it stands. Kinds: 0 chacra, 1 aserradero,
-/// 2 mina, 3 cantera, 4 vaquería. First towns always get the same six.
-const LOTS: u64 = 6
-const FIRST_LAND: [f64; 6] = [0.0,1.0,2.0,3.0,4.0,4.0]
+/// and some more that depend on where it stands. Kinds: 0 chacra, 1 aserradero,
+/// 2 mina, 3 cantera, 4 vaquería. First towns always get the same: six lots to
+/// the west, and the outskirts to the east, with a wood, a plain and a hill.
+const LOTS: u64 = 14
+const FIRST_LAND: [f64; 14] = [0.0,1.0,2.0,3.0,4.0,4.0, 1.0,1.0, 0.0,4.0,0.0, 2.0,3.0,2.0]
+/// Levels of the comandancia for each lot of the outskirts that may be worked.
+/// There are fewer of these than lots, so that one has to choose.
+const FURTHER: f64 = 2.0
+fn outskirts(home: f64) -> f64 { std.f64.floor(std.num.min(TOP,std.num.max(0.0,home))/FURTHER) }
 /// What pampa, woodland, sierra and river bank are good for.
 const SOIL: [f64; 20] = [
     0.38,0.06,0.05,0.08,0.43,
@@ -291,6 +296,8 @@ fn prospect(x: f64, y: f64, roll: f64) -> f64 {
 /// The old cities live off what made them famous.
 fn heritage(n: f64, slot: u64) -> f64 {
     let gift = GIFT[n.to_u64()-1]
+    // The outskirts have a zone of what made it famous, and the usual ones.
+    if slot > 5 { return if gift < 4.0 && slot < 8 { gift } else { FIRST_LAND[slot] } }
     if gift > 3.0 { return FIRST_LAND[slot] }
     if slot < 4 { gift } else if slot == 4 { if gift == 0.0 { 1.0 } else { 0.0 } } else { 4.0 }
 }
@@ -528,6 +535,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 140 && op < 160 { return church(op,a,b) }
     if op >= 160 && op < 180 { return cities(op,a,b,c) }
     if op >= 200 && op < 220 { return trade(op,a,b,c) }
+    // Lots of the outskirts open with a comandancia of level a.
+    if op == 290 { return outskirts(a) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }
@@ -612,6 +621,11 @@ test "The land promises what its ground can give" {
     let y = CITY_Y[0].to_f64()
     assert prospect(x,y,0.0) == 0.0 && prospect(x,y,1.0) == 4.0
     assert renown(2.0,1.0) == 0.0 && renown(3.0,1.0) > renown(3.0,0.0)
+}
+test "The outskirts open little by little, and never all of them" {
+    assert outskirts(1.0) == 0.0 && outskirts(2.0) == 1.0
+    assert outskirts(TOP) < LOTS.to_f64()-6.0
+    for n in 0..CITIES { for k in 0..LOTS { assert heritage(n.to_f64()+1.0,k) < 5.0 } }
 }
 
 test "At the same cost each kind beats the one it is good against" {

@@ -13,6 +13,7 @@ export const WORKS = [
   "Mangrullo",
   "Mercado",
   "Vaquería",
+  "Posta",
 ];
 export const ORDERS = {
   abrircasa: "Abrir una casa de comercio",

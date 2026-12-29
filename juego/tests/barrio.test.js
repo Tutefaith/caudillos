@@ -59,7 +59,7 @@ test("El barrio es siempre el mismo y crece sin mover ninguna casa", () => {
         assert(now.houses.length - before.length <= 1, "de a una");
         before = spots(now);
       }
-      assert(before.length >= 80, `${before.length} casas, mapa ${map}`);
+      assert(before.length >= 72, `${before.length} casas, mapa ${map}`);
       assert.equal(before.length, neighbourhood(map, seed).houses);
     }
   const [a, b] = [neighbourhood(1, 3), neighbourhood(1, 4)];
@@ -98,9 +98,9 @@ test("Las casas y la gente a la vista salen de la población", () => {
   assert(census({ people: 400 }, 2).out < census({ people: 400 }, 1).out);
 });
 test("Ninguna casa pisa edificios, calles, caminos, agua ni otra casa", () => {
-  const roads = roadway();
-  assert(roads.length > 10);
-  for (const map of MAPS)
+  for (const map of MAPS) {
+    const roads = roadway(map);
+    assert(roads.length > 10);
     for (const seed of SEEDS)
       for (const [people, levels] of AGES) {
         const s = stage(levels),
@@ -111,7 +111,9 @@ test("Ninguna casa pisa edificios, calles, caminos, agua ni otra casa", () => {
           const at = `${h.name} en ${h.x.toFixed(1)}, ${h.z.toFixed(1)}, ${name}`;
           assert(land(map, h.x, h.z, h.r), `agua: ${at}`);
           assert(shore(map, h.x, h.z) > h.r, `orilla: ${at}`);
-          for (const [n, [x, z]] of SITES.entries()) {
+          for (const [n, site] of SITES.entries()) {
+            if (!site) continue;
+            const [x, z] = site;
             const [u, v] = plot(
               h.x - x + spot(0, 0)[0],
               h.z - z + spot(0, 0)[1],
@@ -155,6 +157,7 @@ test("Ninguna casa pisa edificios, calles, caminos, agua ni otra casa", () => {
           assert(land(map, p.x, p.z), `${p.name}, ${name}`);
         }
       }
+  }
 });
 test("A cada casa se llega por la calle", () => {
   for (const map of MAPS)

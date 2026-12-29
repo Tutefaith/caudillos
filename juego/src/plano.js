@@ -1,6 +1,8 @@
 // The plan of a settlement: streets, plaza, lots and the works out in the
 // country. Only for looks. reglas/batalla.blood holds the places of the ten
-// buildings and tests/plano.test.js checks that both agree.
+// buildings and tests/plano.test.js checks that both agree. What is in each
+// number is in reglas/lugares.js: whatever is added there needs its site here.
+import { lotAt, OUTER, PLACES, workAt, ZONES } from "../../reglas/lugares.js";
 import { land, shore } from "./shore.js";
 
 const COS = Math.cos(0.3),
@@ -13,7 +15,8 @@ export const plot = (x, z) => [
   SIN * (x + 13) + COS * (z - 14),
 ];
 
-// Where each of the ten buildings stands, in the order of the world.
+// Where each place is, in the order of the world. Those that belong to nobody
+// yet are null, and nobody sees them.
 export const SITES = [
   [-13, 14],
   [-28, -20],
@@ -34,16 +37,43 @@ export const SITES = [
   [-34.8, -2.2],
   // The posta, below the plaza, with room for its horses.
   spot(-5.6, 10.9),
+  null,
+  null,
+  null,
+  // The outskirts, to the east: a wood, a plain and a hill. Armies come from
+  // that side, but a battle knows nothing about these works, nor draws them.
+  [11.4, -27],
+  [19.9, -27.6],
+  [11.8, -16.8],
+  [20.6, -17.4],
+  [28.6, -15.6],
+  [28.2, -27.4],
+  [34.9, -21.8],
+  [36, -12.2],
 ];
-/** Building that stands on a place: the first ten are always the same. */
-const LANDS = [1, 2, 3, 4, 10];
 const POSTA = 16;
-export const FIRST_LAND = [0, 1, 2, 3, 4, 4];
-export const workOf = (n, land = FIRST_LAND) =>
-  n < 10 ? n : n === POSTA ? 11 : LANDS[land[n - 10]];
-export const FIELDS = [1, 2, 3, 4, 10, 11, 12, 13, 14, 15]; // out in the country
-/** What the camera has to fit to see the whole country: x, z, x, z. */
-export const COUNTRY = [-39.5, -33.5, -5, 0.5];
+export const FIRST_LAND = [0, 1, 2, 3, 4, 4, 1, 1, 0, 4, 0, 2, 3, 2];
+/** What is built in a place, with the numbers of the works. */
+export const workOf = (n, land = FIRST_LAND) => workAt(n, land);
+/** Works that give some good, all of them out in the country. */
+const YIELDING = new Set([1, 2, 3, 4, 10]);
+export const FIELDS = PLACES.flatMap((p, n) =>
+  p && SITES[n] && ("lot" in p || YIELDING.has(p.work)) ? [n] : [],
+);
+/** Those to the east, which open as the comandancia grows. */
+export const EAST = OUTER;
+/** Number of the zone of the outskirts where a place is, or -1. */
+export const zoneOf = (n) => ZONES.findIndex((z) => z.includes(lotAt(n)));
+/** What the camera has to fit to see the country of each side: x, z, x, z. */
+export const COUNTRY = [
+  [-39.5, -33.5, -5, 0.5],
+  [6, -33.5, 39.5, -5],
+];
+/** Where the animals go when the houses arrive. Nobody builds there. */
+export const COMMONS = [
+  [36.2, -5.8, 2.6],
+  [-35, 27.4, 3],
+];
 
 export const stages = [
   "Asentamiento",
@@ -83,7 +113,29 @@ const STREETS = [
 // The road to the country grows like a tree: each stretch leaves from another
 // one, or from the edge of town, and only those that lead to a work are open.
 const GATE = spot(-3.6, -11.6);
-const ROADS = {
+// The way to the outskirts goes where water and stone let it: by the bridge, by
+// the pass of the sierra or around the lagoon.
+const EASTWARD = [
+  {
+    bank: ["east", [-4.4, -14], 0.6],
+    ford: ["bank", [5, -14], 0.6],
+  },
+  {
+    bank: ["east", [-4.4, -15.4], 0.6],
+    ford: ["bank", [5, -20.4], 0.6],
+  },
+  {
+    bank: ["east", [-8, -17], 0.6],
+    ford: ["bank", [7.6, -17], 0.6],
+  },
+  {
+    bank: ["fork", [-12.4, -3.2], 0.6],
+    turn: ["bank", [0.4, -3], 0.6],
+    bow: ["turn", [6.4, -7], 0.6],
+    ford: ["bow", [7.4, -19], 0.6],
+  },
+];
+const TRUNK = {
   gate: [null, GATE],
   fork: ["gate", [-20.8, -4.4], 0.75],
   cross: ["fork", [-21.4, -9.5], 0.75],
@@ -109,21 +161,37 @@ const ROADS = {
   13: ["ridge", [-33.2, -24.6], 0.5],
   14: ["west", [-33.6, -12.6], 0.5],
   15: ["pass", [-33.8, -1.2], 0.5],
+  // Between the two rows of the outskirts.
+  first: ["ford", [9.4, -22], 0.6],
+  second: ["first", [16.2, -22.4], 0.6],
+  third: ["second", [24.8, -21.8], 0.55],
+  fourth: ["third", [31.2, -21.4], 0.5],
+  fifth: ["fourth", [32.4, -15], 0.5],
+  20: ["first", [10.8, -24.8], 0.5],
+  21: ["second", [19.4, -25.4], 0.5],
+  22: ["first", [11, -19], 0.5],
+  23: ["second", [19.6, -19.4], 0.5],
+  24: ["third", [27.8, -17.8], 0.5],
+  25: ["third", [27.6, -24.6], 0.5],
+  26: ["fourth", [33.8, -20.8], 0.5],
+  27: ["fifth", [34.6, -12.8], 0.5],
 };
+const ROADS = EASTWARD.map((way) => ({ ...TRUNK, ...way }));
 /** Every street and every road there may be, for whoever looks for a lot. */
 export const streetway = () => STREETS;
-export const roadway = () =>
-  Object.values(ROADS)
+export const roadway = (map = 1) =>
+  Object.values(ROADS[map])
     .filter(([from]) => from)
-    .map(([from, to, w]) => [...ROADS[from][1], ...to, w]);
-const reach = (places) => {
-  const open = new Set();
+    .map(([from, to, w]) => [...ROADS[map][from][1], ...to, w]);
+const reach = (places, map) => {
+  const open = new Set(),
+    roads = ROADS[map];
   for (let at of places)
-    for (; ROADS[at][0] && !open.has(String(at)); at = ROADS[at][0])
+    for (; roads[at][0] && !open.has(String(at)); at = roads[at][0])
       open.add(String(at));
   return [...open].map((at) => {
-    const [from, to, w] = ROADS[at];
-    return [...ROADS[from][1], ...to, w];
+    const [from, to, w] = roads[at];
+    return [...roads[from][1], ...to, w];
   });
 };
 // Bare ground around the men of each kind of work: places and radius.
@@ -155,8 +223,9 @@ const box = (x, y, w, h) =>
 const PATCH = 2,
   FAR = 3;
 /** Distance to trodden ground: below zero inside a street, a yard or a work.
- * `more` are the streets of the neighbours, from src/barrio.js. */
-export function paths(levels, side = 1, lots = FIRST_LAND, more = []) {
+ * `more` are the streets of the neighbours, from src/barrio.js, and `map` tells
+ * the way that the roads take to the east. */
+export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
   const s = stage(levels),
     fields = FIELDS.filter((n) => levels[n]),
     shapes = [];
@@ -175,7 +244,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = []) {
   if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
   for (const [a, b, c, e, w, first] of STREETS)
     if (first <= s) line(...spot(a, b), ...spot(c, e), w);
-  for (const road of reach(fields)) line(...road);
+  for (const road of reach(fields, map)) line(...road);
   for (const street of more) line(...street);
   for (const n of fields)
     for (const [u, v, r] of YARDS[workOf(n, lots)])

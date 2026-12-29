@@ -3,6 +3,16 @@ import type {
   SqlStorage,
   SqlStorageValue,
 } from "@cloudflare/workers-types";
+import {
+  FIXED,
+  LANDS,
+  LOTS,
+  OUTER,
+  OUTSKIRTS,
+  PLACES,
+  workAt,
+  ZONES,
+} from "../../reglas/lugares.js";
 import { type Notice, notify } from "./avisos";
 import type { Fight, Side } from "./batalla";
 import {
@@ -133,16 +143,10 @@ const EMPIRE = 24;
 /** How far from whoever invited them a guest may begin. */
 const NEARBY = 10;
 const TOP = 10;
-/** Works that every settlement has in the same place. */
-const WORKS = 10;
-/** And lots of its country, which are what the land wants them to be. */
-const LOTS = 6;
 /** The work that gives each of the goods. */
-const YIELDS = [1, 2, 3, 4, 10];
+const YIELDS = LANDS;
 /** The posta came last, so its place goes after those of the country. */
 const POSTA = 16;
-const PLACES = 17;
-const RELAY = 11;
 /** What a chasqui is, for rule 12. */
 const RIDER = 6;
 /** Whatever is seen within this time travels together. */
@@ -466,14 +470,24 @@ const cost = (building: number, level: number) =>
 /** How big a settlement looks from outside. The outer works do not count: they
  * bring goods, and raids would grow past what any town can hold. */
 const bulk = (town: Town) => sum(town.levels.slice(0, 10));
-/** What is built in each place of a settlement. */
-const workOf = (land: number[], place: number) =>
-  place === POSTA
-    ? RELAY
-    : ((place < WORKS ? place : undefined) ?? YIELDS[land[place - WORKS]]);
 const lots = (kind: (n: number) => number) =>
   Array.from({ length: LOTS }, (_, n) => kind(n));
-const bare = () => new Array(PLACES - WORKS).fill(0);
+/** Lots of a place that is not the first of anybody: what the ground gives. A
+ * zone of the outskirts has a single thing, so luck decides once for it. */
+function lotsOf(x: number, y: number) {
+  const find = () => rule(44, x, y, Math.random());
+  const zones = ZONES.map(find);
+  return lots((n) =>
+    n < OUTSKIRTS ? find() : zones[ZONES.findIndex((z) => z.includes(n))]
+  );
+}
+/** The land that a town had, and what is beyond it now. */
+function wider(land: number[], x: number, y: number) {
+  const first = land.every((kind, n) => kind === rule(45, n));
+  const all = first ? lots((n) => rule(45, n)) : lotsOf(x, y);
+  return all.map((kind, n) => land[n] ?? kind);
+}
+const bare = () => new Array(PLACES.length - FIXED).fill(0);
 const province = (x: number, y: number) => rule(13, x, y) % 32;
 interface Meadow {
   cell: number;
@@ -538,7 +552,7 @@ const forCity = ({ kind, trip }: March) =>
 
 /** Levels of the works that give each of the goods. */
 const crops = ({ land, levels }: Pick<Town, "land" | "levels">) =>
-  goods((r) => sum(levels.filter((_, i) => workOf(land, i) === YIELDS[r])));
+  goods((r) => sum(levels.filter((_, i) => workAt(i, land) === YIELDS[r])));
 /** How many people fit in a settlement, troops and all. */
 const roomOf = (town: Pick<Town, "land" | "levels">) =>
   roomFor(town.levels[HOUSES], town.levels[HOME], crops(town));
@@ -1118,14 +1132,16 @@ export class Mundo {
     if (!this.hasColumn("town", "riders")) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${RIDERS}`);
     }
-    for (const { city, id, levels, owner, res } of this.rows<Town>(
-      `SELECT * FROM town WHERE json_array_length(levels)<${PLACES} OR json_array_length(res)<${YIELDS.length}`
+    for (const { city, id, land, levels, owner, res, x, y } of this.rows<Town>(
+      `SELECT * FROM town WHERE json_array_length(levels)<${PLACES.length} OR json_array_length(land)<${LOTS} OR json_array_length(res)<${YIELDS.length}`
     )) {
       const hides = owner || !city ? OLD_HIDES : this.coffers(city)[HIDES];
       this.sql.exec(
         "UPDATE town SET land=?, levels=?, res=? WHERE id=?",
-        JSON.stringify(lots((n) => (city ? rule(46, city, n) : rule(45, n)))),
-        JSON.stringify([...levels, ...bare()].slice(0, PLACES)),
+        JSON.stringify(
+          city ? lots((n) => rule(46, city, n)) : wider(land, x, y)
+        ),
+        JSON.stringify([...levels, ...bare()].slice(0, PLACES.length)),
         JSON.stringify([...res, hides].slice(0, YIELDS.length)),
         id
       );
@@ -1501,7 +1517,7 @@ export class Mundo {
       land
     ).length;
     const built = (r: number) =>
-      town.levels.filter((n, i) => n && workOf(town.land, i) === YIELDS[r]);
+      town.levels.filter((n, i) => n && workAt(i, town.land) === YIELDS[r]);
     const gives = goods((r) => {
       // The cities have nothing for the hides: their gift 4 is training.
       const more =
@@ -1738,7 +1754,7 @@ export class Mundo {
         kind: "obra",
         owner: town.owner,
         tag: `obra-${town.id}`,
-        title: `${WORK_NAMES[workOf(town.land, job.what)]} de ${town.name}: obra terminada`,
+        title: `${WORK_NAMES[workAt(job.what, town.land)]} de ${town.name}: obra terminada`,
       });
     }
   }
@@ -2343,9 +2359,7 @@ export class Mundo {
   ) {
     this.witness(x, y, now);
     // Everybody starts with the same land. What comes later is up to the place.
-    const land = lots((n) =>
-      first ? rule(45, n) : rule(44, x, y, Math.random())
-    );
+    const land = first ? lots((n) => rule(45, n)) : lotsOf(x, y);
     // Those of a cart, or the ones who came with the caudillo.
     const folk = families(first ? 2 : 1);
     const [{ id }] = this.rows<{ id: number }>(
@@ -2355,7 +2369,7 @@ export class Mundo {
       x,
       y,
       JSON.stringify(land),
-      JSON.stringify([1, 1, ...new Array(WORKS - 2).fill(0), ...bare()]),
+      JSON.stringify([1, 1, ...new Array(FIXED - 2).fill(0), ...bare()]),
       first ? "[750,750,600,750,200]" : "[500,500,400,500,150]",
       now,
       JSON.stringify(first ? BAND : [0, 0, 0, 0]),
@@ -2412,7 +2426,7 @@ export class Mundo {
 
   private build(town: Town, order: Record<string, unknown>, now: number) {
     const what = order.what;
-    if (!natural(what, PLACES - 1)) {
+    if (!(natural(what, PLACES.length - 1) && PLACES[what])) {
       return refuse("Esa construcción no existe.");
     }
     const jobs = this.jobs(town.id, "obra");
@@ -2424,9 +2438,17 @@ export class Mundo {
     if (level > TOP) {
       refuse("Ya está en el nivel máximo.");
     }
-    const work = workOf(town.land, what);
+    const work = workAt(what, town.land);
     if (town.levels[HOME] < rule(19, work)) {
       refuse(`Necesitás la comandancia en nivel ${rule(19, work)}.`);
+    }
+    if (level === 1 && OUTER.includes(what)) {
+      const open = OUTER.filter(
+        (n) => town.levels[n] || jobs.some((j) => j.what === n)
+      );
+      if (open.length >= rule(290, town.levels[HOME])) {
+        refuse("Para otro lugar de las afueras hay que subir la comandancia.");
+      }
     }
     this.pay(town, cost(work, level));
     this.queue(
@@ -5614,7 +5636,7 @@ export class Mundo {
         battle.foehero,
         ...battle.foe,
         town ? 1 : 0,
-        ...(town?.levels.slice(0, WORKS) ?? new Array(WORKS).fill(0)),
+        ...(town?.levels.slice(0, FIXED) ?? new Array(FIXED).fill(0)),
       ],
       sides: [
         side(attacker, alias(battle.owner)),
