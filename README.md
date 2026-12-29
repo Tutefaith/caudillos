@@ -404,6 +404,8 @@ Para sumar a alguien al panel: `INSERT INTO staff SELECT id FROM "user" WHERE us
 
 ## Desarrollo
 
+¿Querés aportar? Empezá por [CONTRIBUTING.md](CONTRIBUTING.md): cómo levantar el juego, hacer un edificio o una animación, y mandarlo.
+
 El repositorio tiene cuatro partes, con una sola instalación:
 
 | Carpeta              | Qué hay                                                                                               |
@@ -419,6 +421,7 @@ Se ha probado con [Bun 1.3](https://bun.sh), Node.js 22 y [Blood 0.0.23](https:/
 bun install
 bun run build     # el juego y después el servidor
 bun run test      # necesita el build anterior
+bun run local 8   # el juego entero acá, con un pueblo de prueba al nivel 8
 ```
 
 Para regenerar el módulo, instalá Blood y agregá su directorio bin a PATH. La versión está fijada en `reglas/package.blood`. La compilación se ha probado en Linux x86-64 con Clang 18 y wasm-ld 18.
