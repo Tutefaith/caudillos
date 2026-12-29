@@ -145,6 +145,7 @@ import { isRaid, raid } from "./naciones.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
 import { support } from "./apoyo.js";
+import { alone, auxiliaries, camped } from "./auxiliares.js";
 import { crowd, guests } from "./auxilio.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
@@ -563,7 +564,10 @@ export function realm({
     const mounts = saddled(t, all, draft.horses),
       kinds = paceOf(all, mounts);
     if (hero) kinds.push(4);
-    return { all, guns, hero, kinds, mounts, partida, troops };
+    // Those of an ally go with somebody, never alone.
+    const allied = draft.auxiliares && kinds.length ? camped(state, t) : 0;
+    if (allied) kinds.push(4);
+    return { all, allied, guns, hero, kinds, mounts, partida, troops };
   }
   /** How long the way to a place is, also before choosing who goes. */
   function road(x, y) {
@@ -890,6 +894,7 @@ export function realm({
     fmt,
     going,
     guests: (p, t) => fame.guests(p, t),
+    auxiliaries: (n, p, size) => mounted.offer(n, p, size),
     head: (...a) => head(...a),
     loot: (goods) => loot(goods),
     me,
@@ -1010,6 +1015,23 @@ export function realm({
     sums: (...a) => sums(...a),
     tile,
     wares,
+  });
+  const mounted = auxiliaries({
+    get draft() {
+      return draft;
+    },
+    get rule() {
+      return rule;
+    },
+    get state() {
+      return state;
+    },
+    clockTag,
+    fmt,
+    now,
+    plural,
+    safe,
+    tile: (name) => tile(name),
   });
   const fame = respect({
     get draft() {
@@ -2359,17 +2381,18 @@ export function realm({
     // At an outpost there is no place for horses without a rider.
     if (!rides) draft.horses = 0;
     const chosen = going(t),
-      { all, hero, kinds, mounts, troops } = chosen;
+      { all, allied, hero, kinds, mounts, troops } = chosen,
+      own = sum(all.slice(0, 3));
     const seconds = kinds.length ? march(kinds, x, y, hero) : 0;
     if (heading) heading.hostile = attack;
     // Only those who go to fight take anything with them.
     const { html, stop } = attack
-      ? larder.pack(t, { all, mounts, troops }, seconds)
+      ? larder.pack(t, { all, allied, mounts, troops }, seconds)
       : { html: "", stop: guns.stuck(t, all) };
     return `${attack ? camp.redirect(x, y) : ""}<form data-form="${kind}" class="army"><h3>${attack ? "Atacar" : "Mandar tropa"} desde ${safe(t.name)}</h3>
       ${muster(t)}${rides ? cavalry.row(t, chosen, attack) : ""}
       ${rule(15, x, y) && !rule(14, x, y) ? "" : guns.hitch(t)}
-      ${commander(t)}
+      ${commander(t)}${rides ? mounted.along(t, own, attack) : ""}
       ${kinds.length ? camp.passage(false) : ""}
       ${attack ? stance("play", usual.play(draft)) + grove(x, y) : ""}
       ${attack && state.shield > now() && !rule(15, x, y) ? '<p class="why">Si atacás a otra persona se termina tu protección de recién llegado.</p>' : ""}
@@ -2377,7 +2400,7 @@ export function realm({
       ${attack ? trades.warning(x, y) : ""}
       ${html}
       ${usual.note(draft, { play: attack, pass: kinds.length })}
-      ${leave(attack ? "Marchar" : "Mandar", seconds, stop)}</form>`;
+      ${leave(attack ? "Marchar" : "Mandar", seconds, stop || (attack && alone(rule, allied, own)))}</form>`;
   }
   /** The button of an army, with how long it takes once somebody is chosen. */
   const leave = (label, seconds, stop = false) =>
@@ -2385,6 +2408,7 @@ export function realm({
   /** What the town where they arrive will be short of. */
   function burden(to, from) {
     const { broke, crowded, hungry, places } = strain({
+      allied: going(from).allied,
       rule,
       to,
       troops: going(from).all,
@@ -2432,7 +2456,7 @@ export function realm({
         .join("")}</select>
       ${
         some
-          ? `${muster(from)}${cavalry.row(from, going(from))}${guns.hitch(from)}${commander(from)}
+          ? `${muster(from)}${cavalry.row(from, going(from))}${guns.hitch(from)}${commander(from)}${mounted.along(from)}
       ${kinds.length ? camp.passage(false) : ""}
       ${burden(to, from)}
       ${usual.note(draft, { pass: kinds.length })}
@@ -2445,6 +2469,7 @@ export function realm({
     const all = m.troops.flatMap((n, i) =>
       n ? [plural(n, CREW[i], TROOPS[i + 2].toLowerCase())] : [],
     );
+    if (m.auxiliares) all.push(plural(m.auxiliares, "auxiliar", "auxiliares"));
     if (m.hero) all.push(safe(me().first + " " + me().last));
     return all.join(", ").replace(/, ([^,]*)$/, " y $1");
   };
@@ -2705,7 +2730,7 @@ export function realm({
       ${lines.length ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${roads.length ? `<section><h3>En camino</h3>${roads.join("")}</section>` : ""}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${care.beds(t)}${arrivals(t)}${transfer()}</section>
-      ${allies.list(t)}
+      ${mounted.list(t)}${allies.list(t)}
       ${depot.brief()}
       ${camp.list()}${folk.list()}${parish.list()}
       <section><h3>Tierra de ${safe(t.name)}</h3><div class="ground">${KINDS.map(
@@ -2937,7 +2962,7 @@ export function realm({
       draft.goods[name[1]] = Math.max(0, Math.floor(value) || 0);
     else if (name === "horses" || name === "alumnos")
       draft[name] = Math.max(0, Math.floor(value) || 0);
-    else if (/^(hero|partida|demas|mail|refill)$/.test(name))
+    else if (/^(hero|partida|auxiliares|demas|mail|refill)$/.test(name))
       draft[name] = checked;
     else if (name === "junto") {
       draft.junto = checked;
@@ -2966,7 +2991,7 @@ export function realm({
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|guns|hero|horses|partida|demas|food|pass|play|sto|oto|ogive|oask|mto|every|beast|heads)$/.test(
+      /^(t\d|guns|hero|horses|partida|auxiliares|demas|food|pass|play|sto|oto|ogive|oask|mto|every|beast|heads)$/.test(
         name,
       )
     )
@@ -3165,7 +3190,7 @@ export function realm({
       });
     if (kind === "mover") {
       const { from, to } = moving(),
-        { guns: canones, hero, mounts, troops } = going(from);
+        { allied, guns: canones, hero, mounts, troops } = going(from);
       return send(
         {
           op: "marchar",
@@ -3178,6 +3203,7 @@ export function realm({
           hero: !!hero,
           caballos: mounts,
           partida: draft.partida !== false,
+          auxiliares: !!allied,
           paso: usual.pass(draft),
         },
         () => {
@@ -3202,6 +3228,7 @@ export function realm({
         hero: !!draft.hero,
         caballos: going(t).mounts,
         partida: draft.partida !== false,
+        auxiliares: !!going(t).allied,
         // Only an attack asks who leads.
         play: kind === "ataque" ? usual.play(draft) : true,
         name: draft.name,
@@ -3265,13 +3292,30 @@ export function realm({
               obsequio: "Recibieron el obsequio.",
               tratado: "Hay tratado. Mientras dure, hay paz.",
               trueque: "Trueque hecho.",
-              lanzas: `Las lanzas ya están en ${t.name}.`,
+              auxiliares: `Los auxiliares ya están en ${t.name}.`,
               partida: "Se sumaron a tu partida.",
             }[d.pact],
           ),
       );
     else if (d.chief) look({ chief: true });
-    else if (d.farewell !== undefined) {
+    else if (d.thanks === "volver")
+      send(
+        {
+          op: "pueblo",
+          town: t.id,
+          nation: state.auxiliares.nation,
+          que: "despedir",
+        },
+        () => {
+          draft = nothing();
+          show();
+          notice("Se volvieron a su tierra.");
+        },
+      );
+    else if (d.thanks !== undefined) {
+      draft.thanks = !!d.thanks;
+      show();
+    } else if (d.farewell !== undefined) {
       draft.farewell = !!d.farewell;
       show();
     } else if (d.party)
@@ -3615,6 +3659,7 @@ export function realm({
       settling.headline(r) ??
       home.headline(r) ??
       allies.headline(r) ??
+      mounted.headline(r) ??
       folk.headline(r) ??
       larder.headline(r) ??
       parish.headline(r) ??
@@ -3685,6 +3730,7 @@ export function realm({
         settling.detail(r) ||
         home.detail(r, state.towns) ||
         allies.detail(r) ||
+        mounted.detail(r) ||
         folk.detail(r) ||
         parish.detail(r) ||
         larder.detail(r) ||
@@ -3695,7 +3741,7 @@ export function realm({
     const row = (name, before, after, hero, fell) =>
       `<tr><th>${name}</th>${before.map((n, i) => `<td>${n ? `${after[i]} <small>de ${n}</small>` : "–"}</td>`).join("")}<td>${hero ? (fell ? "Herido" : "En pie") : "–"}</td></tr>`;
     return `<table><thead><tr><th>Quedaron</th><th>Lanceros</th><th>Fusileros</th><th>Jinetes</th><th>Caudillo</th></tr></thead><tbody>
-      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${lostGuns(r, plural, safe)}${cavalry.detail(r)}${defence(r, plural)}${allies.stood(r)}${care.detail(r)}${gear(r)}${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}${r.horses ? `<p>${r.horses === 1 ? "Te quedaste con un caballo" : `Te quedaste con ${fmt(r.horses)} caballos`} de los caídos.</p>` : ""}${larder.detail(r)}${fame.detail(r)}`;
+      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${lostGuns(r, plural, safe)}${cavalry.detail(r)}${defence(r, plural)}${mounted.stood(r)}${allies.stood(r)}${care.detail(r)}${gear(r)}${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}${r.horses ? `<p>${r.horses === 1 ? "Te quedaste con un caballo" : `Te quedaste con ${fmt(r.horses)} caballos`} de los caídos.</p>` : ""}${larder.detail(r)}${fame.detail(r)}`;
   }
   function paper() {
     news.innerHTML = `<h1>Partes</h1>${

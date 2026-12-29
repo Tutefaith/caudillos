@@ -33,7 +33,7 @@ export const coming = (marches, { x, y }) =>
     .sort((a, b) => a.arrive - b.arrive);
 /** What will be missing where they arrive. They stay all the same, so this only
  * warns. Those who set out from there already have their place and their food. */
-export function strain({ rule, to, troops, marches }) {
+export function strain({ allied = 0, rule, to, troops, marches }) {
   if (!total(troops))
     return { broke: false, crowded: false, hungry: false, places: 0 };
   const guests = coming(marches, to).filter((m) => m.origin !== to.id);
@@ -52,7 +52,13 @@ export function strain({ rule, to, troops, marches }) {
       0,
     crowded: heads(rule, troops) > places,
     hungry:
-      to.rates[FOOD] - total(guests.map((m) => eat(m.troops))) - eat(troops) <
+      to.rates[FOOD] -
+        total(guests.map((m) => eat(m.troops))) -
+        eat([
+          ...troops.slice(0, 2),
+          (troops[2] ?? 0) + allied,
+          ...troops.slice(3),
+        ]) <
       0,
     places,
   };

@@ -22,9 +22,9 @@ import toldos from "../art/pueblos/toldos.webp";
 
 const VIEWS = { chozas, ogas, rukas, techos, toldos };
 const TONES = ["war", "wary", "even", "friend", "ally"];
-const [TREATY, SWAP, NEWS, SPEARS] = [0, 1, 2, 3];
+const [TREATY, SWAP, NEWS] = [0, 1, 2];
 const GOODS = [0, 1, 2, 3, 4];
-const HOURS = { treaty: 3, gift: 4, swap: 5, spears: 6, renew: 7 };
+const HOURS = { treaty: 3, gift: 4, swap: 5, renew: 7 };
 /** The panels. `on` gives what the rest of the board already knows how to do. */
 export function peoples(on) {
   const { clockTag, fmt, span, tile } = on;
@@ -80,7 +80,7 @@ export function peoples(on) {
     const t = on.town(),
       why = stop || on.short(t, price);
     return `<div class="pact"><h3>${title}</h3><p>${text}</p>${on.priceTag(t, price)}${extra}
-      <button class="go" data-pact="${que}" data-with="${n}" ${why ? "disabled" : ""}>${{ obsequio: "Mandar el obsequio", tratado: "Parlamentar", trueque: "Hacer el trueque", lanzas: "Pedir lanzas", partida: "Invitarlos" }[que]}</button>
+      <button class="go" data-pact="${que}" data-with="${n}" ${why ? "disabled" : ""}>${{ obsequio: "Mandar el obsequio", tratado: "Parlamentar", trueque: "Hacer el trueque", auxiliares: "Pedir auxiliares", partida: "Invitarlos" }[que]}</button>
       ${why ? `<p class="why">${why}</p>` : ""}</div>`;
   }
   /** Riders who would go wherever the caudillo goes. */
@@ -95,6 +95,20 @@ export function peoples(on) {
       why,
     );
   }
+  /** Riders who fight for whoever has a treaty, as long as it lasts. */
+  function call(n, p, t) {
+    const offer = on.auxiliaries(n, p, size(t));
+    return offer
+      ? deal(
+          n,
+          "auxiliares",
+          "Auxiliares",
+          offer.text,
+          only(0, offer.food),
+          offer.stop,
+        )
+      : "";
+  }
   function parley(n, p) {
     const t = on.town(),
       s = size(t),
@@ -108,7 +122,6 @@ export function peoples(on) {
     const [gives, takes] = [rule(94, n, 1), rule(94, n, 2)];
     const running = p.until - now,
       renew = hours("renew") * 1000;
-    const riders = rule(105, s, 0);
     return `<section class="parley"><p>Hablás desde ${safe(t.name)}. Lo que se da sale de su galpón.</p>
       ${deal(
         n,
@@ -138,18 +151,7 @@ export function peoples(on) {
         only(takes, rule(103, s, p.value, 0)),
         trusts(SWAP) ? wait(p.swap) : "No quieren comerciar con vos.",
       )}
-      ${deal(
-        n,
-        "lanzas",
-        "Pedir lanzas",
-        `${fmt(riders)} jinetes suyos vienen a pelear con vos y se quedan en ${safe(t.name)}.`,
-        only(0, rule(105, s, 1)),
-        p.until <= now
-          ? "Primero hace falta un tratado."
-          : trusts(SPEARS)
-            ? wait(p.spears)
-            : "Todavía no confían tanto en vos.",
-      )}
+      ${call(n, p, t)}
       ${follow(n, p, t)}</section>`;
   }
   /** Everything about a nation. `place` adds what can be done right there. */

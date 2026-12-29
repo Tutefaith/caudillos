@@ -143,7 +143,7 @@ export interface Outcome {
 export function withMore(
   setup: number[],
   {
-    allied,
+    allied = [],
     guns: [ours, theirs],
     kits,
     militia,
@@ -151,7 +151,7 @@ export function withMore(
     riding,
   }: {
     /** Of the attack and of the defence. */
-    allied: (Allied | undefined)[];
+    allied?: (Allied | undefined)[];
     guns: number[];
     kits: (Kit | undefined)[];
     militia: number;

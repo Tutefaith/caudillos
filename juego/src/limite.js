@@ -46,7 +46,7 @@ export function ranks({ fmt, percent, plural, rule, safe, state }) {
         )
         .join("")}
       <p>Suma más si ampliás las casas, la comandancia o las obras del campo.</p>
-      <p>Cuentan los que se están entrenando, los heridos, los que están en camino o de guardia y los que le prestaste a un amigo. Cada cañón cuenta por sus ${rule()(311)} artilleros. No cuentan la partida de tu caudillo ni la tropa que te prestan.</p></section>`;
+      <p>Cuentan los que se están entrenando, los heridos, los que están en camino o de guardia y los que le prestaste a un amigo. Cada cañón cuenta por sus ${rule()(311)} artilleros. No cuentan la partida de tu caudillo, los auxiliares ni la tropa que te prestan.</p></section>`;
   }
   /** What another town would change, for whoever is about to found it. */
   function another(rank) {

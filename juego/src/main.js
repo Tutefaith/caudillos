@@ -1,4 +1,5 @@
 import { banner, editLeader, shield } from "./caudillo.js";
+import { homebound, RIDER } from "./auxiliares.js";
 import { isRaid } from "./naciones.js";
 import "@fontsource/unna/latin-700.css";
 import "@fontsource/archivo/latin-500.css";
@@ -533,7 +534,11 @@ const ROSTER = [2, 3, 4, CANNON];
 const soldiers = (ids) =>
   ids.some((i) => w[i] > 1 && w[i] <= 4 && w[i + 1] === game.me);
 const troops = (k) =>
-  game.all(game.me).filter((i) => (k ? w[i] === k : w[i] > 1 && w[i] <= 4));
+  game
+    .all(game.me)
+    .filter(
+      (i) => (k ? w[i] === k : w[i] > 1 && w[i] <= 4) && !homebound(w, i),
+    );
 function army() {
   const ids = troops();
   if (ids.length) select(ids);
@@ -813,7 +818,11 @@ function tally() {
     hides = game.foggy && !game.over;
   const side = (team, name) => {
     const n = ROSTER.map(
-      (k) => game.all(team).filter((i) => w[i] === k && game.known(i)).length,
+      (k) =>
+        game
+          .all(team)
+          .filter((i) => w[i] === k && !homebound(w, i) && game.known(i))
+          .length,
     );
     return `<div><small>${name}</small>${n.map((v, i) => (v ? `<span>${tile(ROSTER[i], game.skins[team])}<b>${v}</b></span>` : "")).join("") || "<b>0</b>"}</div>`;
   };
@@ -942,6 +951,17 @@ function mixture() {
     : list.map(({ name }) => name + " mezclada")[0];
 }
 /** Tells when somebody comes out of the fog, and never before. */
+/** Once half of the riders of an ally have fallen, the rest leave. */
+let parted = null;
+function farewells() {
+  if (!game.battle || game.over || parted === game) return;
+  if (!game.all(game.me).some((i) => homebound(w, i))) return;
+  parted = game;
+  notice(
+    "Cayó la mitad de tus auxiliares. Los demás se vuelven a su tierra.",
+    5000,
+  );
+}
 let raided = false,
   met = { game: null, at: 0, dusty: false };
 function contact() {
@@ -979,7 +999,10 @@ function update() {
   setText($("time"), clock(w[1]));
   setText($("#faction small"), w[h + 5] === 1 ? "Milicias" : "Movilización");
   selected = selected.filter((i) => w[i] && game.known(i));
+  // Those who go home no longer obey.
+  if (selected.length > 1) selected = selected.filter((i) => !homebound(w, i));
   contact();
+  farewells();
   const i = selected[0] || 0,
     k = i ? w[i] : 0,
     team = w[i + 1];
@@ -1018,7 +1041,7 @@ function update() {
           ? "Caudillo"
           : w[i + 11] < 0
             ? k === 4
-              ? "Lancero montado"
+              ? (RIDER[w[i + 11]] ?? "Lancero montado")
               : "Vecino armado"
             : unitName(k, civ);
     const squad = $("#squad");
@@ -1355,7 +1378,7 @@ field.onpointerdown = (e) => {
 function inBox(x, y, a, b) {
   return game.all(game.me).filter((i) => {
     const o = world.objects.get(i);
-    if (!o || w[i] > 4) return false;
+    if (!o || w[i] > 4 || homebound(w, i)) return false;
     const [sx, sy] = world.screen(o.x, o.y + 0.6, o.z);
     return (sx - x) * (sx - a) <= 0 && (sy - y) * (sy - b) <= 0;
   });
@@ -1487,6 +1510,7 @@ field.ondblclick = (e) => {
         );
         return (
           w[i] === w[j] &&
+          (i === j || !homebound(w, i)) &&
           x >= 0 &&
           y >= 0 &&
           x <= innerWidth &&
@@ -2154,6 +2178,7 @@ function rules() {
  <p>${icon(Flag)} En el mapa, tocá bandoleros, pueblos o ciudades para atacar. La tropa tarda en llegar y puede volver con recursos. Desde el panel del pueblo la mandás a otro tuyo o la traés, y salís desde ahí.</p>
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
  <p>${icon(Star)} Tu caudillo gana respeto peleando parejo, tratando bien a los vecinos y ayudando a las ciudades. No pega más fuerte: con 25 de respeto lo empieza a seguir una partida de bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Se cuentan con la tropa del pueblo, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel para ver cómo le va.</p>
+ <p>${icon(Handshake)} Una nación que tiene tratado con vos y te tiene confianza te puede mandar auxiliares: jinetes que pelean con vos sin cobrar ni ocupar lugar. No son tuyos. Se vuelven a su tierra si se vence o se rompe el tratado, si te quedás sin comida o si cae la mitad.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
  <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
  ${command()}
