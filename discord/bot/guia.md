@@ -54,8 +54,8 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Más peones: más casas, esperar que llegue gente, licenciar soldados en el cuartel o no subir tantas obras juntas. Reclutar saca brazos del campo.
 - Conchabados: gente que tomás por un sueldo mayor para que una obra rinda hasta 50 % más. Hasta 2 por nivel de la obra. Solo se conchaba a quien sobra después de cubrir los peones de todas las obras. Por eso podés tener gente libre y no poder conchabar: puede ser que sean niños o mayores, o que las obras todavía necesiten peones. La ficha de la obra muestra la cuenta.
 - Sueldos en oro por hora: peón 1, conchabado 4, lancero y fusilero 1, jinete 2. Cada vecino deja 0,4 de oro por hora en compras e impuestos.
-- Comida por hora: vecino 0,3 (los chicos hasta 13, la mitad), lancero y fusilero 2, jinete 4, carreta de colonos 6.
-- Por qué baja la gente: porque la reclutaste para la tropa, porque salió una carreta de colonos (se lleva 12), o por hambre. Sin alimento mueren de a poco (0,5 % por hora, el doble niños y mayores) y la tropa se va. Sin oro paran los conchabados, después los peones trabajan a media fuerza y la tropa se va un 4 % por hora.
+- Comida por hora: vecino 0,3 (los chicos hasta 13, la mitad), lancero y fusilero 2, jinete 4.
+- Por qué baja la gente: porque la reclutaste para la tropa, porque salió una expedición a fundar otro pueblo (se lleva 60 o más), o por hambre. Sin alimento mueren de a poco (0,5 % por hora, el doble niños y mayores) y la tropa se va. Sin oro paran los conchabados, después los peones trabajan a media fuerza y la tropa se va un 4 % por hora.
 - Los hombres que caen en la guerra tardan unos 4 días en reponerse.
 - Si no queda ningún hombre de 18 a 49 se puede llamar a muchachos de 14 a 17, solo como lanceros: tardan el doble, no llega gente por 48 horas y baja el trato con la Iglesia.
 
@@ -108,7 +108,11 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 # Más pueblos
 
 - Límite: 1 pueblo, más 1 por cada pueblo con comandancia en nivel 5 y otro más cuando esa comandancia llega a 10. Las ciudades conquistadas no cuentan.
-- Hace falta una carreta de colonos: comandancia 5, 800 de alimento, madera, oro y piedra, y 200 de cueros, 25 minutos. Se lleva 12 personas. El pueblo nuevo empieza con 500, 500, 400, 500 y 150 de cueros.
+- Con un solo pueblo bien cuidado alcanza para jugar. Fundar otro es una expedición: desde un pueblo con comandancia 5 tocás un lugar libre del mapa y Fundar. Antes de confirmar ves cuántos se van, qué pierde tu pueblo y cuánto alimento vas a tener que mandar.
+- El segundo pueblo se lleva 60 personas y 5000 de alimento, 5000 de madera, 3000 de oro, 4000 de piedra y 500 de cueros. El tercero, 84 personas y 1,8 veces esa carga; cada uno más pide más. Por 2 días o más no llega gente nueva al pueblo que dejan. En el camino se pueden hacer volver.
+- El pueblo nuevo empieza con lo que llevaron y tiene que echar raíces: 6 días el segundo, 9 el tercero, 12 el cuarto y 15 los demás. Hasta entonces rinde muy poco y come bastante más de lo que produce, unos 2.300 de alimento por día el segundo. Conviene ampliarle el galpón, levantar chacras y mandarle alimento desde el mercado.
+- Si se queda sin alimento deja de avanzar y las familias se vuelven de a poco a su pueblo. Nadie muere y el pueblo no se borra. Al mandarle alimento sigue.
+- Con raíces, sus obras rinden una parte de lo que rinden en el primer pueblo, para siempre: 40 % el segundo, 30 % el tercero, 25 % el cuarto y 20 % los demás. Los pueblos fundados antes de esta regla rinden todo, y las carretas de colonos que ya estaban listas o en camino fundan como antes.
 - Se elige el lugar en el mapa. En las tierras ricas casi todo sale de un solo recurso. No se puede fundar en tierras del Imperio del Brasil ni al sur del río Negro.
 
 # Mercado y carretas

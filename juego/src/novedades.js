@@ -41,6 +41,19 @@ export const UPDATES = [
     ],
   },
   {
+    id: "2026-12-29-19",
+    title: "Fundar otro pueblo es una expedición",
+    items: [
+      {
+        title: "Se van familias enteras, y hay que mantenerlas",
+        text: "Con un solo pueblo bien cuidado alcanza para jugar. Si querés otro, con la comandancia en nivel 5 mandás una expedición desde el mapa: se van 60 personas con alimento, madera, oro, piedra y cueros. Antes de que salgan ves qué pierde tu pueblo y cuánto alimento vas a tener que mandarles. El pueblo nuevo tarda 6 días en echar raíces. Si le falta comida, las familias se vuelven de a poco y nadie muere. Después rinde el 40 % de lo que rinde el primero, y cada pueblo más pide más y rinde menos. Los pueblos que ya tenés y las carretas de colonos ya preparadas o en camino siguen como antes.",
+        video: AT + "2026-12-29-19-expedicion.mp4",
+        poster: AT + "2026-12-29-19-expedicion.jpg",
+        alt: "En el mapa se elige un lugar libre y el panel cuenta cuántos se van, qué se llevan y qué va a necesitar el pueblo nuevo. La expedición sale, y después se ve cuánto le falta a La Nueva para echar raíces.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-18",
     title: "La herrería",
     items: [

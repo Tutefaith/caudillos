@@ -193,18 +193,12 @@ test("Soldiers come from the men, and go back to them", async (t) => {
   let [town] = (await train(8)).towns;
   assert.equal(town.people, sum(start) - 8);
   assert.deepEqual([town.folk[MEN], town.mouths], [17, 8]);
-  // A cart takes a family: men, women and children.
-  const before = town.folk;
-  [town] = (await train(1, undefined, 5)).towns;
-  assert.deepEqual([town.people, town.mouths], [sum(start) - 20, 9]);
-  for (let g = 0; g < 10; g++) {
-    assert.equal(town.folk[g], before[g] - rule(127, g));
-  }
-  await train(15, "podés reclutar 14");
-  [town] = (await train(14)).towns;
+  // Families only leave to found another place, from the map.
+  await train(1, "expedición", 5);
+  await train(18, "podés reclutar 17");
+  [town] = (await train(17)).towns;
   assert.equal(town.folk[MEN], 0);
   await train(1, "No quedan hombres");
-  await train(1, "familias enteras", 5);
 
   // Sending them away does not make room for more: they came from somewhere.
   await edit("DELETE FROM job", "UPDATE town SET troops='[10,5,3,1]'");
@@ -243,7 +237,7 @@ test("Boys are the last resort, and nobody under fourteen", async (t) => {
     await call(1, age, "menores de 14");
   }
   await call(1, 14, "solo pueden ir de lanceros", { what: 3 });
-  await call(1, 14, "solo pueden ir de lanceros", { what: 5 });
+  await call(1, 14, "expedición", { what: 5 });
   await call(7, 14, "quedan 6");
   await call(0, 14, "cuántos");
   const faith = async () =>
