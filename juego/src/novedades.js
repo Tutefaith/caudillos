@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-13",
+    title: "El respeto de tu caudillo",
+    items: [
+      {
+        title: "Si te respetan, te siguen",
+        text: "Tu caudillo ahora gana respeto: por pelear parejo, por tratar bien a los pueblos vecinos, por la limosna y por ayudar a las ciudades. No pega más fuerte, pero lo empieza a seguir una partida. Con 25 de respeto se le suman bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Son hasta 12, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel del pueblo. La idea salió del Discord.",
+        video: AT + "2026-12-29-12-respeto.mp4",
+        poster: AT + "2026-12-29-12-respeto.jpg",
+        alt: "En el panel del pueblo se toca al caudillo y se abre su ficha: la barra de respeto, los bandoleros y los jinetes que lo siguen, y sus batallas.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-12",
     title: "El mangrullo cuenta a los que vienen",
     items: [

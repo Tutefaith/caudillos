@@ -70,7 +70,15 @@ if (existsSync(`${dir}/w/${name}_m.png`))
     Math.round((y + 2 * H) / 2),
     { quality: 66, effort: 6 },
   );
-table.pueblo[name] = [5, x, y, w, h, +(ax - l).toFixed(1), +(ay - t).toFixed(1)];
+table.pueblo[name] = [
+  5,
+  x,
+  y,
+  w,
+  h,
+  +(ax - l).toFixed(1),
+  +(ay - t).toFixed(1),
+];
 writeFileSync("art/pueblo.json", JSON.stringify(table));
 const at = [(cell % 6) * N, Math.floor(cell / 6) * N];
 await add("art/iconos.webp", `${dir}/i/${name}.png`, ...at, {
@@ -80,7 +88,10 @@ await add("art/iconos.webp", `${dir}/i/${name}.png`, ...at, {
 });
 await add(
   "art/iconos-divisa.webp",
-  await sharp(`${dir}/i/${name}_m.png`).flatten({ background: "#000" }).png().toBuffer(),
+  await sharp(`${dir}/i/${name}_m.png`)
+    .flatten({ background: "#000" })
+    .png()
+    .toBuffer(),
   ...at,
   { quality: 84, effort: 6 },
 );

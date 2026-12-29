@@ -543,6 +543,14 @@ export class Life {
           free: true,
           restless: 12,
         });
+    // The smith at his anvil.
+    if (levels[17])
+      this.add("peon", spot(1.6, 17.5), {
+        go: "work",
+        angle: Math.PI / 2,
+        state: "act",
+        rate: 0.9,
+      });
     if (post)
       this.add("jinete", spot(-5, 14.2), {
         go: "mail",
