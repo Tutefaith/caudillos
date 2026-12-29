@@ -29,14 +29,18 @@ import { Relief, SIZE } from "./lomas.js";
 import { chartWoods, Glade, plantWoods } from "./monte.js";
 import { lightVS, lightFS, LIGHT, toneGLSL } from "./luz.js";
 import {
+  beams,
   depth,
   digging,
   gates,
   inBattle,
+  lookAt,
+  MIDDLE,
+  mound,
+  rails,
   rubble,
   STAKES,
   stakes,
-  tallAt,
   trench,
 } from "./zanja.js";
 import { digFS } from "./zanja-luz.js";
@@ -118,6 +122,14 @@ const coats = [
   [1.02, 0.8, 0.5],
   [0.66, 0.6, 0.55],
   [0.6, 0.31, 0.19],
+];
+const BEAM = [0.36, 0.29, 0.22],
+  RAIL = [0.44, 0.34, 0.25];
+/** One of the rails that hold the stakes, to be drawn in its turn. */
+const rail = ([a, b]) => [
+  Math.max(a[2], b[2]) + 0.12,
+  8,
+  [0, a, b, 0.065, RAIL],
 ];
 const GREY = [1.22, 1.2, 1.16],
   LEAF = [1, 0.99, 0.95];
@@ -664,15 +676,18 @@ export class World {
       level = game.works;
     this.gates = life?.fort?.gates ?? [];
     this.fence = life?.fort?.posts ?? [];
+    this.rails = life?.fort?.rails ?? [];
     this.trench = life?.fort?.ditch ?? [];
     this.dug = this.sink = null;
-    this.digged = life?.levels[MOAT] ?? level;
+    this.works = lookAt(life?.levels[MOAT] ?? level);
+    this.mound = () => 0;
     if (level) {
       const rule = (op, a, b) => game.rule(op, a, b);
       const sides = inBattle(rule);
       this.trench = trench(sides);
       if (level >= rule(370)) this.gates = gates(sides);
-      this.sink = depth(this.trench);
+      this.sink = depth(this.trench, this.works);
+      this.mound = mound(this.trench, this.works);
     }
     if (!this.trench.length) return null;
     const far = (this.dug = digging(this.trench));
@@ -1002,8 +1017,7 @@ export class World {
   }
   /** One piece of the ditch, painted on the ground. See zanja-luz.js. */
   ditch({ a, b, out, from, to }) {
-    const WIDE = 2.75,
-      LIP = 0.5,
+    const { wide, deep, bank } = this.works,
       at = ([x, z]) => [
         x - this.x,
         -(z - this.z) * FLAT + this.floor(x, z) * TALL,
@@ -1014,13 +1028,21 @@ export class World {
       side = [out[0], -out[1] * FLAT];
     const xs = [],
       ys = [];
-    for (const d of [-LIP, WIDE])
+    // What is high or deep is seen further up or down.
+    for (const [d, high] of [
+      [-0.7, 0],
+      [2.75, 0],
+      [-0.7, bank],
+      [0.9, bank],
+      [MIDDLE - wide / 2, -deep],
+      [MIDDLE + wide / 2, -deep],
+    ])
       for (const s of [
         -Math.max(0, (from ?? 0) * d) - 0.02,
         long + Math.max(0, (to ?? 0) * d) + 0.02,
       ]) {
         xs.push(p[0] + way[0] * s + side[0] * d);
-        ys.push(p[1] + way[1] * s + side[1] * d);
+        ys.push(p[1] + way[1] * s + side[1] * d + high * TALL);
       }
     const [l, r, u, v] = [
       Math.min(...xs),
@@ -1034,19 +1056,20 @@ export class World {
       ...[p[0] - l, p[1] - u, q[0] - p[0], q[1] - p[1]],
       [from ?? 99, to ?? 99, long],
       1,
-      [out[0], out[1], Math.min(3, this.digged)],
+      [out[0], out[1], wide],
       13,
-      ...[a[0], a[1], 0, 0],
+      ...[a[0], a[1], deep, bank],
     );
   }
-  /** The shade of a row of stakes. */
-  shade(a, b, tall) {
+  /** The shade of a row of stakes that stands so high over the ground. */
+  shade(a, b, up) {
     const at = ([x, z]) => [
       x - this.x,
-      -(z - this.z) * FLAT + this.floor(x, z) * TALL,
+      -(z - this.z) * FLAT + (this.floor(x, z) + up) * TALL,
     ];
     const [p, q] = [at(a), at(b)],
-      cast = [CAST[0] * tall, CAST[1] * tall * FLAT],
+      tall = HEIGHT[STAKES] * this.works.tall + up,
+      cast = [CAST[0] * tall, CAST[1] * tall * FLAT - up * TALL],
       l = Math.min(p[0], q[0]) - 0.15,
       u = Math.min(p[1], q[1]) - 0.15,
       r = Math.max(p[0], q[0]) + cast[0] + 0.15,
@@ -1140,8 +1163,14 @@ export class World {
           const [half, dx, dz] = w.subarray(i + 15, i + 18);
           o.a = [x - dx * half, z - dz * half];
           o.b = [x + dx * half, z + dz * half];
-          o.tall = tallAt(this.digged);
-          o.posts = stakes(o.a, o.b, o.tall);
+          o.posts = stakes(o.a, o.b, this.works).map((p) => ({
+            ...p,
+            y: this.floor(p.x, p.z) + this.mound(p.x, p.z),
+          }));
+          o.rails = rails(
+            ...[o.a, o.b, this.works],
+            (x, z) => this.floor(x, z) + this.mound(x, z),
+          );
         }
         if (!unit)
           for (const p of this.props)
@@ -1194,7 +1223,7 @@ export class World {
       o.x = x;
       o.z = z;
       o.y = unit
-        ? this.floor(x, z) - (this.sink?.(x, z) ?? 0)
+        ? this.floor(x, z) + this.mound(x, z) - (this.sink?.(x, z) ?? 0)
         : (o.y ?? this.floor(x, z));
       if (o.posts) o.whole = w[i + 4] / w[i + 5];
       if (seen || o.grow === undefined)
@@ -1381,9 +1410,10 @@ export class World {
         ]);
     }
     for (const p of this.trench) this.ditch(p);
-    for (const p of this.fence) if (p.last) this.shade(p.first, p.last, p.tall);
-    for (const o of this.objects.values())
-      if (o.posts) this.shade(o.a, o.b, 1.7 * o.tall);
+    for (const p of this.fence) if (p.shade) this.shade(...p.shade);
+    for (const { posts, a, b } of this.objects.values())
+      if (posts)
+        this.shade(a, b, this.mound((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
     this.glade.step(this.objects.values(), dt);
     if (!this.still) this.air.step(dt);
     // Low grass and flowers never hide anybody, so they need no sorting.
@@ -1437,24 +1467,23 @@ export class World {
     const seen = (p) =>
       Math.abs(p.x - this.x) < this.ex + 1 &&
       Math.abs(p.z - this.z) * FLAT < this.ey + 3;
-    for (const p of this.fence) if (seen(p)) queue.push([p.z, 10, p, 0]);
+    // As long as a rail is, at most.
+    const within = ([[x, , z]]) =>
+      Math.abs(x - this.x) < this.ex + 4 &&
+      Math.abs(z - this.z) * FLAT < this.ey + 4;
+    for (const p of this.fence) if (seen(p)) queue.push([p.z, 10, p, p.y]);
+    for (const line of this.rails) if (within(line)) queue.push(rail(line));
     for (const [a, b] of this.gates) {
       const [p, q] = [a, b].map(([x, z]) => [x, this.floor(x, z), z]);
       for (const [x, y, z] of [p, q])
-        queue.push([z, 10, { name: "poste", x, z, scale: 1, tone: 1 }, y]);
-      // The beam, and another one under it.
-      for (const h of [2.16, 1.98])
         queue.push([
-          Math.max(p[2], q[2]) + 0.02,
-          8,
-          [
-            0,
-            [p[0], p[1] + h, p[2]],
-            [q[0], q[1] + h, q[2]],
-            0.085,
-            [0.36, 0.29, 0.22],
-          ],
+          ...[z, 10],
+          { name: "poste", x, z, scale: this.works.post, tone: 1 },
+          y,
         ]);
+      const near = Math.max(p[2], q[2]) + 0.02;
+      for (const [from, to] of beams(p, q, this.works))
+        queue.push([near, 8, [0, from, to, 0.085 * this.works.post, BEAM]]);
     }
     for (const o of this.objects.values()) {
       if (o.posts) {
@@ -1465,7 +1494,9 @@ export class World {
             seen(p) &&
             (o.whole >= 1 || hash(n * 3.7 + o.seed) < 0.62 + o.whole * 0.6)
           )
-            queue.push([p.z, 10, p, o.y, light]);
+            queue.push([p.z, 10, p, p.y, light]);
+        if (o.whole > 0.6)
+          for (const line of o.rails) if (within(line)) queue.push(rail(line));
         if (o.ring) {
           const line = [o.a, o.b].map(([x, z]) => [
             x,

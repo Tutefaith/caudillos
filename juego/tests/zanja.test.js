@@ -9,18 +9,21 @@ import { FIRST_LAND, MOAT, SITES } from "../src/plano.js";
 import { land } from "../src/shore.js";
 import { Life } from "../src/vida.js";
 import {
+  beams,
   depth,
   digging,
   gates,
   inBattle,
   inTheWay,
+  lookAt,
+  rails,
   ring,
   rubble,
   STAKES,
   stakes,
-  tallAt,
   trench,
   worksAt,
+  worksNext,
   worksPanel,
 } from "../src/zanja.js";
 
@@ -87,7 +90,7 @@ test("La zanja y las estacas se dibujan donde dicen las reglas", () => {
 });
 test("Quien baja a la zanja se ve más abajo, y solo ahí", () => {
   const pieces = trench(inBattle(rule)),
-    deep = depth(pieces),
+    deep = depth(pieces, lookAt(3)),
     far = digging(pieces),
     [from, to] = [rule(375, 0, 0), rule(375, 0, 1)];
   for (const { a, b, out } of pieces) {
@@ -108,12 +111,11 @@ test("Las estacas van una al lado de la otra y son siempre las mismas", () => {
       [2, 3],
       [6, 6],
     ],
-    row = stakes(a, b, tallAt(4));
-  assert.deepEqual(row, stakes(a, b, tallAt(4)));
-  assert(tallAt(10) > tallAt(4));
+    row = stakes(a, b, lookAt(4));
+  assert.deepEqual(row, stakes(a, b, lookAt(4)));
   for (let n = 1; n < row.length; n++) {
     const gap = apart([row[n].x, row[n].z], [row[n - 1].x, row[n - 1].z]);
-    assert(gap > 0.1 && gap < 0.45, `${gap}`);
+    assert(gap > 0.05 && gap < 0.55, `${gap}`);
   }
   for (const p of rubble(a, b)) assert(/^caida[123]$/.test(p.name));
 });
@@ -150,6 +152,45 @@ test("Al hacerla no se pierde ninguna casa: las del borde se mudan", () => {
     assert(shut.houses.every((h) => inTheWay(h.x, h.z) >= h.r * 0.8));
   }
 });
+test("Cada nivel se ve distinto del anterior, y nunca más chico", () => {
+  for (let l = 2; l <= 10; l++) {
+    const [a, b] = [lookAt(l - 1), lookAt(l)],
+      grown = ["wide", "deep", "bank"].reduce((n, k) => n + b[k] - a[k], 0);
+    for (const k of ["wide", "deep", "bank"]) assert(b[k] >= a[k], `${l} ${k}`);
+    if (l < 4) assert(grown > 0.4, `${l}`);
+    if (l < 5) continue;
+    for (const k of ["rails", "beams"]) assert(b[k] >= a[k], `${l} ${k}`);
+    assert(b.tall - a.tall > 0.05 && b.post > a.post, `${l}`);
+    assert(b.uneven < a.uneven, `${l}`);
+  }
+  // It never leaves the ground that the rules call a ditch by more than a bit.
+  const { wide } = lookAt(10);
+  assert(wide / 2 < (rule(375, 0, 1) - rule(375, 0, 0)) / 2 + 0.15);
+});
+test("En el pueblo y en la batalla se dibuja lo mismo en cada nivel", () => {
+  const [a, b] = [
+      [2, 3],
+      [6, 6],
+    ],
+    flat = () => 0;
+  for (let l = 4; l <= 10; l++) {
+    const look = lookAt(l),
+      { posts, rails: held } = place(1, l).fort;
+    const most = Math.max(...posts.map((p) => p.scale));
+    assert(Math.abs(most - look.tall * (1 + look.uneven / 2)) < 0.03, `${l}`);
+    assert.equal(held.length > 0, look.rails > 0);
+    assert.equal(rails(a, b, look, flat).length % 2, 0);
+    // They stand on the bank, or on the ground where there is none.
+    assert(posts.every((p) => p.y >= 0 && p.y <= look.bank));
+    assert(posts.some((p) => p.y === look.bank));
+    // Every row has its shade.
+    assert(posts.filter((p) => p.shade).length >= 8);
+    assert.equal(
+      beams([0, 0, 0], [3, 0, 0], look).length,
+      [0, 1, 1, 2, 2, 4, 4][l - 4],
+    );
+  }
+});
 test("Se toca en cualquier parte y tiene su lugar", () => {
   assert(SITES[MOAT] && PLACES[MOAT]);
   assert(inTheWay(-20, 34) < 0 && inTheWay(-3, 20) < 0);
@@ -159,7 +200,16 @@ test("El panel dice lo que hacen con los números de las reglas", () => {
   assert.equal(worksAt(rule, 0), "Sin zanja");
   assert.match(worksAt(rule, 1), /a pie y un \d+ % a caballo$/);
   assert.match(worksAt(rule, 4), /tapa un \d+ % .* aguanta \d+$/);
-  assert.match(worksPanel(rule, 0), /Desde el nivel 4/);
+  for (let l = 1; l <= 10; l++)
+    assert.equal(
+      /Los palos llegan en el nivel 4\.$/.test(worksNext(rule, l)),
+      l < 4,
+    );
+  assert.match(worksNext(rule, 4), /Llegan los palos/);
+  const said = new Set(
+    Array.from({ length: 10 }, (_, l) => worksNext(rule, l + 1)),
+  );
+  assert.equal(said.size, 10, "cada nivel dice lo suyo");
   assert.match(worksPanel(rule, 10), /rinde cerca de un \d+ % más/);
   for (let l = 0; l <= 10; l++)
     assert(!/NaN|undefined|\.\d/.test(worksAt(rule, l) + worksPanel(rule, l)));

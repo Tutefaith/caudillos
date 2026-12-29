@@ -118,7 +118,7 @@ import { horsemen, paceOf, saddled } from "./montados.js";
 import { habits } from "./costumbre.js";
 import { provisions } from "./provisiones.js";
 import { defence, smithy } from "./herreria.js";
-import { inTheWay, worksAt, worksPanel } from "./zanja.js";
+import { inTheWay, worksAt, worksNext, worksPanel } from "./zanja.js";
 import {
   artillery,
   GUNS,
@@ -1752,6 +1752,7 @@ export function realm({
           (rule(2, work, next, t.levels[HOME]) * times(BUILDING, t)) / pace(),
         late = ends(kind) && pits.late(t, n, takes / 86_400);
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
+        ${n === MOAT ? `<p>${worksNext(rule, next)}</p>` : ""}
         ${
           next === level + 1
             ? pits.step(t, n, kind, {

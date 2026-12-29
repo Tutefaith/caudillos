@@ -8,6 +8,23 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-44",
+    title: "La zanja se nota en cada nivel",
+    items: [
+      {
+        title: "Del primer pozo al cerco entero",
+        text: "Cada nivel de Zanja y palo a pique ahora se ve distinto, en el pueblo y en la batalla. Del 1 al 3, la zanja es más ancha y honda. En el 4 llegan los palos. Después son más altos y parejos, y los portones, más firmes. La idea salió del Discord.",
+        video: AT + "2026-12-29-44-niveles.mp4",
+        poster: AT + "2026-12-29-44-niveles.jpg",
+        alt: "El mismo rincón de un pueblo, del nivel 1 al 10. Primero una zanja angosta que se ensancha, después un cerco de estacas desparejas y al final uno alto y parejo, con varas y un portón con travesaños.",
+      },
+      {
+        title: "Sabés qué suma el próximo",
+        text: "Tocá la zanja: el panel dice qué agrega el nivel que sigue y cuándo llegan los palos. Defiende y cuesta lo mismo que antes.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-43",
     title: "Cada obra sin lo que da",
     items: [

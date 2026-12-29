@@ -150,7 +150,24 @@ Cada número de las tablas es la plata que necesita el que ataca por cada 100 qu
 
 En el pueblo rodea las manzanas de la fundación, más afuera que en la batalla, con un portón en cada calle que la cruza. Las casas que crecen después no se le ponen encima. En la batalla rodea la comandancia, y los tramos rotos quedan con los palos caídos.
 
-Los palos se modelaron en Blender ([zanja.py](../juego/art/blender/zanja.py)). La zanja no es un objeto: es tierra cavada, pintada sobre el suelo del lugar.
+**Cada nivel se nota (#46).** Es solo el dibujo: no cambia lo que defiende ni lo que cuesta. El pueblo y la batalla leen la misma tabla, `LOOKS`, en [zanja.js](../juego/src/zanja.js). El panel dice en una línea qué suma el próximo nivel y, antes del 4, que los palos llegan en el 4.
+
+| Nivel | Zanja, ancho y hondo | Terraplén | Estacas | Cuánto difieren entre sí | Varas | Portones                  |
+| ----- | -------------------- | --------- | ------- | ------------------------ | ----- | ------------------------- |
+| 1     | 1,00 × 0,34          | 0,10      |         |                          |       |                           |
+| 2     | 1,25 × 0,58          | 0,24      |         |                          |       |                           |
+| 3     | 1,50 × 0,84          | 0,38      |         |                          |       |                           |
+| 4     | 1,50 × 0,86          | 0,40      | 1,4     | 36 %                     |       | dos postes                |
+| 5     | 1,53 × 0,90          | 0,43      | 1,5     | 28 %                     |       | un travesaño              |
+| 6     | 1,56 × 0,94          | 0,46      | 1,6     | 21 %                     | 1     | un travesaño              |
+| 7     | 1,60 × 0,98          | 0,49      | 1,7     | 15 %                     | 1     | dos travesaños            |
+| 8     | 1,64 × 1,03          | 0,52      | 1,8     | 10 %                     | 2     | dos travesaños            |
+| 9     | 1,68 × 1,08          | 0,56      | 1,9     | 6 %                      | 2     | dos travesaños y riostras |
+| 10    | 1,72 × 1,14          | 0,60      | 2,0     | 3 %                      | 2     | los mismos, más grandes   |
+
+Están en pasos del juego. La proporción de la zanja más grande, dos de hondo por tres de ancho, es la que da Ebelot para la de Alsina [4]. Foso y palizadas juntos los hubo en Salto [2]. Que las estacas vayan sobre un terraplén hecho con la tierra de la zanja, las varas, los travesaños y el orden en que llegan son decisión del juego. La zanja que se ve es algo más angosta que la de las reglas en los dos primeros niveles y apenas más ancha en el último, siempre con el mismo centro.
+
+Los palos se modelaron en Blender ([zanja.py](../juego/art/blender/zanja.py)). La zanja no es un objeto: cada pedazo de suelo sabe qué altura tiene el terreno y busca el punto que ve la cámara ([zanja-luz.js](../juego/src/zanja-luz.js)). Por eso una más honda muestra más pared y esconde el fondo.
 
 Preparar un cuadro del pueblo lleva 3,8 ms con palo a pique y 3,0 sin nada. En la batalla lleva 3,4 en los dos casos.
 

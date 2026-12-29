@@ -11,6 +11,33 @@ const STEP = 0.27;
 /** How many kinds of stake there are in the sheet. */
 const KINDS = 4;
 const [BRINK, BANK] = [0.6, 2.1];
+/** The middle of the ditch, from the line of the stakes. */
+export const MIDDLE = (BRINK + BANK) / 2;
+
+/** What each level looks like, in the town and in the battle. The rules do not
+ * know about it. In paces: how wide and how deep the ditch is and how high the
+ * bank that was made with its earth, which is where the stakes stand. The widest
+ * is near the 2.6 m by 1.75 of the ones of the frontier. Then how tall the
+ * stakes are, how much they differ from each other, how many rails hold them
+ * together, and how thick the posts of the gates are and how many beams they
+ * carry. */
+const LOOKS = [
+  [1.0, 0.34, 0.1],
+  [1.25, 0.58, 0.24],
+  [1.5, 0.84, 0.38],
+  [1.5, 0.86, 0.4, 0.8, 0.36, 0, 0.8, 0],
+  [1.53, 0.9, 0.43, 0.87, 0.28, 0, 0.86, 1],
+  [1.56, 0.94, 0.46, 0.93, 0.21, 1, 0.92, 1],
+  [1.6, 0.98, 0.49, 0.99, 0.15, 1, 1, 2],
+  [1.64, 1.03, 0.52, 1.06, 0.1, 2, 1.08, 2],
+  [1.68, 1.08, 0.56, 1.13, 0.06, 2, 1.16, 3],
+  [1.72, 1.14, 0.6, 1.2, 0.03, 2, 1.25, 4],
+].map(([wide, deep, bank, tall, uneven, rails, post, beams]) => ({
+  ...{ wide, deep, bank },
+  ...{ tall, uneven, rails, post, beams },
+}));
+export const lookAt = (level) =>
+  LOOKS[Math.max(1, Math.min(LOOKS.length, level)) - 1];
 
 let rings;
 /** The sides of the ring, seen from the comandancia: from one place to another
@@ -120,24 +147,61 @@ export function trench(sides, free) {
   });
   return pieces;
 }
-/** The stakes between two places: each one leans and is as tall as it came. */
-export function stakes(a, b, tall = 1) {
+/** The stakes between two places. At first each one is as tall as it came and
+ * stands more or less in line. */
+export function stakes(a, b, { tall, uneven }) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
     count = Math.max(1, Math.round(long / STEP));
   return Array.from({ length: count }, (_, k) => {
     const t = (k + 0.5) / count,
-      dice = luck(a[0] + k * 0.31, a[1], b[0]);
+      dice = luck(a[0] + k * 0.31, a[1], b[0]),
+      loose = 0.03 + 0.4 * uneven;
     return {
-      x: a[0] + (b[0] - a[0]) * t + (dice - 0.5) * 0.05,
-      z: a[1] + (b[1] - a[1]) * t + (((dice * 13) % 1) - 0.5) * 0.09,
+      x: a[0] + (b[0] - a[0]) * t + (dice - 0.5) * loose * 0.6,
+      z: a[1] + (b[1] - a[1]) * t + (((dice * 13) % 1) - 0.5) * loose,
       name: "estaca" + (1 + (Math.floor(dice * 97) % KINDS)),
-      scale: tall * (0.93 + 0.14 * dice),
+      scale: tall * (1 + uneven * (dice - 0.5)),
       tone: 0.82 + 0.3 * ((dice * 7) % 1),
     };
   });
 }
-/** How tall they are at each level. */
-export const tallAt = (level) => 0.9 + 0.022 * level;
+/** The rails that hold the stakes of a straight row, in short poles that can be
+ * sorted with whoever walks by: from x, height, z to x, height, z. They are seen
+ * on the side of the camera. `up` is the ground under a place. */
+export function rails(a, b, { tall, rails: many }, up) {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    count = Math.ceil(long / 3.6),
+    turned = b[0] > a[0] ? 1 : -1,
+    [ox, oz] = [
+      ((a[1] - b[1]) / long) * 0.15 * turned,
+      ((b[0] - a[0]) / long) * 0.15 * turned,
+    ];
+  const at = (t, h) => {
+    const [x, z] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    return [x + ox, up(x, z) + h, z + oz];
+  };
+  return [1.18, 0.52].slice(0, many).flatMap((h) =>
+    Array.from({ length: count }, (_, k) => {
+      // Trunks, not boards: no two meet at quite the same height.
+      const [p, q] = [k, k + 1].map(
+        (n) => tall * h + 0.08 * (luck(n, a[0], b[1] + h) - 0.5),
+      );
+      return [at(k / count, p), at((k + 1) / count, q)];
+    }),
+  );
+}
+/** The beams of a gate, one under the other and the last ones as braces, in the
+ * same way. `p` and `q` are the feet of its posts. */
+export function beams(p, q, { post, beams: many }) {
+  const at = (t, h) =>
+    [0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * t + (k === 1 ? h * post : 0));
+  return [
+    [at(0, 2.16), at(1, 2.16)],
+    [at(0, 1.96), at(1, 1.96)],
+    [at(0, 1.45), at(0.2, 1.96)],
+    [at(1, 1.45), at(0.8, 1.96)],
+  ].slice(0, many > 2 ? 4 : many);
+}
 /** What is left where a stretch fell: stumps, and stakes on the ground. */
 export function rubble(a, b) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -176,9 +240,32 @@ export function digging(pieces) {
     return best;
   };
 }
-/** How deep the ground is there, for whoever goes down: 0 out of the ditch. */
-export function depth(pieces) {
-  const DEEP = 0.42;
+const ease = (a, b, v) => {
+  const k = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+/** How high the bank of the stakes is there: it ends where the ditch does. The
+ * same slopes are in zanja-luz.js. */
+export function mound(pieces, { bank, wide }) {
+  return (x, z) => {
+    for (const { a, b, out, from, to } of pieces) {
+      if (Math.abs(a[0] - x) > 3 || Math.abs(a[1] - z) > 3) continue;
+      const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        d = (x - a[0]) * out[0] + (z - a[1]) * out[1],
+        s = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / long;
+      if (Math.abs(d) > 1 || s < -0.05 || s > long + 0.05) continue;
+      const end = Math.min(from === null ? s : 9, to === null ? long - s : 9),
+        inside = ease(-0.14 - 0.8 * bank, -0.06, d),
+        outside = ease(0.2, MIDDLE - 0.44 * wide, d);
+      return bank * ease(0, 0.6, end) * inside * (1 - outside);
+    }
+    return 0;
+  };
+}
+/** How deep the ground is there, for whoever goes down: 0 out of the ditch. He
+ * is seen in front of its near wall, so he does not go all the way. */
+export function depth(pieces, { deep }) {
+  const DEEP = Math.min(0.5, deep * 0.6);
   return (x, z) => {
     for (const { a, b, out, from, to } of pieces) {
       if (Math.abs(a[0] - x) > 4 || Math.abs(a[1] - z) > 4) continue;
@@ -208,18 +295,34 @@ export const worksAt = (rule, level) =>
     : level < rule(370)
       ? `La zanja frena un ${less(rule(372, 0, level))} % a pie y un ${less(rule(372, 1, level))} % a caballo`
       : `El palo a pique tapa un ${less(rule(376, level))} % de los tiros y cada tramo aguanta ${rule(371, level)}`;
+/** What one sees that each level adds: see LOOKS. */
+const ADDS = [
+  "Cava la zanja y con la tierra levanta un terraplén.",
+  "Zanja más ancha y más honda, y un terraplén más alto.",
+  "La zanja y el terraplén llegan a su tamaño completo.",
+  "Llegan los palos: un cerco de estacas sobre el terraplén.",
+  "Palos más altos y un travesaño en cada portón.",
+  "Palos más parejos, sujetos con una vara.",
+  "Palos más altos y dos travesaños en cada portón.",
+  "Palos más altos, sujetos con dos varas.",
+  "Portones más grandes y reforzados, y palos más altos.",
+  "Los palos más altos y parejos, y los portones más grandes.",
+];
+/** What the next level adds, in a line. Until there are stakes, when they come. */
+export const worksNext = (rule, next) =>
+  ADDS[next - 1] +
+  (next < rule(370) ? ` Los palos llegan en el nivel ${rule(370)}.` : "");
 /** And how that is fought, for its window. */
 export const worksPanel = (rule, level) =>
-  `<p>En la batalla rodea la comandancia y deja tres portones. Los tuyos pasan sin trabarse. Quien ataca entra por un portón o se mete en la zanja, y los jinetes son los que más la sufren.</p>
-  <p>${
+  `<p>En la batalla rodea la comandancia y deja tres portones. Los tuyos pasan sin trabarse. Quien ataca entra por un portón o se mete en la zanja, y los jinetes son los que más la sufren.${
     level < rule(370)
-      ? `Desde el nivel ${rule(370)} suma estacas de palo a pique. A esas hay que abrirles una brecha, a mano o a cañonazos.`
-      : "Para entrar por otro lado hay que abrir una brecha. El cañón la abre rápido y a mano lleva su tiempo."
-  }${
+      ? ""
+      : " Para entrar por otro lado hay que abrir una brecha. El cañón la abre rápido y a mano lleva su tiempo."
+  }</p>${
     level
-      ? ` Rinde más con fusileros detrás. Si nadie dirige la batalla y son la mitad de tu tropa, la defensa rinde cerca de un ${Math.round(100 * rule(377, level))} % más.`
+      ? `<p>Rinde más con fusileros detrás. Si nadie dirige la batalla y son la mitad de tu tropa, la defensa rinde cerca de un ${Math.round(100 * rule(377, level))} % más.</p>`
       : ""
-  }</p>`;
+  }`;
 
 /** All that a town in peace shows of its works. `path` says how far a street is,
  * which is where the gates are, and `solid` what already stands there: the
@@ -237,15 +340,18 @@ export function works({ rule, level, map, path, solid }) {
     !solid.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 0.8 + r * 0.6);
   const ditch = trench(AT_HOME, (x, z, r) => path(x, z) > 0.1 && free(x, z, r)),
     posts = [],
+    held = [],
     doors = [];
-  if (level < rule(370)) return { ditch, posts, gates: doors };
-  const tall = tallAt(level),
+  if (level < rule(370)) return { ditch, posts, rails: held, gates: doors };
+  const look = lookAt(level),
+    up = mound(ditch, look),
     line = AT_HOME.flatMap(({ a, b }, side) => {
       const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
         out = [(b[1] - a[1]) / long, (a[0] - b[0]) / long];
-      return stakes(a, b, tall).map((p) => {
+      return stakes(a, b, look).map((p) => {
         const street = across(p.x, p.z, out, 0.8);
-        return { ...p, side, street, open: !street && free(p.x, p.z, 0.25) };
+        const open = !street && free(p.x, p.z, 0.25);
+        return { ...p, side, street, open, y: up(p.x, p.z) };
       });
     });
   let last = null;
@@ -266,14 +372,21 @@ export function works({ rule, level, map, path, solid }) {
     // The first one of each straight row carries the shade of all of it.
     for (let i = 0, j; i < row.length; i = j) {
       for (j = i + 1; j < row.length && row[j].side === row[i].side; j++);
-      const [first, end] = [row[i], row[j - 1]];
-      Object.assign(first, {
-        first: [first.x, first.z],
-        last: [end.x, end.z],
-        tall: 1.7 * tall,
-      });
+      const part = row.slice(i, j),
+        [first, end] = [part[0], part.at(-1)],
+        ends = [first, end].map((o) => [o.x, o.z]),
+        { a, b } = AT_HOME[first.side],
+        // Half a step more, to where the next row begins.
+        k = STEP / 2 / Math.hypot(b[0] - a[0], b[1] - a[1]),
+        [dx, dz] = [(b[0] - a[0]) * k, (b[1] - a[1]) * k];
+      first.shade = [
+        [first.x - dx, first.z - dz],
+        [end.x + dx, end.z + dz],
+        part.reduce((sum, o) => sum + o.y, 0) / part.length,
+      ];
+      if (i < j - 1) held.push(...rails(...ends, look, up));
     }
     posts.push(...row);
   }
-  return { ditch, posts, gates: doors };
+  return { ditch, posts, rails: held, gates: doors };
 }
