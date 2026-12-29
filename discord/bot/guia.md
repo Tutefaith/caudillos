@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-23.
+Novedades incluidas hasta: 2026-12-29-24.
 
 # Qué es Caudillos
 
@@ -65,6 +65,10 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Lancero: 110 de alimento y 30 de oro, 1,3 minutos, cuartel 1. Le gana al jinete (le pega 60 % más).
 - Fusilero: 80 de alimento y 70 de madera, 1,8 minutos, cuartel 2. Le gana al lancero (le pega el triple, de lejos).
 - Jinete: 170 de alimento, 60 de oro, 60 de cueros y un caballo del pueblo, 3,3 minutos, cuartel 4. Le gana al fusilero. Si lo licenciás, el caballo vuelve al pueblo.
+- Especializar: en el cuartel los lanceros pueden pasar a fusileros o jinetes pagando solo la diferencia de recursos y de tiempo. Para jinete, cada uno usa además un caballo del pueblo. Piden el mismo nivel de cuartel que entrenarlos, y mientras aprenden no pelean. No se puede volver atrás, ni especializar fusileros o jinetes.
+- Salir a caballo: al atacar, al perseguir un malón o al mandar tropa a otro pueblo tuyo, elegís cuántos caballos del pueblo llevan los lanceros y fusileros. Los jinetes ya tienen el suyo. Montan primero los lanceros. Si hay un caballo para cada uno de a pie, todos van al paso de los jinetes; si falta uno solo, van al paso de los de a pie.
+- Un lancero montado pelea a caballo: le gana al fusilero, pierde con el lancero y vale más o menos medio jinete. Un fusilero montado se baja y pelea a pie. En la defensa de un pueblo nadie monta, salvo los jinetes.
+- Esos caballos vuelven con la tropa. En los viajes largos comen, así que hacen falta más comida y más mulas. A un puesto o un mangrullo no se pueden mandar.
 - Cada nivel de cuartel baja el tiempo un 6 %. No hay mejoras de soldados: hoy no se pueden subir de nivel ni equipar. No hay cañones ni otros tipos de tropa.
 - Un ejército lleva hasta 90. En la defensa de un pueblo pelean hasta 110. Cada soldado a pie carga 45 de botín y cada jinete, 75.
 - Mandar tropa a otro pueblo o ciudad tuya: desde el panel del pueblo, Mandar tropa o Traer tropa. Puede ir el caudillo. Al llegar se queda ahí, come de ese pueblo y podés mandarla a atacar desde ahí. Mientras viaja la podés hacer volver.
@@ -76,12 +80,12 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 
 # Establo, caballos y mulas
 
-- Cada pueblo tiene su tropilla: yeguas (tienen las crías), caballos (uno por cada jinete nuevo) y mulas (llevan la comida de los ejércitos que van lejos). El establo da lugar para 10 de cada uno por nivel, y con el primer nivel llegan 6 yeguas.
+- Cada pueblo tiene su tropilla: yeguas (tienen las crías), caballos (uno por cada jinete nuevo, y para que la tropa de a pie salga montada) y mulas (llevan la comida de los ejércitos que van lejos). El establo da lugar para 10 de cada uno por nivel, y con el primer nivel llegan 6 yeguas.
 - Las crías nacen solas: con 6 yeguas, una cada 14 horas; con 14, una cada 6. En la ventana del establo elegís, de cada 4 crías, cuántas son yeguas, caballos o mulas.
 - Los animales comen primero el pasto de la tierra del pueblo; las chacras y sobre todo las vaquerías dan más, y una sequía lo baja. Los que no tienen pasto comen 2 de alimento por hora cada uno. Si falta comida dejan de criar y se pierden un 2 % por hora.
 - Con menos de 5 caballos y pasto libre, la gente amansa un caballo cimarrón cada 12 horas, aunque no haya establo.
-- En una batalla, el que gana se queda con la mitad de los caballos de los jinetes caídos. También se pueden faenar animales: 10 de cueros y 10 de alimento cada uno.
-- Los pueblos que ya existían el 29 de diciembre recibieron una tropilla de regalo. Los jinetes de antes siguen con su caballo. No se pueden mandar animales de un pueblo a otro ni venderlos.
+- En una batalla, el que gana se queda con la mitad de los caballos de los caídos. También se pueden faenar animales: 10 de cueros y 10 de alimento cada uno.
+- Los pueblos que ya existían el 29 de diciembre recibieron una tropilla de regalo. Los jinetes de antes siguen con su caballo. No se pueden mandar animales solos de un pueblo a otro ni venderlos: los caballos pasan si la tropa va montada a ese pueblo.
 
 # Atacar y defender
 

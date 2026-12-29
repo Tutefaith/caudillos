@@ -7,6 +7,23 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-24",
+    title: "La tropa sale a caballo",
+    items: [
+      {
+        title: "Elegí cuántos caballos llevan",
+        text: "Al mandar tropa podés sumar caballos de tu pueblo para los que van a pie. Si alcanza uno para cada uno, llegan al paso de los jinetes. Si no, van al paso de los de a pie. Los lanceros montados pelean a caballo: les va mejor contra fusileros y peor contra lanceros, y cada uno vale más o menos medio jinete. Los fusileros se bajan para pelear. Los caballos comen en los viajes largos y vuelven al pueblo con la tropa. El que gana se queda con la mitad de los caballos de los caídos.",
+        video: AT + "2026-12-29-24-caballos.mp4",
+        poster: AT + "2026-12-29-24-caballos.jpg",
+        alt: "En la ventana de ataque se eligen sesenta lanceros y cuarenta caballos, y avisa que van al paso de los de a pie. Con sesenta caballos van todos montados, y la tropa sale.",
+      },
+      {
+        title: "Tus lanceros aprenden otro oficio",
+        text: "En el cuartel podés especializar lanceros: pasan a ser fusileros o jinetes pagando solo la diferencia. Para hacerse jinete, cada uno necesita además un caballo. Mientras aprenden no pelean. Los jinetes que ya tenés siguen igual, con su caballo.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-23",
     title: "La tropa sale con comida",
     items: [
