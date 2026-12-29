@@ -2,7 +2,7 @@
 /// holds. The server and the browser read these same rules, so neither can
 /// disagree with the other. Buildings: 0 comandancia, 1 chacra, 2 aserradero,
 /// 3 mina, 4 cantera, 5 galpón, 6 casas, 7 cuartel, 8 mangrullo, 9 mercado,
-/// 10 vaquería, 11 posta. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
+/// 10 vaquería, 11 posta, 20 establo. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
 /// Troops: 2 lancer, 3 rifleman, 4 rider, 5 settlers' cart.
 namespace dominios
 
@@ -30,6 +30,12 @@ const COST: [f64; 60] = [
 ]
 /// Seconds that the first level takes.
 const WORK: [f64; 12] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0,70.0]
+/// The establo has a number of its own, away from the rest: the ones between them
+/// belong to other buildings.
+const ESTABLO: u64 = 20
+const BARN: [f64; 5] = [60.0,110.0,60.0,70.0,40.0]
+/// Whether there is such a building.
+fn exists(a: f64) -> bool { (a >= 0.0 && a < 12.0) || a == ESTABLO.to_f64() }
 /// Comandancia level that each building asks for.
 const NEEDS: [f64; 12] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0,1.0]
 
@@ -109,9 +115,9 @@ fn power(b: f64, n: f64) -> f64 {
 fn tidy(v: f64, step: f64) -> f64 { std.f64.floor(v/step+0.5)*step }
 
 /// Price of raising building b to a level, in resource r.
-fn works(b: u64, level: f64, r: u64) -> f64 { tidy(COST[b*5+r]*power(1.58,level-1.0),5.0) }
+fn works(b: u64, level: f64, r: u64) -> f64 { tidy((if b == ESTABLO { BARN[r] } else { COST[b*5+r] })*power(1.58,level-1.0),5.0) }
 fn span(b: u64, level: f64, home: f64) -> f64 {
-    std.f64.floor(WORK[b]*power(1.86,level-1.0)*(1.0-0.04*std.num.max(0.0,home-1.0)))
+    std.f64.floor((if b == ESTABLO { 110.0 } else { WORK[b] })*power(1.86,level-1.0)*(1.0-0.04*std.num.max(0.0,home-1.0)))
 }
 /// Units of resource r per hour before the troops eat.
 fn harvest(r: f64, level: f64, civ: f64, skill: f64, extra: f64) -> f64 {
@@ -130,7 +136,8 @@ fn recruit(k: f64, r: u64, civ: f64) -> f64 {
     // Saddles, and the hides that cover a cart.
     if r == 4 { return if k == 4.0 { 60.0 } else if k == 5.0 { 200.0 } else { 0.0 } }
     if k == 5.0 { return 800.0 }
-    price(k,r,civ)*2.0
+    // The horse of a rider comes from the herd, and is not paid for here.
+    price(k,r,civ)*2.0-(if k == 4.0 && r == 2 { MOUNT } else { 0.0 })
 }
 fn drill(k: f64, barracks: f64) -> f64 {
     let base: f64 = if k == 2.0 { 80.0 } else if k == 3.0 { 105.0 } else if k == 4.0 { 200.0 } else { return 1500.0 }
@@ -437,8 +444,8 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
 
 @export("rule")
 pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
-    if op == 1 { return if a < 12.0 && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
-    if op == 2 { return if a < 12.0 && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
+    if op == 1 { return if exists(a) && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
+    if op == 2 { return if exists(a) && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
     if op == 3 { return harvest(a,b,c,d,e) }
     if op == 4 { return storage(a) }
     if op == 5 { return hidden(a) }
@@ -456,7 +463,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 17 { return plunder(a) }
     if op == 18 { return scene(a,b) }
     if op == 220 { return battleground(a) }
-    if op == 19 { return if a < 12.0 { NEEDS[a.to_u64()] } else { 99.0 } }
+    if op == 19 { return if !exists(a) { 99.0 } else if a == ESTABLO.to_f64() { 2.0 } else { NEEDS[a.to_u64()] } }
     // What a mercado hands over for each unit, and what its carts can move.
     if op == 20 { return 0.5+0.03*a }
     if op == 21 { return 600.0*a }
@@ -527,6 +534,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 90 && op < 120 { return nations(op,a,b,c,d) }
     if op >= 140 && op < 160 { return church(op,a,b) }
     if op >= 160 && op < 180 { return cities(op,a,b,c) }
+    if op >= 270 && op < 280 { return stable(op,a,b,c) }
     if op >= 200 && op < 220 { return trade(op,a,b,c) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0

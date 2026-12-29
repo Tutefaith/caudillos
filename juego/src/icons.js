@@ -41,9 +41,15 @@ const NAMES = [
   "lanza",
   "mision",
   "ruinas",
+  // The last cell of the sixth row is for the smithy.
+  "",
+  "caballo",
+  "mula",
+  "yegua",
+  "establo",
 ];
 export const COLS = 6,
-  ROWS = 6;
+  ROWS = 7;
 const KINDS = [
   "",
   "peon",
