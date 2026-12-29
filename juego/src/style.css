@@ -2709,6 +2709,25 @@ kbd {
 .alarm.event.dry {
   background: #54401c;
 }
+/* A place that is taking root */
+.alarm.event.roots {
+  background: #2f3a26;
+}
+.alarm.event.roots.empty {
+  background: #54301c;
+}
+.roots .growth {
+  display: block;
+  height: 8px;
+  margin: 6px 0;
+  background: #ffffff24;
+}
+.roots .growth > i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: #a9c26a;
+}
 .alarm > .tile {
   width: 34px;
   height: 34px;
