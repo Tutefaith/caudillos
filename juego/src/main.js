@@ -970,7 +970,9 @@ function update() {
         ? "Grupo · " + selected.length
         : isLeader
           ? "Caudillo"
-          : unitName(k, civ);
+          : w[i + 11] < 0
+            ? "Vecino armado"
+            : unitName(k, civ);
     const squad = $("#squad");
     squad.hidden = selected.length < 2;
     if (!squad.hidden) {
@@ -1033,7 +1035,7 @@ function update() {
     const making = k > 4 && w[i + 12];
     const progress = making
       ? 1 - w[i + 13] / game.cmd(4, w[i + 12])
-      : w[i + 11]
+      : w[i + 11] > 0
         ? 1 - w[i + 11] / game.cmd(4, k)
         : null;
     $(".life").hidden = game.known(i) < 2;
@@ -1087,7 +1089,7 @@ function bars() {
       w[i] > 9 ||
       game.known(i) < 2 ||
       ((w[i + 4] === w[i + 5] || w[i] === 9) &&
-        !w[i + 11] &&
+        !(w[i + 11] > 0) &&
         !(previewIds ?? selected).includes(i) &&
         i !== hover)
     ) {
@@ -1112,7 +1114,9 @@ function bars() {
     el.firstChild.style.background =
       w[i + 1] === game.me ? "#a9c26a" : "#d2452f";
     el.firstChild.style.transform =
-      "scaleX(" + clamp(w[i + 11] ? o.grow : w[i + 4] / w[i + 5], 0, 1) + ")";
+      "scaleX(" +
+      clamp(w[i + 11] > 0 ? o.grow : w[i + 4] / w[i + 5], 0, 1) +
+      ")";
   }
   pin.hidden = !found;
 }
@@ -1361,7 +1365,7 @@ window.onpointerup = (e) => {
     touch &&
     (producer(w, selected[0], game.me) ||
       selected.some((i) => w[i + 1] === game.me && w[i] <= 4)) &&
-    (!j || w[j + 1] !== game.me || w[j] >= 9 || w[j + 11])
+    (!j || w[j + 1] !== game.me || w[j] >= 9 || w[j + 11] > 0)
   )
     order(j, tx, tz);
   else if (e.shiftKey && j && w[j] < 5 && w[j + 1] === game.me) {
