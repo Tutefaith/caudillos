@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-19.
+Novedades incluidas hasta: 2026-12-29-20.
 
 # Qué es Caudillos
 
@@ -25,6 +25,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 # Obras
 
 - En el pueblo: comandancia, galpón, casas, cuartel, mangrullo, mercado, posta, herrería y establo. En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más. En el primer pueblo esos 6 son otra chacra, aserradero, mina y cantera, y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances antes de fundar. El nivel máximo es 10.
+- Las afueras, al este del pueblo, suman 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y vos elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra. Los pueblos que ya estaban los recibieron vacíos y no perdieron nada.
 - Dos obras a la vez por pueblo, y avanzan juntas. Solo dos niveles del mismo edificio van uno después del otro. No se puede poner una tercera hasta que termine una.
 - No se puede cancelar una obra, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería y establo, nivel 2. Cada nivel de comandancia acelera las obras un 4 %.

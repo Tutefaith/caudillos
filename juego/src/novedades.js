@@ -7,6 +7,27 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-20",
+    title: "Las afueras",
+    items: [
+      {
+        title: "Ocho lugares nuevos al otro lado del pueblo",
+        text: "Hacia el este ahora hay un monte, un llano y una sierra donde levantar más obras. Antes de tocar ya ves qué se puede hacer en cada lugar: aserraderos en el monte, chacras y vaquerías en el llano, minas y canteras en la sierra. En tu primer pueblo están todas esas; en los demás, depende de la tierra.",
+        video: AT + "2026-12-29-20-afueras.mp4",
+        poster: AT + "2026-12-29-20-afueras.jpg",
+        alt: "La vista pasa del campo a las afueras del pueblo, con un monte, un llano con vacas y una sierra. Hay carteles con lo que se puede construir en cada lugar, y se abre el de un aserradero nuevo.",
+      },
+      {
+        title: "Hay que elegir",
+        text: "Cada dos niveles de comandancia se abre un lugar. Con la comandancia en 10 vas a tener cinco de los ocho, así que pensá en qué querés que se destaque tu pueblo. Cada obra necesita sus peones, y sin gente no rinde.",
+      },
+      {
+        title: "Lo que tenías sigue igual",
+        text: "Tus obras y tu tierra quedaron donde estaban. Los lugares nuevos aparecen vacíos en todos los pueblos. Arriba podés pasar de Centro a Campo y a Afueras.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-19",
     title: "El Establo",
     items: [
