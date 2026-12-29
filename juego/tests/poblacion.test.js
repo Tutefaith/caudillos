@@ -9,6 +9,7 @@ import {
   jobsFor,
   ledger,
   peonsFor,
+  reaped,
   recruitable,
   roomAt,
   shortages,
@@ -342,6 +343,26 @@ test("Antes de conchabar dice cuánta gente sobra", () => {
   // Who has something to do comes first when looking at the people.
   const all = words(census(town({ hands: [4, 0, 0, 0, 0] })));
   assert.match(all, /Trabajan 28 Peones.+Sin tarea 62.+Mujeres Años/);
+});
+test("Lo que dice cada obra ya descuenta los peones que faltan", () => {
+  // With everybody at work, a level gives all it can.
+  assert.equal(reaped(sums, town()), 1);
+  // Twelve who can work for the 24 that are needed.
+  const few = town({ folk: [10, 10, 0, 0, 0, 0, 12, 0, 3, 2] }),
+    left = reaped(sums, few);
+  assert.ok(left < 0.7 && left > 0.25, String(left));
+  // The panel of the good and that of the work say the same.
+  sums(few).gross.forEach((n, r) => near(n, few.gives[r] * left));
+  const { account } = panels();
+  assert.match(
+    words(account(few, 0)),
+    new RegExp(`Dan las obras \\+${Math.round(few.gives[0] * left)} `),
+  );
+  // One more level asks for three more peons, who are not there either.
+  const next = few.levels.with(1, few.levels[1] + 1);
+  near(reaped(sums, few, next), 0.25 + (0.75 * 12) / 27);
+  // Hired hands are told apart, and change nothing of it.
+  near(reaped(sums, { ...few, hands: [4, 0, 0, 0, 0] }), left);
 });
 test("La alarma respeta los días de gracia y no molesta de más", () => {
   const poor = { wages: 118 },

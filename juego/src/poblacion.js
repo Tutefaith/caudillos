@@ -139,6 +139,10 @@ export function roomAt(rule, t, site, level) {
   const levels = t.levels.with(site, level);
   return rule(82, levels[HOUSES], levels[HOME], sum(crops(t, levels)));
 }
+/** Part of the harvest that reaches the store, with the works as they are or
+ * with others: whatever a work gives, the peons who are missing take from it. */
+export const reaped = (sums, t, levels = t.levels) =>
+  sums({ ...t, levels }, { hands: [0, 0, 0, 0, 0] }).share;
 /** Peons that the works of a good need. */
 export const peonsFor = (rule, t, good) => rule(124, crops(t, manned(t))[good]);
 /** Hired hands that fit in the works of a good. */
