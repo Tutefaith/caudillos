@@ -56,17 +56,17 @@ test("Se corta antes de pasar el tope", async () => {
 test("Sin permiso lo dice con el código, y no muestra nada más", async () => {
   const seen = [];
   const get = async (url, init) => {
-    seen.push(init.headers.Authorization);
+    seen.push([url, Object.keys(JSON.parse(init.body))]);
     const errors = [{ code: 10000, message: "secreto de la-cuenta" }];
-    return new Response(JSON.stringify({ errors }), { status: 403 });
+    return new Response(JSON.stringify({ errors }), { status: 500 });
   };
-  const { done, text } = setup(remote("la-cuenta", "secreto", get));
+  const { done, text } = setup(remote("http://localhost", get));
   await assert.rejects(done, (cause) => {
-    assert.match(cause.message, /no tiene permiso.+HTTP 403, código 10000/);
+    assert.match(cause.message, /no deja usar.+HTTP 500, código 10000/);
     assert.doesNotMatch(cause.message, /secreto|la-cuenta/);
     return true;
   });
-  assert.deepEqual(seen, ["Bearer secreto"]);
+  assert.deepEqual(seen, [["http://localhost", ["model", "input"]]]);
   assert.doesNotMatch(text(), /secreto|la-cuenta/);
 });
 

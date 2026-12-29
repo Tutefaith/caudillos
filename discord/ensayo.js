@@ -2,7 +2,9 @@
 // read the answers before anybody else does. It says nothing in Discord.
 //   node discord/ensayo.js            every model
 //   node discord/ensayo.js glm        those with that in the name
-// CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN   an account with Workers AI
+// ENSAYO_URL   where bot/ensayo is running, with:
+//   bun x wrangler dev --config bot/ensayo/wrangler.jsonc
+// It asks through a Worker, as the bot does.
 // What it prints can be read by anybody: of a failure it only tells the numbers.
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -24,18 +26,13 @@ const ME = "0";
 
 const local = (name) => readFile(new URL(name, import.meta.url), "utf8");
 
-/** The models, through the public API. */
-export const remote = (account, token, get = fetch) =>
+/** The models, through the Worker in bot/ensayo. */
+export const remote = (url, get = fetch) =>
   async function run(model, input) {
-    const url = `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${model}`;
     const res = await get(url, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        "x-session-affinity": "caudi-ensayo",
-      },
-      body: JSON.stringify(input),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, input }),
     }).catch(() => {
       throw new Error("no hubo conexión");
     });
@@ -47,7 +44,7 @@ export const remote = (account, token, get = fetch) =>
     const failure = new Error(
       `HTTP ${res.status}, código ${codes.join(", ") || "ninguno"}`,
     );
-    failure.denied = res.status === 401 || res.status === 403;
+    failure.denied = codes.includes(10000);
     // Nothing free is left today.
     failure.over = codes.includes(4006);
     throw failure;
@@ -105,7 +102,7 @@ export async function rehearse({
       } catch (cause) {
         if (cause.denied && !worked)
           throw new Error(
-            `El token no tiene permiso para usar Workers AI en esta cuenta (${cause.message}).`,
+            `La cuenta no deja usar Workers AI (${cause.message}).`,
           );
         // The token is good for the others: it is this one that asks for more.
         if (cause.denied) {
@@ -139,19 +136,17 @@ export async function rehearse({
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
-  const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  const url = process.env.ENSAYO_URL;
   const only = process.argv[2] ?? "";
   try {
-    if (!account || !token)
-      throw new Error("Faltan CLOUDFLARE_ACCOUNT_ID o CLOUDFLARE_API_TOKEN.");
+    if (!url) throw new Error("Falta ENSAYO_URL.");
     const models = Object.keys(MODELS).filter((name) => name.includes(only));
     if (!models.length) throw new Error("No conozco ese modelo.");
     const [guide, questions] = await Promise.all([
       local("./bot/guia.md"),
       local("./bot/preguntas.json").then(JSON.parse),
     ]);
-    await rehearse({ run: remote(account, token), guide, questions, models });
+    await rehearse({ run: remote(url), guide, questions, models });
   } catch (cause) {
     console.error(cause.message);
     process.exit(1);
