@@ -528,6 +528,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 140 && op < 160 { return church(op,a,b) }
     if op >= 160 && op < 180 { return cities(op,a,b,c) }
     if op >= 200 && op < 220 { return trade(op,a,b,c) }
+    if op >= 260 && op < 266 { return supplies(op,a,b,c) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }
