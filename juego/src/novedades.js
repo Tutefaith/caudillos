@@ -8,6 +8,18 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-47",
+    title: "Quién pasó por tu puesto",
+    items: [
+      {
+        title: "Los últimos diez, y por qué no pagaron",
+        text: "Tu puesto de avanzada ahora cuenta quién pasó, y qué dejó o por qué pasó gratis. No dice cuántos eran ni a dónde iban, y solo lo ves vos. En Quién pasa están los que nunca pagan y a qué distancia se cobra. Los peajes son los de siempre. La idea salió del Discord.",
+        poster: AT + "2026-12-29-47-puesto.jpg",
+        alt: "El mapa con el puesto Posta del Sauce elegido. En el panel, Los últimos que pasaron: unas carretas que dejaron alimento y madera, jinetes de paso, una tropa que pagó el peaje y otros que pasaron gratis, con el motivo.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-46",
     title: "Lo que da cada obra, bien contado",
     items: [
