@@ -198,7 +198,7 @@ test("En el pueblo y en la batalla se dibuja lo mismo en cada nivel", () => {
 });
 test("Se toca en cualquier parte y tiene su lugar", () => {
   assert(SITES[MOAT] && PLACES[MOAT]);
-  assert(inTheWay(-10, 34.6) < 0 && inTheWay(-3, 16) < 0);
+  assert(inTheWay(-20, 34) < 0 && inTheWay(-3, 20) < 0);
   assert(inTheWay(...SITES[0]) > 5);
 });
 test("El panel dice lo que hacen con los números de las reglas", () => {

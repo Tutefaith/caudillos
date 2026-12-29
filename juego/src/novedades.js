@@ -64,10 +64,10 @@ export const UPDATES = [
         alt: "En el panel de la zanja se toca Ver cómo queda. El pueblo aparece rodeado de estacas, con un cartel que dice Vista previa, y después vuelve a estar como antes.",
       },
       {
-        title: "La zanja sigue tus calles",
-        text: "En el pueblo, la zanja y el palo a pique iban derechos y las casas, giradas: los costados se veían de canto. Ahora giran con las calles. Alguna casa del borde se corrió de lugar. Defienden igual que antes, y en la batalla no cambió nada. Lo señaló un jugador en la charla.",
+        title: "La zanja, derecha como antes",
+        text: "Por unas horas, la zanja y el palo a pique del pueblo estuvieron girados y parecía que se había torcido todo. Volvieron a su forma de siempre, y las casas del borde, a su lugar. Ahora los costados tienen dos hileras de palos, para que se vean como una pared. Defienden igual, y en la batalla no cambió nada. Lo pidió un jugador en el Discord.",
         poster: AT + "2026-12-29-52-zanja.jpg",
-        alt: "El mismo pueblo antes y ahora. Antes la zanja y las estacas formaban un rectángulo derecho; ahora acompañan la inclinación de las calles y las casas.",
+        alt: "El mismo pueblo dos veces. A la izquierda, el cerco de estacas girado; a la derecha, como está ahora, derecho y con los costados más gruesos.",
       },
     ],
   },
