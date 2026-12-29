@@ -1101,6 +1101,15 @@ export class Life {
         4,
         [0.86, 0.85, 0.83],
       );
+    // The forge burns under its chimney, and its coals in front.
+    const forge = this.pieces.find(
+      (q) => q.name === "herreria" && q.age === undefined,
+    );
+    if (forge) {
+      const [x, z] = [forge.x, forge.z];
+      rise(x + 0.5, 2.5, z - 0.95, 0.14, 0.4, 4, [0.5, 0.48, 0.46]);
+      if (this.rand() < 0.4) world.air.ember(x + 1.45, 0.6, z + 0.6);
+    }
     if (fire) {
       rise(fire.x, 0.5, fire.z, 0.12, 0.34, 3.6, [0.72, 0.7, 0.68]);
       world.air.ember(fire.x, 0.3, fire.z);
@@ -1161,7 +1170,7 @@ export class Life {
       } else {
         const cloth = (n) =>
           CLOTH[Math.floor(luck(p.x, p.z, n) * CLOTH.length)];
-        p.team ??= /^posta/.test(p.name)
+        p.team ??= /^(posta|herreria)/.test(p.name)
           ? this.tint
           : p.name === "parral"
             ? SKIN // leaves have no cloth to dye

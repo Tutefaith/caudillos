@@ -1,4 +1,4 @@
-/// The militia of a settlement. The sala de armas trains nobody: it keeps lances,
+/// The militia of a settlement. The herrería makes lances and keeps them,
 /// and the men who live there take them when somebody attacks their town. They
 /// fight as lancers do, though worse, and never leave home. On the field slot 11
 /// of a soldier says it: 0 a soldier of the line, -1 a militiaman.
@@ -33,7 +33,7 @@ fn neighbours(mut w: [f64], team: f64, count: f64, from: u64, ahead: f64) -> u64
     next
 }
 
-/// Rules of the sala de armas. 250: lances that fit at a level; 251: what one
+/// Lances of the herrería. 250: lances that fit at a level; 251: what one
 /// costs in resource b; 252: seconds it takes at a level; 253: how many men take
 /// one, of those at home, with some soldiers in the town; 254: how many of the
 /// fallen do not get up again; 255: life, blows and worth of a militiaman.

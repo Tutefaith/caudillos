@@ -2,7 +2,7 @@
 /// holds. The server and the browser read these same rules, so neither can
 /// disagree with the other. Buildings: 0 comandancia, 1 chacra, 2 aserradero,
 /// 3 mina, 4 cantera, 5 galpón, 6 casas, 7 cuartel, 8 mangrullo, 9 mercado,
-/// 10 vaquería, 11 posta, 12 sala de armas. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
+/// 10 vaquería, 11 posta, 12 herrería. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
 /// Troops: 2 lancer, 3 rifleman, 4 rider, 5 settlers' cart.
 namespace dominios
 
