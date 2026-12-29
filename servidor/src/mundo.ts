@@ -122,6 +122,15 @@ import {
   OVER as SPENT,
   untouched,
 } from "./minas";
+import {
+  type Aim,
+  GLANCES,
+  Glances,
+  MANNERS,
+  type Picture,
+  spyOn,
+  visitTo,
+} from "./miradas";
 import { dismount, everyoneRides, lesson, riding, saddle } from "./montados";
 import {
   type Allied,
@@ -471,6 +480,12 @@ interface March {
     mules?: number;
     /** One of the loads that leave again and again. Nobody is told of each. */
     auto?: boolean;
+    /** What some chasquis are going to do in a town, and when they get there. */
+    aim?: Aim & { at: number };
+    /** What they saw. It is only told once they are back. */
+    picture?: Picture & Aim & { at: number; place: string; user: string };
+    /** How many of them go together, if there is more than one. */
+    riders?: number;
     /** The families of an expedition, who are not soldiers. */
     camp?: Expedition;
     /** People who go to work a rich place, or come back from it. */
@@ -668,6 +683,10 @@ const marchers = ({
   trip: { allied = 0 },
   troops,
 }: Pick<March, "hero" | "trip" | "troops">) => heads(troops) + allied + hero;
+const NEVER = { at: Number.POSITIVE_INFINITY };
+/** How many chasquis are in a march. */
+const ridersIn = ({ kind, trip }: Pick<March, "kind" | "trip">) =>
+  kind === "chasqui" ? (trip.riders ?? 1) : 0;
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const below = (n: number) => n < 0;
 const add = <T extends number[]>(a: T, b: number[]) =>
@@ -886,6 +905,7 @@ ${COUNCIL}
 ${SUPPORT}
 ${LENT}
 ${ALLIED}
+${GLANCES}
 DROP TABLE IF EXISTS mudanza;
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
 ${DEEDS}
@@ -1091,6 +1111,7 @@ export class Mundo {
   private readonly veins: Veins;
   private readonly council: Council;
   private readonly support: Support<Town>;
+  private readonly glances: Glances;
 
   constructor(ctx: DurableObjectState, env: Bindings) {
     this.ctx = ctx;
@@ -1129,6 +1150,7 @@ export class Mundo {
     this.roots = new Roots(host);
     this.veins = new Veins(host, !env.DOMINIOS_SUERTE);
     this.council = new Council(host);
+    this.glances = new Glances(host);
     this.support = this.friends();
     ctx.storage.transactionSync(() => this.modernize());
     recall(this.sql, dayOf(Date.now()));
@@ -1771,8 +1793,9 @@ export class Mundo {
       }
     }
     for (const [id, { trip }] of this.marches()) {
-      if (trip.word && (!first || trip.word.at < first.t)) {
-        first = { id: String(id), kind: "word", t: trip.word.at };
+      const { at } = trip.word ?? trip.aim ?? NEVER;
+      if (!first || at < first.t) {
+        first = { id: String(id), kind: "word", t: at };
       }
     }
     for (const [id, { t }] of this.stops()) {
@@ -2734,6 +2757,9 @@ export class Mundo {
       case "chasqui":
         this.ride(player, mine(), order, now);
         break;
+      case "visitas":
+        this.welcome(id, order);
+        break;
       case "levantar":
         this.plant(player, mine(), order, now);
         break;
@@ -3671,13 +3697,13 @@ export class Mundo {
     },
     plain: number,
     now: number,
-    back?: { lasts: number; mail?: boolean; route: Route }
+    back?: { aim?: Aim; lasts: number; mail?: boolean; route: Route }
   ) {
     const side = this.player(march.owner)?.leader.faction;
     const { crew: people } = march.trip ?? {};
     const { auto, camp, gift, horses, mules, paid, party, pass, plea, prey } =
       march.trip ?? {};
-    const { allied, food, guests, light, mounts } = march.trip ?? {};
+    const { allied, food, guests, light, mounts, riders } = march.trip ?? {};
     // On the way back the carts are not for anybody else.
     const { aid, fair, trade } =
       (march.kind === "abasto" ? march.trip : undefined) ?? {};
@@ -3696,6 +3722,10 @@ export class Mundo {
           [march.x, march.y],
           this.avoided(march, now, pass)
         );
+    const lasts = Math.max(
+      1000,
+      back?.lasts ?? Math.round((cost * pace * 1000) / this.haste)
+    );
     const [{ id }] = this.rows<{ id: number }>(
       "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id",
       march.owner,
@@ -3711,13 +3741,11 @@ export class Mundo {
       march.name,
       march.play,
       now,
-      now +
-        Math.max(
-          1000,
-          back?.lasts ?? Math.round((cost * pace * 1000) / this.haste)
-        ),
+      now + lasts,
       JSON.stringify({
         aid,
+        // They get there halfway, and the other half is to come back.
+        aim: back?.aim && { ...back.aim, at: Math.round(now + lasts / 2) },
         allied: allied || undefined,
         auto,
         camp,
@@ -3738,6 +3766,7 @@ export class Mundo {
         pass,
         plea,
         prey,
+        riders,
         route,
         side,
         trade,
@@ -4104,7 +4133,7 @@ export class Mundo {
   private freeRiders(id: string, mind: Memory, towns: Town[], now: number) {
     return (
       sum(towns.map((t) => t.riders)) -
-      this.marchesOf(id).filter((m) => m.kind === "chasqui").length -
+      sum(this.marchesOf(id).map(ridersIn)) -
       mind.news.filter((n) => n.route && n.left <= now && (n.heard ?? 0) > now)
         .length
     );
@@ -5200,20 +5229,183 @@ export class Mundo {
     if (mine.some((m) => m.x === x && m.y === y)) {
       refuse("Ya hay un chasqui en camino hacia ahí.");
     }
-    const away = mine.filter((m) => m.origin === town.id).length;
+    const aim = this.aimAt(player, x, y, order, now);
+    const count = aim ? this.partyOf(aim, order) : 1;
+    const away = sum(mine.filter((m) => m.origin === town.id).map(ridersIn));
     const towns = this.townsOf(player.id);
     const mind = this.mind(player.id, now);
-    if (
-      town.riders <= away ||
-      this.freeRiders(player.id, mind, towns, now) < 1
-    ) {
+    const free = Math.min(
+      town.riders - away,
+      this.freeRiders(player.id, mind, towns, now)
+    );
+    if (free > 0 && free < count) {
+      refuse(
+        `En ${town.name} hay ${free === 1 ? "un solo chasqui libre" : `${free} chasquis libres`}.`
+      );
+    }
+    if (free < count) {
       refuse(
         town.riders
           ? "Todos tus chasquis están en camino."
           : `En ${town.name} no hay chasquis. Se entrenan en la posta.`
       );
     }
-    this.gallopTo(player, town, { x, y }, order.correo === true, now);
+    if (aim) {
+      this.glances.sent(player.id, aim.who, now);
+      this.note(`mirada:${aim.manner}`, now);
+    }
+    // Whoever rides again and again only looks from the road.
+    const mail = !aim && order.correo === true;
+    this.gallopTo(player, town, { x, y }, mail, now, { aim, count });
+  }
+
+  /** What an order asks a chasqui to do in the town of somebody else, going by
+   * what whoever gives it knows. The rest is found out there. */
+  private aimAt(
+    player: Player,
+    x: number,
+    y: number,
+    { modo }: Record<string, unknown>,
+    now: number
+  ): Aim | undefined {
+    if (modo === undefined) {
+      return;
+    }
+    const manner = MANNERS.find((m) => m === modo);
+    const live = this.spot(player, x, y, now) === "live";
+    const what = live
+      ? this.atlas(now).towns.find(
+          ({ place }) => place[1] === x && place[2] === y
+        )?.place
+      : this.mind(player.id, now).towns[cellOf(x, y)]?.what;
+    const [known] = what?.[6]
+      ? this.rows<Player>("SELECT * FROM player WHERE user=?", what[6])
+      : [];
+    if (!(manner && known)) {
+      return refuse("Ahí no conocés a nadie. Mandá a mirar primero.");
+    }
+    if (known.id === player.id) {
+      refuse("Ese asentamiento es tuyo.");
+    }
+    const kin = this.reign.friends(player, known, now);
+    if (manner === "visitar") {
+      if (!this.glances.receives(known.id, player.id, kin)) {
+        refuse(`${known.user} no recibe visitas.`);
+      }
+    } else if (kin) {
+      refuse(`${known.user} está de tu lado. Mandale una visita.`);
+    } else if (player.shield > now) {
+      refuse("Mientras tengas protección no podés espiar a nadie.");
+    } else if (live && known.shield > now) {
+      refuse(`${known.user} recién empieza. Todavía no se lo puede espiar.`);
+    }
+    if (this.glances.since(player.id, known.id) > now) {
+      refuse(`Hace poco mandaste a alguien con ${known.user}. Esperá un rato.`);
+    }
+    return { manner, who: known.id };
+  }
+
+  /** How many go. A guest needs no company. */
+  private partyOf({ manner }: Aim, { cuantos = 1 }: Record<string, unknown>) {
+    if (manner === "visitar") {
+      return 1;
+    }
+    return natural(cuantos, rule(441, 0)) && cuantos
+      ? cuantos
+      : refuse(`Pueden ir de 1 a ${rule(441, 0)} chasquis.`);
+  }
+
+  /** Who may send a chasqui to see the towns of somebody. */
+  private welcome(id: string, order: Record<string, unknown>) {
+    const names = Array.isArray(order.salvo) ? order.salvo : [];
+    if (names.length > DEALS) {
+      refuse(`Podés anotar hasta ${DEALS} personas.`);
+    }
+    const guests = names.map((name) => {
+      const [guest] = this.rows<{ id: string }>(
+        "SELECT id FROM player WHERE user=? COLLATE NOCASE",
+        typeof name === "string" ? name.trim() : ""
+      );
+      return guest?.id ?? refuse("No conocemos a nadie con ese nombre.");
+    });
+    this.glances.open(id, order.aliados !== false, guests);
+  }
+
+  /** Some chasquis got to where they were going to look. What they saw stays
+   * with them until they are home. */
+  private glance(march: March, aim: Aim, now: number) {
+    const { aim: _, ...trip } = march.trip;
+    const { id, x, y } = march;
+    const [host, guest] = [this.player(aim.who), this.player(march.owner)];
+    const place = this.townAt(x, y);
+    const picture: Picture =
+      host && guest && place?.owner === host.id
+        ? this.peek(march, aim, this.settle(place, now), host, guest, now)
+        : { why: "nadie" };
+    const near = this.townsOf(march.owner);
+    const label = this.gazetteer(guest, near, now).label(x, y);
+    march.trip = {
+      ...trip,
+      picture: {
+        ...picture,
+        ...aim,
+        at: now,
+        place: label,
+        user: host?.user ?? "",
+      },
+    };
+    this.sql.exec(
+      "UPDATE march SET trip=? WHERE id=?",
+      JSON.stringify(march.trip),
+      id
+    );
+    this.track(id);
+  }
+
+  /** What they get to see, and what the owner hears about it. */
+  private peek(
+    march: March,
+    { manner }: Aim,
+    town: Town,
+    host: Player,
+    guest: Player,
+    now: number
+  ): Picture {
+    const tell = (kind: "intruso" | "visitante") =>
+      this.report(host.id, now, { kind, place: town.name, user: guest.user });
+    if (manner === "visitar") {
+      const kin = this.reign.friends(guest, host, now);
+      if (!this.glances.receives(host.id, guest.id, kin)) {
+        return { why: "cerrado" };
+      }
+      tell("visitante");
+      return visitTo(town);
+    }
+    if (host.shield > now) {
+      return { why: "protegido" };
+    }
+    const picture = spyOn(
+      town,
+      this.guard(town),
+      ridersIn(march),
+      Math.random()
+    );
+    if (picture.why) {
+      tell("intruso");
+    }
+    return picture;
+  }
+
+  /** Everybody in arms who is in a town at this moment, whoever sent them. */
+  private guard({ id, owner, troops }: Town) {
+    const [lancers, rifles, horse] = troops;
+    return (
+      lancers +
+      rifles +
+      horse +
+      sum(this.lent.in(id).map((g) => sum(g.troops))) +
+      (this.allies.camped(owner, id)?.n ?? 0)
+    );
   }
 
   private gallopTo(
@@ -5221,7 +5413,8 @@ export class Mundo {
     town: Town,
     { x, y }: { x: number; y: number },
     mail: boolean,
-    now: number
+    now: number,
+    { aim, count = 1 }: { aim?: Aim; count?: number } = {}
   ) {
     const { cost, route } = travel([town.x, town.y], [x, y]);
     this.depart(
@@ -5235,6 +5428,7 @@ export class Mundo {
         origin: town.id,
         owner: player.id,
         play: 0,
+        trip: { riders: count > 1 ? count : undefined },
         troops: army([]),
         x,
         y,
@@ -5242,6 +5436,7 @@ export class Mundo {
       0,
       now,
       {
+        aim,
         lasts: 2 * this.gallop(player, cost, now),
         mail: mail || undefined,
         route: roundTrip(route),
@@ -5252,6 +5447,17 @@ export class Mundo {
   /** He is back with what he saw. If it is a regular run, he rests first. */
   private dismount(player: Player, march: March, now: number) {
     this.pilgrim(player, march, now);
+    if (march.trip.picture) {
+      const { at: when, who: _, ...picture } = march.trip.picture;
+      this.report(player.id, now, {
+        ...picture,
+        kind: "mirada",
+        n: ridersIn(march),
+        when,
+        x: march.x,
+        y: march.y,
+      });
+    }
     const town = this.town(march.origin);
     if (!(march.trip.mail && town?.owner === player.id && town.riders)) {
       return;
@@ -5287,9 +5493,7 @@ export class Mundo {
     const { hero, troops } = march;
     this.aim(player, "ataque", { hero: hero > 0, troops, x, y }, now);
     const towns = this.townsOf(player.id).filter(
-      (t) =>
-        t.riders >
-        this.departed(t.id).filter((m) => m.kind === "chasqui").length
+      (t) => t.riders > sum(this.departed(t.id).map(ridersIn))
     );
     if (
       !towns.length ||
@@ -5361,9 +5565,14 @@ export class Mundo {
     return best;
   }
 
-  /** The chasqui found them, and they turn towards the new place. */
+  /** The chasqui found them, and they turn towards the new place. Or some
+   * chasquis got to the town they went to look at. */
   private turn(id: number, now: number) {
     const march = this.marches().get(id);
+    if (march?.trip.aim) {
+      this.glance(march, march.trip.aim, now);
+      return;
+    }
     if (!march?.trip.word) {
       return;
     }
@@ -5422,6 +5631,9 @@ export class Mundo {
       );
       this.track(march.id);
       return;
+    }
+    if (trip.aim) {
+      this.glances.undo(owner, trip.aim.who);
     }
     this.recount(march, now);
     this.untrack(march.id);
@@ -10561,6 +10773,7 @@ export class Mundo {
     this.church.forget(id);
     this.renown.forget(id);
     this.council.forget(id);
+    this.glances.forget(id);
     this.fortunes.forget(id);
     this.veins.forget(id);
     this.commerce.forget(id);
@@ -10736,6 +10949,9 @@ export class Mundo {
         // Horses that some of the soldiers on foot ride.
         montados: trip.mounts,
         mail: trip.mail,
+        // What some chasquis went to do. How it went is told when they are back.
+        jinetes: trip.riders,
+        mira: (trip.aim ?? trip.picture)?.manner,
         // Animals that somebody sends or sells.
         animales: laden({ ...m, trip }) ? beasts(trip) : undefined,
         // What they carry to eat, how much of it an hour, and who with.
@@ -10945,6 +11161,7 @@ export class Mundo {
           : []
       ),
       shield: player?.shield ?? 0,
+      visitas: this.glances.view(id, now),
       threats,
       towns,
       tropa: force,

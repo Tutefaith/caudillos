@@ -111,6 +111,7 @@ import {
 } from "./establo.js";
 import { reports } from "./partes.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
+import { glances } from "./miradas.js";
 import { ends, isOver, manned, mines, pending } from "./minas.js";
 import { CAMP, veins } from "./vetas.js";
 import { church, SAID } from "./iglesia.js";
@@ -751,7 +752,26 @@ export function realm({
 
   // Chasquis and mangrullos: their panels know the board through this.
   const usual = habits();
+  const sly = glances({
+    get rule() {
+      return rule;
+    },
+    get state() {
+      return state;
+    },
+    get draft() {
+      return draft;
+    },
+    clockTag,
+    fmt,
+    hour: (at) => hour(at),
+    now,
+    plural,
+    tile,
+    works: WORKS,
+  });
   const camp = outposts({
+    glances: sly,
     get rule() {
       return rule;
     },
@@ -1220,6 +1240,7 @@ export function realm({
       settling,
       home,
       pits,
+      sly,
       allies,
       mounted,
       folk,
@@ -1777,6 +1798,7 @@ export function realm({
       ${(kind === FOOD || kind === HIDES) && t.dry ? `<p>Hay sequía: ${kind ? "la carne" : ""} rinde ${t.wells ? "un poco menos, gracias a los pozos" : "la mitad"}.</p>` : ""}
       ${n === SHOP && level ? market(t) : ""}
       ${n === POSTA && level ? camp.stable(t) + reason(MAIL, t) : ""}
+      ${n === POSTA ? sly.guests() : ""}
       ${n === STABLE ? ranch.window(t) : ""}
       ${n === FORGE && level ? forge.panel(t) + craft.panel(t) : ""}
       ${n === HOSPITAL && level ? care.panel(t) : ""}
@@ -2339,13 +2361,14 @@ export function realm({
         : "";
       if (mine)
         return `${top}${info}${id === town().id ? '<button class="go" data-tab="pueblo">Ver el pueblo</button>' : `<button class="go" data-visit="${id}">Ir a ${safe(title)}</button>${road(x, y)}${army(x, y, "refuerzo")}${carts(x, y)}`}`;
-      const news = at ? camp.scout(x, y) : "";
+      const ally = faction === me().faction || sworn(user);
+      const news = camp.scout(x, y, { ally, near: !at, sheltered, user });
       if (faction === me().faction)
         return `${top}${info}<p>Es de tu facción. No se atacan entre ustedes.</p>${barter}${letter}${news}`;
       if (sworn(user))
         return `${top}${info}<p>Está con vos en la Coalición. No se atacan entre ustedes.</p>${barter}${letter}${news}`;
       if (sheltered && !city && !at)
-        return `${top}${road(x, y)}<p>Está bajo protección de recién llegado. Todavía no se puede atacar.</p>${barter}${letter}`;
+        return `${top}${road(x, y)}<p>Está bajo protección de recién llegado. Todavía no se puede atacar.</p>${barter}${letter}${news}`;
       return (
         top +
         road(x, y) +
@@ -3062,6 +3085,10 @@ export function realm({
       const [what, said] = forge.muster(Number(dataset.muster), checked);
       return send(what, () => notice(said));
     }
+    if (dataset.doors) {
+      const [what, said] = sly.admit(dataset.doors, checked);
+      return send(what, () => notice(said));
+    }
     if (dataset.tax)
       return send(
         { op: "gobernar", city: Number(dataset.tax), tax: Number(value) },
@@ -3074,7 +3101,10 @@ export function realm({
       draft.goods[name[1]] = Math.max(0, Math.floor(value) || 0);
     else if (name === "horses" || name === "alumnos")
       draft[name] = Math.max(0, Math.floor(value) || 0);
-    else if (/^(hero|partida|auxiliares|demas|mail|refill)$/.test(name))
+    else if (name === "mira" || name === "cuantos") {
+      draft[name] = value;
+      return show();
+    } else if (/^(hero|partida|auxiliares|demas|mail|refill)$/.test(name))
       draft[name] = checked;
     else if (name === "junto") {
       draft.junto = checked;
@@ -3365,7 +3395,8 @@ export function realm({
       },
     );
   };
-  board.onclick = (e) => {
+  // The reports have some of the same buttons.
+  news.onclick = board.onclick = (e) => {
     const b = e.target.closest("button, [data-go]");
     if (!b) return;
     const { dataset: d } = b,
@@ -3487,6 +3518,21 @@ export function realm({
     } else if (d.deals) {
       camp.deals(d.deals, focus.cell);
       show();
+    } else if (d.doors) {
+      if (e.target.type === "checkbox") return;
+      if (d.doors === "ver") {
+        switchTo("pueblo");
+        look({ site: POSTA });
+        draft.puerta = true;
+        return show();
+      }
+      const order = sly.admit(d.doors);
+      if (order)
+        send(order[0], () => {
+          delete draft.visita;
+          show();
+          notice(order[1]);
+        });
     } else if (d.ride || d.whistle || d.pack || d.divert) {
       const order = camp.press(d, focus?.cell);
       if (order)
@@ -3758,6 +3804,7 @@ export function realm({
     if (r.kind !== "batalla")
       return (
         lodes.detail(r) ||
+        sly.detail(r) ||
         settling.detail(r) ||
         home.detail(r, state.towns) ||
         pits.detail(r, state.towns) ||

@@ -1,0 +1,77 @@
+/// Chasquis who look at a town of somebody else: how likely it is that they are
+/// found out and how well they count its soldiers. Nobody is ever told the real
+/// number, only between which two of these it is. They do not move, so looking
+/// again and again says no more than looking once. See docs/miradas.md.
+namespace dominios
+
+/// The most who go together, and the hours between two times that somebody
+/// sends to the same caudillo.
+const PARTY_OF: f64 = 3.0
+const APART: f64 = 6.0
+const MARKS: u64 = 19
+const MARK: [f64; 19] = [0.0,5.0,10.0,20.0,30.0,40.0,60.0,80.0,100.0,130.0,160.0,200.0,250.0,300.0,400.0,500.0,650.0,800.0,1000.0]
+/// How many have to go to tell each one of them.
+const KEEN: [f64; 19] = [1.0,3.0,1.0,3.0,2.0,3.0,1.0,3.0,2.0,3.0,2.0,3.0,1.0,3.0,2.0,3.0,2.0,3.0,1.0]
+/// Of each hundred times, how many somebody is found out: always, for the second
+/// and the third who go, for each level of the mangrullo, and the most for the
+/// soldiers, who count one for each five.
+const NOTICED: f64 = 10.0
+const SECOND: f64 = 10.0
+const THIRD: f64 = 15.0
+const LOOKED: f64 = 4.0
+const EACH: f64 = 5.0
+const GUARDS: f64 = 20.0
+const SUREST: f64 = 90.0
+
+fn noticed(n: f64, tower: f64, guard: f64) -> f64 {
+    let more = (if n > 1.0 { SECOND } else { 0.0 })+(if n > 2.0 { THIRD } else { 0.0 })
+    let eyes = LOOKED*std.num.max(0.0,tower)+std.num.min(GUARDS,std.f64.floor(std.num.max(0.0,guard)/EACH))
+    std.num.min(SUREST,NOTICED+more+eyes)
+}
+/// The mark under (end 0) or over (end 1) so many soldiers, as n would tell it.
+/// Over the last one there is nothing, and that is a zero.
+fn marked(n: f64, many: f64, end: f64) -> f64 {
+    let low: f64 = 0.0
+    for i in 0..MARKS {
+        if KEEN[i] <= n {
+            if MARK[i] > many { return if end == 0.0 { low } else { MARK[i] } }
+            low = MARK[i]
+        }
+    }
+    if end == 0.0 { low } else { 0.0 }
+}
+/// 440: how likely it is that n are found out by a mangrullo of level b and c
+/// soldiers; 441: 0 the most who go, 1 the hours between two times; 442: what n
+/// say of b soldiers.
+fn glances(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 440 { return noticed(a,b,c) }
+    if op == 441 { return if a == 0.0 { PARTY_OF } else { APART } }
+    if op == 442 { return marked(a,b,c) }
+    0.0
+}
+
+test "More of them see better and are found out more often" {
+    for n in 1..4u64 {
+        let v = n.to_f64()
+        for t in 0..11u64 {
+            let tower = t.to_f64()
+            assert noticed(v,tower,0.0) >= NOTICED && noticed(v,tower,900.0) <= SUREST
+            assert noticed(v,tower,50.0) > noticed(v,tower,0.0) || noticed(v,tower,0.0) == SUREST
+            if t > 0 && noticed(v,tower-1.0,50.0) < SUREST { assert noticed(v,tower,50.0) > noticed(v,tower-1.0,50.0) }
+            if n > 1 && noticed(v-1.0,tower,50.0) < SUREST { assert noticed(v,tower,50.0) > noticed(v-1.0,tower,50.0) }
+        }
+        for m in 0..1200u64 {
+            let many = m.to_f64()
+            let low = marked(v,many,0.0)
+            let high = marked(v,many,1.0)
+            assert low <= many && (high > many || (high == 0.0 && many >= 1000.0))
+            // Never the number itself, and one more never blurs it.
+            assert high == 0.0 || high-low >= 5.0
+            if n > 1 {
+                assert low >= marked(v-1.0,many,0.0)
+                assert high <= marked(v-1.0,many,1.0) || marked(v-1.0,many,1.0) == 0.0
+            }
+        }
+    }
+    assert marked(3.0,45.0,0.0) == 40.0 && marked(3.0,45.0,1.0) == 60.0
+}

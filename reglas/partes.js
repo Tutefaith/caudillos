@@ -17,11 +17,13 @@ export const REPORTS = /** @type {const} */ ([
   "faena",
   "fundar",
   "lena",
+  "intruso",
   "levantado",
   "llegada",
   "lluvia",
   "malon",
   "mina",
+  "mirada",
   "mision",
   "ocupado",
   "oferta",
@@ -44,5 +46,6 @@ export const REPORTS = /** @type {const} */ ([
   "venta",
   "veta",
   "visita",
+  "visitante",
 ]);
 /** @typedef {{ [more: string]: unknown, kind: (typeof REPORTS)[number] }} Report */
