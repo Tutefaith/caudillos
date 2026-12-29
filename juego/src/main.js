@@ -20,6 +20,7 @@ import {
   VolumeX,
   WheatOff,
   Eye,
+  Mountain,
   Flag,
   Handshake,
   LocateFixed,
@@ -74,6 +75,7 @@ import {
   intent,
   productionPanel,
 } from "./orders.js";
+import { HIGH } from "./lomas.js";
 import { Groups, digit } from "./grupos.js";
 import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
@@ -874,6 +876,18 @@ function stances() {
   $("#shape").lastChild.hidden = !infantry(game, selected);
 }
 /** Which of those things are mixed, for the panel. */
+/** Whether a place is on high ground. */
+const lofty = (x, z) => game.hilly && game.height(x, z) >= HIGH;
+/** Whether most of the soldiers selected are up there. */
+function atop() {
+  const men = selected.filter(
+    (i) => w[i] > 1 && w[i] <= 4 && w[i + 1] === game.me,
+  );
+  return (
+    men.length > 0 &&
+    men.filter((i) => lofty(w[i + 2], w[i + 3])).length * 2 > men.length
+  );
+}
 function mixture() {
   const list = STANCE.filter(({ read }) => read(game, selected).length > 1);
   return list.length > 1
@@ -927,6 +941,7 @@ function update() {
     game.battle ? [2, 3, 4].map((n) => troops(n).length > 0) : "",
     selected.join(","),
     mixture(),
+    atop(),
     k,
     w[i + 12],
     w[i + 11] > 0,
@@ -989,6 +1004,11 @@ function update() {
         $("#info small").textContent = "Caudillo · " + skills[w[h + 9]][0];
     }
     if (mixture()) $("#info small").textContent = mixture();
+    else if (atop()) {
+      $("#info small").textContent = "En lo alto, ven lejos";
+      $("#info small").title =
+        "Ven más lejos, y los fusiles pegan más a los de abajo.";
+    }
     $("#commands").innerHTML = list
       .map(
         (a) =>
@@ -1154,7 +1174,9 @@ function order(j, x, z) {
   } else {
     if (game.act([[2, selected, j, 0, x, z]])[0] < 0)
       return notice(j ? "Lo perdieron de vista" : "Destino no válido");
-    notice(action.label, 850);
+    if (!j && lofty(x, z) && soldiers(selected))
+      notice("A la loma · Desde arriba ven más lejos y tiran mejor", 2200);
+    else notice(action.label, 850);
   }
   world.pulse(
     j ? w[j + 2] : x,
@@ -1220,7 +1242,7 @@ field.onpointerdown = (e) => {
       cancel();
       return;
     }
-    order(world.hit(x, y), ...world.point(x, y));
+    order(world.hit(x, y), ...world.spot(x, y));
     return;
   }
   if (e.button === 1) e.preventDefault();
@@ -1310,7 +1332,7 @@ window.onpointerup = (e) => {
   const a = e.clientX,
     b = e.clientY,
     j = world.hit(a, b),
-    [tx, tz] = world.point(a, b);
+    [tx, tz] = world.spot(a, b);
   if (Math.hypot(x - a, y - b) > 6) {
     if (pan || building || aiming) return;
     const ids = inBox(x, y, a, b);
@@ -1342,7 +1364,14 @@ window.onpointerup = (e) => {
   else if (e.shiftKey && j && w[j] < 5 && w[j + 1] === game.me) {
     const group = selected.filter((i) => w[i] < 5 && w[i + 1] === game.me);
     select(group.includes(j) ? group.filter((i) => i !== j) : [...group, j]);
-  } else select(j ? [j] : []);
+  } else {
+    select(j ? [j] : []);
+    if (!j && lofty(tx, tz))
+      notice(
+        "Loma · Desde arriba se ve más lejos y se tira mejor. Subir cuesta.",
+        2600,
+      );
+  }
 };
 field.ondblclick = (e) => {
   if (realm.on) return;
@@ -1350,7 +1379,11 @@ field.ondblclick = (e) => {
   if (j && w[j] <= 4 && w[j + 1] === game.me)
     select(
       game.all(game.me).filter((i) => {
-        const [x, y] = world.screen(w[i + 2], 0.5, w[i + 3]);
+        const [x, y] = world.screen(
+          w[i + 2],
+          0.5 + world.floor(w[i + 2], w[i + 3]),
+          w[i + 3],
+        );
         return (
           w[i] === w[j] &&
           x >= 0 &&
@@ -1958,6 +1991,11 @@ const command =
      ? ""
      : `
  <p>${icon(Eye)} <b>Niebla.</b> Ves lo que rodea a tu gente y a tus edificios, y a quien no ves no le podés apuntar. A los otros les pasa lo mismo. El jinete ve más lejos que el de a pie: mandalo adelante a explorar. Los edificios que ya viste quedan marcados. Si pasan 45 segundos sin ver a nadie, la polvareda delata dónde están.</p>`
+ }${
+   game && !game.hilly
+     ? ""
+     : `
+ <p>${icon(Mountain)} <b>Lomas.</b> Las rayas marcan dónde empieza lo alto. Desde arriba se ve más lejos, y fusiles y torres pegan hasta 15 % más. De abajo hacia arriba, hasta 15 % menos. Subir es más lento. Cada bando tiene las suyas, a la misma distancia.</p>`
  }`;
 function guide() {
   if (realm.on || game?.battle) return rules();
@@ -2330,7 +2368,7 @@ function turn(t) {
     rig.step(dt);
     if (escort) follow(dt);
     if (building) {
-      const [x, z] = world.point(...pointer);
+      const [x, z] = world.spot(...pointer);
       world.preview(building, x, z, game.valid(building, x, z));
     }
   }

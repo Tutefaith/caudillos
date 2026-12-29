@@ -1,6 +1,7 @@
 /// Fog of war. Each side sees around its people and buildings, and nobody goes
 /// for whom his side does not see. Old battles have none: header slot 28 says so,
-/// with the map plus one and, on top of that, 10 if there is fog.
+/// with the map plus one and, on top of that, 10 if there is fog and 20 if there
+/// are hills.
 ///
 /// The fog a person sees is drawn by the browser. Both of them hold the whole
 /// battle, so a modified one could show it all: that is the price of running the
@@ -28,10 +29,12 @@ fn foggy(w: [f64]) -> bool { ground_of(w)/10%2 == 1 }
 /// to the last bit: a room that restarts plays them again from the first turn.
 fn recent(w: [f64]) -> bool { ground_of(w) >= 10 }
 /// The ground of every new battle on a map, as slot 28 wants it, less one.
-fn battleground(map: f64) -> f64 { map+10.0 }
+fn battleground(map: f64) -> f64 { map+30.0 }
 
-/// How far somebody sees. The rider scouts, and towers are for that.
-fn eyes(w: [f64], i: u64) -> f64 {
+/// How far somebody sees. The rider scouts, and towers are for that. From a hill
+/// everybody sees farther.
+fn eyes(w: [f64], i: u64) -> f64 { outlook(w,i)+vista(w,i) }
+fn outlook(w: [f64], i: u64) -> f64 {
     let k = w[i]
     if w[i+11] > 0.0 { return 4.0 }
     if k == 1.0 { return 9.0 }
@@ -94,7 +97,9 @@ fn watching(w: [f64], j: u64) -> bool {
             let dz = w[i+3]-z
             // Nobody sees as far as this in one axis alone.
             if dx < 24.0 && dx > -24.0 && dz < 24.0 && dz > -24.0 {
-                if dx*dx+dz*dz < sq(eyes(w,i)+slack) { return true }
+                let d = dx*dx+dz*dz
+                let plain = outlook(w,i)+slack
+                if d < sq(plain) || (d < sq(plain+VISTA_MOST) && d < sq(plain+vista(w,i))) { return true }
             }
         }
         i += 24

@@ -1,4 +1,5 @@
 import { clamp, random } from "./game.js";
+import { HIGH } from "./lomas.js";
 import { river, shore, bridge, land } from "./shore.js";
 
 const samples = Float32Array.from({ length: 65536 }, random(442));
@@ -71,7 +72,7 @@ export function splat(map, trodden = pathDistance) {
 }
 
 // Ground colours of the chart, taken from the same splat map as the field.
-export function chartCanvas(map, data) {
+export function chartCanvas(map, data, relief) {
   const canvas = document.createElement("canvas");
   canvas.width = 400;
   canvas.height = 320;
@@ -88,12 +89,19 @@ export function chartCanvas(map, data) {
         row = Math.floor(((y / 5 - 32) / SPAN[1] + 0.5) * H),
         i = (row * W + col) * 4,
         o = (y * 400 + x) * 4;
+      // Hills stand out more here than on the field: this is where one plans.
+      const height = relief?.at(x / 5 - 40, y / 5 - 32) ?? 0,
+        slope = height
+          ? relief.light(Math.floor(x / 2.5), Math.floor(y / 2.5))
+          : 0,
+        rim = Math.abs(height - HIGH) < 0.07,
+        tone = 0.86 + 0.2 * Math.min(height, 1.6) + slope * 0.42;
       for (let k = 0; k < 3; k++) {
         let v = mix(grass[k], dry[k], data[i + 1] / 255);
         v = mix(v, dirt[k], data[i] / 255);
         v = mix(v, rock[k], data[i + 2] / 255);
         if (data[i + 3] < 127) v = water[k];
-        img.data[o + k] = v * 0.86;
+        img.data[o + k] = rim ? v * 0.5 + 95 : v * tone;
       }
       img.data[o + 3] = 255;
     }

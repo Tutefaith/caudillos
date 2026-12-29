@@ -398,7 +398,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 power *= edge(k,w[j])*exposure(w,j,k,d)
                 // Battles between armies are fought at a pace a person can lead.
                 if battle(w) { power *= 0.6 }
-                if ranged { shoot(mut w,i,j,power,d) } else { w[j+4] -= power }
+                if ranged { shoot(mut w,i,j,power*plunge(w,i,j),d) } else { w[j+4] -= power }
                 w[i+10] = if ranged { 1.45 } else { 1.05 }
                 w[i+18] = 3.0
             }
@@ -419,6 +419,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
         if civ == 3.0 { speed *= 1.15 }
         if w[h+9] == 3.0 { speed *= 1.10 }
         if k > 1.0 && w[i+13] != 0.0 { speed *= 1.0+CLOSED_SLOW*std.num.min(0.0,formed(w[i+13])) }
+        if hilly(w) { speed *= climb(w,i,dx/d,dz/d) }
         vx = speed*dx/d
         vz = speed*dz/d
         w[i+16] = dx/d
@@ -636,6 +637,7 @@ pub fn command(mut w: [f64], op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
         return n
     }
     if op == 13 { return eyes(w,a.to_u64()) }
+    if op == 14 { return height(w,a,b) }
     let i = a.to_u64()
     if op == 8 { return cancel_training(mut w,i,b.to_u64()) }
     if w[i] == 5.0 || w[i] == 7.0 { return rally(mut w,i,b.to_u64(),c,d,op == 6) }

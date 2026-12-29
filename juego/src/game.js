@@ -215,6 +215,13 @@ export class Game {
     this.link = null;
     this.bases = this.findBases();
   }
+  /** Whether it has hills, and how high a place is. */
+  get hilly() {
+    return Math.floor((this.w[28] - 1) / 20) % 2 === 1;
+  }
+  height(x, z) {
+    return this.cmd(14, x, z);
+  }
   get foggy() {
     return Math.floor((this.w[28] - 1) / 10) % 2 === 1;
   }

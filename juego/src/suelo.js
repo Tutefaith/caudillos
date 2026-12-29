@@ -1,6 +1,7 @@
 import { random } from "./game.js";
 import { gustGLSL } from "./viento.js";
 import { FLAT, toneGLSL } from "./luz.js";
+import { layGLSL } from "./lomas.js";
 // The ground and the water, in one quad. The tiles are photographs of a field
 // taken with the camera of the game (see art/blender/suelos.py), so their
 // blades already stand up and catch the sun from the left.
@@ -88,13 +89,17 @@ export function grain(n = 512) {
   return out;
 }
 
+/** The net that follows the hills. Where all is level, one quad is enough. */
+export const NET = [72, 48];
 export const groundVS = `#version 300 es
-precision highp float;uniform vec2 cam,ext;in vec2 corner;out vec2 pos;
-void main(){vec2 c=corner*2.-1.;pos=cam+vec2(c.x*ext.x,-c.y*ext.y/${FLAT.toFixed(5)});gl_Position=vec4(c,0,1);}`;
+precision highp float;precision highp sampler2D;uniform vec2 cam,ext;uniform ivec2 net;in vec2 corner;out vec2 pos;out vec4 lift;
+${layGLSL}
+void main(){vec2 c=(vec2(gl_InstanceID%net.x,gl_InstanceID/net.x)+corner)/vec2(net)*2.-1.;
+ pos=lay(cam+vec2(c.x*ext.x,-c.y*ext.y/${FLAT.toFixed(5)}),lift);gl_Position=vec4(c,0,1);}`;
 
 export const groundFS = (span) => `#version 300 es
 precision highp float;precision highp sampler2DArray;
-in vec2 pos;out vec4 color;
+in vec2 pos;in vec4 lift;out vec4 color;
 uniform float clock,dry,fine,px;uniform sampler2D splat;uniform sampler2DArray tile;uniform vec4 river;
 const mat2 TURN=mat2(.87,.49,-.49,.87);
 const vec2 SPAN=vec2(${span}),SIZE=vec2(1.,${FLAT.toFixed(5)})/6.;
@@ -175,4 +180,14 @@ void main(){
   c+=vec3(.2,.2,.19)*smoothstep(-.3,-.02,depth)*smoothstep(.45,.75,clump)*.5;
   if(depth>-.06)c=mix(c,water(c,depth,far,clump),smoothstep(-.05,.07,depth));
  }
+ // Hills: one side takes the sun, the other loses it, and tops are paler. As in
+ // the maps of the time, short strokes run down from where the high ground is.
+ float top=smoothstep(.2,1.3,lift.x+(clump-.5)*.3);
+ c=mix(c,mix(c,lum(c)*vec3(1.22,1.06,.7),.6)*1.16,top*.8);
+ c*=1.+lift.y*(lift.y>0.?.42:.56);
+ if(lift.x>.2){
+  float turn=atan(lift.w,lift.z)*${(104 / (2 * Math.PI)).toFixed(5)}+(mid.b-.5)*.5,n=fract(turn);
+  float down=.6-.22*fract(sin(floor(turn)*12.99)*437.5);
+  float stroke=smoothstep(.36,.1,abs(n-.5))*smoothstep(down-.07,down+.05,lift.x)*smoothstep(.76,.66,lift.x)*smoothstep(.05,.14,length(lift.zw));
+  c*=1.-.4*stroke;c+=vec3(.17,.145,.085)*smoothstep(.1,.0,abs(lift.x-.82))*(.3+.7*clump);}
  color=vec4(tone(c),1);}`;

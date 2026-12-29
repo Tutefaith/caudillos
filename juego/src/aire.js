@@ -63,7 +63,7 @@ export class Air {
         type: "flash",
         x: x + ux * i * 0.2,
         z: z + uz * i * 0.2,
-        y,
+        y: y + world.level(x, z),
         t: 0,
         life: 0.1 - i * 0.02,
         size: (0.5 - i * 0.16) * big,
@@ -105,7 +105,7 @@ export class Air {
     world.fx.push({
       type: "ember",
       x: x + (r() - 0.5) * 0.25,
-      y,
+      y: y + world.level(x, z),
       z: z + (r() - 0.5) * 0.2,
       vx,
       vy: vy * (0.7 + r() * 0.6),
@@ -196,7 +196,7 @@ export class Air {
       this.world.sprite(
         this.bird(b),
         b.x + 0.76 * b.y,
-        0,
+        this.world.level(b.x + 0.76 * b.y, b.z - 0.51 * b.y),
         b.z - 0.51 * b.y,
         1,
         [0, 0, 0],
