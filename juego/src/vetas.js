@@ -69,9 +69,9 @@ export function objection({
     men = total(troops);
   if (busy)
     return "Ya tenés gente trabajando en otro lado. Es uno por caudillo.";
-  if (home < rule(397, size))
-    return `Necesitás la comandancia en nivel ${rule(397, size)}.`;
-  if (home > rule(398, size))
+  if (home < rule(396, size, 1))
+    return `Necesitás la comandancia en nivel ${rule(396, size, 1)}.`;
+  if (home > rule(396, size, 2))
     return "Es chico para vos: queda para los pueblos que recién empiezan.";
   if (far > reach(rule, kind)) return `Queda demasiado lejos de ${town.name}.`;
   if (hands < least || hands > most)
@@ -240,8 +240,8 @@ export function veins(on) {
         (v) =>
           v.left !== 0 &&
           v.ready <= on.now() &&
-          home >= rule(397, v.size) &&
-          home <= rule(398, v.size) &&
+          home >= rule(396, v.size, 1) &&
+          home <= rule(396, v.size, 2) &&
           distance(t, v) <= reach(rule, v.kind) &&
           !on.known().some((p) => p.x === v.x && p.y === v.y),
       )

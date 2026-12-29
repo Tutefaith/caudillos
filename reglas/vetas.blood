@@ -84,7 +84,35 @@ fn lode(kind: u64, size: u64) -> f64 { tidy(dug(kind,size,999.0)*24.0*LASTS,100.
 /// the fewest hands and 12 the part that has to be there to begin.
 const REST_OF: [f64; 13] = [30.0,45.0,4.0,8.0,8.0,24.0,120.0,12.0,6.0,3.0,90.0,4.0,0.25]
 
+/// The mines and quarries of a town, each one over a vein of its own. It is told
+/// in days of work of a mine of level 1: a higher one gets much more out of it,
+/// and ends it a little sooner. The best picks and whoever is hired get more out
+/// of the same vein. Once it is over there is nothing left, and gold and stone
+/// come from trade or from the veins of the map.
+const LODE: f64 = 70.0
+/// How many times longer the ones in the middle of the sierra last.
+const SIERRA: f64 = 2.0
+const WEAR: f64 = 1.1
+/// How much metal and stone there is around, from a plain to the sierra.
+fn ore(x: f64, y: f64) -> f64 {
+    let plain = SOIL[2]+SOIL[3]
+    let hills = SOIL[12]+SOIL[13]
+    std.num.max(0.0,std.num.min(1.0,(soil(x,y,2)+soil(x,y,3)-plain)/(hills-plain)))
+}
+/// Days of the vein in a place of a town, or of a usual one if it is under 0.
+fn seam(x: f64, y: f64, place: f64) -> f64 {
+    let luck = if place < 0.0 { 0.5 } else { ((omens(x,y,60+place.to_u64())/65536)%1000).to_f64()/1000.0 }
+    tidy(LODE*(1.0+(SIERRA-1.0)*ore(x,y))*(0.88+0.24*luck),1.0)
+}
+/// Days that a day of work takes at a level.
+fn worn(level: f64) -> f64 { power(WEAR,std.num.max(0.0,level-1.0)) }
+/// 0 the part of a vein that is left when it is told for the first time, and 1
+/// the days of the second.
+const TOLD: [f64; 2] = [0.25,3.0]
+
 fn veins(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 397 { return seam(a,b,c) }
+    if op == 398 { return if a < 0.0 { TOLD[if b > 0.0 { 1u64 } else { 0u64 }] } else { worn(a) } }
     if op == 390 { return lucky(a,b,c) }
     if op == 395 { return if a >= 0.0 && a < 13.0 { REST_OF[a.to_u64()] } else { 0.0 } }
     if op == 399 { return grandest(a,b,c) }
@@ -99,9 +127,8 @@ fn veins(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if !(a >= 0.0 && a < 3.0) { return 0.0 }
     let size = a.to_u64()
     if op == 392 { return CREWS[size] }
-    if op == 396 { return HUTS[size] }
-    if op == 397 { return FROM[size] }
-    if op == 398 { return UP_TO[size] }
+    // Of size a: the wood of the huts, and between which comandancias it is for.
+    if op == 396 { return if b == 1.0 { FROM[size] } else if b == 2.0 { UP_TO[size] } else { HUTS[size] } }
     0.0
 }
 
@@ -142,5 +169,29 @@ test "The great ones are for whoever has more people, and nobody is left out" {
         assert (REGROWS[k] == 0.0) == (k < MINERAL) && REGROWS[k] <= REGROWS[2]
         // What a cart takes fits in the store of a town of that size.
         for s in 0..3u64 { assert dug(k,s,99.0)*REST_OF[4] < storage(FROM[s]+3.0) }
+    }
+}
+
+test "Every mine ends, much later in the sierras, and a better one is worth it" {
+    let plains: f64 = 0.0
+    let hills: f64 = 0.0
+    let flat: f64 = 0.0
+    let high: f64 = 0.0
+    for i in 0..LANDS {
+        let x = (i%COLS).to_f64()
+        let y = (i/COLS).to_f64()
+        if i%7 == 0 && vacant(x,y) {
+            let days = seam(x,y,(i%14).to_f64())
+            assert days >= 61.0 && days <= 157.0
+            if tract(x,y)/32 == 0 { plains += days; flat += 1.0 }
+            if tract(x,y)/32 == 2 { hills += days; high += 1.0 }
+        }
+    }
+    assert hills/high > 1.7*plains/flat
+    // The best mine of the plains lasts for weeks. Each level gives more in all.
+    assert LODE*0.88/worn(TOP) > 25.0 && worn(1.0) == 1.0 && worn(0.0) == 1.0
+    for l in 1..10u64 {
+        let v = l.to_f64()
+        assert harvest(2.0,v+1.0,9.0,0.0,0.0)/worn(v+1.0) > 1.2*harvest(2.0,v,9.0,0.0,0.0)/worn(v)
     }
 }

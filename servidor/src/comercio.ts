@@ -1,3 +1,4 @@
+import type { Report } from "../../reglas/partes.js";
 import type { Fortune } from "./ciudades";
 import {
   type Drove,
@@ -125,7 +126,7 @@ export interface World<T extends Market> extends Host {
   pay: (town: T, price: number[]) => void;
   player: (id: string | null) => Someone | undefined;
   refuse: (why: string) => never;
-  report: (owner: string, now: number, data: unknown) => void;
+  report: (owner: string, now: number, data: Report) => void;
   /** Carts of a town that set out for a city. */
   send: (
     town: T,
@@ -603,7 +604,11 @@ export class Commerce<T extends Market> {
   arrive(cargo: Cargo, isAuto: boolean, now: number): number[] {
     const { city, hold, loot, owner } = cargo;
     const good = rule(200, city);
-    const told = { city, kind: "comercio", place: this.name(city) };
+    const told = {
+      city,
+      kind: "comercio" as const,
+      place: this.name(city),
+    };
     if (hold === undefined) {
       if (this.over(now)) {
         this.world.report(owner, now, { ...told, loot, stage: "quieto" });
@@ -810,7 +815,11 @@ export class Commerce<T extends Market> {
     walking: Drove,
     now: number
   ): { drove: Drove; loot: number[] } {
-    const told = { city, kind: "comercio", place: this.name(city) };
+    const told = {
+      city,
+      kind: "comercio" as const,
+      place: this.name(city),
+    };
     if (this.over(now)) {
       this.world.report(owner, now, {
         ...told,
