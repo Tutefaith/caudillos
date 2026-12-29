@@ -191,6 +191,45 @@ test("An outpost charges whoever goes by", async (t) => {
   assert.equal(state.reports[0].kind, "comercio");
 });
 
+test("Animals pay in gold for what they are worth", async (t) => {
+  const { ask, edit, still, wait } = await open(t);
+  const herd = (horses, mules) =>
+    JSON.stringify({
+      horses,
+      mares: 0,
+      mules,
+      owed: [0, 0, 0, 0],
+      plan: [2, 1, 1],
+    });
+  await edit(`UPDATE town SET herd='${herd(9, 9)}'`);
+  const drove = send({ goods: [0, 0, 0, 0, 0], horses: 5, mules: 2 });
+  const before = (await ask(0, drove)).towns[0].res[2];
+  let state = await wait(0, still);
+  // A tenth of 5 horses and 2 mules, and all of them get there.
+  const owed = Math.floor((5 * rule(331, 5) + 2 * rule(331, 6)) / 10);
+  const tolls = state.reports.find((r) => r.kind === "peaje");
+  assert.deepEqual(tolls.tolls[0].loot, [0, 0, owed, 0, 0]);
+  assert.ok(state.towns[0].res[2] < before);
+  assert.deepEqual(
+    state.towns.map(({ herd: h }) => [h.horses, h.mules]),
+    [
+      [4, 7],
+      [14, 11],
+    ]
+  );
+  // Nobody is turned away for not having enough.
+  await edit(
+    "UPDATE town SET res='[900,900,0,900,900]', levels='[1,1,0,0,0,6,9,0,0,6,0,0,0,0,0,0,0]' WHERE id=1"
+  );
+  await ask(0, drove, "falta");
+  await ask(0, { ...drove, horses: 1, mules: 1 });
+  state = await wait(0, still);
+  assert.deepEqual(
+    [state.towns[1].herd.horses, state.towns[1].herd.mules],
+    [15, 12]
+  );
+});
+
 test("The rules say who goes through and for how much", async (t) => {
   const { ask, post, raw, still, wait } = await open(t, [2, 3, 2]);
   const decree = { faccion: [0, 0], op: "reglas", post, resto: [20, 4] };

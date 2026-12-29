@@ -17,6 +17,22 @@ const KINDS = [
   },
   { key: "mules", tile: "mula", name: "Mulas", one: "mula", many: "mulas" },
 ];
+/** How a deal calls horses and mules, after the five goods. */
+export const [HORSE, MULE] = [5, 6];
+export const isBeast = (kind) => kind === HORSE || kind === MULE;
+const beastOf = (kind) => KINDS[kind - HORSE + 1];
+/** Their faces and names, in that order. */
+export const BEASTS = [HORSE, MULE].map((kind) => beastOf(kind));
+/** "3 mulas". */
+export const drove = (kind, n) =>
+  `${n} ${n === 1 ? beastOf(kind).one : beastOf(kind).many}`;
+/** What the land of a place is known for. */
+const RENOWN = [
+  "",
+  "Tierra de mulas: por cada dos que nacen en el Establo, nace una más.",
+  "Tierra de caballos: con más pasto, mantiene más yeguas.",
+];
+export const renown = (rule, x, y) => RENOWN[rule(330, x, y)];
 const PARTS = 4;
 /** The six lots around the town. The outskirts have no grass to spare. */
 const LOTS = 6;
@@ -44,6 +60,9 @@ export const herdSlots = (rule, t, riders = 0) => {
     rule(271, t.levels[STABLE] ?? 0, 0, 0, 0, 0),
     grass(rule, t.land),
     owed[3],
+    // Those in the middle are for the rules to write.
+    ...[0, 0, 0, 0, 0],
+    rule(339, t.x, t.y),
   ];
 };
 /** One more part of the foals for a kind, out of the one that has most. */
@@ -103,7 +122,7 @@ export function about(hours) {
   return whole === 1 ? one : `${whole} ${many}`;
 }
 /** The window of the establo. It knows the board through what it is given. */
-export function stable({ draft, fmt, pace, rule, sums, tile }) {
+export function stable({ draft, fmt, market, pace, rule, sums, tile }) {
   const step = (name, value, note = "") =>
     `<div class="step"><span>${name}${note ? `<small>${note}</small>` : ""}</span><b>${value}</b></div>`;
   const NOTES = [
@@ -120,6 +139,16 @@ export function stable({ draft, fmt, pace, rule, sums, tile }) {
       ({ name, tile: face }, k) =>
         `<div>${tile(face)}<b>${fmt(all[k])}</b><span>${name}</span><small>${away[k] ? `y ${fmt(away[k])} de viaje` : NOTES[k]}</small></div>`,
     ).join("")}</div>`;
+  }
+  /** Where they are sold, and what the land gives. */
+  function deals(t) {
+    // The first town has the same grass everywhere, so only mules are told.
+    const known = rule()(339, t.x, t.y) ? renown(rule(), t.x, t.y) : "";
+    return `${known ? `<p>${known}</p>` : ""}${
+      market(t)
+        ? '<button class="quiet" data-drover>Vender o comprar animales</button>'
+        : "<p>Con un mercado podés vender y comprar caballos y mulas.</p>"
+    }`;
   }
   function plan(t) {
     const parts = draft().plan ?? herdOf(t).plan;
@@ -163,7 +192,7 @@ export function stable({ draft, fmt, pace, rule, sums, tile }) {
             "Con más yeguas nacen más seguido.",
           )
         : `<p class="${level ? "why" : ""}">${next.why}</p>`;
-      return `${counts(t)}
+      return `${counts(t)}${deals(t)}
         ${level ? `${birth}${feed(t)}${plan(t)}${slaughter(t)}` : `<p>Con el primer nivel llegan ${fmt(rule()(276))} yeguas y empiezan a nacer crías.</p>`}
         <details class="tuck" data-fold="how" ${draft().how ? "open" : ""}><summary>Cómo funciona</summary><p>Las yeguas crían. Vos elegís si las crías quedan como yeguas, se doman como caballos o son mulas. Cada nivel del Establo da lugar para ${fmt(rule()(271, 1))} más de cada una.</p>
         <p>Primero comen pasto. Los que sobran comen ${fmt(rule()(272))} de alimento por hora cada uno. Si falta, dejan de criar y se pierden de a poco.</p>

@@ -509,8 +509,11 @@ export function household({
   }
   /** What a caudillo can do when there are no men left. It tells everything it
    * costs before asking for the order, and asks twice. */
-  function lastResort(t, { afford, count, least, price, sure, time }) {
-    const most = Math.min(50, callable(t));
+  function lastResort(
+    t,
+    { afford, count, least, places = Infinity, price, sure, time },
+  ) {
+    const most = Math.min(50, callable(t), places);
     if (!(most && least)) return "";
     const many = Math.max(1, Math.min(count, most, afford)),
       lower = 50 - rule()(142, 50, 5);

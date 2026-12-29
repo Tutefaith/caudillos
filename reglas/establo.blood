@@ -74,6 +74,8 @@ const LOOSE: u64 = 107
 const GRAIN: u64 = 108
 const SATED: u64 = 109
 const ASTRAY: u64 = 110
+/// Mules that are born besides, for each of the others: see animales.blood.
+const BRED: u64 = 113
 
 fn heads(a: [f64]) -> f64 { a[HERD]+a[HERD+1]+a[HERD+2] }
 /// Those who find no grass. In a drought there is less of it.
@@ -115,7 +117,10 @@ fn breed(mut a: [f64]) {
     let parts: f64 = 0.0
     for k in 0..3u64 { if a[HERD+k] < a[CORRAL] { parts += a[PLAN+k] } }
     for k in 0..3u64 {
-        if a[HERD+k] < a[CORRAL] && parts > 0.0 { a[OWED+k] += a[HERD]*FOALS*a[PLAN+k]/parts }
+        if a[HERD+k] < a[CORRAL] && parts > 0.0 {
+            let more = if k == MULES { 1.0+a[BRED] } else { 1.0 }
+            a[OWED+k] += a[HERD]*FOALS*a[PLAN+k]/parts*more
+        }
         let most = a[CORRAL]
         if k == HORSES {
             if a[HERD+k] < TAMED && heads(a) < a[PASTURE] { a[OWED+k] += WILD }

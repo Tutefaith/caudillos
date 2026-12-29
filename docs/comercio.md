@@ -33,7 +33,7 @@ Qué vende cada ciudad, de dónde sale, qué números se eligieron y por qué. E
 | Río Cuarto          | Cueros                | Frontera ganadera del sur de Córdoba                                   | [7]     | **Estimación**                                                                 |
 | Santiago del Estero | Trigo                 | Cosechas muy grandes. También miel y cera, que con las guerras bajaron | [1]     |                                                                                |
 | Tucumán             | Maderas               | Al Litoral iban suelas, arroz, maderas y carretas                      | [1] [6] |                                                                                |
-| Salta               | Azúcar                | Azúcar, tabaco, trigo y maíz de los valles                             | [1]     | Su gran negocio eran las mulas, que la guerra cortó. No entran en los recursos |
+| Salta               | Azúcar                | Azúcar, tabaco, trigo y maíz de los valles                             | [1]     | Su gran negocio eran las mulas, que la guerra cortó. Las vende aparte: ver [animales.md](animales.md) |
 | Jujuy               | Oro de La Rinconada   | Oro en la Puna y sal de Casabindo                                      | [1]     | Hasta 1834 fue parte de Salta                                                  |
 | Catamarca           | Ají                   | Ají colorado para Buenos Aires, y algodón                              | [1]     |                                                                                |
 | La Rioja            | Plata de Famatina     | Minas de Famatina y casa de moneda                                     | [1]     |                                                                                |
@@ -122,7 +122,7 @@ Quien gobierna ve el nombre y la facción de quienes tienen casa ahí, y nada de
 
 ## Lo que se guarda
 
-Tres tablas nuevas: `fama` (reputación), `casa` y `fisco` (el impuesto de cada ciudad). Se borran con la cuenta y al abandonar. El código anterior no las mira.
+Cuatro tablas: `fama` (reputación), `casa`, `fisco` (el impuesto de cada ciudad) y `arreos` (los animales que una ciudad todavía le vende a cada uno ese día). Se borran con la cuenta y al abandonar. El código anterior no las mira.
 
 ## Lo que se buscó y no se confirmó
 

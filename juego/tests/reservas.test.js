@@ -212,6 +212,12 @@ test("La lista de tropa dice dónde está cada uno y con quién va el caudillo",
   assert.match(html, /Rincón<\/button><small>Con Ana Sosa<\/small>/);
   for (const text of ["En camino", "De guardia", "En batalla"])
     assert(html.includes(text), text);
+  assert.doesNotMatch(html, /Límite entre/);
+  const tropa = { left: 0, most: 40, parts: [], used: 44 };
+  assert.match(
+    depot(towns, { ...rest, tropa, view: "tropa" }).everything(),
+    /Límite entre todos tus pueblos.*44 de 40/s,
+  );
   const calm = depot(towns, {
     view: "tropa",
     hero: { home: 2, healed: 200 },

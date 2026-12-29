@@ -27,6 +27,8 @@ export interface Affairs {
   made: number;
   /** Men who are free to serve, and food left over in an hour. */
   men: number;
+  /** Soldiers that its caudillo may still add. */
+  places: number;
   /** People who still fit. */
   room: number;
   spare: number;
@@ -95,6 +97,7 @@ const MATTERS: Matter[] = [
     fits: (t) =>
       t.hasBarracks &&
       t.men >= 3 * numeral(6) &&
+      t.places >= numeral(6) &&
       t.spare >= 2 * numeral(6) * rule(7, 2),
   },
   // Two who want the same oxen, one for the wood and one for the stone.

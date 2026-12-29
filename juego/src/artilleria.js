@@ -2,6 +2,7 @@
 // and what became of them after a battle. The numbers are in
 // reglas/artilleria.blood.
 import { herdOf } from "./establo.js";
+import { spareRanks } from "./limite.js";
 import { PARK } from "./plano.js";
 import { recruitable } from "./poblacion.js";
 
@@ -79,11 +80,13 @@ export function artillery(on) {
       free = Math.max(0, room - guns),
       price = on.each((r) => rule(8, CANNON, r, 0)),
       hands = Math.floor(recruitable(rule, t, 2) / crew),
+      places = Math.floor(spareRanks(on.state) / crew),
       most = Math.max(
         0,
         Math.min(
           free,
           hands,
+          places,
           ...price.map((v, r) => (v ? Math.floor(on.has(t, r) / v) : 50)),
         ),
       ),
@@ -99,7 +102,7 @@ export function artillery(on) {
         free
           ? `${on.priceTag(t, price)}
       <div class="count"><input type="number" name="n${BATCH}" min="1" max="${free}" value="${count}" aria-label="Cantidad de cañones"><button data-max="${BATCH}" data-n="${most}">Máx. ${most}</button><button class="go" data-do="piezas">Encargar <small>${span(each)} cada uno</small></button></div>
-      <p class="why">${on.short(t, price) || (hands ? "" : `Faltan hombres: cada cañón lleva ${crew}.`)}</p>`
+      <p class="why">${on.short(t, price) || (!hands ? `Faltan hombres: cada cañón lleva ${crew}.` : places ? "" : `No entran más artilleros en tu tropa. En el cuartel ves el límite de todos tus pueblos.`)}</p>`
           : `<p class="why">No podés mantener más. Ampliá un parque.</p>`
       }
       <p class="why">Cada uno lleva ${crew} hombres, y ocupa ${crew} lugares del ejército. Para salir lo tiran ${rule(313)} mulas del Establo, que después vuelven. Si perdés la batalla, la mitad queda para el que gana.</p></section>`;

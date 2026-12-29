@@ -35,6 +35,7 @@ const town = (more = {}) => ({
 });
 const board = (state, pace = 1) =>
   founding({
+    another: (rank) => `otra tropa ${rank}`,
     fmt: (n) => String(Math.round(n)),
     has: (t, r) => t.res[r],
     icon: "",
@@ -91,6 +92,7 @@ test("Before confirming, the panel tells who leaves and what it will need", () =
     "40 %",
     "2280 de alimento",
     "Por 2 días no llega gente nueva",
+    "otra tropa 1",
     'data-form="fundar"',
     "vuelven con todo",
   ])

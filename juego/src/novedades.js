@@ -8,6 +8,47 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-33",
+    title: "La tropa de todos tus pueblos",
+    items: [
+      {
+        title: "Fundar otro pueblo ya no duplica el ejército",
+        text: "Desde ahora, con dos o más pueblos hay un límite de tropa para todos juntos. El pueblo donde entra más gente suma todos sus hombres, y cada uno de los demás, también las ciudades, suma la cuarta parte. Queremos que una sola ciudad ya alcance para jugar. Si tenés un solo pueblo, no te cambia nada.",
+        poster: AT + "2026-12-29-33-limite.jpg",
+        alt: "La ventana del cuartel de San Lorenzo. Dice que hay 188 soldados de 164, que nadie se va por eso pero que no se puede entrenar hasta bajar, y cuánto suma cada uno de los tres pueblos.",
+      },
+      {
+        title: "Si hoy tenés de más, no perdés a nadie",
+        text: "Le toca a quien tiene varios pueblos o ciudades con mucha tropa. Conservás a todos y los podés mover, mandar a pelear, prestar y especializar. Pero no vas a poder entrenar, ni reponer a los que caigan, hasta bajar del límite. Para sumar lugar, ampliá las casas del pueblo más grande.",
+      },
+      {
+        title: "La cuenta está en el cuartel",
+        text: "Ahí ves cuántos tenés, cuántos entran y cuánto suma cada pueblo. Cuentan los que se entrenan, los heridos, los que están de viaje o de guardia y los que prestaste. No cuentan la partida de tu caudillo ni la tropa que te prestan. Antes de fundar también ves cómo queda.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-32",
+    title: "Caballos y mulas para vender",
+    items: [
+      {
+        title: "Se venden de una provincia a otra",
+        text: "En los tratos del mercado ahora entran caballos y mulas, y con ellos llegás tres veces más lejos. También los podés mandar entre tus pueblos. Van caminando, así que no ocupan carretas. Pagan peaje en oro y, si los mandaste a un pueblo tuyo, los podés hacer volver. La idea salió del Discord.",
+        video: AT + "2026-12-29-32-animales.mp4",
+        poster: AT + "2026-12-29-32-animales.jpg",
+        alt: "En el Establo de La Aguada se toca Vender o comprar animales. En el mercado, San Lorenzo ofrece cinco mulas por novecientos de oro. Se acepta, y en el panel aparecen las mulas en camino.",
+      },
+      {
+        title: "Tierra de mulas",
+        text: "En Tucumán, Salta, Catamarca y La Rioja, por cada dos mulas que nacen, nace una más. Vale para todos los pueblos de ahí, también los que ya estaban.",
+      },
+      {
+        title: "Si no hay con quién",
+        text: "Corrientes vende caballos y Salta vende mulas, hasta 10 por día a cada caudillo. Potosí compra de los dos. Con otro caudillo siempre conviene más.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-31",
     title: "Tus ataques salen como siempre",
     items: [

@@ -5,9 +5,11 @@
 import { ChevronDown, Handshake, Warehouse } from "lucide";
 import { safe } from "./game.js";
 import { FAIR } from "./crisis.js";
+import { BEASTS, drove, HORSE, MULE } from "./establo.js";
 import { RUNGS, TYPICAL } from "./trato.js";
 
 const SHOP = 9,
+  GOLD = 2,
   GOODS = 5,
   TRUSTED = 2;
 /** Hours between two carts that go on their own. 0 is only once, and now. */
@@ -58,7 +60,7 @@ export function commerce(on) {
    * drawn again. */
   function fold(id, face, title, small, side, body) {
     const open = on.draft.fold === id;
-    return `<button class="fold" data-comercio="abrir" data-que="${id}" aria-expanded="${open}">${icon(face, 18)}<span><b>${title}</b><small>${small}</small></span>${side ? `<b>${side}</b>` : ""}${icon(ChevronDown, 16)}</button>${open ? `<div class="unfolded">${body()}</div>` : ""}`;
+    return `<button class="fold" data-comercio="abrir" data-que="${id}" aria-expanded="${open}">${typeof face === "string" ? on.tile(face) : icon(face, 18)}<span><b>${title}</b><small>${small}</small></span>${side ? `<b>${side}</b>` : ""}${icon(ChevronDown, 16)}</button>${open ? `<div class="unfolded">${body()}</div>` : ""}`;
   }
   const bar = (value, label, steps = []) =>
     `<div class="fund" role="img" aria-label="${label}"><i style="width:${Math.min(100, value)}%"></i>${steps.map((n) => `<s style="left:${n}%"></s>`).join("")}</div>`;
@@ -141,6 +143,86 @@ export function commerce(on) {
       <p class="why">También sube si la ayudás en una crisis. Baja si la atacás o si saqueás un pueblo muy cerca. Si no entrás por un tiempo, baja muy de a poco y nunca del todo.</p>`;
   }
   const lower = (text) => text[0].toLowerCase() + text.slice(1);
+
+  // Animals ---------------------------------------------------------------------
+
+  /** The kinds that change hands in a city, and whether it sells them. */
+  function drovers(city) {
+    const sold = on.rule(333, city);
+    if (sold) return { kinds: [sold], sells: true };
+    return { kinds: on.rule(334, city) ? [HORSE, MULE] : [], sells: false };
+  }
+  const beast = (kind) => BEASTS[kind - HORSE];
+  const dealt = (city) =>
+    drovers(city)
+      .kinds.map((kind) => beast(kind).many)
+      .join(" y ");
+  /** Gold for one, for what is known of whoever asks. */
+  const each = (city, kind) =>
+    on.rule(drovers(city).sells ? 335 : 336, kind, known(city).value);
+  /** What is in that form. */
+  function herding(city) {
+    const { kinds, sells } = drovers(city),
+      { beast: chosen, heads } = on.draft,
+      kind = kinds.includes(chosen) ? chosen : kinds.at(-1);
+    return {
+      count: heads ?? 1,
+      gold: each(city, kind) * (heads ?? 1),
+      kind,
+      kinds,
+      sells,
+      t: on.town(),
+    };
+  }
+  function unherded(city) {
+    const { count, gold, kind, sells, t } = herding(city);
+    if (shopless(t)) return shopless(t);
+    if (!(Number.isInteger(count) && count > 0)) return "Elegí cuántos.";
+    if (!sells)
+      return count > on.has(t, kind)
+        ? `En ${safe(t.name)} tenés ${on.has(t, kind) ? drove(kind, on.has(t, kind)) : `cero ${beast(kind).many}`}.`
+        : "";
+    const left = mine().arreos?.[city] ?? 0;
+    if (count > left)
+      return left
+        ? `Hoy te venden ${left} más.`
+        : "Por hoy no te venden más. Mañana hay otra vez.";
+    if (gold > on.has(t, GOLD))
+      return `Son ${fmt(gold)} de oro, y en ${safe(t.name)} tenés ${fmt(on.has(t, GOLD))}.`;
+    return gold > on.carts(t)
+      ? `Tus carretas llevan el oro, y en las libres entran ${fmt(on.carts(t))}.`
+      : "";
+  }
+  function yard(city) {
+    if (on.over()) return "<p>La temporada terminó: ya no se comercia.</p>";
+    const { count, gold, kind, kinds, sells, t } = herding(city),
+      stop = unherded(city);
+    const what =
+      kinds.length > 1
+        ? `<select name="beast" aria-label="Animal">${kinds.map((k) => `<option value="${k}" ${k === kind ? "selected" : ""}>${beast(k).name}: ${fmt(on.has(t, k))}</option>`).join("")}</select>`
+        : `<span>${beast(kind).many}</span>`;
+    return `<form data-form="arrear" class="army"><h3>${sells ? "Comprar para" : "Vender desde"} ${safe(t.name)}</h3>
+      <div class="swap"><input name="heads" type="number" min="1" value="${count}" aria-label="Cuántos">${what}<span class="wide">${sells ? "Pagás" : "Te pagan"} ${fmt(gold)} de oro</span></div>
+      ${on.passage(true)}<p class="why" data-check="arrear">${stop}</p>
+      <button class="go" ${stop ? "disabled" : ""}>${sells ? "Mandar a comprar" : "Mandar el arreo"} <small>${span(seconds(city))} de ida</small></button>
+      <p class="why">${sells ? "Vuelven caminando con tus carretas. Otro caudillo te los puede dejar más baratos." : "Van caminando y no ocupan carretas. A otro caudillo se los podés vender más caros."}</p></form>`;
+  }
+  /** The part of a city where animals change hands, if there is one. */
+  function corral(city) {
+    const { kinds, sells } = drovers(city);
+    if (!(kinds.length && on.town())) return "";
+    const price = kinds.map((k) => fmt(each(city, k))).join(" y ");
+    return fold(
+      "arreo",
+      beast(kinds.at(-1)).tile,
+      `${sells ? "Venden" : "Compran"} ${dealt(city)}`,
+      sells
+        ? `A ${price} de oro. Hoy quedan ${mine().arreos?.[city] ?? 0}`
+        : `A ${price} de oro`,
+      "",
+      () => yard(city),
+    );
+  }
 
   // Houses ----------------------------------------------------------------------
 
@@ -290,7 +372,7 @@ export function commerce(on) {
           : "Podés abrir una",
       "",
       () => (h ? house(h) : offer(city)),
-    )}</section>`;
+    )}${corral(city)}</section>`;
   }
 
   /** All of it together, at the market. */
@@ -313,6 +395,16 @@ export function commerce(on) {
       .sort((a, b) => a.far - b.far)
       .slice(0, 3);
     const what = (city) => `Vende ${asGood(city)}. Compra ${lacks(city)}`;
+    const herds = TYPICAL.flatMap((it, city) => {
+      const { kinds, sells } = it && !ruled.has(city) ? drovers(city) : {};
+      return kinds?.length
+        ? line(
+            city,
+            `${sells ? "Vende" : "Compra"} ${dealt(city)}`,
+            kinds.map((k) => fmt(each(city, k))).join(" y "),
+          )
+        : [];
+    });
     const most = on.rule(218);
     return `<h3>Tus casas de comercio</h3>${casas
       .map((h) =>
@@ -327,6 +419,7 @@ export function commerce(on) {
       )}<p>${casas.length >= most ? "Ya tenés todas las que se puede." : limite > casas.length ? `Podés abrir ${on.plural(limite - casas.length, "casa", "casas")} donde te tengan confianza.` : `Para ${casas.length ? "otra" : "abrir una"} necesitás un mercado de nivel ${on.rule(217, casas.length + 1)}.`}</p>
       ${friends.length ? `<h3>Donde te conocen</h3>${friends.map(({ city, rung, value }) => line(city, `${RUNGS[rung]}. ${what(city)}`, points(value))).join("")}` : ""}
       <h3>${friends.length ? "Otras cerca de" : "Ciudades cerca de"} ${safe(t.name)}</h3>${near.map(({ city }) => line(city, what(city))).join("")}
+      ${herds.length ? `<h3>Caballos y mulas, en oro</h3>${herds.join("")}` : ""}
       <p class="why">Tocá una ciudad para mandarle carretas. Cuanto más te conocen, mejor te pagan.</p>`;
   }
 
@@ -362,7 +455,12 @@ export function commerce(on) {
     const place = safe(r.place ?? "");
     if (!about(r)) return;
     return {
-      trato: `Tus carretas cambiaron en ${place}`,
+      trato:
+        r.gave?.length > GOODS
+          ? `Vendiste animales en ${place}`
+          : r.loot?.length > GOODS
+            ? `Compraste animales en ${place}`
+            : `Tus carretas cambiaron en ${place}`,
       carga: `Tus carretas cargaron en la casa de ${place}`,
       nada: `Tus carretas no encontraron la casa de ${place}`,
       quieto: `En ${place} ya no se comercia`,
@@ -408,6 +506,13 @@ export function commerce(on) {
     const { every, pass } = on.draft,
       t = on.town(),
       base = { op: form, city, town: t.id, paso: pass };
+    if (form === "arrear") {
+      const { count, kind, sells } = herding(city);
+      return [
+        { ...base, op: "comerciar", animal: kind, count },
+        sells ? "Salieron a comprar." : "Salió el arreo.",
+      ];
+    }
     if (form === "comerciar") {
       const { amount, give } = barter(city);
       return [{ ...base, amount, give }, "Salieron las carretas."];
@@ -437,11 +542,17 @@ export function commerce(on) {
       return [{ op: "gobernar", city: at, casa: Number(casa) }, "Le avisaron."];
   }
   const check = (form, city) =>
-    form === "comerciar" ? unsold(city) : unfetched(city);
+    form === "comerciar"
+      ? unsold(city)
+      : form === "arrear"
+        ? unherded(city)
+        : unfetched(city);
   /** What a cart that trades is doing. */
   function load(m) {
     const trade = m.para?.trade;
     if (!trade) return "";
+    if (trade.animal)
+      return `${trade.price ? "A comprar" : "Arreo de"} ${beast(trade.animal).many}${trade.price ? " en" : " a"} ${m.name}`;
     return trade.hold === undefined
       ? `Carretas a cambiar en ${m.name}`
       : `Carretas a tu casa de ${m.name}`;

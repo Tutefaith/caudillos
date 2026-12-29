@@ -1,0 +1,36 @@
+/// How many soldiers a caudillo may have among all their towns. The one where
+/// most people fit counts for all its men, and each of the others adds a part of
+/// its own. Whoever has a single town has no limit but its men, as always.
+/// Nobody loses a soldier for this: over it, no more are trained. What counts and
+/// why these numbers is told in docs/limite.md.
+namespace dominios
+
+/// Part of its men that every town but the largest adds.
+const BESIDES: f64 = 0.25
+
+/// Soldiers that a town with room for so many people adds.
+fn arms_of(room: f64, first: bool) -> f64 {
+    let men = share(std.f64.floor(std.num.max(0.0,room)),MEN,true)
+    if first { men } else { std.f64.floor(men*BESIDES) }
+}
+
+/// 350: what a town with room for `a` adds, whole if `b` is 0; 351: the part.
+fn enlistment(op: u32, a: f64, b: f64) -> f64 {
+    if op == 350 { return arms_of(a,b == 0.0) }
+    if op == 351 { return BESIDES }
+    0.0
+}
+
+test "Another town adds little, and never takes anything away" {
+    for n in 0..40u64 {
+        let room = n.to_f64()*25.0
+        let whole = arms_of(room,true)
+        let more = arms_of(room,false)
+        assert more >= 0.0 && more <= whole*0.3
+        assert arms_of(room+25.0,true) >= whole && arms_of(room+25.0,false) >= more
+        // The men who live there when it is full and nobody is in arms.
+        assert whole == share(room,MEN,true)
+    }
+    // Four of them do not even have twice the soldiers of one.
+    assert arms_of(900.0,true)+3.0*arms_of(900.0,false) < 2.0*arms_of(900.0,true)
+}

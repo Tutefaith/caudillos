@@ -51,6 +51,7 @@ export const without = (t, folk) => ({
 
 /** The panels. They know the board through what they are given. */
 export function founding({
+  another,
   fmt,
   has,
   icon,
@@ -121,6 +122,7 @@ export function founding({
       ${row("Come por día", `${daily(e.eats)} de alimento`, `Lo que llevan alcanza para ${days(e.lasts)}`)}
       ${row("Vas a tener que mandarle", `unos ${fmt(Math.round(e.more / 100) * 100)}`, "De alimento en total. Menos si levanta chacras")}
       ${row("Después rinde", percent(e.share), "De lo que rinden las mismas obras en tu primer pueblo. Es para siempre")}
+      ${another?.(rank) ?? ""}
       <p>Si le falta el alimento, la gente se vuelve de a poco a ${safe(t.name)}. Nadie muere, y sigue cuando vuelva a llegar.</p>
       <form data-form="fundar" class="inline"><input name="name" minlength="2" maxlength="24" required placeholder="Nombre del pueblo" value="${safe(name ?? "")}"><button class="go" ${not || poor ? "disabled" : ""}>Fundar</button></form>
       <p class="why">${not ? why[not](t, e) : poor || ""}</p>

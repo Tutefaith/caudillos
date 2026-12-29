@@ -588,7 +588,9 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 320 && op < 324 { return horsemen(op,a,b,c) }
     if op >= 230 && op < 250 { return fame(op,a,b,c,d) }
     if op >= 310 && op < 320 { return ordnance(op,a,b) }
+    if op >= 330 && op < 340 { return droving(op,a,b) }
     if op >= 340 && op < 350 { return aid(op) }
+    if op >= 350 && op < 360 { return enlistment(op,a,b) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }

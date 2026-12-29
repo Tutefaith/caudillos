@@ -35,4 +35,4 @@ Se simularon 90 días con las reglas de verdad y un jugador ordenado, al que nad
 
 - Antes, el segundo pueblo alcanzaba al primero en seis días y duplicaba todo. Convenía siempre.
 - El costo de la expedición solo la demora. Lo que empareja a la larga es lo que rinde después.
-- Dos pueblos siguen dando lugar al doble de gente y de tropa: esa es la razón para fundar.
+- Dos pueblos dan lugar al doble de gente, pero no de tropa: cada uno suma solo la cuarta parte de sus hombres. Está en [limite.md](limite.md).

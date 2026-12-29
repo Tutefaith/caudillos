@@ -264,6 +264,13 @@ export function stores({
         .join("")}</table>
       <p>En amarillo, lo que ya no entra en el galpón. Para mandar de un pueblo a otro, usá el mercado.</p>`;
   }
+  /** How many fit among all the towns. In the barracks it is told why. */
+  function limit() {
+    const { most, used } = state().tropa ?? {};
+    return most
+      ? `<div class="step total"><span>Límite entre todos tus pueblos<small>Con los heridos y los que se entrenan, y sin la partida de tu caudillo</small></span><b>${fmt(used)} de ${fmt(most)}</b></div>`
+      : "";
+  }
   /** Every soldier, wherever they are. */
   function army() {
     const {
@@ -302,6 +309,7 @@ export function stores({
             `<tbody>${title(visit(town), span, hero.home === town.id ? chief : "")}${cells(troops, more)}</tbody>`,
         )
         .join("")}</table>
+      ${limit()}
       <p>${sum(training) ? "Con un +, los que se están entrenando. " : ""}Para juntar la tropa en un pueblo, entrá y tocá Traer tropa.</p>`;
   }
   /** Everything one has, one thing at a time. */
