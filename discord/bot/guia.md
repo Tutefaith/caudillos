@@ -51,7 +51,7 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Producción por hora de cada obra según el nivel, con todos sus peones: nivel 1, 70; 2, 98; 3, 137; 4, 192; 5, 268; 6, 376; 7, 527; 8, 737; 9, 1033; 10, 1446. Nivel 0, 25.
 - Para producir más: subir de nivel, que no falten peones, conchabar gente (hasta 50 % más) y elegir bien la tierra del próximo pueblo.
 - El galpón limita cuánto guardás de cada recurso. Entre paréntesis, lo que esconde de los saqueos: sin galpón 900 (120); nivel 1, 1300 (160); 2, 1900 (220); 3, 2750 (290); 4, 4000 (390); 5, 5750 (520); 6, 8350 (690); 7, 12150 (930); 8, 17600 (1250); 9, 25500 (1670); 10, 37000 (2240). Lo que no entra se pierde.
-- Si falta madera: aserraderos, cambiar en el mercado, traer de otro pueblo tuyo o hacer un trato. La vaquería no lleva madera, y la chacra y el cuartel llevan poca.
+- Si falta madera: aserraderos, cambiar en el mercado, traer de otro pueblo tuyo o hacer un trato. La vaquería no lleva madera.
 
 # Gente
 
