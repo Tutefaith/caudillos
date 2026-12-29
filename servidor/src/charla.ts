@@ -245,13 +245,13 @@ const refuse = (text: string): never => {
 };
 
 /** One line of plain text, without marks that break the page or the order. */
-export function clean(value: unknown) {
+export function clean(value: unknown, longest = LONGEST) {
   if (typeof value !== "string") {
     return "";
   }
   return [
     ...value
-      .slice(0, 4 * LONGEST)
+      .slice(0, 4 * longest)
       .normalize("NFC")
       .replace(/\s+/g, " ")
       .replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}]/gu, (c) =>
@@ -261,7 +261,7 @@ export function clean(value: unknown) {
       .replace(/(\p{M}{2})\p{M}+/gu, "$1")
       .trim(),
   ]
-    .slice(0, LONGEST)
+    .slice(0, longest)
     .join("");
 }
 /** The name of a group, or nothing if it cannot be read. */

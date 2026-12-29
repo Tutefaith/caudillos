@@ -578,6 +578,174 @@ test("A chasqui takes new orders to an army", async (t) => {
   assert.equal(at(await look(0), b)[6], "Persona1");
 });
 
+/** Five minutes later. */
+const ALONG = "UPDATE march SET depart=depart-300000, arrive=arrive-300000";
+
+test("The order goes back with whoever was taking it", async (t) => {
+  const [a, b, c] = row(0, 24, 25);
+  const other = [c[0], c[1] + 5];
+  const { ask, edit, look, wait } = await open(t, {
+    factions: [2, 3, 4],
+    haste: 4,
+    riders: 3,
+    rows: [town(1, 0, a), town(2, 1, b), town(3, 2, other)],
+  });
+  const seen = (id, [x, y], who, faction) => [
+    `${x},${y}`,
+    {
+      at: Date.now(),
+      what: [id, x, y, 0, faction, `Pueblo ${id}`, who, 12, 0],
+    },
+  ];
+  const towns = Object.fromEntries([
+    seen(2, b, "Persona1", 3),
+    seen(3, other, "Persona2", 4),
+  ]);
+  await edit([
+    "DELETE FROM known",
+    [
+      "INSERT INTO known (owner,data) VALUES ('persona-0',?)",
+      [JSON.stringify({ news: [], posts: {}, towns })],
+    ],
+  ]);
+  const attack = {
+    demas: true,
+    hero: false,
+    kind: "ataque",
+    op: "marchar",
+    play: false,
+    town: 1,
+    troops: [10, 0, 0],
+    x: b[0],
+    y: b[1],
+  };
+  await ask(0, attack);
+  await ask(0, attack);
+  await edit([ALONG]);
+  let state = await look(0);
+  const [one, two] = state.marches.map((m) => m.id);
+  const turn = (march) => ({ march, op: "desviar", x: other[0], y: other[1] });
+  const find = (id) => state.marches.find((m) => m.id === id);
+  const bearers = () => state.marches.filter((m) => m.orden);
+  const back = (march) => ({ march, op: "volver" });
+
+  // Two orders for the same place: each one goes back with its own chasqui.
+  state = await ask(0, turn(one));
+  const [first] = bearers();
+  state = await ask(0, turn(two));
+  const second = bearers().find((m) => m.id !== first.id);
+  await ask(1, back(first.id), "no es tuya");
+  state = await ask(0, back(first.id));
+  assert.equal(find(one).word, undefined, "nobody tells them anything");
+  assert.deepEqual([find(one).x, find(one).y], b);
+  assert.equal(find(two).word.to, "Pueblo 3", "the other order goes on");
+  assert.deepEqual(
+    bearers().map((m) => m.id),
+    [second.id]
+  );
+  // Once is enough.
+  const called = state.marches.find(
+    (m) => m.kind === "chasqui" && m.x === m.fx && m.y === m.fy
+  );
+  await ask(0, back(called.id), "Ya está volviendo");
+
+  // And another one can take a new order, which is not of the first.
+  state = await ask(0, turn(one));
+  assert.equal(find(one).word.to, "Pueblo 3");
+  await ask(0, back(called.id), "Ya está volviendo");
+  assert.equal(
+    (await look(0)).marches.find((m) => m.id === one).word.to,
+    "Pueblo 3"
+  );
+
+  // One that left before orders knew whose they were.
+  await edit([
+    [
+      "UPDATE march SET trip=json_remove(trip,'$.bid.march') WHERE id=?",
+      [second.id],
+    ],
+  ]);
+  state = await ask(0, back(second.id));
+  assert.equal(find(two).word, undefined);
+  assert.equal(find(one).word.to, "Pueblo 3");
+
+  // Too late: the army has the order, or is about to.
+  const [third] = bearers();
+  const { arrive, depart } = third;
+  const by = Math.ceil((arrive + depart) / 2 - Date.now());
+  await edit([
+    [
+      `UPDATE march SET depart=depart-?1, arrive=arrive-?1,
+       trip=iif(json_extract(trip,'$.word') IS NULL, trip, json_set(trip,'$.word.at',json_extract(trip,'$.word.at')-?1))`,
+      [by],
+    ],
+  ]);
+  await ask(0, back(third.id), "Ya está volviendo");
+  state = await wait(0, (s) => !s.marches.find((m) => m.id === one)?.word);
+  assert.deepEqual([find(one).x, find(one).y], other, "they were told");
+});
+
+test("Calling back the bearer of an order to nobody does no harm", async (t) => {
+  const [a, b] = row(0, 24);
+  const { ask, edit } = await open(t, {
+    factions: [2, 3],
+    haste: 4,
+    riders: 2,
+    rows: [town(1, 0, a), town(2, 1, b)],
+  });
+  await edit([
+    "DELETE FROM known",
+    "UPDATE player SET shield=0",
+    [
+      "INSERT INTO known (owner,data) VALUES ('persona-0',?)",
+      [
+        JSON.stringify({
+          news: [],
+          posts: {},
+          towns: Object.fromEntries(
+            [b, [b[0], b[1] + 5]].map(([x, y], n) => [
+              `${x},${y}`,
+              {
+                at: Date.now(),
+                what: [n + 2, x, y, 0, 3, "Un pueblo", "Persona1", 12, 0],
+              },
+            ])
+          ),
+        }),
+      ],
+    ],
+  ]);
+  let state = await ask(0, {
+    demas: true,
+    hero: false,
+    kind: "ataque",
+    op: "marchar",
+    play: false,
+    town: 1,
+    troops: [10, 0, 0],
+    x: b[0],
+    y: b[1],
+  });
+  const [army] = state.marches;
+  await edit([ALONG]);
+  state = await ask(0, {
+    march: army.id,
+    op: "desviar",
+    x: b[0],
+    y: b[1] + 5,
+  });
+  const bearer = state.marches.find((m) => m.orden);
+  // They were called back in the meantime, so nobody waits for the order.
+  await ask(0, { march: army.id, op: "volver" });
+  state = await ask(0, { march: bearer.id, op: "volver" });
+  assert.deepEqual(state.marches.map((m) => m.kind).sort(), [
+    "chasqui",
+    "vuelta",
+  ]);
+  assert.ok(state.marches.every((m) => !(m.word || m.orden)));
+  assert.equal(state.riders, 1, "he is still on his way home");
+});
+
 test("Whoever leaves is forgotten by everybody", async (t) => {
   const [a, b] = row(0, 14);
   const { look, raw } = await open(t, {
@@ -639,6 +807,18 @@ test("Only from a mangrullo can an army be counted", async (t) => {
     [25, 25]
   );
   assert.deepEqual([state.threats[0].size, state.alarms[0].size], [25, null]);
+  // Where there are no soldiers there is no number.
+  await edit(["UPDATE town SET riders=1 WHERE id=2"]);
+  await edit([
+    [
+      `INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip)
+       SELECT owner,'chasqui',origin,x,y,fx,fy,'[0,0,0,0]',0,loot,'',0,depart,arrive,json_object('route',json_extract(trip,'$.route')) FROM march LIMIT 1`,
+      [],
+    ],
+  ]);
+  const crowd = (await look(0)).map.armies;
+  assert.deepEqual(crowd.map((m) => m[8]).sort(), [25, 25, null]);
+  await edit(["DELETE FROM march WHERE kind='chasqui'"]);
   // And the one on the map counts those who go after it.
   await edit([
     "UPDATE town SET levels='[3,1,1,1,1,0,0,0,0,3]' WHERE id=1",

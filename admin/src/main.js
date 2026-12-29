@@ -8,6 +8,7 @@ import { clock, fmt, safe } from "./graficos.js";
 import { playersPage, rankingTable, sheetPage } from "./jugadores.js";
 import { funnelPage, growthPage, healthPage, originsPage } from "./metricas.js";
 import { worldPage } from "./mundo.js";
+import { notesPage } from "./recados.js";
 
 // For whoever runs the game. The page itself holds nothing private: every
 // number comes from the server, which only answers to the staff.
@@ -18,6 +19,7 @@ const page = document.querySelector("#page"),
 const PARTS = [
   ["now", "Ahora", ""],
   ["reports", "", "Denuncias"],
+  ["notes", "Mensajes", ""],
   ["growth", "Cómo viene", ""],
   ["funnel", "Nuevos", ""],
   ["players", "Jugadores", ""],
@@ -81,7 +83,9 @@ async function open() {
   const part = (id) => page.querySelector("#" + id),
     status = page.querySelector("[role=status]"),
     foot = page.querySelector("footer"),
-    [again, copy, reports] = ["again", "copy", "reports"].map(part),
+    [again, copy, reports, notes] = ["again", "copy", "reports", "notes"].map(
+      part,
+    ),
     view = { span: 7, sort: "days", up: false, q: "", all: false, who: "" };
   let quick, slow, people, more;
   const call = (action, body) =>
@@ -126,10 +130,19 @@ async function open() {
     if (data)
       draw(reports, data.reports.length ? reportsPage(data.reports) : "");
   }
+  async function letters(seenNotes) {
+    draw(
+      notes,
+      notesPage(
+        (await ask("recados", { name: session.user, seenNotes })).notes,
+      ),
+    );
+  }
   async function count(fresh = false) {
     clearTimeout(slow);
     again.disabled = true;
     complaints();
+    letters().catch((err) => (status.textContent = err.message));
     try {
       const m = await call("metricas", { fresh });
       for (const [id, write] of [
@@ -227,6 +240,17 @@ async function open() {
     }
   });
 
+  notes.onclick = async (e) => {
+    const b = e.target.closest("[data-read]");
+    if (!b) return;
+    b.disabled = true;
+    try {
+      await letters([Number(b.dataset.read)]);
+    } catch (err) {
+      status.textContent = err.message;
+      b.disabled = false;
+    }
+  };
   reports.onclick = async (e) => {
     const b = e.target.closest("[data-act]");
     if (!b) return;

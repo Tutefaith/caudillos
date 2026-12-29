@@ -25,6 +25,7 @@ import {
 } from "../../reglas/negocios.js";
 import type { Report } from "../../reglas/partes.js";
 import { type Plea, SOLDIERS, SUPPORT, Support } from "./apoyo";
+import { amongKin, HOMELAND } from "./arraigo";
 import {
   type Army,
   army,
@@ -142,7 +143,15 @@ import {
   type Troops,
   withMore,
 } from "./motor";
-import { elective, levyAge, MAIN, type Realm, seasons, turnOf } from "./mundos";
+import {
+  elective,
+  gathers,
+  levyAge,
+  MAIN,
+  type Realm,
+  seasons,
+  turnOf,
+} from "./mundos";
 import {
   beside,
   cellOf,
@@ -464,6 +473,12 @@ type Errand =
   | "venta"
   | "veta"
   | "vuelta";
+/** The order that a chasqui takes: which army it is for, and where it has to go. */
+interface Bid {
+  march?: number;
+  x: number;
+  y: number;
+}
 interface March {
   arrive: number;
   depart: number;
@@ -489,7 +504,7 @@ interface March {
     /** One of the loads that leave again and again. Nobody is told of each. */
     auto?: boolean;
     /** Where the army that a chasqui is after has to go. Only to tell it. */
-    bid?: { x: number; y: number };
+    bid?: Bid;
     /** What some chasquis are going to do in a town, and when they get there. */
     aim?: Aim & { at: number };
     /** What they saw. It is only told once they are back. */
@@ -3005,13 +3020,7 @@ export class Mundo {
       refuse("Ya tenés un asentamiento.");
     }
     const name = readName(order.name);
-    const [x, y] =
-      order.junto === true
-        ? (this.beside(host) ??
-          refuse(
-            "Ya no queda lugar cerca de quien te invitó. Elegí una provincia."
-          ))
-        : this.placeIn(order.province, order.vecina);
+    const [x, y] = this.firstPlace(player, order, now, host);
     const { id } = this.found(player.id, name, x, y, { first: true, now });
     this.report(player.id, now, { kind: "llegada", place: name, troops: BAND });
     this.storeHero({
@@ -3020,6 +3029,54 @@ export class Mundo {
       home: id,
       shield: now + Math.round(SHIELD / this.haste),
     });
+  }
+
+  /** Next to their friend, close to their faction or in the province that they
+   * chose, as they asked. */
+  private firstPlace(
+    player: Player,
+    order: Record<string, unknown>,
+    now: number,
+    host?: string
+  ): [number, number] {
+    if (order.junto === true) {
+      return (
+        this.beside(host) ??
+        refuse(
+          "Ya no queda lugar cerca de quien te invitó. Elegí una provincia."
+        )
+      );
+    }
+    return order.cerca === true && this.realm && gathers(this.realm)
+      ? this.amongKin(player.leader.faction, now)
+      : this.placeIn(order.province, order.vecina);
+  }
+
+  /** Close to those of a faction who still play. */
+  private amongKin(faction: number, now: number): [number, number] {
+    const taken = this.occupied();
+    const towns = this.rows<{
+      faction: number;
+      home: number;
+      x: number;
+      y: number;
+    }>(
+      `SELECT t.x, t.y, json_extract(p.leader,'$.faction') AS faction,
+         p.home=t.id AND (p.shield>?1 OR COALESCE(f.seen,0)>?2) AS home
+       FROM town t JOIN player p ON p.id=t.owner LEFT JOIN fate f ON f.owner=t.owner ORDER BY t.id`,
+      now,
+      now - AWAY / this.rush
+    ).map((t) => ({ ...t, home: t.home === 1 }));
+    const land = HOMELAND[faction] ?? 1;
+    const spot = amongKin(
+      meadows().filter(({ x, y }) => !taken(x, y)),
+      towns,
+      faction,
+      { x: rule(22, land, 0), y: rule(22, land, 1) }
+    );
+    return spot
+      ? [spot.x, spot.y]
+      : refuse("No queda lugar para otro pueblo en todo el país.");
   }
 
   /** Where the caudillo of whoever invited them lives. */
@@ -3741,7 +3798,7 @@ export class Mundo {
     now: number,
     back?: {
       aim?: Aim;
-      bid?: { x: number; y: number };
+      bid?: Bid;
       lasts: number;
       mail?: boolean;
       route: Route;
@@ -4405,8 +4462,8 @@ export class Mundo {
         owner?.leader.faction ?? -1,
         Number(onWheels(march)),
         owner?.user ?? (march.name || alias(march.owner)),
-        // Only from a mangrullo can they be counted.
-        sees(lookouts, x, y)
+        // Only from a mangrullo can they be counted, if there are soldiers.
+        sees(lookouts, x, y) && march.kind !== "chasqui"
           ? marchers(march) +
             travellers(march.trip.camp) +
             headcount(march.trip.crew ?? [])
@@ -5460,11 +5517,7 @@ export class Mundo {
     { x, y }: { x: number; y: number },
     mail: boolean,
     now: number,
-    {
-      aim,
-      bid,
-      count = 1,
-    }: { aim?: Aim; bid?: { x: number; y: number }; count?: number } = {}
+    { aim, bid, count = 1 }: { aim?: Aim; bid?: Bid; count?: number } = {}
   ) {
     const { cost, route } = travel([town.x, town.y], [x, y]);
     this.depart(
@@ -5636,7 +5689,9 @@ export class Mundo {
           : "No les alcanza la comida para ir hasta ahí y volver."
       );
     }
-    this.gallopTo(player, town, spot, false, now, { bid: { x, y } });
+    this.gallopTo(player, town, spot, false, now, {
+      bid: { march: march.id, x, y },
+    });
     const trip = { ...march.trip, word: { at: spot.at, x, y } };
     this.sql.exec(
       "UPDATE march SET trip=? WHERE id=?",
@@ -5724,7 +5779,11 @@ export class Mundo {
 
   /** A chasqui is called back, or stops doing his run. */
   private whistle(march: March, now: number) {
-    const { arrive, depart, owner, trip } = march;
+    const { arrive, depart, fx, fy, owner, trip, x, y } = march;
+    // Whoever has an order may find the army still at the gates.
+    if (x === fx && y === fy && !trip.bid) {
+      refuse("Ya está volviendo.");
+    }
     if (now >= (arrive + depart) / 2) {
       if (!trip.mail) {
         refuse("Ya está volviendo.");
@@ -5742,6 +5801,9 @@ export class Mundo {
     if (trip.aim) {
       this.glances.undo(owner, trip.aim.who);
     }
+    if (trip.bid) {
+      this.revoke(march, trip.bid);
+    }
     this.recount(march, now);
     this.untrack(march.id);
     if (now <= depart) {
@@ -5753,6 +5815,28 @@ export class Mundo {
       route: backwards(march, now),
     });
     this.unload(owner, march.id, now, next);
+  }
+
+  /** An order goes back with whoever was taking it. An army waits for one at
+   * most, so it is that one. */
+  private revoke({ arrive, depart, owner }: March, { march, x, y }: Bid) {
+    // The first ones did not say whose they were: he gets there just in time.
+    const off = ({ trip: { word } }: March) =>
+      Math.abs((word?.at ?? 0) - (arrive + depart) / 2);
+    const army = march
+      ? this.marches().get(march)
+      : this.marchesOf(owner)
+          .filter(({ trip: { word } }) => word?.x === x && word.y === y)
+          .sort((a, b) => off(a) - off(b))[0];
+    if (!army?.trip.word) {
+      return;
+    }
+    this.sql.exec(
+      "UPDATE march SET trip=? WHERE id=?",
+      JSON.stringify({ ...army.trip, word: undefined }),
+      army.id
+    );
+    this.track(army.id);
   }
 
   // Mangrullos ----------------------------------------------------------------
@@ -11145,7 +11229,8 @@ export class Mundo {
         mira: (trip.aim ?? trip.picture)?.manner,
         // The order that one of them takes to an army.
         orden: trip.bid && {
-          ...trip.bid,
+          x: trip.bid.x,
+          y: trip.bid.y,
           to: label(trip.bid.x, trip.bid.y),
         },
         // Animals that somebody sends or sells.

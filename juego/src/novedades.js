@@ -8,6 +8,28 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-60",
+    title: "Escribile al equipo",
+    items: [
+      {
+        title: "Una idea o un error, desde la charla",
+        text: "En la charla, tocá la lamparita de arriba, elegí si es una idea o un error y contalo en pocas palabras. No hace falta Discord. Antes de mandar te dice qué se envía: tu texto y el nombre de tu caudillo y, si es un error, también la versión del juego, tu navegador y si usás un celular. Lo lee solo el equipo, no se publica, y podés mandar hasta cinco por día.",
+        poster: AT + "2026-12-29-60-equipo.jpg",
+        alt: "La página Mandar al equipo, dentro de la charla. Está elegida Una idea y hay un mensaje escrito. Abajo dice qué se manda y quién lo lee, y está el botón Mandar.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-59",
+    title: "Si el chasqui vuelve, la orden también",
+    items: [
+      {
+        title: "Arrepentirse a tiempo",
+        text: "Cuando un chasqui lleva a tu tropa la orden de cambiar de rumbo, ahora podés cancelarla: tocá Que vuelva antes de que llegue y la tropa sigue adonde iba. Antes el chasqui volvía, pero la orden corría igual. Si ya se las llevó, el cambio queda hecho. El chasqui tarda en volver lo mismo que llevaba andado. La idea salió del Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-58",
     title: "Cada edificio pide lo suyo",
     items: [
