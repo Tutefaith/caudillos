@@ -5056,6 +5056,18 @@ body:not(.reign) #taller {
 }
 .works .tile {
   flex: none;
+  width: 28px;
+  height: 28px;
+}
+.spies legend {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+.spies legend small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--apagado);
 }
 .works b {
   margin-left: auto;

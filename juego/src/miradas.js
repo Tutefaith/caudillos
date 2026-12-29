@@ -95,16 +95,16 @@ export function glances(on) {
       seen = last(x, y),
       n = count(way);
     return `<p>Mira con disimulo: qué edificios hay, sin el nivel, y cuánta tropa.</p>
-      <fieldset class="stance spies"><legend>Cuántos van</legend>${DETAIL.slice(
+      <fieldset class="stance spies"><legend>Cuántos van <small>Los descubren</small></legend>${DETAIL.slice(
         0,
         rule(441, 0),
       )
         .map(
           (detail, i) =>
-            `<label><input type="radio" name="cuantos" value="${i + 1}" ${n === i + 1 ? "checked" : ""}><span>${i + 1}<small>Cuenta${i ? "n" : ""} la tropa ${detail}</small></span><b>${percent(odds(rule, i + 1, seen))}</b></label>`,
+            `<label><input type="radio" name="cuantos" value="${i + 1}" ${n === i + 1 ? "checked" : ""}><span>${["Uno", "Dos", "Tres"][i]}<small>Cuenta${i ? "n" : ""} la tropa ${detail}</small></span><b>${percent(odds(rule, i + 1, seen))}</b></label>`,
         )
         .join("")}</fieldset>
-      <p class="why">El porcentaje es la chance de que lo descubran${seen ? `, según lo que viste ${ago(on.now() - seen.when)}` : ""}. Sube con el mangrullo y la guardia. Si pasa, ${safe(user)} sabe que fuiste vos y no averiguás nada.</p>`;
+      <p class="why">${seen ? `Según lo que viste ${ago(on.now() - seen.when)}. ` : ""}La chance sube con su mangrullo y su guardia. Si los descubren, ${safe(user)} sabe que fuiste vos y no averiguás nada.</p>`;
   }
 
   const WHY = {

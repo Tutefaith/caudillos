@@ -5342,7 +5342,8 @@ export class Mundo {
       host && guest && place?.owner === host.id
         ? this.peek(march, aim, this.settle(place, now), host, guest, now)
         : { why: "nadie" };
-    const label = this.gazetteer(guest, [], now).label(x, y);
+    const near = this.townsOf(march.owner);
+    const label = this.gazetteer(guest, near, now).label(x, y);
     march.trip = {
       ...trip,
       picture: {

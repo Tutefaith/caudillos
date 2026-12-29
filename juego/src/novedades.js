@@ -8,6 +8,30 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-44",
+    title: "Chasquis que miran pueblos",
+    items: [
+      {
+        title: "Espiar a un enemigo",
+        text: "Mandá de uno a tres chasquis a un pueblo ajeno. Miran con disimulo y te traen qué edificios hay, sin el nivel, y una idea de cuánta tropa. Más chasquis cuentan mejor, pero se notan más. La chance de que los descubran se ve antes de mandarlos: sube con su mangrullo y su guardia. Si pasa, el dueño sabe que fuiste vos. La idea salió del Discord.",
+        video: AT + "2026-12-29-44-espiar.mp4",
+        poster: AT + "2026-12-29-44-espiar.jpg",
+        alt: "En el mapa, el panel de Los Talas muestra lo que ya se espió: unos 40 a 60 soldados y sus edificios. Se elige mandar dos chasquis y salen por el camino.",
+      },
+      {
+        title: "Visitar a un aliado",
+        text: "Un chasqui también puede ir de visita y contarte los edificios de un amigo con su nivel. Cada uno decide quién lo visita, desde la posta: los de su facción pueden, salvo que diga que no. Nadie ve tu tropa ni tus recursos, y te enterás de cada visita.",
+        video: AT + "2026-12-29-44-visitar.mp4",
+        poster: AT + "2026-12-29-44-visitar.jpg",
+        alt: "En Partes, la visita a La Aguada muestra cada edificio con su nivel. Después se abre el mapa en ese lugar.",
+      },
+      {
+        title: "Es una foto de ese momento",
+        text: "Lo que averiguan queda en Partes con su hora, solo para vos, y no se actualiza. A quien recién empieza no se lo puede espiar, y al mismo caudillo se le puede mandar una vez cada 6 horas.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-43",
     title: "Cada obra sin lo que da",
     items: [

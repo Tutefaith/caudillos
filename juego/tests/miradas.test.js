@@ -111,7 +111,7 @@ test("El panel muestra lo último que se vio, con su fecha", () => {
   assert.match(on.memory(5, 6), /unos 40 a 60/);
   assert.equal(on.memory(5, 7), "");
   const text = on.plan("espiar", { user: "Ceferina", x: 5, y: 6 });
-  assert.match(text, /según lo que viste/);
+  assert.match(text, /Según lo que viste hace 1 hora/);
   assert.match(on.objection("espiar", "Ceferina", 0), /0 chasquis/);
   const waiting = board({
     visitas: { espera: [["Ceferina", NOW + 5]], invitan: [] },
