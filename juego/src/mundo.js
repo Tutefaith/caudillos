@@ -2108,16 +2108,20 @@ export function realm({
         <button class="go" data-fight="${b.id}">${b.live ? "Entrar a la batalla" : "Dirigir la batalla"}</button>
         ${b.live || !b.play ? "" : `<button class="quiet" data-skip="${b.id}">Que se resuelva sola</button>`}</div></section>`);
     }
+    const howMany = (size) =>
+      size === null
+        ? "Con un mangrullo sabrías cuántos son."
+        : plural(size, "hombre", "hombres") + ".";
     for (const m of state.threats) {
       const target = state.towns.find((o) => o.id === m.town);
       out.push(`<section class="alarm">${icon(Shield, 18)}<div><h3>${m.price ? the(m.user) : safe(m.user)} ${m.price && gang(m.user) ? "marchan" : "marcha"} hacia ${safe(target.name)}</h3>
-        ${m.nation ? folk.warned(m, target) : `<small>${m.unseen ? "No sabés de dónde vienen. " : ""}${m.size === null ? "Con un mangrullo sabrías cuántos son." : plural(m.size, "hombre", "hombres") + "."} Llega en ${clockTag(m.arrive)}</small>`}
+        ${m.nation ? folk.warned(m, target) : `<small>${m.unseen ? "No sabés de dónde vienen. " : ""}${howMany(m.size)} Llega en ${clockTag(m.arrive)}</small>`}
         ${stanceSwitch("march", m.id, m.play, "La defiendo yo")}
         ${m.price ? `<div class="offer"><small>${gang(m.user) ? "Si les pagás, no atacan." : "Con raciones y plata se vuelven, como en los tratados de frontera."}</small>${priceTag(target, m.price)}<button class="go" data-parley="${m.id}" data-town="${m.town}">${gang(m.user) ? "Pagar para que se vayan" : "Parlamentar"}</button></div>` : ""}</div></section>`);
     }
     for (const m of state.alarms ?? [])
       out.push(`<section class="alarm">${icon(Shield, 18)}<div><h3>${safe(m.user)} marcha hacia ${safe(m.place)}</h3>
-        <small>${plural(m.size, "hombre", "hombres")}. Llega en ${clockTag(m.arrive)}</small>
+        <small>${howMany(m.size)} Llega en ${clockTag(m.arrive)}</small>
         ${stanceSwitch("march", m.id, m.play, "La defiendo yo")}
         <button class="quiet" data-post="${m.x},${m.y}">Ver en el mapa</button></div></section>`);
     for (const m of state.robos ?? []) out.push(folk.robbery(m));

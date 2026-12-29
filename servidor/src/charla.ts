@@ -23,8 +23,10 @@ const LETTERS = 40;
 const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
 const KEEP = 30 * DAY;
-/** So many different people hide a message until somebody looks at it. */
+/** So many different people hide a message until somebody looks at it. Only
+ * those with a town and some days in the game count for this. */
 const ENOUGH = 3;
+const KNOWN = 3 * DAY;
 const TABS = 4;
 const WHY = new Set(["insultos", "spam", "otro"]);
 /** What a reaction can be. Each page draws them its own way. */
@@ -99,6 +101,8 @@ const COLUMNS = [
   ["person", "teams", "INTEGER NOT NULL DEFAULT 0"],
   // The name the group had when it was reported.
   ["report", "place", "TEXT NOT NULL DEFAULT ''"],
+  // Whether it counts to hide what was said. The staff reads them all.
+  ["report", "counts", "INTEGER NOT NULL DEFAULT 1"],
 ];
 /** Creates what is missing and keeps everything that was said. */
 export function prepare(sql: Pick<SqlStorage, "exec">) {
@@ -125,15 +129,21 @@ export interface Guest {
   /** The world they come from and its season, or nothing if it is the first of
    * the first. */
   at?: string;
+  /** When their account was made. */
+  born?: number;
   /** How many friends they brought to the game. */
   brought?: number;
   caudillo: { faction: number; first: string; last: string };
   id: string;
+  /** Whether they have a town there. */
+  settled?: boolean;
   user: string;
 }
 interface Person {
   /** The world on screen: "" is the first one. */
   at: string;
+  /** When their account was made. */
+  born: number;
   /** How many friends they brought to the game. */
   brought: number;
   /** Their side in that world. */
@@ -144,6 +154,8 @@ interface Person {
   /** Whether others may name them with @ in the world. */
   mentions: number;
   name: string;
+  /** Whether they have a town there, which opens the room of their faction. */
+  settled: boolean;
   /** Whether they were ever in a group or invited to one. */
   teams: number;
   user: string;
@@ -234,13 +246,15 @@ const pair = (a: string, b: string) => `d:${[a, b].sort().join(":")}`;
 const worldRoom = ({ at }: Person) => (at ? `mundo@${at}` : "mundo");
 const factionRoom = ({ at, faction }: Person) =>
   at ? `f:${faction}@${at}` : `f:${faction}`;
-/** The faction of somebody in the world on their screen. */
-const sideOf = ({ at, faction }: Person) => `${faction}@${at}`;
+/** The faction of somebody in the world on their screen. Until they have a town
+ * they belong to none: they could still pick any. */
+const sideOf = ({ at, faction, settled }: Person) =>
+  `${settled ? faction : "-"}@${at}`;
 const isWorld = (room: string) => room.startsWith("mundo");
 /** Groups are not here: who is in each is in its table. */
 const inside = (room: string, person: Person) =>
   (room === worldRoom(person) && person.world !== 0) ||
-  room === factionRoom(person) ||
+  (room === factionRoom(person) && person.settled) ||
   (room.startsWith("d:") && room.slice(2).split(":").includes(person.id));
 
 /** The names written with @, without repeating. */
@@ -261,9 +275,11 @@ const sideIn = (at: string) =>
 const seat = (socket: WebSocket): Person =>
   ({
     at: "",
+    born: Date.now(),
     brought: 0,
     letters: "todos",
     mentions: 1,
+    settled: false,
     teams: 0,
     world: 1,
     ...(socket.deserializeAttachment() as Partial<Person>),
@@ -318,6 +334,11 @@ export class Charla {
       case "/limpiar":
         this.sweep(body.now);
         return Response.json({});
+      case "/mudar":
+        for (const socket of this.ctx.getWebSockets(body.id)) {
+          this.shut(socket);
+        }
+        return Response.json({});
       case "/olvidar":
         this.forget(body.id);
         return Response.json({});
@@ -367,16 +388,18 @@ export class Charla {
   private enter(request: Request) {
     const {
       at = "",
+      born = Date.now(),
       brought = 0,
       caudillo,
       id,
+      settled = false,
       user,
     }: Guest = JSON.parse(
       decodeURIComponent(request.headers.get("x-seat") ?? "null")
     );
     const name = clean(`${caudillo.first} ${caudillo.last}`);
     const { faction } = caudillo;
-    const [row] = this.rows<Omit<Person, "at">>(
+    const [row] = this.rows<Omit<Person, "at" | "born" | "settled">>(
       `INSERT INTO person (id,user,name,faction,brought) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(id) DO UPDATE SET user=?2, name=?3, brought=?5${at ? "" : ", faction=?4"} RETURNING *`,
       id,
       user,
@@ -392,7 +415,14 @@ export class Charla {
         faction
       );
     }
-    const person: Person = { ...row, at, faction };
+    const person: Person = { ...row, at, born, faction, settled };
+    for (const old of this.ctx.getWebSockets(id)) {
+      const before = seat(old);
+      const same = before.faction === faction && before.settled === settled;
+      if (before.at === at && !same) {
+        this.shut(old);
+      }
+    }
     for (const old of this.ctx.getWebSockets(id).slice(TABS - 1)) {
       old.close(1000, "Otra pestaña");
     }
@@ -411,7 +441,21 @@ export class Charla {
     socket.close(code === 1005 || code === 1006 ? 1000 : code);
   }
 
+  /** The page comes back on its own, as who they are now. */
+  private shut(socket: WebSocket) {
+    // Without a side, nothing more of theirs reaches it while it leaves.
+    socket.serializeAttachment({
+      ...seat(socket),
+      faction: -1,
+      settled: false,
+    });
+    socket.close(1000);
+  }
+
   webSocketMessage(socket: WebSocket, data: string | ArrayBuffer) {
+    if (socket.readyState !== 1) {
+      return;
+    }
     const person = seat(socket);
     try {
       const told = JSON.parse(String(data).slice(0, 4000)) as Told;
@@ -511,7 +555,11 @@ export class Charla {
         : refuse("No estás en Mundo. Podés volver desde Ajustes de la charla.");
     }
     if (room === "faccion") {
-      return factionRoom(person);
+      return person.settled
+        ? factionRoom(person)
+        : refuse(
+            "La charla de tu facción se abre cuando fundás tu primer pueblo."
+          );
     }
     if (typeof room === "string" && isTeam(room)) {
       return teamRoom(this.teamOf(person, room).id);
@@ -882,7 +930,7 @@ export class Charla {
     const start = String(text).toLowerCase();
     // The page already knows who is in a group. Who is connected, only this would
     // tell.
-    if (isTeam(String(room))) {
+    if (isTeam(String(room)) || (room === "faccion" && !person.settled)) {
       return;
     }
     if (!(START.test(start) && this.calm(`n:${person.id}`, 15))) {
@@ -1165,7 +1213,7 @@ export class Charla {
       ).map((r) => r.user),
       rooms: [
         ...(person.world ? [open(worldRoom(person))] : []),
-        open(factionRoom(person)),
+        ...(person.settled ? [open(factionRoom(person))] : []),
         ...circles.groups.map(({ room }) => ({
           ...open(room, this.since(teamIn(room), person.id)),
           other: this.facing(person, room),
@@ -1583,7 +1631,7 @@ export class Charla {
     }
   ) {
     this.sql.exec(
-      "INSERT OR IGNORE INTO report (message,reporter,author,why,at,text,room,before,place) VALUES (?,?,?,?,?,?,?,?,?)",
+      "INSERT OR IGNORE INTO report (message,reporter,author,why,at,text,room,before,place,counts) VALUES (?,?,?,?,?,?,?,?,?,?)",
       what.id,
       person.id,
       what.author,
@@ -1592,10 +1640,14 @@ export class Charla {
       what.text,
       what.room.slice(0, 1),
       what.before,
-      what.place
+      what.place,
+      Number(person.settled && Date.now() - person.born > KNOWN)
     );
     if (
-      this.count("FROM report WHERE message=? AND done=0", what.id) >= ENOUGH
+      this.count(
+        "FROM report WHERE message=? AND done=0 AND counts=1",
+        what.id
+      ) >= ENOUGH
     ) {
       this.hide(what.id);
     }

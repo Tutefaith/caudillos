@@ -17,9 +17,15 @@ const engine = () =>
     memory: WebAssembly.Memory;
   };
 
+let mark = "";
 /** The version a browser with this same engine says it has: accounts.js works
  * it out in the same way. */
 export async function version() {
+  // Kept as text: a promise belongs to the room that made it.
+  mark ||= await fingerprint();
+  return mark;
+}
+async function fingerprint() {
   const bytes = Uint8Array.from(atob(file.split(",")[1]), (c) =>
     c.charCodeAt(0)
   );
@@ -101,6 +107,11 @@ export function reckon(setup: number[]): Outcome {
     won: won > 0,
   };
 }
+/** How many turns go by between two times that a room is written down. */
+export const SAVE_EVERY = 50;
+/** The last turn that a room could have reached without being written again. */
+export const beforeSaving = (turn: number) =>
+  (Math.floor(turn / SAVE_EVERY) + 1) * SAVE_EVERY - 1;
 export const TAKE = 8;
 export const LEAVE = 9;
 export const SURRENDER = 7;

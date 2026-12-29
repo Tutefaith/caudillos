@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { harvest } from "./past.mjs";
-import { listen, origin, site } from "./site.mjs";
+import { listen, origin, site, version } from "./site.mjs";
 
 // One hour of these worlds lasts 0.3 seconds and what comes next is known.
 const HASTE = 12_000;
@@ -196,7 +196,6 @@ async function raids(t) {
   const [battle] = state.battles;
   assert.equal(battle.side, 1);
   assert.equal(battle.user, threat.user);
-  const version = "0123456789abcdef";
   const seat = listen(
     await mf.dispatchFetch(
       `${origin}/api/dominios/batalla?${new URLSearchParams({ id: battle.id, version })}`,

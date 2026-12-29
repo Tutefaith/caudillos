@@ -151,7 +151,7 @@ const room = (kept) => {
     },
     {}
   );
-  const enter = (team, player, theirs = "vieja", said = []) => {
+  const enter = (team, player, theirs, said = [], since = 0) => {
     let badge = null;
     const socket = {
       close: () => null,
@@ -166,7 +166,7 @@ const room = (kept) => {
     const seat = { fight: { id: "x", setup, sides: [] }, player, team };
     batalla.enter(
       socket,
-      new Request(`https://x/?version=${theirs}`, {
+      new Request(`https://x/?version=${theirs}&desde=${since}`, {
         headers: { "x-seat": encodeURIComponent(JSON.stringify(seat)) },
       })
     );
@@ -179,9 +179,10 @@ const room = (kept) => {
 };
 test("Tras un reinicio quien vuelve recupera el mando y nadie queda en alto el fuego", async () => {
   const kept = new Map();
+  const now = await version();
   const first = room(kept);
   await first.ready;
-  const send = first.enter(0, "ana");
+  const send = first.enter(0, "ana", now);
   first.batalla.tick();
   const { w } = first.batalla.field;
   assert.deepEqual([w[15], w[27]], [0, 1]);
@@ -204,7 +205,6 @@ test("Tras un reinicio quien vuelve recupera el mando y nadie queda en alto el f
   assert.equal(refused.length, 1);
   assert.equal(refused[0].t, "fin");
   assert.ok(refused[0].text.includes("Recargá la página"));
-  const now = await version();
   assert.equal(
     now,
     createHash("sha256")
@@ -220,4 +220,52 @@ test("Tras un reinicio quien vuelve recupera el mando y nadie queda en alto el f
   const { w: after } = again.batalla.field;
   assert.deepEqual([after[15], after[27]], [0, 1]);
   assert.ok(men({ w: after }, 0).every((i) => after[i + 12] === 1));
+});
+
+test("La sala corre con su motor, no con el que diga el primero que entra", async () => {
+  const { batalla, enter, ready } = room(new Map());
+  await ready;
+  const said = [];
+  enter(0, "ana", "f".repeat(16), said);
+  assert.deepEqual([said.length, said[0].t], [1, "fin"]);
+  assert.equal(batalla.room, undefined);
+  const welcome = [];
+  enter(1, "beto", await version(), welcome);
+  assert.equal(welcome[0].t, "inicio");
+});
+
+test("Nadie adelanta la batalla, y tras un reinicio solo vuelve lo que se perdió", async () => {
+  const kept = new Map();
+  const now = await version();
+  const first = room(kept);
+  await first.ready;
+  first.enter(0, "ana", now);
+  for (let n = 0; n < 60; n++) {
+    first.batalla.tick();
+  }
+  assert.equal(first.batalla.room.turn, 60);
+  const { field } = first.batalla;
+  const before = field.hash();
+  for (const since of [61, 100, 160, "Infinity"]) {
+    const welcome = [];
+    first.enter(1, "beto", now, welcome, since);
+    assert.deepEqual([welcome[0].t, welcome[0].turn], ["inicio", 60]);
+  }
+  assert.equal(first.batalla.room.turn, 60);
+  assert.equal(field.hash(), before);
+
+  // It was written down on turn 50, so the last ten empty turns are gone. Who
+  // saw them brings them back, and nobody can say there were more than 49.
+  const again = room(kept);
+  await again.ready;
+  assert.equal(again.batalla.room.turn, 50);
+  again.enter(1, "beto", now, [], 100);
+  assert.equal(again.batalla.room.turn, 50);
+  const welcome = [];
+  again.enter(0, "ana", now, welcome, 60);
+  assert.equal(welcome[0].turn, 60);
+  assert.equal(again.batalla.room.turn, 60);
+  assert.equal(again.batalla.field.hash(), before);
+  again.enter(1, "beto", now, [], 100);
+  assert.equal(again.batalla.room.turn, 60);
 });

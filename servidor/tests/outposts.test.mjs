@@ -385,3 +385,49 @@ test("Where an outpost can be and where nobody can settle", async (t) => {
     assert.equal(state.towns[0].troops[3], 1);
   }
 });
+
+test("What was in a chest goes back into it when there is no way home", async (t) => {
+  const { ask, edit, post, still, wait } = await open(t);
+  await edit(["UPDATE post SET chest='[100,0,30,40,0]' WHERE id=?", [post]]);
+  await ask(1, { op: "recaudar", post, town: 3 });
+  // Somebody closes the door of the town itself.
+  await edit([
+    "INSERT INTO post (owner,kind,x,y,name,town,troops,food,at,due,warned,refill,rules) VALUES ('persona-0',2,?,?,'El Cerrojo',1,'[10,0,0]',2000,?,?,0,0,?)",
+    [
+      lair[0] + 1,
+      lair[1],
+      Date.now(),
+      Date.now() + 3_600_000,
+      JSON.stringify({
+        faction: 2,
+        friends: [-1, -1],
+        named: {},
+        rest: [-1, -1],
+        since: 0,
+      }),
+    ],
+  ]);
+  const state = await wait(1, still);
+  assert.ok(state.reports.some((r) => r.kind === "cerrado"));
+  assert.deepEqual(state.posts[0].chest, [100, 0, 30, 40, 0]);
+});
+
+test("Nobody takes an outpost while its people are out fighting for it", async (t) => {
+  const { ask, edit, post, wait } = await open(t);
+  await edit(
+    ["UPDATE post SET troops='[0,0,0]' WHERE id=?", [post]],
+    [
+      "INSERT INTO battle (id,owner,origin,town,x,y,troops,hero,foeowner,foe,foehero,play,foeplay,until,since,post,trip) VALUES ('x','persona-0',1,0,?,?,'[5,0,0,0]',0,'persona-1','[10,0,0]',0,1,1,?,?,?,'{}')",
+      [...middle, Date.now() + 3_600_000, Date.now(), post],
+    ],
+    [
+      "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES ('persona-0','puesto',1,?,?,?,?,'[10,0,0,0]',0,'[500,0,0,0,0]','El Vivo',0,?,?,'{}')",
+      [...middle, ...from, Date.now(), Date.now() + 500],
+    ]
+  );
+  const state = await wait(0, (s) =>
+    s.reports.some((r) => r.kind === "ocupado")
+  );
+  assert.deepEqual(state.posts, []);
+  assert.equal((await ask(1, { op: "estado" })).posts[0].name, "La Tranca");
+});
