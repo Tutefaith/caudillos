@@ -128,7 +128,7 @@ async function treaties(t) {
   answer = await talk(RANQUELES, "obsequio");
   assert.ok(answer.data.error.includes("hace poco"));
 
-  answer = await talk(RANQUELES, "lanzas");
+  answer = await talk(RANQUELES, "auxiliares");
   assert.ok(answer.data.error.includes("tratado"));
   ({ data: state } = await talk(RANQUELES, "tratado"));
   const { until: end, value } = people(state, RANQUELES);
@@ -136,7 +136,7 @@ async function treaties(t) {
   assert.equal(value, start.value + rule(97, 0) + rule(97, 1));
   answer = await talk(RANQUELES, "tratado");
   assert.ok(answer.data.error.includes("sigue en pie"));
-  answer = await talk(RANQUELES, "lanzas");
+  answer = await talk(RANQUELES, "auxiliares");
   assert.ok(answer.data.error.includes("confían"));
 
   const hides = state.towns[0].res[4];
@@ -182,10 +182,12 @@ async function land(t) {
   ({ data: state } = await play(0, {
     nation: PAMPAS,
     op: "pueblo",
-    que: "lanzas",
+    que: "auxiliares",
     town: 1,
   }));
-  assert.equal(state.towns[0].troops[2], spears + rule(105, sum(LEVELS), 0));
+  // They stay with whoever called them, but are not their soldiers.
+  assert.equal(state.towns[0].troops[2], spears);
+  assert.equal(state.auxiliares.n, rule(105, sum(LEVELS), 0));
   // Friends with a treaty tell what they see around their camps.
   ({ data: state } = await play(0, { mapa: true, op: "estado" }));
   assert.ok(state.map.camps.some(([, nation]) => nation === PAMPAS));
@@ -204,6 +206,7 @@ async function land(t) {
   assert.equal(last(state, "agravio").nation, PAMPAS);
   assert.ok(people(state, PAMPAS).until <= state.now);
   assert.ok(people(state, PAMPAS).value < value - 40);
+  assert.equal(state.auxiliares, undefined);
 }
 
 async function raid(t) {

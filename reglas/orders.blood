@@ -49,7 +49,7 @@ pub fn issue(mut w: [f64], mut aux: [f64], team: f64, op: u32, count: u32, targe
     let kept: u64 = 0
     let asked = std.num.min(count.to_u64(),248u64)
     for n in 0..asked {
-        if owned(w,aux[IDS+n],team) {
+        if owned(w,aux[IDS+n],team) && !homebound(w,aux[IDS+n].to_u64()) {
             aux[IDS+kept] = aux[IDS+n]
             kept += 1
         }

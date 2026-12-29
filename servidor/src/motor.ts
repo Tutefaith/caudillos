@@ -23,11 +23,27 @@ const RIDING = 44;
 const RODE = 45;
 /** Level of the ditch and the palisade of the town. See reglas/zanja.blood. */
 const ENCLOSED = 46;
+/** Riders of an allied nation on each side, with how many left they turn back
+ * and how many are alive in the end. See reglas/auxiliares.blood. */
+const FRIENDS = 47;
+const HOLD = 49;
+const ALIVE = 51;
+/** Where the field keeps those of each side who already left it. */
+const PARTED = 8188;
+export interface Allied {
+  /** With how many of them left they turn back. */
+  hold: number;
+  /** How many there are, counted among the riders too. */
+  n: number;
+}
 /** Its place in a town. */
 export const MOAT = 33;
 /** What slot 11 of a soldier says of a neighbour and of a lancer who rides. */
 const LEVY = -1;
 const LIGHT = -2;
+/** And of a rider of an allied nation, who stays or who turns back. */
+const ALLIED = -3;
+const LEAVING = -4;
 
 type Call = (...values: number[]) => number;
 const engine = () =>
@@ -106,6 +122,9 @@ export type Order = [number, number[], number, number, number, number];
 export type Turn = [number, Order][];
 export type Troops = [number, number, number];
 export interface Outcome {
+  /** Riders of an allied nation still alive on each side, wherever they are.
+   * They are not counted among the troops. */
+  allied: [number, number];
   foe: Troops;
   foeHero: boolean;
   /** Guns of each side that still have who serves them. */
@@ -124,12 +143,15 @@ export interface Outcome {
 export function withMore(
   setup: number[],
   {
+    allied,
     guns: [ours, theirs],
     kits,
     militia,
     moat,
     riding,
   }: {
+    /** Of the attack and of the defence. */
+    allied: (Allied | undefined)[];
     guns: number[];
     kits: (Kit | undefined)[];
     militia: number;
@@ -146,6 +168,8 @@ export function withMore(
     [GUNS + 1, theirs],
     [RIDING, riding],
     [ENCLOSED, moat],
+    ...allied.map((some, side) => [FRIENDS + side, some?.n ?? 0]),
+    ...allied.map((some, side) => [HOLD + side, some?.hold ?? 0]),
   ].filter(([, n]) => n);
   if (!more.length) {
     return setup;
@@ -163,11 +187,12 @@ export function reckon(setup: number[]): Outcome {
   page ||= shared.memory.grow(Math.ceil((AUX * 8) / 65_536)) * 65_536;
   const aux = new Float64Array(shared.memory.buffer, page, AUX);
   // Most setups are shorter, and must not find what the last one left.
-  aux.fill(0, IDS, IDS + ENCLOSED + 1);
+  aux.fill(0, IDS, IDS + ALIVE + 2);
   aux.set(setup, IDS);
   shared.reckon(page, AUX, Math.random(), Math.random(), Math.random());
   const [won, l, f, j, hero, fl, ff, fj, foeHero] = aux.subarray(IDS + 24);
   return {
+    allied: [aux[IDS + ALIVE], aux[IDS + ALIVE + 1]],
     foe: [fl, ff, fj],
     foeHero: foeHero > 0,
     guns: [aux[IDS + SERVED], aux[IDS + SERVED + 1]],
@@ -313,9 +338,16 @@ export class Field {
     // Lancers on horseback are lancers again.
     const riding = this.marked(4, LIGHT);
     const left = count(0, hero);
+    const allied: [number, number] = [0, 0];
+    for (const side of [0, 1]) {
+      const here = this.marked(4, ALLIED, side) + this.marked(4, LEAVING, side);
+      (side ? foe : left)[2] -= here;
+      allied[side] = here + this.w[PARTED + side];
+    }
     left[0] += riding;
     left[2] -= riding;
     return {
+      allied,
       foe,
       foeHero,
       guns: [this.count(CANNON, 0), this.count(CANNON, 1)],
@@ -343,10 +375,14 @@ export class Field {
   }
 
   /** Soldiers of a kind who are not of the line, by what slot 11 says. */
-  private marked(kind: number, mark: number) {
+  private marked(kind: number, mark: number, team?: number) {
     let n = 0;
     for (let i = 32; i < this.w[0]; i += 24) {
-      n += Number(this.w[i] === kind && this.w[i + 11] === mark);
+      n += Number(
+        this.w[i] === kind &&
+          this.w[i + 11] === mark &&
+          (team === undefined || this.w[i + 1] === team)
+      );
     }
     return n;
   }

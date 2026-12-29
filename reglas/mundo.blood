@@ -479,6 +479,8 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
     for n in 0..2u64 { aux[IDS+SERVED+n] = 0.0 }
     let own = if won { 0u64 } else { 1u64 }
     aux[IDS+SERVED+own] = std.f64.floor(aux[IDS+GUNS+own]*(0.55+0.45*kept)+0.5)
+    accompany(mut aux,IDS+1,t+3,won)
+    accompany(mut aux,IDS+7,t+7,!won)
     aux[t] = if won { 1.0 } else { 0.0 }
     aux[t]
 }
@@ -598,6 +600,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 350 && op < 360 { return enlistment(op,a,b) }
     // The firewood of a town and the time of the year: see lena.blood.
     if op >= 380 && op < 390 { return firewood(op,a) }
+    // Riders that come with a treaty: see auxiliares.blood.
+    if op >= 400 && op < 410 { return retinue(op,a) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }
