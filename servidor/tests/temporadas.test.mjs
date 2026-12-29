@@ -334,6 +334,9 @@ test("A season ends, its world rests and everybody begins again in another", asy
   assert.equal((await ana.look()).caudillo.faction, 4);
   const mate = await leo.play({ faction: 4, op: "bando" }, 2);
   assert.equal(mate.faction, 4);
+  const [town] = (await ana.play({ ...found, name: "Nuevo" }, 2)).towns;
+  assert.equal(town.name, "Nuevo");
+  await leo.play({ ...found, province: 8 }, 2);
   const [a, l] = [await ana.talk(), await leo.talk()];
   assert.deepEqual(
     a.hello.rooms.map((r) => [r.room, r.messages.length]),
@@ -347,14 +350,12 @@ test("A season ends, its world rests and everybody begins again in another", asy
   assert.deepEqual([message.text, message.faction], ["Plan de ahora", 4]);
   a.close();
   l.close();
-  const [town] = (await ana.play({ ...found, name: "Nuevo" }, 2)).towns;
-  assert.equal(town.name, "Nuevo");
   await ana.play({ faction: 1, op: "bando" }, 2, 409);
   // Editing them later with the side of the account does not get stuck either.
   await ana.lead({ faction: 3, first: "Eva" }, 2);
   assert.equal((await ana.play({ op: "estado" }, 2)).faction, 4);
   const { open } = await call("mundos", { name: "Leo_1" }, leo.cookie);
-  assert.deepEqual([open[0].season, open[0].people], [2, 1]);
+  assert.deepEqual([open[0].season, open[0].people], [2, 2]);
 
   // The one before is as it was left.
   const { tables } = await ask(FIRST, "respaldo");
