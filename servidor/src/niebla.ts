@@ -1,3 +1,4 @@
+import { looks } from "../../reglas/tamanos.js";
 import { closest, type Route } from "./camino";
 import type { Fee } from "./peaje";
 
@@ -63,7 +64,24 @@ export interface Memory extends Sightings {
 /** Eyes: a column, a row and how many cells around are seen from there. */
 export type Eye = [x: number, y: number, far: number];
 
+/** One place that turned out not to be as a caudillo remembered it. */
+export interface Finding {
+  /** The city it is, or 0. */
+  city?: number;
+  faction?: number;
+  how: "achico" | "crecio" | "falta" | "mudado" | "nuevo" | "otro";
+  /** The camp or the mission, or which kind of post it is. */
+  id?: number;
+  name?: string;
+  user?: string;
+  what: "mision" | "puesto" | "pueblo" | "toldos";
+  x: number;
+  y: number;
+}
+
 const MOST = 500;
+/** What is told first when there is too much of it. */
+const FIRST: Finding["how"][] = ["otro", "nuevo", "falta"];
 /** Where the size of a place is. */
 const SIZE = 7;
 export const nothingKnown = (): Memory => ({ news: [], posts: {}, towns: {} });
@@ -210,4 +228,110 @@ export function worthTelling(
       );
     })
   );
+}
+
+const pueblo = (
+  { what: [, x, y, city, faction, name, user, size] }: Seen<Place>,
+  before: Seen<Place> | undefined
+): Finding | undefined => {
+  const found = { city, faction, name, user, what: "pueblo" as const, x, y };
+  if (!before) {
+    return { ...found, how: "nuevo" };
+  }
+  if (before.what[6] !== user) {
+    return { ...found, how: "otro" };
+  }
+  // Only what can be told by looking at the map.
+  const grown = looks(size) - looks(before.what[SIZE]);
+  return grown ? { ...found, how: grown > 0 ? "crecio" : "achico" } : undefined;
+};
+const puesto = (
+  { what: [, id, x, y, faction, name, user] }: Seen<Watch>,
+  before: Seen<Watch> | undefined
+): Finding | undefined =>
+  before && before.what[1] === id && before.what[6] === user
+    ? undefined
+    : {
+        faction,
+        how: before ? "otro" : "nuevo",
+        id,
+        name,
+        user,
+        what: "puesto",
+        x,
+        y,
+      };
+
+interface Mission {
+  id: number;
+  x: number;
+  y: number;
+}
+/** What some news change in what a caudillo knows, place by place. It has to be
+ * asked before they are heard. Whatever is in sight from home is no news, and
+ * `far` is how much a camp has to move. `missions` are all there are. */
+export function findings(
+  mind: Memory,
+  news: News[],
+  eyes: Eye[],
+  { far, missions }: { far: number; missions: Mission[] }
+): Finding[] {
+  if (!news.length) {
+    return [];
+  }
+  const after: Memory = {
+    ...mind,
+    news: news.map((n) => ({ ...n, heard: 0 })),
+    posts: { ...mind.posts },
+    towns: { ...mind.towns },
+  };
+  hear(after, 0);
+  const cells = new Set(
+    news.flatMap((n) => [
+      ...Object.keys(n.towns),
+      ...Object.keys(n.posts),
+      ...n.gone,
+    ])
+  );
+  const places = [...cells].flatMap((cell): Finding[] => {
+    const [x, y] = cell.split(",").map(Number);
+    if (sees(eyes, x, y)) {
+      return [];
+    }
+    const [town, post] = [after.towns[cell], after.posts[cell]];
+    if (town || post) {
+      const found = town
+        ? pueblo(town, mind.towns[cell])
+        : puesto(post, mind.posts[cell]);
+      return found ? [found] : [];
+    }
+    const [old, left] = [mind.towns[cell]?.what, mind.posts[cell]?.what];
+    if (old) {
+      return [{ how: "falta", name: old[5], what: "pueblo", x, y }];
+    }
+    return left
+      ? [{ how: "falta", id: left[1], name: left[5], what: "puesto", x, y }]
+      : [];
+  });
+  const camps = Object.entries(after.camps ?? {}).flatMap(
+    ([id, camp]): Finding[] => {
+      const last = mind.camps?.[id];
+      const moved = last && Math.hypot(last.x - camp.x, last.y - camp.y) > far;
+      const [x, y] = [Math.round(camp.x), Math.round(camp.y)];
+      return sees(eyes, camp.x, camp.y) || (last && !moved)
+        ? []
+        : [{ how: last ? "mudado" : "nuevo", id: +id, what: "toldos", x, y }];
+    }
+  );
+  const chapels = missions
+    .filter(
+      ({ id, x, y }) =>
+        after.missions?.includes(id) &&
+        !(mind.missions?.includes(id) || sees(eyes, x, y))
+    )
+    .map(
+      ({ id, x, y }): Finding => ({ how: "nuevo", id, what: "mision", x, y })
+    );
+  const rank = ({ how }: Finding) => (FIRST.indexOf(how) + 4) % 4;
+  return [...places, ...chapels, ...camps].sort((a, b) => rank(a) - rank(b));
 }

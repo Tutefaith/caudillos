@@ -116,6 +116,7 @@ import {
 import { reports } from "./partes.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { glances } from "./miradas.js";
+import { findings } from "./hallazgos.js";
 import { ends, isOver, manned, mines, pending } from "./minas.js";
 import { CAMP, veins } from "./vetas.js";
 import { church, SAID } from "./iglesia.js";
@@ -785,6 +786,14 @@ export function realm({
     tile,
     works: WORKS,
   });
+  const saddlebag = findings({
+    get rule() {
+      return rule;
+    },
+    plural,
+    side: (faction) => civs[faction]?.[0] ?? "sin facción",
+    tile,
+  });
   const camp = outposts({
     glances: sly,
     get rule() {
@@ -1282,6 +1291,7 @@ export function realm({
       home,
       pits,
       sly,
+      saddlebag,
       allies,
       mounted,
       folk,
@@ -4048,6 +4058,7 @@ export function realm({
       return (
         lodes.detail(r) ||
         sly.detail(r) ||
+        saddlebag.detail(r) ||
         settling.detail(r) ||
         home.detail(r, state.towns) ||
         pits.detail(r, state.towns) ||

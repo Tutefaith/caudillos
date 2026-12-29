@@ -147,6 +147,8 @@ import {
   beside,
   cellOf,
   type Eye,
+  type Finding,
+  findings,
   hear,
   learn,
   learnMissions,
@@ -293,6 +295,9 @@ const PARK = 19;
 const RIDER = 6;
 /** Whatever is seen within this time travels together. */
 const BUNCH = 10 * 60_000;
+/** Places that a chasqui tells about when he is back, and how many of those
+ * reports are kept: they must not push out the ones of the battles. */
+const FOUND = 8;
 const HOME = 0;
 const STORE = 5;
 const HOUSES = 6;
@@ -5476,9 +5481,65 @@ export class Mundo {
     );
   }
 
+  /** What a chasqui saw that nobody at home knew. Those who went to a town of
+   * somebody else have a report about it, and those who left on their own only
+   * change the map. */
+  private findings(march: March, now: number): Finding[] {
+    const { aim, picture } = march.trip;
+    if (march.kind !== "chasqui" || aim || picture) {
+      return [];
+    }
+    const mind = this.mind(march.owner, now);
+    return findings(
+      mind,
+      mind.news.filter((n) => n.with === march.id),
+      this.eyes(march.owner),
+      { far: rule(53, 3), missions: this.church.missions }
+    );
+  }
+
+  /** Tells it in one short report, if there is anything. */
+  private unfold(
+    player: Player,
+    { fx, fy, trip, x, y }: March,
+    found: Finding[],
+    now: number
+  ) {
+    if (!found.length) {
+      return;
+    }
+    const { label } = this.gazetteer(player, this.townsOf(player.id), now);
+    const early = x === fx && y === fy;
+    this.report(player.id, now, {
+      kind: "hallazgo",
+      lista: found.slice(0, FOUND),
+      mas: Math.max(0, found.length - FOUND) || undefined,
+      orden: trip.bid ? true : undefined,
+      place: early || trip.bid ? undefined : label(x, y),
+      vuelta: early || undefined,
+    });
+    this.sql.exec(
+      "DELETE FROM report WHERE owner=?1 AND json_extract(data,'$.kind')='hallazgo' AND id NOT IN (SELECT id FROM report WHERE owner=?1 AND json_extract(data,'$.kind')='hallazgo' ORDER BY id DESC LIMIT ?2)",
+      player.id,
+      FOUND
+    );
+  }
+
   /** He is back with what he saw. If it is a regular run, he rests first. */
-  private dismount(player: Player, march: March, now: number) {
-    this.pilgrim(player, march, now);
+  private dismount(
+    player: Player,
+    march: March,
+    found: Finding[],
+    now: number
+  ) {
+    const mission = this.pilgrim(player, march, now);
+    this.unfold(
+      player,
+      march,
+      // The visit has a report of its own.
+      found.filter((f) => !(f.what === "mision" && f.id === mission)),
+      now
+    );
     if (march.trip.picture) {
       const { at: when, who: _, ...picture } = march.trip.picture;
       this.report(player.id, now, {
@@ -8159,6 +8220,7 @@ export class Mundo {
       this.settle(origin, now);
     }
     this.recount(march, now);
+    const tale = this.findings(march, now);
     this.unload(march.owner, id, now);
     this.untrack(id);
     const player = this.player(march.owner);
@@ -8182,7 +8244,7 @@ export class Mundo {
     }
     const post = target ? undefined : this.postAt(march.x, march.y);
     if (march.kind === "chasqui") {
-      this.dismount(player, march, now);
+      this.dismount(player, march, tale, now);
     } else if (march.kind === "persecucion") {
       this.intercept(player, march, now);
     } else if (POST_KINDS.includes(march.kind)) {
@@ -9994,6 +10056,7 @@ export class Mundo {
     if (mission && visit) {
       this.report(player.id, now, { kind: "mision", mission: mission.id });
       this.petition(player, visit, mission.id, now);
+      return mission.id;
     }
   }
 

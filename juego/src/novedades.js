@@ -8,6 +8,19 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-53",
+    title: "El chasqui cuenta lo que encontró",
+    items: [
+      {
+        title: "Un parte corto cuando vuelve",
+        text: "Si el chasqui que mandaste vio algo que no sabías, al volver te lo cuenta en Partes: pueblos nuevos, que crecieron, se achicaron, cambiaron de dueño o ya no están, y también puestos, toldos y misiones. Tocá un renglón y vas a ese lugar del mapa. Si no hay nada nuevo, no te llega nada. Los que salen solos siguen sin molestarte, y espiar y visitar siguen igual. Muestra lo mismo que ya veías en el mapa. La idea salió del Discord.",
+        video: AT + "2026-12-29-53-hallazgos.mp4",
+        poster: AT + "2026-12-29-53-hallazgos.jpg",
+        alt: "En Partes, el chasqui que volvió de Monte Chico trae 4 novedades: un pueblo con otro dueño, dos nuevos y uno que creció. Se toca el primero y el mapa se abre en ese pueblo.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-52",
     title: "Mirá cómo queda antes de construir",
     items: [
