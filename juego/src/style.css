@@ -1684,6 +1684,21 @@ kbd {
     display: none;
   }
 }
+/* Eight orders, when an army brings guns, still fit in the width of a phone. */
+@media (max-width: 480px) {
+  #console {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #commands button {
+    min-width: 0;
+    padding: 4px 0 6px;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  #commands button > span {
+    width: 100%;
+  }
+}
 @media (max-width: 620px) {
   #stance:not([hidden]) {
     flex-direction: column;
