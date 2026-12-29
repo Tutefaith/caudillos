@@ -1705,8 +1705,10 @@ export class Mundo {
     const { hungry, step, ...now } = this.roots.advance(root, town.res[0] > 0);
     const about = { place: town.name, town: id };
     if (!now.at) {
+      this.note("expedicion:arraigo", at);
       this.report(town.owner, at, { ...about, kind: "arraigo" });
     } else if (hungry === 1) {
+      this.note("expedicion:hambre", at);
       const home = this.town(root.origin)?.name ?? "";
       this.report(town.owner, at, { ...about, home, kind: "sinpan" });
     }
@@ -4708,6 +4710,7 @@ export class Mundo {
         now + Math.round((barred * HOUR) / this.haste)
       );
       this.pay(town, load);
+      this.note("expedicion", now);
     }
     const crew: Army = [0, 0, 0, 1];
     this.depart(

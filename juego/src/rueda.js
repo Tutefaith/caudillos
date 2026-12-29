@@ -486,7 +486,7 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
       fill(about, [
         [
           "group",
-          `<button data-view="group"><span>${people(r.group.people.length)}</span><b>${r.group.asked ? "Invitar y administrar" : "Ver el grupo"}</b></button>`,
+          `<button data-view="group"><span>${people(r.group.people.length)}</span><b>${r.group.asked ? "Invitar<i> y administrar</i>" : "Ver el grupo"}</b></button>`,
         ],
         ["ask", `<button data-view="ask"><b>Pedir ayuda</b></button>`],
       ]);
