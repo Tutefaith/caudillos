@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-48.
+Novedades incluidas hasta: 2026-12-29-49.
 
 # Qué es Caudillos
 
@@ -51,7 +51,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Producción por hora de cada obra según el nivel, con todos sus peones: nivel 1, 70; 2, 98; 3, 137; 4, 192; 5, 268; 6, 376; 7, 527; 8, 737; 9, 1033; 10, 1446. Nivel 0, 25.
 - El galpón limita cuánto guardás de cada recurso. Entre paréntesis, lo que esconde de los saqueos: sin galpón 900 (120); nivel 1, 1300 (160); 2, 1900 (220); 3, 2750 (290); 4, 4000 (390); 5, 5750 (520); 6, 8350 (690); 7, 12150 (930); 8, 17600 (1250); 9, 25500 (1670); 10, 37000 (2240). Lo que no entra se pierde.
 - Si falta algo: mercado, traer de otro pueblo tuyo, un trato o un lugar rico.
-- Las minas y canteras del pueblo se agotan y no dan más nada. En la pampa duran 70 días a nivel 1 y 30 a nivel 10; en la sierra, el doble; en el mundo x2, la mitad. Al tocarlas ves cuánto queda, y avisa un parte. Después, oro y piedra salen del mercado, de tratos, de las ciudades o de vetas del mapa. Madera, campos y ganado no se agotan.
+- Las minas y canteras del pueblo se agotan y no dan más nada. En la pampa duran 70 días a nivel 1 y 30 a nivel 10; en la sierra, el doble; en el mundo x2, la mitad. Al tocarlas ves cuánto queda, y qué da y dura cada nivel. Después, oro y piedra salen del mercado, de tratos, de las ciudades o de vetas del mapa. Madera, campos y ganado no se agotan.
 
 # Gente
 
@@ -92,7 +92,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 # Establo, caballos y mulas
 
 - Cada pueblo tiene su tropilla: yeguas (tienen las crías), caballos (uno por cada jinete nuevo, y para que la tropa de a pie salga montada) y mulas (llevan la comida de los ejércitos que van lejos). El establo da lugar para 10 de cada uno por nivel, y con el primer nivel llegan 6 yeguas.
-- Las crías nacen solas: con 6 yeguas, una cada 14 horas; con 14, una cada 6. En la ventana del establo elegís, de cada 4 crías, cuántas son yeguas, caballos o mulas.
+- Las crías nacen solas: con 6 yeguas, una cada 14 horas; con 14, una cada 6. En el establo elegís, de cada 4, cuántas son yeguas, caballos o mulas, y ves cuándo llega cada una. No hay que domarlas.
 - Los animales comen primero el pasto de la tierra del pueblo; las chacras y sobre todo las vaquerías dan más, y una sequía lo baja. Los que no tienen pasto comen 2 de alimento por hora cada uno. Si falta comida dejan de criar y se pierden un 2 % por hora.
 - Con menos de 5 caballos y pasto libre, la gente amansa un caballo cimarrón cada 12 horas, aunque no haya establo.
 - En una batalla, el que gana se queda con la mitad de los caballos de los caídos. También se pueden faenar animales: 10 de cueros y 10 de alimento cada uno.
@@ -110,7 +110,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - El botín es lo que el galpón no esconde, hasta lo que la tropa pueda cargar.
 - Un ataque se puede cancelar mientras va en camino: la tropa vuelve y tarda lo que ya había viajado.
 - Cuando viene un ejército siempre te avisa y dice cuándo llega. Cuántos son, solo si lo ves desde un mangrullo tuyo o de un aliado.
-- Al mandar un ejército, o verlo venir, elegís si dirigís la batalla. Hay hasta 2 horas para entrar desde que el ejército llega. Si nadie marcó que la dirige, se resuelve al llegar; si uno entra antes, empieza ahí, con la IA por el que falta.
+- Al mandar un ejército, o verlo venir, elegís si dirigís la batalla. Hay hasta 2 horas para entrar desde que el ejército llega. Si nadie la dirige, se resuelve al llegar; si uno entra, empieza ahí, con la IA por el que falta.
 - El juego recuerda cómo mandaste la última tropa: si dirigís la batalla, y si en los puestos del camino pagan o rodean. La próxima arranca así, y lo dice arriba del botón. No recuerda quién va. Se guarda en cada aparato.
 - Si nadie la dirige se calcula con la fuerza de cada bando, qué tropa llevó y algo de suerte (15 % para cada lado). Una batalla dirigida dura 13 minutos como mucho.
 - Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no vuelve.
@@ -145,18 +145,19 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 - Las carretas a otro pueblo tuyo se pueden hacer volver con toda la carga: En camino, Que vuelvan. También la ayuda a un amigo, los colonos, los víveres y quienes van a levantar un mangrullo o un puesto. Lo que al volver no entra en el galpón se pierde. Lo acordado con otro jugador en un trato no vuelve.
 - Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. Para regalar recursos está Pedir ayuda, en los grupos de la charla.
 - Ciudades: cada una compra lo que le falta y vende algo suyo. Tu reputación en cada ciudad va de 0 a 100 y arranca en 10. Por cada 100 te dan 70; con 25 de reputación, 78; con 60, 86; con 85, 92. Sube hasta 6 por día comerciando y al ayudar en una crisis; baja 30 si la atacás. Con 60 abrís una casa de comercio (2400 de madera, 1200 de oro, 1800 de piedra y 600 de cueros la primera), que junta 260 por hora del producto de esa ciudad. Una con mercado 3, dos con 6, tres con 9. La perdés si atacás esa ciudad.
-- Mensaje "En las carretas libres entran X, y hacen falta Y": las ocupan los envíos en viaje y las ofertas de tratos. Subí el mercado, esperá o retirá ofertas.
+- Si algo "no entra en las carretas libres": son las del mercado, y las ocupan los viajes y las ofertas. Esperá, retirá una oferta o ampliá el mercado.
 
 # Mapa
 
-- Hay niebla. La geografía, los caminos, las ciudades y los campamentos de bandoleros se ven siempre; los pueblos y ejércitos ajenos, solo si alguien tuyo los vio. La vista nunca se comparte, ni en un grupo ni en la facción.
+- Hay niebla. Caminos, ciudades y bandoleros se ven siempre; pueblos y ejércitos ajenos, solo si alguien tuyo los vio. La vista nunca se comparte, ni en un grupo ni en la facción.
+- Tocá un jinete o una carreta: dice de quién es, y cuántos son si los ve tu mangrullo. De los tuyos, adónde van y cuánto falta.
 - Un pueblo ve 8 casilleros alrededor, y uno más cada 2 niveles de mangrullo. También pelea como torre: una cada 2 niveles.
-- El mangrullo de campaña es otro: se levanta en el mapa y ve 14 casilleros. Pide comandancia 2, un mercado (la madera y la comida van en carretas), 250 de madera, comida para un día por lo menos (entran hasta 900) y de 2 a 12 soldados, a 45 casilleros como mucho. Podés tener uno cada 2 niveles de comandancia. Si se quedan sin comida, vuelven.
-- Lugares ricos: vetas de plata y de piedra, montes, hacienda y campos que aparecen en el mapa. Mandás gente de 18 a 49 años (4 a 10, 20 o 32 según el tamaño) y de 2 a 30 soldados, y cada 8 horas sale sola una carreta a tu pueblo. Uno por caudillo. Las vetas se acaban y aparece otra en otro lado; el resto vuelve a crecer ahí mismo. La sierra tiene más minerales. Otro lo puede atacar: si gana, se lleva lo listo y tiene 12 horas de prioridad; los que trabajan vuelven sanos.
-- Puesto de avanzada: sobre un camino, con comandancia 4, de 8 a 45 soldados, 500 de madera, 100 de oro y 350 de piedra, más la comida. Uno cada 4 niveles de comandancia. Puede dejar pasar, cobrar peaje a 2 leguas o menos, o cerrar el paso. No pagan los chasquis, quien vuelve a su casa, las carretas vacías, los malones y bandoleros, los recién llegados, quien ya pagó dos en el viaje ni quien lo rodea. Muestra los últimos 10 que pasaron y qué dejaron o por qué no pagaron, sin decir cuántos eran.
-- Chasquis: se entrenan en la posta (60 de alimento y 30 de cueros, 2 minutos). Hay lugar para uno más que el nivel de la posta. Miran un lugar, llevan noticias cada 6 horas y le cambian el rumbo a un ejército. Uno libre también sale solo a contar algo nuevo que vio tu tropa en el camino. Las carretas cuentan lo que vieron al llegar.
+- El mangrullo de campaña es otro: se levanta en el mapa y ve 14 casilleros. Pide comandancia 2, un mercado (van carretas), 250 de madera, comida para un día por lo menos (entran hasta 900) y de 2 a 12 soldados, a 45 casilleros como mucho. Podés tener uno cada 2 niveles de comandancia. Sin comida, vuelven.
+- Lugares ricos (aro violeta si están libres): vetas de plata y piedra, montes, hacienda y campos en el mapa. Mandás gente de 18 a 49 años (4 a 10, 20 o 32 según el tamaño) y de 2 a 30 soldados, y cada 8 horas sale sola una carreta a tu pueblo. Uno por caudillo. Las vetas se acaban y aparece otra en otro lado; el resto vuelve a crecer ahí mismo. La sierra tiene más minerales. Otro lo puede atacar: si gana, se lleva lo listo y tiene 12 horas de prioridad; los que trabajan vuelven sanos.
+- Puesto de avanzada: sobre un camino, con comandancia 4, de 8 a 45 soldados, 500 de madera, 100 de oro y 350 de piedra, más la comida. Uno cada 4 niveles de comandancia. Puede dejar pasar, cobrar peaje a 2 leguas o menos, o cerrar el paso. No pagan los chasquis, quien vuelve a su casa, las carretas vacías, los malones y bandoleros, los recién llegados, quien ya pagó dos en el viaje ni quien lo rodea. Muestra los últimos 10 que pasaron y qué dejaron o por qué no, sin decir cuántos eran.
+- Chasquis: se entrenan en la posta (60 de alimento y 30 de cueros, 2 minutos). Entra uno más que su nivel. Miran un lugar (queda en el mapa), llevan noticias cada 6 horas y le cambian el rumbo a un ejército. Uno libre sale solo a contar algo nuevo que vio tu tropa. Las carretas cuentan al llegar.
 - Espiar un pueblo ajeno: tocalo en el mapa y mandá de 1 a 3 chasquis. Traen qué edificios hay, sin el nivel, y entre cuántos y cuántos soldados; nunca recursos. Si van más, cuentan mejor pero se notan más. Los descubren entre el 10 y el 90 % de las veces: sube con el mangrullo y la guardia, y se ve antes de mandarlos. Si los descubren, el dueño sabe quién fue y no averiguás nada. No se espía a los tuyos ni a quien tiene protección. Al mismo caudillo, una vez cada 6 horas.
-- Visitar a un aliado: un chasqui trae sus edificios con el nivel, y el dueño se entera. En la posta elegís quién puede visitarte: tu facción y la Coalición, y hasta 20 personas más. Queda en un parte y no se actualiza solo.
+- Visitar a un aliado: un chasqui trae sus edificios con el nivel, y el dueño se entera. En la posta elegís quién te visita: tu facción y la Coalición, y hasta 20 más. Queda en un parte y no se actualiza solo.
 - Por camino se viaja más rápido.
 - El buscador acepta coordenadas, como 120, 85, o el nombre de un lugar que ya conozcas. Tocá un casillero para copiarlas.
 
@@ -182,7 +183,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 # Hablar con otros y ajustes
 
 - La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Un grupo es para hasta 20 personas de cualquier facción: botón de las dos personas, nombre, e invitás por usuario. No comparte mapa ni tropa. Los mensajes se borran a los 30 días. Se puede silenciar o denunciar un mensaje tocándolo.
-- Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y para qué pueblo, y queda una tarjeta que ven solo los de tu facción. Cada uno manda lo que quiera con las carretas de su mercado. Dura 2 días y hay un pedido abierto de recursos por pueblo. En un día podés recibir hasta lo que tus pueblos producen en 6 horas, y 1500 como mínimo. Con protección de principiante podés pedir, pero no mandar.
+- Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y para qué pueblo, y queda una tarjeta que ven solo los de tu facción. Cada uno manda lo que quiera en sus carretas. Dura 2 días y hay un pedido abierto de recursos por pueblo. En un día podés recibir hasta lo que tus pueblos producen en 6 horas, y 1500 como mínimo. Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda y comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Se quedan 48 horas, más si vuelve a pedir. Cualquiera de los dos los hace volver antes, salvo en plena batalla. Se van si falta comida u oro. Las bajas se reparten, y los heridos se curan en su pueblo. Quien los manda no ve ese pueblo.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca tuyo, hasta 10 casilleros. Da un título y laureles, nunca recursos.
 - Avisos en el celular: en el menú. De ataques, obras terminadas y galpones llenos. En iPhone hace falta iOS 16.4 y agregar el juego a la pantalla de inicio.

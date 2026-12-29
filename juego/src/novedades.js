@@ -8,6 +8,26 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-49",
+    title: "Tocá a los que pasan por el mapa",
+    items: [
+      {
+        title: "De quién es ese jinete",
+        text: "Tocá un jinete o una carreta en el mapa y se abre su panel: de quién es, de qué facción y, si lo ve un mangrullo tuyo, cuántos son. De los tuyos dice adónde van y cuánto falta. No se ve nada que no se viera antes.",
+        poster: AT + "2026-12-29-49-jinete.jpg",
+        alt: "El mapa cerca de San Lorenzo con un jinete marcado por un aro claro. En el panel dice de quién es el ejército, su facción y cuántos son. Dos lugares ricos libres tienen un aro violeta.",
+      },
+      {
+        title: "Aro violeta: lugar libre",
+        text: "Los lugares ricos que nadie trabaja ahora tienen un aro violeta. El de antes se confundía con el color de una facción.",
+      },
+      {
+        title: "Paneles que explican mejor",
+        text: "El Establo dice cuándo llega el próximo animal de cada tipo. Las minas y canteras, cuánto da y cuánto dura cada nivel. La posta, dónde leer lo que vieron los chasquis. Si la carga no entra en tus carretas, te dice qué hacer. Y si tu página quedó vieja, te pide que la recargues. Los números del juego son los mismos.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-48",
     title: "Cuando faltan peones, te enterás",
     items: [
