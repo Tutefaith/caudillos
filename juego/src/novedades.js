@@ -8,6 +8,26 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-33",
+    title: "La tropa de todos tus pueblos",
+    items: [
+      {
+        title: "Fundar otro pueblo ya no duplica el ejército",
+        text: "Desde ahora, con dos o más pueblos hay un límite de tropa para todos juntos. El pueblo donde entra más gente suma todos sus hombres, y cada uno de los demás, también las ciudades, suma la cuarta parte. Queremos que una sola ciudad ya alcance para jugar. Si tenés un solo pueblo, no te cambia nada.",
+        poster: AT + "2026-12-29-33-limite.jpg",
+        alt: "La ventana del cuartel de San Lorenzo. Dice que hay 188 soldados de 164, que nadie se va por eso pero que no se puede entrenar hasta bajar, y cuánto suma cada uno de los tres pueblos.",
+      },
+      {
+        title: "Si hoy tenés de más, no perdés a nadie",
+        text: "Le toca a quien tiene varios pueblos o ciudades con mucha tropa. Conservás a todos y los podés mover, mandar a pelear, prestar y especializar. Pero no vas a poder entrenar, ni reponer a los que caigan, hasta bajar del límite. Para sumar lugar, ampliá las casas del pueblo más grande.",
+      },
+      {
+        title: "La cuenta está en el cuartel",
+        text: "Ahí ves cuántos tenés, cuántos entran y cuánto suma cada pueblo. Cuentan los que se entrenan, los heridos, los que están de viaje o de guardia y los que prestaste. No cuentan la partida de tu caudillo ni la tropa que te prestan. Antes de fundar también ves cómo queda.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-32",
     title: "Caballos y mulas para vender",
     items: [
