@@ -127,8 +127,9 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
         let next = muster(mut w,team,2.0,aux[s+3]-astride,0,front)
         if side == 1 { next = neighbours(mut w,team,aux[IDS+CALLED],next,front) }
         next = muster(mut w,team,3.0,aux[s+4],((next+13)/14)*14,front)
-        next = muster(mut w,team,4.0,aux[s+5],((next+13)/14)*14,front)
+        next = muster(mut w,team,4.0,aux[s+5]-friends(aux,s),((next+13)/14)*14,front)
         next = mounted(mut w,team,astride,next,front)
+        next = allied(mut w,aux,s,next,front)
         batteries(mut w,team,aux[IDS+GUNS+side],((next+13)/14)*14,front)
     }
     census(mut w)
@@ -155,7 +156,7 @@ fn soldiers(w: [f64], team: f64) -> f64 {
     let n: f64 = 0.0
     let i: u64 = 32
     while i < w[0].to_u64() {
-        if w[i] > 1.0 && w[i] <= 4.0 && w[i+1] == team { n += 1.0 }
+        if soldier(w,i) && w[i+1] == team { n += 1.0 }
         i += 24
     }
     n
@@ -175,7 +176,7 @@ fn prey(w: [f64], i: u64) -> (u64, f64) {
     let trees = wooded(w)
     let j: u64 = 32
     while j < w[0].to_u64() {
-        if w[j] > 0.0 && w[j+1] == 1.0-w[i+1] && (w[j] <= 5.0 || w[j] == 8.0) && (!fog || w[mark(j)] > 0.0) {
+        if w[j] > 0.0 && w[j+1] == 1.0-w[i+1] && (w[j] <= 5.0 || w[j] == 8.0) && !homebound(w,j) && (!fog || w[mark(j)] > 0.0) {
             // Who is farther in one axis alone cannot be nearer.
             let dx = w[j+2]-w[i+2]
             let dz = w[j+3]-w[i+3]
@@ -218,7 +219,7 @@ fn lieutenant(mut w: [f64], team: f64) {
     let struck = team == 1.0 && battered(w)
     let i: u64 = 32
     while i < w[0].to_u64() {
-        if w[i+1] == team && w[i] > 1.0 && w[i] <= 4.0 {
+        if w[i+1] == team && soldier(w,i) {
             let (_,d) = prey(w,i)
             if w[i] != 4.0 { foot += 1.0 }
             if w[i] < 3.5 { infantry = true }
@@ -238,7 +239,7 @@ fn lieutenant(mut w: [f64], team: f64) {
     let hackers: u64 = 0
     let waiting: u64 = 0
     while i < w[0].to_u64() {
-        if w[i+1] == team && w[i] > 1.0 && w[i] <= 4.0 {
+        if w[i+1] == team && soldier(w,i) {
             let (j,d) = prey(w,i)
             if goal != 0 && gun(w,i) {
                 if w[i+23] != goal.to_f64() { send(mut w,i,goal,0.0,0.0,true) }
@@ -293,6 +294,8 @@ fn lieutenant(mut w: [f64], team: f64) {
 fn command_battle(mut w: [f64], mut aux: [f64]) {
     if w[1] < w[29] { return }
     w[29] = w[1]+1.0
+    turn_back(mut w,0.0)
+    turn_back(mut w,1.0)
     // They change formation every ten seconds at most.
     if w[1].to_u64()%10 < 2 {
         if w[15] == 1.0 { adapt(mut w,mut aux,0.0) }

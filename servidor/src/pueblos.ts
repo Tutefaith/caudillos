@@ -11,11 +11,13 @@ const WORLD = "~";
 export const BOND =
   "CREATE TABLE IF NOT EXISTS bond (owner TEXT NOT NULL, nation INTEGER NOT NULL, base INTEGER NOT NULL, value INTEGER NOT NULL, at INTEGER NOT NULL, until INTEGER NOT NULL, gift INTEGER NOT NULL, swap INTEGER NOT NULL, spears INTEGER NOT NULL, PRIMARY KEY (owner, nation));";
 
-/** What can be done to a nation, in the order of the rules. */
+/** What can be done to a nation, in the order of the rules. What their dead
+ * weigh depends on how many they are. */
 export const DEED = {
   break: 9,
   chase: 8,
   gift: 0,
+  mourn: -1,
   post: 7,
   renew: 2,
   swap: 3,
@@ -292,9 +294,9 @@ export class Peoples {
     nation: number,
     kind: keyof typeof DEED,
     now: number,
-    more: Partial<Bond> = {}
+    more: Partial<Bond> = {},
+    delta = rule(97, DEED[kind])
   ) {
-    const delta = rule(97, DEED[kind]);
     this.host.renamed?.(id, now);
     const bond = this.bond(id, faction, nation, now);
     const value = Math.max(-100, Math.min(100, bond.value + delta));
@@ -319,8 +321,12 @@ export class Peoples {
     }));
   }
 
+  treatyEnd(owner: string, nation: number) {
+    return this.bonds(owner).get(nation)?.until ?? 0;
+  }
+
   hasTreaty(owner: string, nation: number, now: number) {
-    return (this.bonds(owner).get(nation)?.until ?? 0) > now;
+    return this.treatyEnd(owner, nation) > now;
   }
 
   // What each of them does ------------------------------------------------------
@@ -344,6 +350,16 @@ export class Peoples {
   called(who: { faction: number; id: string }, nation: number, now: number) {
     const bond = this.bond(who.id, who.faction, nation, now);
     this.keep({ ...bond, at: now, spears: now + this.term("spears") });
+  }
+
+  /** Some of those they sent do not come back. */
+  mourned(
+    who: { faction: number; id: string },
+    nation: number,
+    fallen: number,
+    now: number
+  ) {
+    this.deed(who, nation, "mourn", now, {}, rule(402, fallen));
   }
 
   paidOff(who: { faction: number; id: string }, nation: number, now: number) {

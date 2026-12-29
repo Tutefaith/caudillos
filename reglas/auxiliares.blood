@@ -1,0 +1,212 @@
+/// Riders that an allied nation sends while a treaty lasts. They fight as any
+/// other rider does, and slot 11 says it with -3. They are nobody's soldiers:
+/// once half of those who came have fallen the rest turn back, -4, and from then
+/// on they neither fight nor obey. Nothing here is left to chance. The setup
+/// counts them among the riders and says apart how many they are. Who rode with
+/// whom, with its sources, is in docs/pueblos.md.
+namespace dominios
+
+const ALLIED: f64 = -3.0
+const LEAVING: f64 = -4.0
+/// Slots of the setup, after the works of the town, one for each side: those who
+/// came to this battle, with how many of them left they turn back, and how many
+/// are alive once it is over, wherever they are.
+const FRIENDS: u64 = 47
+const HOLD: u64 = 49
+const ALIVE: u64 = 51
+/// Slots of the field, one for each side: the same limit and who already left it.
+const LEAST: u64 = 8186
+const PARTED: u64 = 8188
+
+fn homebound(w: [f64], i: u64) -> bool { w[i+11] == LEAVING && w[i] == 4.0 }
+/// How many of the riders of the side in slot s are not its own.
+fn friends(aux: [f64], s: u64) -> f64 {
+    std.num.min(aux[s+5],aux[IDS+FRIENDS+(if s == IDS+7 { 1u64 } else { 0u64 })])
+}
+/// They form behind the riders of the house.
+fn allied(mut w: [f64], aux: [f64], s: u64, from: u64, ahead: f64) -> u64 {
+    let count = friends(aux,s)
+    if count <= 0.0 { return from }
+    let side: u64 = if s == IDS+7 { 1 } else { 0 }
+    let since = w[3]
+    let next = muster(mut w,side.to_f64(),4.0,count,from,ahead)
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if w[i] == 4.0 && w[i+19] > since { w[i+11] = ALLIED }
+        i += 24
+    }
+    w[LEAST+side] = aux[IDS+HOLD+side]
+    next
+}
+fn counted(w: [f64], team: f64, mark: f64) -> f64 {
+    let n: f64 = 0.0
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if w[i] == 4.0 && w[i+1] == team && w[i+11] == mark { n += 1.0 }
+        i += 24
+    }
+    n
+}
+/// Where those of a side ride off to: the edge of the field behind them.
+fn way_out(w: [f64], team: f64) -> (f64, f64) {
+    let s = 1.0-2.0*team
+    for (x,z) in [(-36.5f64,28.5f64),(-36.5f64,12.0f64),(-12.0f64,28.5f64)] {
+        if clear(w,s*x,s*z) { return (s*x,s*z) }
+    }
+    (s*-36.5,s*28.5)
+}
+/// Once a second: those who lost half of theirs turn back, and whoever reaches
+/// the edge is out of the battle.
+fn turn_back(mut w: [f64], team: f64) {
+    let side = team.to_u64()
+    let staying = counted(w,team,ALLIED)
+    if staying+counted(w,team,LEAVING) == 0.0 || staying > w[LEAST+side] { return }
+    let (x,z) = way_out(w,team)
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if w[i] == 4.0 && w[i+1] == team && w[i+11] <= ALLIED {
+            if w[i+11] == ALLIED {
+                w[i+11] = LEAVING
+                w[i+12] = 3.0
+                w[i+13] = 0.0
+                forgive(mut w,i)
+            }
+            if hypot(w[i+2]-x,w[i+3]-z) < 4.0 {
+                forgive(mut w,i)
+                w[i] = 0.0
+                w[PARTED+side] += 1.0
+            } else { send(mut w,i,0,x,z,true) }
+        }
+        i += 24
+    }
+}
+/// Nobody goes on after him.
+fn forgive(mut w: [f64], i: u64) {
+    let j: u64 = 32
+    while j < w[0].to_u64() {
+        if w[j+23] == i.to_f64() { w[j+23] = 0.0 }
+        if w[j+7] == i.to_f64() { w[j+7] = 0.0 }
+        j += 24
+    }
+}
+
+/// The same when nobody leads: of the riders left to a side, from slot t, those
+/// who are not of the house are told apart. With too few of them they had turned
+/// back in time, as those of the side that lost always do.
+fn accompany(mut aux: [f64], s: u64, t: u64, won: bool) {
+    let side: u64 = if s == IDS+7 { 1 } else { 0 }
+    let came = friends(aux,s)
+    if came <= 0.0 { aux[IDS+ALIVE+side] = 0.0; return }
+    let home = std.num.min(came,aux[IDS+HOLD+side])
+    let left = std.num.min(aux[t],std.f64.floor(aux[t]*came/aux[s+5]+0.5))
+    aux[t] -= left
+    aux[IDS+ALIVE+side] = if won { std.num.max(left,home) } else { home }
+}
+
+/// Which nations send riders: only those of whom it is told that they rode with
+/// one side of these wars, or with a province.
+const RIDE: [f64; 15] = [1.0,1.0,1.0,1.0,1.0,0.0,0.0,1.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0]
+/// What each one who does not come back takes from the trust of his nation.
+const GRIEF: f64 = -2.0
+/// 400: whether nation a sends riders; 401: with how many left, of a who came,
+/// they go home; 402: what a fallen weigh on their nation; 403: the least own
+/// soldiers who set out with a of them.
+fn retinue(op: u32, a: f64) -> f64 {
+    if op == 400 { return if known(a) { RIDE[a.to_u64()-1] } else { 0.0 } }
+    if op == 401 { return std.f64.floor(std.num.max(0.0,a)/2.0) }
+    if op == 402 { return GRIEF*std.num.max(0.0,a) }
+    if op == 403 { return a }
+    0.0
+}
+
+test "Those of a treaty are riders like the rest, and none is added" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS+4] = 6.0
+    aux[IDS+6] = 9.0
+    aux[IDS+10] = 5.0
+    aux[IDS+12] = 4.0
+    aux[IDS+FRIENDS] = 8.0
+    aux[IDS+FRIENDS+1] = 3.0
+    aux[IDS+HOLD] = 4.0
+    deploy(mut w,aux)
+    assert soldiers(w,0.0) == 15.0 && soldiers(w,1.0) == 9.0
+    assert counted(w,0.0,ALLIED) == 8.0 && counted(w,1.0,ALLIED) == 3.0 && w[LEAST] == 4.0
+}
+test "With half of them down the rest ride off, alive, and nobody commands them" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    for n in 0..8u64 { for side in 0..2u64 {
+        for slot in mut aux { slot = 0.0 }
+        aux[IDS] = battleground((n%4).to_f64())
+        aux[IDS+4] = 12.0
+        aux[IDS+10] = 12.0
+        aux[IDS+6+side*6] = 8.0
+        aux[IDS+FRIENDS+side] = 8.0
+        aux[IDS+HOLD+side] = 4.0
+        if n >= 4 {
+            aux[IDS+13] = 1.0
+            for b in 0..10u64 { aux[IDS+14+b] = 5.0 }
+            aux[IDS+ENCLOSED] = 7.0
+        }
+        deploy(mut w,aux)
+        let team = side.to_f64()
+        let down: u64 = 0
+        let last: u64 = 0
+        let i: u64 = 32
+        while i < w[0].to_u64() {
+            if w[i+11] == ALLIED {
+                if down < 4 { w[i] = 0.0; down += 1 } else { last = i }
+            }
+            // Nobody else decides the battle in the meantime.
+            else if soldier(w,i) { w[i+4] = 1000000.0; w[i+5] = 1000000.0 }
+            i += 24
+        }
+        for s in 0..25u64 { advance(mut w,mut aux,mut g,0.05) }
+        assert homebound(w,last) && soldiers(w,team) == 12.0
+        aux[IDS] = last.to_f64()
+        assert issue(mut w,mut aux,team,2,1,0,0.0,0.0,0.0) < 0.0
+        let step: u64 = 0
+        while step < 1200 && w[2] == 0.0 && w[PARTED+side] < 4.0 { advance(mut w,mut aux,mut g,0.05); step += 1 }
+        assert w[PARTED+side] == 4.0 && counted(w,team,LEAVING) == 0.0
+    } }
+}
+test "Whoever is left with nobody else has lost" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    aux[IDS] = battleground(1.0)
+    aux[IDS+6] = 2.0
+    aux[IDS+10] = 12.0
+    aux[IDS+FRIENDS] = 2.0
+    aux[IDS+HOLD] = 2.0
+    deploy(mut w,aux)
+    for s in 0..25u64 { advance(mut w,mut aux,mut g,0.05) }
+    assert w[2] == 2.0
+}
+test "Without anybody leading it is the same: half of them always go home" {
+    let aux = Vec.filled<f64>(9600,0.0)
+    for foe in 1..60u64 {
+        for slot in mut aux { slot = 0.0 }
+        aux[IDS+4] = 20.0
+        aux[IDS+6] = 12.0
+        aux[IDS+FRIENDS] = 8.0
+        aux[IDS+HOLD] = 4.0
+        aux[IDS+10] = foe.to_f64()
+        let won = reckon(mut aux,0.5,0.5,0.5) == 1.0
+        let left = aux[IDS+ALIVE]
+        assert left >= 4.0 && left <= 8.0 && (won || left == 4.0)
+        assert aux[IDS+27] <= 4.0 && aux[IDS+ALIVE+1] == 0.0
+    }
+    // The same riders are worth the same on paper, whoever they are.
+    let one = might(aux,IDS+1,IDS+7)
+    aux[IDS+FRIENDS] = 0.0
+    assert might(aux,IDS+1,IDS+7) == one
+}
+test "Few nations ride with a caudillo and the rest do not" {
+    let sum: f64 = 0.0
+    for n in 1..16u64 { sum += retinue(400,n.to_f64()) }
+    assert sum == 8.0 && retinue(400,0.0) == 0.0 && retinue(400,16.0) == 0.0
+    assert retinue(401,8.0) == 4.0 && retinue(401,3.0) == 1.0 && retinue(402,3.0) == -6.0
+}

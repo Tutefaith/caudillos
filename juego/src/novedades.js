@@ -8,6 +8,30 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-39",
+    title: "Auxiliares por tratado",
+    items: [
+      {
+        title: "Una nación aliada pelea con vos",
+        text: "Si tenés un tratado y te tienen confianza, algunas naciones te mandan de 2 a 8 jinetes, por 25 de alimento cada uno. No cobran ni ocupan lugar. Defienden el pueblo y salen con cualquier ejército, vaya o no tu caudillo. En la batalla los reconocés por el poncho. La idea salió del Discord.",
+        video: AT + "2026-12-29-39-carga.mp4",
+        poster: AT + "2026-12-29-39-carga.jpg",
+        alt: "Unos jinetes de poncho y lanza larga cruzan un puente al galope, siguen por la orilla del río y cargan de costado contra la fila de soldados rojos que defiende otro puente.",
+      },
+      {
+        title: "No son tuyos, y sabés qué los haría volver",
+        text: "Se vuelven a su tierra si se vence o se rompe el tratado, si te quedás sin comida o si queda la mitad de los que vinieron. Lo ves en el pueblo mientras están. Cada caído enfría un poco el trato con su nación.",
+        video: AT + "2026-12-29-39-pedido.mp4",
+        poster: AT + "2026-12-29-39-pedido.jpg",
+        alt: "En la ficha de la gente de Salinas Grandes se toca Pedir auxiliares. Después, en el panel del pueblo, aparecen los ocho jinetes con el reloj del tratado y la lista de lo que los haría volver.",
+      },
+      {
+        title: "Reemplazan a Pedir lanzas",
+        text: "Se piden en el mismo lugar, tocando a la nación en el mapa. Los jinetes que ya habías pedido antes se quedan con vos. Para atacar con auxiliares tenés que mandar al menos la misma cantidad de soldados tuyos.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-38",
     title: "Vetas, montes y campos para trabajar",
     items: [

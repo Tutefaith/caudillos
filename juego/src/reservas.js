@@ -269,7 +269,7 @@ export function stores({
   function limit() {
     const { most, used } = state().tropa ?? {};
     return most
-      ? `<div class="step total"><span>Límite entre todos tus pueblos<small>Con los heridos y los que se entrenan, y sin la partida de tu caudillo</small></span><b>${fmt(used)} de ${fmt(most)}</b></div>`
+      ? `<div class="step total"><span>Límite entre todos tus pueblos<small>Con los heridos y los que se entrenan, y sin la partida de tu caudillo ni los auxiliares</small></span><b>${fmt(used)} de ${fmt(most)}</b></div>`
       : "";
   }
   /** Every soldier, wherever they are. */

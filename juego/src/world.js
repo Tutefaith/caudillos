@@ -1,3 +1,4 @@
+import { atEdge, homebound, isAllied } from "./auxiliares.js";
 import { cardName, meter } from "./medidor.js";
 import { reach } from "./camara.js";
 import { clamp, random } from "./game.js";
@@ -1084,6 +1085,7 @@ export class World {
       if (w[i] && o.id === w[i + 19] && !game.known(i)) this.objects.delete(i);
       else if (!w[i] || o.id !== w[i + 19]) {
         this.objects.delete(i);
+        if (o.leaving && atEdge(o)) continue;
         if (o.k <= 4) this.remains.push({ ...o, t: 0, life: 9 });
         else if (o.k === STAKES) this.breach(o);
         else if (o.k <= 8 || o.k > 14) {
@@ -1130,7 +1132,7 @@ export class World {
           seed: hash(id + 7),
           smoke: 0,
         };
-        o.warrior = unit && o.team === this.game.warriors;
+        o.warrior = unit && (o.team === this.game.warriors || isAllied(w, i));
         o.civ = o.team < 2 ? skins[o.team] : 0;
         o.coat = coats[Math.floor(o.seed * coats.length)];
         this.objects.set(i, o);
@@ -1155,6 +1157,7 @@ export class World {
         z = o.pz;
         o.step = (o.step + Math.abs(o.moved) / (k === 4 ? 1.9 : 1.12)) % 1;
         o.leader = k === 4 && w[14 + 12 * o.team] === o.id;
+        o.leaving = homebound(w, i);
         o.smoke -= dt;
         if (w[i + 18] === 1 && o.smoke < 0 && dt) {
           const ride = k === 4 || k === CANNON;
