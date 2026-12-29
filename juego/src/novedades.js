@@ -4,8 +4,21 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide";
 const AT = "caudillos/novedades/";
 /** Newest first. The id is the date; a second one the same day ends in -2.
  * Clips: H.264 mp4 without sound, 960×540, 4 to 8 s, under 900 KB, and the
- * poster is one of its frames. `alt` says what is seen in it. */
+ * poster is one of its frames. A poster alone is a picture. `alt` says what is
+ * seen in it. */
 export const UPDATES = [
+  {
+    id: "2026-12-29-30",
+    title: "Chasquis con algo que contar",
+    items: [
+      {
+        title: "Ya no salen por nada",
+        text: "Si tu tropa cruza algo en el camino, un chasqui libre sale a contártelo solo cuando es nuevo: un lugar que no conocías, uno que cambió o uno que ya no está. Lo demás te lo cuentan al llegar, y las carretas también. Así tus chasquis quedan libres para lo que vos les pidas. Ahora la lista dice de qué tropa viene cada uno. El aviso llegó por Discord.",
+        poster: AT + "2026-12-29-30-chasquis.jpg",
+        alt: "El mapa con una tropa en camino. En el panel, un chasqui trae noticias de esa tropa, la que va a La Rinconada, y dice cuánto le falta para llegar.",
+      },
+    ],
+  },
   {
     id: "2026-12-29-28",
     title: "Los negocios",
@@ -941,10 +954,12 @@ export function newsroom({
     item = to;
     const { title, text, video, poster, alt } = items[item],
       last = item === items.length - 1;
-    box.querySelector(".clip").hidden = !video;
+    box.querySelector(".clip").hidden = !poster;
     box.querySelector(".clip").innerHTML = video
       ? `<video muted loop playsinline preload="none" width="960" height="540" poster="${poster ?? ""}" aria-label="${alt}"></video><button type="button"></button>`
-      : "";
+      : poster
+        ? `<img src="${poster}" width="960" height="540" alt="${alt}">`
+        : "";
     box.querySelector(".told").innerHTML = `<h2>${title}</h2><p>${text}</p>`;
     box.querySelectorAll(".dots button").forEach((dot, n) => {
       if (n === item) dot.setAttribute("aria-current", "true");

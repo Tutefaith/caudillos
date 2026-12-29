@@ -5100,7 +5100,8 @@ details.pass summary {
   aspect-ratio: 16 / 9;
   background: var(--hueco);
 }
-.news .clip video {
+.news .clip video,
+.news .clip img {
   display: block;
   width: 100%;
   height: 100%;

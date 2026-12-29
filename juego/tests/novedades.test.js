@@ -89,16 +89,17 @@ test("Lo publicado está completo, en orden y con archivos livianos", () => {
       assert(it.title && it.text, id);
       // They go inside the page and inside attributes as they are.
       assert.doesNotMatch(it.title + it.text + (it.alt ?? ""), /["<>&]/);
-      if (!it.video) continue;
+      if (!it.video && !it.poster) continue;
       assert(it.alt && it.poster, it.title);
       const at = (f) => new URL("../public/" + f, import.meta.url);
       for (const [file, most] of [
         [it.video, 900_000],
         [it.poster, 60_000],
-      ]) {
+      ].filter(([file]) => file)) {
         assert(existsSync(at(file)), file);
         assert(statSync(at(file)).size <= most, file + " pesa de más");
       }
+      if (!it.video) continue;
       const film = readFileSync(at(it.video)).toString("latin1");
       assert(film.includes("avc1"), it.video + " no es H.264");
       assert(!film.includes("mp4a"), it.video + " tiene sonido");

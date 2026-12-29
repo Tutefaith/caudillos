@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-28.
+Novedades incluidas hasta: 2026-12-29-30.
 
 # Qué es Caudillos
 
@@ -147,7 +147,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 - Un pueblo ve 8 casilleros alrededor, y uno más cada 2 niveles de mangrullo. Ese mangrullo del pueblo también pelea como torre: una cada 2 niveles.
 - El mangrullo de campaña es otro: se levanta en el mapa y ve 14 casilleros. Pide comandancia 2, un mercado (la madera y la comida van en carretas), 250 de madera, comida para un día por lo menos (entran hasta 900) y de 2 a 12 soldados, a 45 casilleros como mucho. Podés tener uno cada 2 niveles de comandancia. Si se quedan sin comida, vuelven.
 - Puesto de avanzada: sobre un camino, con comandancia 4, de 8 a 45 soldados, 500 de madera, 100 de oro y 350 de piedra, más la comida. Uno cada 4 niveles de comandancia. Puede dejar pasar, cobrar peaje o cerrar el paso.
-- Chasquis: se entrenan en la posta (60 de alimento y 30 de cueros, 2 minutos). Hay lugar para uno más que el nivel de la posta. Van a mirar un lugar, llevan noticias cada 6 horas y le cambian el rumbo a un ejército.
+- Chasquis: se entrenan en la posta (60 de alimento y 30 de cueros, 2 minutos). Hay lugar para uno más que el nivel de la posta. Van a mirar un lugar, llevan noticias cada 6 horas y le cambian el rumbo a un ejército. Uno libre también sale solo a contar lo que ve tu tropa en el camino, pero únicamente si es algo nuevo o que cambió; lo demás se sabe cuando la tropa llega. Las carretas no usan chasquis: cuentan lo que vieron al llegar.
 - Por camino se viaja más rápido que a campo traviesa.
 - El buscador acepta coordenadas, como 120, 85, o el nombre de un lugar que ya conozcas. Al tocar un casillero podés copiar sus coordenadas.
 
