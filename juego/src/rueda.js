@@ -389,7 +389,7 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
       (view === "ask" || view === "give") &&
       sheet.source &&
       sheet.contains(document.activeElement) &&
-      document.activeElement.name === "n"
+      /^(n|k\d)$/.test(document.activeElement.name)
     )
       return;
     // Something may arrive while a name is being written.
@@ -722,10 +722,10 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
     enter(room);
   }
   async function lend(text) {
-    const { done, stop } = await help.help(aid, text);
+    const { done, said, stop } = await help.help(aid, text);
     if (stop) return notice(stop, 4000);
     if (!done) return;
-    notice("Salieron las carretas.", 3000);
+    notice(said ?? "Salieron las carretas.", 3000);
     if (view === "give") close();
   }
   sheet.onsubmit = (e) => {
@@ -734,7 +734,7 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
     if (!t) return;
     const { n } = e.target.elements;
     if (t === "pedir") return void help.plead(n.value).then(plead);
-    if (t === "mandar") return void lend(n.value);
+    if (t === "mandar") return void lend(n?.value);
     const [box] = e.target.elements,
       text = box.value.trim();
     if (!text) return box.focus();
@@ -763,11 +763,20 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
     else if (into) enter(into);
     else manage(rest);
   };
+  /** Only what they take to get there changes with each number: the next field
+   * is being touched right now, and must not go away. */
+  function recount() {
+    const page = document.createElement("template");
+    page.innerHTML = help.give(aid);
+    const why = sheet.querySelector(".why"),
+      fresh = page.content.querySelector(".why");
+    if (why && fresh) why.textContent = fresh.textContent;
+  }
   sheet.onchange = ({ target }) => {
     const { name, value, checked, type } = target;
     if (view === "ask" || view === "give") {
       help.choose(target);
-      return drawSheet();
+      return /^k\d$/.test(name) ? recount() : drawSheet();
     }
     if (target.form) return;
     // Whatever the server answers is drawn again from the start.

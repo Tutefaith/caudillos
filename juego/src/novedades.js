@@ -20,6 +20,23 @@ export const UPDATES = [
     ],
   },
   {
+    id: "2026-12-29-29",
+    title: "Prestá tropa a un amigo",
+    items: [
+      {
+        title: "Pedí soldados para defender un pueblo",
+        text: "En un grupo de la charla, tocá Pedir ayuda y elegí Soldados. Los de tu facción pueden mandarte lanceros, fusileros y jinetes, hasta 55 por pueblo. Defienden con los tuyos y los dirigís vos en la batalla, pero no podés atacar con ellos. Comen de tu galpón. La idea salió del Discord.",
+        video: AT + "2026-12-29-29-tropa.mp4",
+        poster: AT + "2026-12-29-29-tropa.jpg",
+        alt: "En la charla de un grupo se piden veinticinco soldados para La Aguada. Un amigo los manda, la tarjeta queda completa y en el panel del pueblo aparecen los que vienen y los que ya están, con cuánto tiempo se quedan.",
+      },
+      {
+        title: "Los que mandás siguen siendo tuyos",
+        text: "Les seguís pagando el sueldo y los podés llamar cuando quieras, menos en medio de una batalla. Si no, vuelven solos a las 48 horas, o antes si allá falta comida. Las bajas se reparten en proporción y tus heridos se curan en tu pueblo. Te llega un parte de cada batalla.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-28",
     title: "Los negocios",
     items: [

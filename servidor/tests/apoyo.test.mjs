@@ -98,7 +98,7 @@ test("Somebody asks and friends of the same faction send", async (t) => {
     { n: 0 },
     { n: 1.5 },
     { n: "300" },
-    { what: 5 },
+    { what: 6 },
     { what: -1 },
     { what: null },
   ]) {

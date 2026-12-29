@@ -1,6 +1,7 @@
 // What somebody has in all their towns together, goods and soldiers, and which
 // of them can send what another one is missing for a work.
 import { GUNS } from "./artilleria.js";
+import { abroad } from "./auxilio.js";
 
 const FOOD = 0,
   GOLD = 2;
@@ -87,7 +88,7 @@ export const rank = (helpers) =>
     .sort((a, b) => b.whole - a.whole || a.seconds - b.seconds);
 
 /** Where all the soldiers of somebody are, and those who are still training. */
-export function roll({ towns, marches, posts = [], battles = [] }) {
+export function roll({ towns, marches, posts = [], battles = [], auxilio }) {
   const all = (list) => list.reduce((n, o) => add(n, o.troops), NONE);
   const places = towns.map((t) => {
     const training = [...NONE];
@@ -98,14 +99,16 @@ export function roll({ towns, marches, posts = [], battles = [] }) {
   });
   const road = all(marches),
     guard = all(posts),
+    lent = add(NONE, abroad({ auxilio })),
     // Those who defend are still counted in their town.
     fight = all(battles.filter((b) => b.side === 0 && b.troops));
   return {
     places,
     road,
     guard,
+    lent,
     fight,
-    total: [all(places), road, guard, fight].reduce(add),
+    total: [all(places), road, guard, lent, fight].reduce(add),
     training: places.reduce((n, p) => add(n, p.training), NONE),
   };
 }
@@ -263,7 +266,15 @@ export function stores({
   }
   /** Every soldier, wherever they are. */
   function army() {
-    const { places, road, guard, fight, total: all, training } = roll(state()),
+    const {
+        places,
+        road,
+        guard,
+        lent,
+        fight,
+        total: all,
+        training,
+      } = roll(state()),
       { hero, marches } = state(),
       shown = ranks(all, training),
       span = shown.length;
@@ -279,6 +290,7 @@ export function stores({
     const elsewhere = [
       ["En camino", road, away && chief],
       ["De guardia en puestos y mangrullos", guard],
+      ["Defendiendo pueblos de amigos", lent],
       ["En batalla", fight],
     ].filter(([, n, note]) => sum(n) || note);
     return `<table class="stores">${columns(shown)}

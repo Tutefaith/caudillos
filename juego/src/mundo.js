@@ -128,6 +128,7 @@ import { isRaid, raid } from "./naciones.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
 import { support } from "./apoyo.js";
+import { crowd, guests } from "./auxilio.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
 import { ambience, say, setMood } from "./sonido.js";
@@ -374,6 +375,8 @@ export function realm({
     fmt,
     goods: GOODS,
     hoard: (t) => hoard(t),
+    idle: (t) => fame.spare(t).slice(0, 3),
+    lent: () => ({ most: rule(340), hours: rule(341) / pace() }),
     look: () => {
       // Several cards may come into sight at once.
       clearTimeout(timer);
@@ -615,6 +618,7 @@ export function realm({
     const fresh = await accounts.world({
       ...order,
       pedidos,
+      tropa: true,
       mapa: wantsMap || !countryAt,
       en: tab,
     });
@@ -921,6 +925,21 @@ export function realm({
   const forge = smithy(bench);
   const craft = crafts(bench);
   const care = ward(bench);
+  const allies = guests({
+    get draft() {
+      return draft;
+    },
+    get state() {
+      return state;
+    },
+    clockTag,
+    fmt,
+    left: (t) => bench.left(t),
+    plural,
+    safe,
+    tile: (name) => tile(name),
+    wounded: (r) => care.detail(r),
+  });
   const guns = artillery(bench);
   const street = shops({
     bring: (t, price) => depot.bring(t, price),
@@ -2552,7 +2571,7 @@ export function realm({
             (state.deals.some((d) => d.x === m.x && d.y === m.y)
               ? "contrabandistas"
               : "bandoleros")),
-        refuerzo: "Tropa a " + m.to,
+        refuerzo: `${m.prestada ? "Tropa para defender" : "Tropa a"} ${m.to}`,
         fundar: "Colonos a " + m.name,
         comercio: `Carretas ${homebound(m, state.towns) ? "de vuelta " : ""}a ${m.to}`,
         venta: (m.ayuda ? "Ayuda a " : "Mercadería vendida a ") + m.to,
@@ -2563,12 +2582,13 @@ export function realm({
     });
     for (const m of state.incoming ?? [])
       roads.push(
-        `<div class="line" data-go="${m.x},${m.y}">${tile("carreta")}<span>${m.ayuda ? "Ayuda" : "Mercadería"} de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}</span>${clockTag(m.arrive)}</div>`,
+        `<div class="line" data-go="${m.x},${m.y}">${tile(m.troops ? "lancero" : "carreta")}<span>${m.troops ? "Tropa" : m.ayuda ? "Ayuda" : "Mercadería"} de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}${m.troops ? `<small>${crowd(m.troops, fmt)}</small>` : ""}</span>${clockTag(m.arrive)}</div>`,
       );
     return `${[...perils(), ...matters()].join("")}${advice(t)}
       ${lines.length ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${roads.length ? `<section><h3>En camino</h3>${roads.join("")}</section>` : ""}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${care.beds(t)}${arrivals(t)}${transfer()}</section>
+      ${allies.list(t)}
       ${depot.brief()}
       ${camp.list()}${folk.list()}${parish.list()}
       <section><h3>Tierra de ${safe(t.name)}</h3><div class="ground">${KINDS.map(
@@ -3375,6 +3395,13 @@ export function realm({
         { op: "parlamentar", town: Number(d.town), march: Number(d.parley) },
         () => notice("Aceptaron y se vuelven."),
       );
+    else if (d.lent) {
+      draft.lent = Number(d.lent);
+      show();
+    } else if (d.dismiss)
+      send({ op: "devolver", tropa: Number(d.dismiss) }, () =>
+        notice("Se van para su pueblo."),
+      );
     else if (d.halt || "keep" in d) {
       draft.recall = Number(d.halt);
       show();
@@ -3446,6 +3473,7 @@ export function realm({
     const where = provinces[r.province];
     const theirs =
       settling.headline(r) ??
+      allies.headline(r) ??
       folk.headline(r) ??
       larder.headline(r) ??
       parish.headline(r) ??
@@ -3514,6 +3542,7 @@ export function realm({
     if (r.kind !== "batalla")
       return (
         settling.detail(r) ||
+        allies.detail(r) ||
         folk.detail(r) ||
         parish.detail(r) ||
         larder.detail(r) ||
@@ -3524,7 +3553,7 @@ export function realm({
     const row = (name, before, after, hero, fell) =>
       `<tr><th>${name}</th>${before.map((n, i) => `<td>${n ? `${after[i]} <small>de ${n}</small>` : "–"}</td>`).join("")}<td>${hero ? (fell ? "Herido" : "En pie") : "–"}</td></tr>`;
     return `<table><thead><tr><th>Quedaron</th><th>Lanceros</th><th>Fusileros</th><th>Jinetes</th><th>Caudillo</th></tr></thead><tbody>
-      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${lostGuns(r, plural, safe)}${cavalry.detail(r)}${defence(r, plural)}${care.detail(r)}${gear(r)}${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}${r.horses ? `<p>${r.horses === 1 ? "Te quedaste con un caballo" : `Te quedaste con ${fmt(r.horses)} caballos`} de los caídos.</p>` : ""}${larder.detail(r)}${fame.detail(r)}`;
+      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${lostGuns(r, plural, safe)}${cavalry.detail(r)}${defence(r, plural)}${allies.stood(r)}${care.detail(r)}${gear(r)}${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}${r.horses ? `<p>${r.horses === 1 ? "Te quedaste con un caballo" : `Te quedaste con ${fmt(r.horses)} caballos`} de los caídos.</p>` : ""}${larder.detail(r)}${fame.detail(r)}`;
   }
   function paper() {
     news.innerHTML = `<h1>Partes</h1>${

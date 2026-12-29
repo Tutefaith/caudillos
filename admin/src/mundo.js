@@ -243,6 +243,7 @@ const EVENTS = {
   oferta: "Ofertas en el mercado",
   "trato:cerrado": "Tratos cerrados",
   pedido: "Pedidos de ayuda",
+  "tropa:prestada": "Tropa prestada a un amigo",
   apoyo: "Ayudas mandadas",
   "trato:ciudad": "Cambios en ciudades",
   "casa:abierta": "Casas de comercio abiertas",

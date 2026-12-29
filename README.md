@@ -156,6 +156,8 @@ Un **grupo** es una charla cerrada, de hasta 20 personas. Quien lo arma le pone 
 
 Desde un grupo se puede **pedir ayuda**: qué recurso, cuánto y para qué pueblo. El pedido queda en la charla como una tarjeta, que leen solo los de la misma facción en ese mundo, y ellos mandan desde ahí lo que quieran con las carretas de su mercado. Dice dónde queda ese pueblo porque su dueño lo pide, y nada más del mapa. Dura dos días y hay uno por pueblo. En un día se puede recibir hasta lo que los pueblos propios producen en seis horas, y 1.500 como mínimo, sumando a todos los que mandan. Quien está bajo la protección de principiante puede pedir, pero no mandar. Está en [apoyo.ts](servidor/src/apoyo.ts) y [apoyo.js](juego/src/apoyo.js).
 
+Del mismo modo se pide **tropa para defender** un pueblo: hasta 55 soldados prestados por pueblo, por 48 horas. Siguen siendo de quien los manda, que les paga y los puede llamar; comen donde están, y ahí nadie puede atacar con ellos. Las bajas se reparten en proporción. Todo lo que pasa con ellos, y cómo se midió el tope, está en [docs/auxilio.md](docs/auxilio.md).
+
 ### Avisos en el celular
 
 Quien quiere se entera con el juego cerrado de tres cosas: sale un **ataque** hacia un pueblo o un puesto suyo, termina una **obra** o se llena un **galpón**. Se activan en el menú, en **Avisos en el celular**, y cada equipo elige los suyos. Andan en Android, en computadoras y en iPhone desde iOS 16.4, si el juego está agregado a la pantalla de inicio.
