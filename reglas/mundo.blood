@@ -14,13 +14,14 @@ const PROVINCES: u64 = 26
 const EMPIRE: u64 = 24
 /// What the first level of each work costs, in food, wood, gold, stone and
 /// hides. A work of any of the first four gives the same, so together they ask
-/// for about as much of each: a little less food, which people also eat.
+/// for about as much of each: a little less food, which people also eat. None of
+/// those that give something asks for it: see docs/costos.md.
 const COST: [f64; 75] = [
     110.0,140.0,80.0,130.0,0.0,
-    30.0,70.0,50.0,50.0,0.0,
-    50.0,40.0,40.0,50.0,0.0,
-    60.0,80.0,40.0,80.0,0.0,
-    50.0,80.0,60.0,20.0,0.0,
+    0.0,80.0,60.0,60.0,0.0,
+    65.0,0.0,50.0,65.0,0.0,
+    70.0,95.0,0.0,95.0,0.0,
+    55.0,90.0,65.0,0.0,0.0,
     40.0,100.0,50.0,80.0,0.0,
     50.0,80.0,40.0,50.0,0.0,
     100.0,110.0,100.0,110.0,50.0,
@@ -620,12 +621,22 @@ test "A whole town asks for about as much of each good" {
         }
     }
     for r in 0..4u64 { assert all[r] > 0.2*sum && all[r] < 0.3*sum }
-    // Nobody who is short of wood is stuck.
-    assert COST[10*5+1] == 0.0
+}
+test "Nothing that gives a good asks for it, so whoever is short of one is not stuck" {
+    let gives: [u64; 5] = [1,2,3,4,10]
+    let whole: [f64; 5] = [200.0,180.0,260.0,210.0,210.0]
+    for r in 0..5u64 {
+        for l in 1..11u64 { assert works(gives[r],l.to_f64(),r) == 0.0 }
+        let sum: f64 = 0.0
+        for k in 0..5u64 { sum += works(gives[r],1.0,k) }
+        assert sum == whole[r]
+    }
 }
 test "Growth costs more every level and the cities stand in their provinces" {
     for b in 0..10u64 {
-        assert works(b,5.0,1) > works(b,4.0,1)
+        // All of them ask for stone but the quarry, which asks for wood.
+        let r: u64 = if b == 4 { 1 } else { 3 }
+        assert works(b,5.0,r) > works(b,4.0,r)
         assert span(b,5.0,1.0) > span(b,5.0,8.0)
     }
     assert harvest(0.0,3.0,2.0,1.0,0.0) > harvest(0.0,3.0,0.0,1.0,0.0)

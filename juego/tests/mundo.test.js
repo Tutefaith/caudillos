@@ -7,6 +7,7 @@ const engine = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 const rule = rulebook(engine);
+const sum = (list) => list.reduce((a, b) => a + b, 0);
 // Field, then faction, skill, leader and troops of each side.
 const setup = (mine, foes) => {
   const s = new Array(24).fill(0);
@@ -39,11 +40,25 @@ test("Hay lugar para miles de pueblos y no se funda en el Imperio", () => {
 test("Cada nivel cuesta más, tarda más y rinde más", () => {
   for (let what = 0; what < 10; what++)
     for (let level = 2; level <= 10; level++) {
-      assert(rule(1, what, level, 1) > rule(1, what, level - 1, 1));
+      const all = (l) => [0, 1, 2, 3, 4].map((r) => rule(1, what, l, r));
+      assert(all(level).every((n, r) => n >= all(level - 1)[r]));
+      assert(sum(all(level)) > sum(all(level - 1)));
       assert(rule(2, what, level, 1) > rule(2, what, level - 1, 1));
     }
   for (let level = 1; level <= 10; level++)
     assert(rule(3, 1, level, 0) > rule(3, 1, level - 1, 0));
+});
+test("Ninguna obra pide el recurso que da, y cuesta lo mismo en total", () => {
+  const whole = { 1: 200, 2: 180, 3: 260, 4: 210, 10: 210 };
+  Object.keys(whole).forEach((work, good) => {
+    for (let level = 1; level <= 10; level++) {
+      const price = [0, 1, 2, 3, 4].map((r) => rule(1, work, level, r));
+      assert.equal(price[good], 0);
+      // Each good is rounded to fives by itself.
+      const usual = whole[work] * 1.58 ** (level - 1);
+      assert(Math.abs(sum(price) - usual) <= 10, `${work} ${level}`);
+    }
+  });
 });
 test("Una batalla dirigida empieza con la tropa enviada y termina", () => {
   const g = Game.battle(engine, setup([20, 4, 0], [6, 2, 0]), 0);

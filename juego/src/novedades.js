@@ -8,6 +8,23 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-40",
+    title: "Cada obra sin lo que da",
+    items: [
+      {
+        title: "La mina ya no pide oro",
+        text: "Mejorar una obra del campo ya no pide el recurso que da: la chacra no pide alimento, el aserradero no pide madera, la mina no pide oro y la cantera no pide piedra. Si te quedás sin algo, siempre podés mejorar lo que lo da. La idea salió del Discord.",
+        video: AT + "2026-12-29-40-costos.mp4",
+        poster: AT + "2026-12-29-40-costos.jpg",
+        alt: "En el campo de San Lorenzo se tocan la mina, la chacra y el aserradero. En el panel, el precio de la mina no tiene oro, el de la chacra no tiene alimento y el del aserradero no tiene madera.",
+      },
+      {
+        title: "Cuestan lo mismo en total",
+        text: "Lo que se saca se reparte entre los otros recursos, así que en general vas a usar un poco más de piedra y un poco menos de oro. Las obras que ya estaban en marcha siguen igual.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-39",
     title: "Auxiliares por tratado",
     items: [

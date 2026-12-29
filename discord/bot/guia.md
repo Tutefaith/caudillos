@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-39.
+Novedades incluidas hasta: 2026-12-29-40.
 
 # Qué es Caudillos
 
@@ -28,15 +28,15 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - Las afueras, al este del pueblo, suman 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y vos elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 2 vecinos y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran el alimento y los cueros que sobran de la cosecha, nunca lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Con cada nivel el galpón esconde un poco menos de oro.
-- Dos obras a la vez por pueblo y a la par; dos niveles del mismo edificio, uno después del otro.
+- Dos obras a la vez por pueblo; dos niveles del mismo edificio, uno después del otro.
 - No se puede cancelar una obra, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %.
 - Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más. El nivel 1 tarda uno o dos minutos; el 5, de 10 a 26 minutos; el 10, entre 4 y 10 horas.
 
-Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
+Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 - Comandancia 110, 140, 80, 130, 0. Galpón 40, 100, 50, 80, 0. Casas 50, 80, 40, 50, 0. Cuartel 100, 110, 100, 110, 50. Mangrullo 50, 140, 60, 130, 0. Mercado 80, 90, 120, 60, 30. Posta 60, 90, 60, 50, 30. Herrería 60, 110, 90, 90, 20. Hospital 100, 80, 100, 90, 30. Establo 60, 110, 60, 70, 40. Parque de artillería 100, 160, 170, 180, 60. Zanja 80, 140, 30, 40, 20.
-- Chacra 30, 70, 50, 50, 0. Aserradero 50, 40, 40, 50, 0. Mina 60, 80, 40, 80, 0. Cantera 50, 80, 60, 20, 0. Vaquería 50, 0, 80, 80, 0.
+- Chacra 0, 80, 60, 60, 0. Aserradero 65, 0, 50, 65, 0. Mina 70, 95, 0, 95, 0. Cantera 55, 90, 65, 0, 0. Vaquería 50, 0, 80, 80, 0. Ninguna pide lo que da.
 - Comandancia nivel 5: 685, 870, 500, 810. Nivel 10: 6750, 8590, 4910, 7975.
 
 # El Cabildo
