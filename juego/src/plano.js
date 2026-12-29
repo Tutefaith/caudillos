@@ -39,8 +39,9 @@ export const SITES = [
 ];
 /** Building that stands on a place: the first ten are always the same. */
 const LANDS = [1, 2, 3, 4, 10];
-const POSTA = 16,
-  FORGE = 17;
+const POSTA = 16;
+/** The place of the smithy, which came after it. */
+export const FORGE = 17;
 export const FIRST_LAND = [0, 1, 2, 3, 4, 4];
 export const workOf = (n, land = FIRST_LAND) =>
   n < 10 ? n : n >= POSTA ? n - 5 : LANDS[land[n - 10]];
