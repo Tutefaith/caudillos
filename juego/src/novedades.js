@@ -24,7 +24,20 @@ export const UPDATES = [
       },
       {
         title: "Tenés unos días, y nadie se va por esto",
-        text: "Los pueblos que ya existen empiezan a gastar en 4 días, y los nuevos, después de los primeros 3. Si falta leña, viene gente un poco más despacio hasta que vuelva a haber madera. Nadie se muere ni se va, y no se frena ninguna obra.",
+        text: "Los pueblos que ya existen empiezan a gastar el 2 de enero, y los nuevos, después de sus primeros 3 días. Si falta leña, viene gente un poco más despacio hasta que vuelva a haber madera. Nadie se muere ni se va, y no se frena ninguna obra.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-35",
+    title: "De 1810 a 1852, de un vistazo",
+    items: [
+      {
+        title: "La Crónica ahora tiene su línea de tiempo",
+        text: "Tocá la fecha, arriba, o Crónica en el menú. La línea muestra por dónde va la partida, qué rige ahora y por cuánto tiempo. Más abajo, cada capítulo que ya se abrió dice qué cambia en el juego. De los que faltan se sabe cuándo llegan, pero no qué traen: eso sigue siendo sorpresa. La idea salió del Discord.",
+        video: AT + "2026-12-29-35-linea.mp4",
+        poster: AT + "2026-12-29-35-linea.jpg",
+        alt: "Se toca la fecha en el pueblo y se abre un libro viejo en la Crónica. La vista se acerca a una línea que va de 1810 a 1852, con una marca en el momento de hoy y un círculo vacío por cada capítulo que falta.",
       },
     ],
   },
