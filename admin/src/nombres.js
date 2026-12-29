@@ -21,6 +21,7 @@ export const ORDERS = {
   desistir: "Cerrar un pedido de ayuda",
   pedir: "Pedir ayuda a un grupo",
   acopiar: "Traer de una casa de comercio",
+  cabildo: "Responder un asunto del Cabildo",
   cambiar: "Cambiar en el mercado",
   cerrarcasa: "Cerrar una casa de comercio",
   comerciar: "Comerciar con una ciudad",

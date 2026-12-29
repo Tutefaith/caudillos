@@ -180,6 +180,12 @@ export class Renown {
     return gained;
   }
 
+  /** What somebody can still earn today. */
+  left(owner: string, now: number) {
+    const { room, value } = this.fame(owner, now);
+    return Math.min(room, 100 - value);
+  }
+
   /** Carts that reached a city in trouble. */
   helped(owner: string, units: number, now: number) {
     this.earn(owner, "gift", now, rule(234, units));

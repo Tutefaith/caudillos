@@ -1,0 +1,30 @@
+/// The matters that the neighbours bring to whoever governs. Each has two
+/// answers, and both are worth something. They wait, so whoever sleeps or goes
+/// away for a couple of days misses none. Only in the first town of a caudillo.
+/// Why these numbers is told in docs/cabildo.md.
+namespace dominios
+
+/// Hours between two matters, and how many wait at most.
+const ASSEMBLY: f64 = 20.0
+const BENCH: f64 = 3.0
+/// Level of the comandancia at which they begin to come.
+const HEARING: f64 = 3.0
+/// Hours of all that the town makes that an answer is worth in goods.
+const VERDICT: f64 = 4.0
+/// Hours that the works in hand gain.
+const HURRY: f64 = 3.0
+/// Groups of families who stay, and neighbours who take the lance.
+const SETTLED: f64 = 1.0
+const WILLING: f64 = 5.0
+/// Points of respect.
+const MERCY: f64 = 2.0
+
+fn council(a: u64) -> f64 {
+    let all: [f64; 8] = [ASSEMBLY,BENCH,HEARING,VERDICT,HURRY,SETTLED,WILLING,MERCY]
+    if a < 8 { all[a] } else { 0.0 }
+}
+
+test "Whoever comes in once a day answers them all" {
+    assert BENCH*ASSEMBLY >= 48.0
+    assert VERDICT/ASSEMBLY <= 0.2
+}
