@@ -2286,6 +2286,71 @@ kbd {
   outline: 2px solid var(--hueso);
 }
 
+/* A work before it is made: only the picture, and what it is */
+#board .vista {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  margin: 2px 0 10px;
+  border: 1px dashed #d3c9b580;
+  color: var(--hueso);
+}
+#board .vista:hover {
+  border-color: var(--hueso);
+}
+#vista {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 82px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 10px 10px 14px;
+  background: var(--panel);
+  border: 2px dashed #e8b45c;
+  box-shadow: 0 1px 10px #0009;
+  pointer-events: auto;
+}
+#vista[hidden] {
+  display: none;
+}
+#vista p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--apagado);
+}
+#vista b {
+  display: block;
+  color: #e8b45c;
+  font-size: 15px;
+}
+#vista button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--hueso);
+  color: var(--tinta);
+  font-weight: 700;
+}
+/* The dashes go all around: this town is not there yet. */
+.peeking::after {
+  content: "";
+  position: absolute;
+  inset: 45px 0 0;
+  border: 3px dashed #e8b45cb0;
+  pointer-events: none;
+}
+.peeking :is(#plots, #places, #asa) {
+  visibility: hidden;
+}
+
 /* The town or its country, and how big the place has become */
 #places {
   position: absolute;

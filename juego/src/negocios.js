@@ -158,6 +158,7 @@ export function shops(on) {
       seconds = (on.rule(302, 0, level, t.levels[HOME]) * on.slow(t)) / pace();
     return `<div class="step"><span>Nivel ${level}<small>${words(t, place, trade, level)}</small></span></div>
       ${trade === STORE ? `<p>${reach(level)}.</p>` : ""}
+      ${on.glimpse(t, place, level, trade)}
       ${priceTag(t, price)}
       <button class="go" data-do="build" data-price="${price}" ${full ? "disabled" : ""}>${level > 1 ? "Ampliar" : `Abrir ${SHOPS[trade][3]}`} <small>${span(seconds)}</small></button>
       <p class="why" data-why="${price}">${full ? "Ya tenés dos obras en marcha." : on.short(t, price)}</p>${on.reason(t)}${on.bring(t, price)}`;

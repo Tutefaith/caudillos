@@ -1,4 +1,5 @@
 import { luck } from "./barrio.js";
+import { spot } from "./plano.js";
 import { land } from "./shore.js";
 // The ditch and the palisade of a settlement, as they are seen: in the town, in
 // peace, and in the battle, where they are rules. Those are in
@@ -59,21 +60,23 @@ export const inBattle = (rule) => {
 };
 // In peace there are more houses than in a battle, which is fought for the
 // heart of the town, so the works go around the whole old part of it. Those who
-// came later live outside. From the front, on the left, and back to it.
+// came later live outside. It goes with the streets, askew like every house:
+// square to the screen, its sides were seen on edge. From the front, on the
+// left, and back to it.
 const AROUND = [
-  [-20, 33.2],
-  [-33.2, 33.2],
-  [-35, 31],
-  [-35, 8.6],
-  [-33.9, 3.4],
-  [-31.2, -0.6],
-  [-27.6, -1.95],
-  [-5.6, -1.95],
-  [-3.4, 0.4],
-  [-3.4, 31],
-  [-5.2, 33.2],
-  [-20, 33.2],
-];
+  [-3, 19.5],
+  [-15, 19.5],
+  [-21.5, 13.5],
+  [-21.5, -8],
+  [-12, -18.9],
+  [-2.4, -18.9],
+  [0.2, -15.5],
+  [4.4, -15.5],
+  [8.7, -12.3],
+  [8.7, 17],
+  [6.4, 19.5],
+  [-3, 19.5],
+].map(([u, v]) => spot(u, v));
 const AT_HOME = AROUND.slice(1).map((b, n) => ({ a: AROUND[n], b }));
 /** How far something is from the ground that the works of a town take: below
  * zero, in the way. It goes from inside of the stakes to the end of the ditch. */

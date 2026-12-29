@@ -320,6 +320,7 @@ export class World {
     this.ratio = this.maxRatio;
     this.sharpness = new Sharpness();
     this.objects = new Map();
+    this.planned = [];
     this.data = new Float32Array(MAX * STRIDE);
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
@@ -628,10 +629,17 @@ export class World {
       dug = this.dig(game);
     if (dug) this.splat = splat(game.map, dug);
     else if (!plan) this.splat = splats[game.map] ??= splat(game.map);
-    else if (this.planned?.key === plan.key) this.splat = this.planned.splat;
     else {
-      this.splat = splat(game.map, plan.path);
-      this.planned = { key: plan.key, splat: this.splat };
+      // The last two are kept, to look at how a work would be and come back.
+      const old = this.planned.find((p) => p.key === plan.key) ?? {
+        key: plan.key,
+        splat: splat(game.map, plan.path),
+      };
+      this.planned = [old, ...this.planned.filter((p) => p !== old)].slice(
+        0,
+        2,
+      );
+      this.splat = old.splat;
     }
     this.soil.splat = this.splat;
     (this.air ??= new Air(this)).load();
@@ -776,8 +784,8 @@ export class World {
     this.fx.push({ type: "pulse", x, z, t: 0, life: 0.6, color });
   }
   /** Where an advance goes: two rings that open and stay longer. */
-  target(x, z) {
-    for (const size of [0.45, 1])
+  target(x, z, sizes = [0.45, 1]) {
+    for (const size of sizes)
       this.fx.push({ type: "target", x, z, t: 0, life: 1.3, size });
   }
   puff(x, y, z, o) {

@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-51.
+Novedades incluidas hasta: 2026-12-29-52.
 
 # Qué es Caudillos
 
@@ -24,14 +24,15 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 
 # Obras
 
-- En el pueblo: comandancia, galpón, casas, cuartel, mangrullo, mercado, posta, herrería, hospital, establo, parque de artillería y zanja. En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más. En el primer pueblo esos 6 son otra chacra, aserradero, mina y cantera, y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances y cuánto duran sus minas. El nivel máximo es 10.
+- En el pueblo: comandancia, galpón, casas, cuartel, mangrullo, mercado, posta, herrería, hospital, establo, parque de artillería y zanja. En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más, que en el primer pueblo son otra de cada una y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances y cuánto duran sus minas. El nivel máximo es 10.
 - Las afueras, al este del pueblo, suman 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y vos elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 2 vecinos y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran el alimento y los cueros que sobran de la cosecha, nunca lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Con cada nivel el galpón esconde un poco menos de oro.
+- Ver cómo queda, en el panel de una obra: muestra el pueblo con el próximo nivel, sin gastar nada.
 - Dos obras a la vez por pueblo; dos niveles del mismo edificio, uno después del otro.
 - No se puede cancelar una obra, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %.
-- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más. El nivel 1 tarda uno o dos minutos; el 5, de 10 a 26 minutos; el 10, entre 4 y 10 horas.
+- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más. El nivel 1 tarda uno o dos minutos; el 5, de 10 a 26; el 10, de 4 a 10 horas.
 
 Nivel 1 (alimento, madera, oro, piedra, cueros):
 
@@ -124,7 +125,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
 - Formaciones: Línea para un poco de todo; Abierta contra fusiles y torres, pero sufre a los jinetes; Cerrada, solo para los de a pie, contra jinetes, pero marcha lento y sufre a los fusiles. Formarse lleva 4 segundos.
 - Hay niebla: ves lo que ven los tuyos. Desde las lomas se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
-- Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan sin trabarse; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha y ahonda. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. Después son más altos. Conviene con fusileros detrás. En duelos y práctica no hay. El panel dice qué suma el próximo.
+- Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan sin trabarse; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha y ahonda. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. Después son más altos. Conviene con fusileros detrás. En duelos y práctica no hay.
 - Monte: manchas de árboles oscuras en el norte, el Chaco y el Litoral. Adentro se ve y te ven recién a 5 pasos; quien tira o pega se delata. A pie se marcha 28 % más lento, a caballo 58 % y con cañones 70 %; los jinetes pegan 20 % menos. En duelos y práctica, solo en la Llanura del Litoral.
 - También se juega uno contra uno, con un código de sala: menú, Practicar una batalla, Jugar contra otra persona. El juego sigue la pelea y decide quién ganó. No cambia nada en el mundo.
 
@@ -182,7 +183,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Hablar con otros y ajustes
 
-- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Un grupo es para hasta 20 personas de cualquier facción: botón de las dos personas, nombre, e invitás por usuario. No comparte mapa ni tropa. Los mensajes se borran a los 30 días. Se puede silenciar o denunciar un mensaje tocándolo.
+- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Un grupo es para hasta 20 personas de cualquier facción: botón de las dos personas, nombre, e invitás por usuario. No comparte mapa ni tropa. Los mensajes se borran a los 30 días. Tocando un mensaje se silencia o denuncia.
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y para qué pueblo, y queda una tarjeta que ven solo los de tu facción. Cada uno manda lo que quiera en sus carretas. Dura 2 días y hay un pedido abierto de recursos por pueblo. En un día podés recibir hasta lo que tus pueblos producen en 6 horas, y 1500 como mínimo. Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda y comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Se quedan 48 horas, más si vuelve a pedir. Cualquiera de los dos los hace volver antes, salvo en plena batalla. Se van si falta comida u oro. Las bajas se reparten, y los heridos se curan en su pueblo. Quien los manda no ve ese pueblo.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca tuyo, hasta 10 casilleros. Da un título y laureles, nunca recursos.
@@ -192,7 +193,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si lo piden, hoy no está y pueden votarlo o proponerlo en #ideas. No digas que va a salir.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Pueden votarlo o proponerlo en #ideas. No digas que va a salir.
 
 # El Discord
 
