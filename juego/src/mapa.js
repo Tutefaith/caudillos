@@ -46,6 +46,7 @@ provinces[30] = "Gran Chaco";
 provinces[31] = "Tierra Adentro";
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 const RICH = 11; // from this close the rich lands are marked
+const FAR = 5; // farther than this there is no place for rich places
 const GRID = 12; // and from this one the cells
 /** The closest one gets, in pixels per cell. The largest tiles have 64. */
 export const NEAREST = 64;
@@ -56,7 +57,14 @@ const upTo = (most, s) => most * (1 + Math.max(0, s - 40) / 60);
 export const EDGE = [15, 25];
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
 
-const CARTS = new Set(["comercio", "venta", "fundar", "abasto", "puesto"]);
+const CARTS = new Set([
+  "comercio",
+  "venta",
+  "fundar",
+  "abasto",
+  "puesto",
+  "veta",
+]);
 /** The turns of a route, without the shares of time. */
 const turns = (route) => {
   const points = [];
@@ -105,6 +113,7 @@ export class Chart {
     this.dry = new Set();
     this.cleared = new Set();
     this.posts = [];
+    this.veins = [];
     this.armies = [];
     this.rides = [];
     this.camps = [];
@@ -249,6 +258,7 @@ export class Chart {
     const marks = [
       ...this.towns.map((t) => [t.x, t.y, t.city ? 0.7 : 0.85]),
       ...this.posts.map((p) => [p.x, p.y, 0.85]),
+      ...(this.scale > FAR ? this.veins : []).map((v) => [v.x, v.y, 0.9]),
       ...this.deals.map((d) => [d.x, d.y, 0.8]),
       ...this.camps.map((p) => [p.x, p.y, 0.9]),
       ...this.missions.map((p) => [p.x, p.y, 0.9]),
@@ -278,6 +288,7 @@ export class Chart {
     deals = [],
     dry = [],
     posts = [],
+    veins = [],
     armies = [],
     rides = [],
     camps = [],
@@ -289,7 +300,15 @@ export class Chart {
     this.dry = new Set(dry.map(([p]) => p));
     this.towns = towns;
     this.marches = marches;
-    Object.assign(this, { posts, armies, rides, camps, missions, sight });
+    Object.assign(this, {
+      posts,
+      veins,
+      armies,
+      rides,
+      camps,
+      missions,
+      sight,
+    });
     this.troubles = troubles;
     if (sight) this.mist.lift(sight);
     this.me = me;
@@ -477,6 +496,7 @@ export class Chart {
     this.groups = groups;
     this.solid.push({ box: this.ruler(s) });
     groups.forEach((g, n) => this.crowd(g, "group" + n));
+    if (s > FAR) for (const v of this.veins) this.lode(v, s);
     for (const p of this.posts) this.lookout(p, s);
     for (const t of [...alone].sort((a, b) => a.y - b.y || a.city - b.city))
       this.settlement(t, s);
@@ -892,6 +912,55 @@ export class Chart {
   }
   rider(x, y, skin, size, icon = "jinete") {
     this.icon(icon, skin, ...this.screen(x + 0.5, y + 0.5), size);
+  }
+  /** A rich place: a coin of parchment with what there is, larger the more it
+   * has. Around it goes what is left, and the colour of whoever works it. */
+  lode(v, s) {
+    const [x, y] = this.screen(v.x + 0.5, v.y + 0.5);
+    if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80)
+      return;
+    const { c } = this,
+      skin = v.by?.faction,
+      size = clamp(s * (1.5 + v.size * 0.3), 19 + v.size * 4, 38 + v.size * 7),
+      full = v.left < 0 ? 1 : v.left / 100;
+    c.globalAlpha = v.by?.at ? 0.65 : 1;
+    c.beginPath();
+    c.arc(x, y, size / 2, 0, 7);
+    c.fillStyle = "#e9dcbbf2";
+    c.fill();
+    c.strokeStyle = "#2a2018";
+    c.lineWidth = 4;
+    c.stroke();
+    if (full > 0) {
+      c.beginPath();
+      c.arc(x, y, size / 2, -Math.PI / 2, (full * 2 - 0.5) * Math.PI);
+      c.strokeStyle = skin >= 0 ? livery[skin].css : "#d9a441";
+      c.lineWidth = 2.5;
+      c.stroke();
+    }
+    this.icon(
+      v.face,
+      skin >= 0 ? skin : this.me,
+      x,
+      y + size * 0.1,
+      size * 0.9,
+    );
+    c.globalAlpha = 1;
+    const of = `vein${v.x},${v.y}`;
+    this.solid.push({
+      of,
+      box: [x - size * 0.5, y - size * 0.5, x + size * 0.5, y + size * 0.5],
+    });
+    if (!(s > 13 || v.by?.mine)) return;
+    this.labels.push({
+      of,
+      text: v.note ? `${v.name}, ${v.note}` : v.name,
+      x,
+      below: y + size * 0.55,
+      above: y - size * 0.6 - 14,
+      rank: v.by?.mine ? 90 : 35,
+      look: { bar: skin >= 0 ? livery[skin].css : "" },
+    });
   }
   /** A mangrullo or an outpost. */
   lookout(p, s) {

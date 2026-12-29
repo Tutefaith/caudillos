@@ -19,6 +19,7 @@ const ERRANDS = [
   "persecucion",
   "puesto",
   "refuerzo",
+  "veta",
 ];
 /** Everybody who is counted, in the order of a town: face and name. */
 const RANKS = [

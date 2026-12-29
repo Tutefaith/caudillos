@@ -600,6 +600,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 350 && op < 360 { return enlistment(op,a,b) }
     // The firewood of a town and the time of the year: see lena.blood.
     if op >= 380 && op < 390 { return firewood(op,a) }
+    // Places of the map that run out: see vetas.blood.
+    if op >= 390 && op < 400 { return veins(op,a,b,c) }
     // Riders that come with a treaty: see auxiliares.blood.
     if op >= 400 && op < 410 { return retinue(op,a) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }

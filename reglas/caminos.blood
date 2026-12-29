@@ -161,7 +161,7 @@ pub fn way(mut b: [f64], ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
 
 /// Cells that somebody sees around: 0 a settlement, with the level of its
 /// mangrullo; 1 a mangrullo on the map; 2 an outpost; 3 whoever goes by, who
-/// only brings news of it.
+/// only brings news of it, and those who work a vein.
 fn sight(what: f64, level: f64) -> f64 {
     if what == 0.0 { return 8.0+std.f64.floor(level/2.0) }
     if what == 1.0 { return 14.0 }
@@ -175,8 +175,10 @@ fn timber(what: f64, r: u64) -> f64 {
 }
 /// Soldiers, comandancia, provisions and how many of them, by kind:
 /// 0 the least garrison, 1 the most, 2 the comandancia it asks for, 3 the most
-/// food it keeps, 4 cells from the settlement it depends on.
+/// food it keeps, 4 cells from the settlement it depends on. Those who look
+/// after the people of a vein (3) eat from home: see vetas.blood.
 fn order_of(what: f64, k: f64) -> f64 {
+    if what == 3.0 { return if k == 0.0 { 2.0 } else if k == 1.0 { 30.0 } else if k == 2.0 { 1.0 } else if k == 4.0 { REST_OF[1] } else { 0.0 } }
     let tower = what == 1.0
     if k == 0.0 { return if tower { 2.0 } else { 8.0 } }
     if k == 1.0 { return if tower { 12.0 } else { 45.0 } }
@@ -185,7 +187,8 @@ fn order_of(what: f64, k: f64) -> f64 {
     if k == 4.0 { return 45.0 }
     0.0
 }
-/// How many of them a comandancia can keep.
+/// How many of them a comandancia can keep. Of the people of a vein there is
+/// one for each caudillo, however many towns they have.
 fn posts(what: f64, home: f64) -> f64 {
     if what == 1.0 { return if home < 2.0 { 0.0 } else { std.f64.floor(home/2.0) } }
     std.f64.floor(home/4.0)

@@ -1,0 +1,146 @@
+/// Rich places on the map: veins of silver, stone, great woods, cattle without
+/// an owner and good land. A caudillo sends people to work one and soldiers to
+/// look after them, and what they get goes home by cart. In about a week there
+/// is nothing left. What is mined is gone for good and another vein turns up
+/// somewhere else; the rest grows back where it was. Why these numbers, and
+/// where each kind is found, is told in docs/vetas.md.
+///
+/// None of them is ever on the land of an indigenous nation.
+namespace dominios
+
+/// In this order: silver, stone, wood, cattle and land for crops.
+const KINDS_OF: u64 = 5
+const PLATA: u64 = 0
+const MINERAL: u64 = 2
+/// Whether each province has silver, and cattle that nobody looks after. In the
+/// country around Buenos Aires those were already a thing of the past.
+const ORES: [bool; 24] = [
+    false,false,false,false,false,true,false,true,true,true,true,true,
+    true,true,false,false,true,true,true,true,false,true,true,false
+]
+const FERAL: [bool; 24] = [
+    false,false,true,true,true,false,true,false,false,false,false,false,
+    false,false,true,true,false,false,false,false,true,false,false,false
+]
+/// How likely each kind is on a cell. It is what the ground gives to the towns,
+/// so there is metal and stone in the sierras and very little of it anywhere else.
+fn trove(x: f64, y: f64, kind: u64) -> f64 {
+    let p = tract(x,y)%32
+    if kind == PLATA { return if ORES[p] { soil(x,y,2) } else { 0.0 } }
+    if kind == 1 { return soil(x,y,3) }
+    if kind == 2 { return soil(x,y,1) }
+    if kind == 3 { return if FERAL[p] { soil(x,y,4) } else { 0.0 } }
+    soil(x,y,0)
+}
+/// Which of them a roll from 0 to 1 finds there, or -1 if nothing can be.
+fn lucky(x: f64, y: f64, roll: f64) -> f64 {
+    if !vacant(x,y) || homeland(x,y) != 0.0 { return -1.0 }
+    let all: f64 = 0.0
+    for k in 0..KINDS_OF { all += trove(x,y,k) }
+    let left = std.num.min(0.9999,std.num.max(0.0,roll))*all
+    for k in 0..KINDS_OF {
+        left -= trove(x,y,k)
+        if left < 0.0 { return k.to_f64() }
+    }
+    KINDS_OF.to_f64()-1.0
+}
+
+/// Three sizes. The most people that can work there, what each gets in an hour,
+/// the wood it takes to set up the huts, and the levels of the comandancia for
+/// which it is: the small ones are for whoever begins, the great ones for later.
+const CREWS: [f64; 3] = [10.0,20.0,32.0]
+const HAULED: [f64; 3] = [24.0,36.0,64.0]
+const HUTS: [f64; 3] = [50.0,200.0,600.0]
+const FROM: [f64; 3] = [1.0,4.0,7.0]
+const UP_TO: [f64; 3] = [5.0,8.0,99.0]
+/// The greatest that a vein can be there. Out of the sierras they are small.
+fn grandest(x: f64, y: f64, kind: f64) -> f64 {
+    if kind < MINERAL.to_f64() && tract(x,y)/32 != 2 { 0.0 } else { 2.0 }
+}
+/// With everybody at work, days until nothing is left.
+const LASTS: f64 = 7.0
+/// Silver is worth more than wood.
+const APIECE: [f64; 5] = [0.8,1.0,1.1,1.0,1.1]
+/// Days that each takes to be again as it was, or never.
+const REGROWS: [f64; 5] = [0.0,0.0,21.0,10.0,7.0]
+/// Part of what they get that is of each good. Cattle give hides and some meat.
+fn yields(kind: u64, r: u64) -> f64 {
+    if kind == 3 { return if r == 4 { 0.7 } else if r == 0 { 0.3 } else { 0.0 } }
+    let good: u64 = if kind == PLATA { 2 } else if kind == 1 { 3 } else if kind == 2 { 1 } else { 0 }
+    if r == good { 1.0 } else { 0.0 }
+}
+/// Goods an hour that some people get.
+fn dug(kind: u64, size: u64, hands: f64) -> f64 {
+    APIECE[kind]*HAULED[size]*std.num.min(hands,CREWS[size])
+}
+fn lode(kind: u64, size: u64) -> f64 { tidy(dug(kind,size,999.0)*24.0*LASTS,100.0) }
+
+/// The rest. In cells: 0 and 1 how far from home they may be, what grows back
+/// and what is mined; 2 the least from a town and 3 the least from another
+/// one, also from the one before. In hours: 4 between two carts, 5 what their
+/// huts can keep, 6 until one that is for nobody is forgotten, 7 in which only
+/// whoever won it may send people, and 8 between two looks at whether there are
+/// enough. 9 for how many caudillos there is one, 10 the most in the world, 11
+/// the fewest hands and 12 the part that has to be there to begin.
+const REST_OF: [f64; 13] = [30.0,45.0,4.0,8.0,8.0,24.0,120.0,12.0,6.0,3.0,90.0,4.0,0.25]
+
+fn veins(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 390 { return lucky(a,b,c) }
+    if op == 395 { return if a >= 0.0 && a < 13.0 { REST_OF[a.to_u64()] } else { 0.0 } }
+    if op == 399 { return grandest(a,b,c) }
+    if op == 391 || op == 393 || op == 394 {
+        if !(a >= 0.0 && a < KINDS_OF.to_f64() && b >= 0.0) { return 0.0 }
+        let kind = a.to_u64()
+        // Of kind a: 5 is the days it takes to grow again.
+        if op == 393 { return if b == 5.0 { REGROWS[kind] } else { yields(kind,b.to_u64()) } }
+        if b >= 3.0 { return 0.0 }
+        return if op == 391 { lode(kind,b.to_u64()) } else { dug(kind,b.to_u64(),std.num.max(0.0,c)) }
+    }
+    if !(a >= 0.0 && a < 3.0) { return 0.0 }
+    let size = a.to_u64()
+    if op == 392 { return CREWS[size] }
+    if op == 396 { return HUTS[size] }
+    if op == 397 { return FROM[size] }
+    if op == 398 { return UP_TO[size] }
+    0.0
+}
+
+test "The sierras have the metal and the stone, and no nation loses its land" {
+    let cells = Vec.filled<f64>(4,0.0)
+    let mines = Vec.filled<f64>(4,0.0)
+    for i in 0..LANDS {
+        let x = (i%COLS).to_f64()
+        let y = (i/COLS).to_f64()
+        let found = lucky(x,y,(i%97).to_f64()/97.0)
+        if found >= 0.0 {
+            assert homeland(x,y) == 0.0 && vacant(x,y) && tract(x,y)%32 < EMPIRE
+            assert trove(x,y,found.to_u64()) > 0.0
+            let ground = tract(x,y)/32
+            cells[ground] += 1.0
+            if found < 2.0 { mines[ground] += 1.0 }
+            assert grandest(x,y,found) == (if found < 2.0 && ground != 2 { 0.0 } else { 2.0 })
+        }
+    }
+    let sierra = mines[2]/cells[2]
+    let pampa = mines[0]/cells[0]
+    assert sierra > 0.6 && pampa > 0.03 && pampa < 0.25 && sierra > 3.0*pampa
+    assert lucky(-1.0,0.0,0.5) == -1.0
+}
+test "The great ones are for whoever has more people, and nobody is left out" {
+    for s in 1..3u64 {
+        assert CREWS[s] > CREWS[s-1] && HAULED[s] > HAULED[s-1] && HUTS[s] > HUTS[s-1]
+        for k in 0..KINDS_OF { assert lode(k,s) > 2.0*lode(k,s-1) }
+        // Between one size and the next there is always something to choose.
+        assert FROM[s] <= UP_TO[s-1]
+    }
+    assert FROM[0] == 1.0 && UP_TO[2] > TOP
+    for k in 0..KINDS_OF {
+        let all: f64 = 0.0
+        for r in 0..5u64 { all += yields(k,r) }
+        assert std.f64.abs(all-1.0) < DUST
+        // Only what is mined never comes back, and woods take the longest.
+        assert (REGROWS[k] == 0.0) == (k < MINERAL) && REGROWS[k] <= REGROWS[2]
+        // What a cart takes fits in the store of a town of that size.
+        for s in 0..3u64 { assert dug(k,s,99.0)*REST_OF[4] < storage(FROM[s]+3.0) }
+    }
+}
