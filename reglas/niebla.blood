@@ -1,7 +1,7 @@
 /// Fog of war. Each side sees around its people and buildings, and nobody goes
 /// for whom his side does not see. Old battles have none: header slot 28 says so,
-/// with the map plus one and, on top of that, 10 if there is fog and 20 if there
-/// are hills.
+/// with the map plus one and, on top of that, 10 if there is fog, 20 if there
+/// are hills and 40 if there are woods.
 ///
 /// The fog a person sees is drawn by the browser. Both of them hold the whole
 /// battle, so a modified one could show it all: that is the price of running the
@@ -28,12 +28,16 @@ fn foggy(w: [f64]) -> bool { ground_of(w)/10%2 == 1 }
 /// Whether the match began with these rules. The older ones go on as they were,
 /// to the last bit: a room that restarts plays them again from the first turn.
 fn recent(w: [f64]) -> bool { ground_of(w) >= 10 }
-/// The ground of every new battle on a map, as slot 28 wants it, less one.
-fn battleground(map: f64) -> f64 { map+30.0 }
+/// The ground of every new match on a map, as slot 28 wants it, less one. Of
+/// them only the Litoral has woods; a battle of the world depends on its cell.
+fn battleground(map: f64) -> f64 { map+(if map == 1.0 { 70.0 } else { 30.0 }) }
 
 /// How far somebody sees. The rider scouts, and towers are for that. From a hill
 /// everybody sees farther.
-fn eyes(w: [f64], i: u64) -> f64 { outlook(w,i)+vista(w,i) }
+fn eyes(w: [f64], i: u64) -> f64 {
+    let far = outlook(w,i)+vista(w,i)
+    if far > SCREEN && among(w,i) { SCREEN } else { far }
+}
 fn outlook(w: [f64], i: u64) -> f64 {
     let k = w[i]
     if w[i+11] > 0.0 { return 4.0 }
@@ -89,6 +93,9 @@ fn watching(w: [f64], j: u64) -> bool {
     let foe = 1.0-w[j+1]
     let x = w[j+2]
     let z = w[j+3]
+    let trees = wooded(w)
+    let hidden = trees && sheltered(w,j)
+    let close = sq(SCREEN+slack)
     let end = w[0].to_u64()
     let i: u64 = 32
     while i < end {
@@ -99,7 +106,10 @@ fn watching(w: [f64], j: u64) -> bool {
             if dx < 24.0 && dx > -24.0 && dz < 24.0 && dz > -24.0 {
                 let d = dx*dx+dz*dz
                 let plain = outlook(w,i)+slack
-                if d < sq(plain) || (d < sq(plain+VISTA_MOST) && d < sq(plain+vista(w,i))) { return true }
+                if d < sq(plain) || (d < sq(plain+VISTA_MOST) && d < sq(plain+vista(w,i))) {
+                    // Trees come between them, whichever of the two is there.
+                    if d < close || !trees || (!hidden && !among(w,i)) { return true }
+                }
             }
         }
         i += 24
@@ -143,6 +153,8 @@ fn sighted(w: [f64], team: f64) -> f64 {
 fn hunt(w: [f64], team: f64) -> (f64, f64) {
     let spots = [(LINE_X,LINE_Z),(13.0f64,-14.0f64),(27.0f64,-21.0f64),(24.0f64,3.0f64),(6.0f64,-25.0f64)]
     let turn = ((w[1]-w[MET+team.to_u64()])/9.0).to_u64()
+    // Whoever waits for them does it among the trees.
+    if wooded(w) && turn%3 == 1 { return lair(w) }
     let s = 1.0-2.0*team
     for n in 0..5u64 {
         let (x,z) = spots[(turn+n)%5]
@@ -154,7 +166,7 @@ fn hunt(w: [f64], team: f64) -> (f64, f64) {
 test "Nobody goes for whom his side does not see, and the old battles see it all" {
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)
-    for ground in [1.0f64,battleground(1.0)] {
+    for ground in [1.0f64,31.0f64] {
         for slot in mut w { slot = 0.0 }
         w[0] = 32.0
         w[8] = 1.0
@@ -204,7 +216,7 @@ test "Who loses sight of his prey goes to where he saw it last" {
         w[0] = 32.0
         w[8] = 1.0
         w[20] = 1.0
-        w[28] = battleground(1.0)+1.0
+        w[28] = 32.0
         w[30] = 1000.0
         w[31] = -1.0
         let i = spawn(mut w,2.0,0.0,-20.0,0.0)

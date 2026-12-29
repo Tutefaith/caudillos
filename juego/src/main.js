@@ -21,6 +21,7 @@ import {
   WheatOff,
   Eye,
   Mountain,
+  Trees,
   Flag,
   Handshake,
   LocateFixed,
@@ -912,6 +913,16 @@ function atop() {
     men.filter((i) => lofty(w[i + 2], w[i + 3])).length * 2 > men.length
   );
 }
+/** Whether most of the soldiers selected are among the trees. */
+function hidden() {
+  const men = selected.filter(
+    (i) => w[i] > 1 && w[i] <= 4 && w[i + 1] === game.me,
+  );
+  return (
+    men.length > 0 &&
+    men.filter((i) => game.wood(w[i + 2], w[i + 3])).length * 2 > men.length
+  );
+}
 /** What the guns are doing, when there is nobody else in the selection. */
 function aimed() {
   const guns = selected.filter((i) => w[i] === CANNON && w[i + 1] === game.me);
@@ -977,6 +988,7 @@ function update() {
     selected.join(","),
     mixture(),
     atop(),
+    hidden(),
     aimed(),
     k,
     w[i + 12],
@@ -1045,7 +1057,11 @@ function update() {
     }
     if (aimed()) $("#info small").textContent = aimed();
     else if (mixture()) $("#info small").textContent = mixture();
-    else if (atop()) {
+    else if (hidden()) {
+      $("#info small").textContent = "En el monte, escondidos";
+      $("#info small").title =
+        "Los ven recién a 5 pasos, y ellos tampoco ven más lejos. Si tiran o pegan, se delatan.";
+    } else if (atop()) {
       $("#info small").textContent = "En lo alto, ven lejos";
       $("#info small").title =
         "Ven más lejos, y los fusiles pegan más a los de abajo.";
@@ -1219,7 +1235,18 @@ function order(j, x, z) {
       return notice(j ? "Lo perdieron de vista" : "Destino no válido");
     if (!j && lofty(x, z) && soldiers(selected))
       notice("A la loma · Desde arriba ven más lejos y tiran mejor", 2200);
-    else notice(action.label, 850);
+    else if (!j && game.wood(x, z) && soldiers(selected)) {
+      const stuck = [
+        [4, "los de a caballo"],
+        [CANNON, "los cañones"],
+      ].filter(([k]) => selected.some((i) => w[i] === k));
+      notice(
+        stuck.length
+          ? `Al monte · Ahí se atascan ${stuck.map(([, who]) => who).join(" y ")}`
+          : "Al monte · Se esconden, pero ven poco y van más lento",
+        2600,
+      );
+    } else notice(action.label, 850);
   }
   world.pulse(
     j ? w[j + 2] : x,
@@ -1413,6 +1440,11 @@ window.onpointerup = (e) => {
       notice(
         "Loma · Desde arriba se ve más lejos y se tira mejor. Subir cuesta.",
         2600,
+      );
+    else if (!j && game.wood(tx, tz))
+      notice(
+        "Monte · Quien entra no se ve desde lejos, y tampoco ve. A caballo se atascan.",
+        2800,
       );
   }
 };
@@ -2031,6 +2063,8 @@ function menu() {
       }
     };
 }
+/** What the trees take from the pace of each, or from a charge, in percent. */
+const slower = (what) => Math.round((1 - law(362, what)) * 100);
 /** What is the same in a battle and in practice. */
 const command =
   () => `<p>${icon(Users)} <b>Grupos.</b> Seleccioná unidades y tocá + para guardarlas con un número, o apretá N y un número. Tocá el grupo, o su número, para llamarlo. Dos toques llevan la cámara y Mayús lo suma. Mantenelo apretado para cambiar quiénes son.</p>
@@ -2051,6 +2085,11 @@ const command =
      ? ""
      : `
  <p>${icon(Mountain)} <b>Lomas.</b> Las rayas marcan dónde empieza lo alto. Desde arriba se ve más lejos, y fusiles y torres pegan hasta 15 % más. De abajo hacia arriba, hasta 15 % menos. Subir es más lento. Cada bando tiene las suyas, a la misma distancia.</p>`
+ }${
+   game && !game.woods.length
+     ? ""
+     : `
+ <p>${icon(Trees)} <b>Monte.</b> Las manchas de árboles tupidos, oscuras en el minimapa. Adentro se ve y te ven recién a ${law(362)} pasos, pero quien tira o pega se delata. De a pie se marcha un ${slower(1)} % más lento, a caballo un ${slower(2)} % y con cañones un ${slower(3)} %. Sin lugar para la carga, los jinetes pegan un ${slower(4)} % menos. Solos no entran: rodean, salvo que los mandes. Los árboles sueltos son adorno.</p>`
  }`;
 function guide() {
   if (realm.on || game?.battle) return rules();

@@ -20,6 +20,7 @@ import {
   Shield,
   Sun,
   Swords,
+  Trees,
   Users,
   X,
 } from "lucide";
@@ -2354,7 +2355,7 @@ export function realm({
       ${rule(15, x, y) && !rule(14, x, y) ? "" : guns.hitch(t)}
       ${commander(t)}
       ${kinds.length ? camp.passage(false) : ""}
-      ${attack ? stance("play", usual.play(draft)) : ""}
+      ${attack ? stance("play", usual.play(draft)) + grove(x, y) : ""}
       ${attack && state.shield > now() && !rule(15, x, y) ? '<p class="why">Si atacás a otra persona se termina tu protección de recién llegado.</p>' : ""}
       ${to ? burden(to, t) : ""}
       ${attack ? trades.warning(x, y) : ""}
@@ -2440,6 +2441,11 @@ export function realm({
         return `<div class="line" data-go="${m.x},${m.y}">${icon(Flag, 16)}<span>${m.kind === "vuelta" ? "Vuelve" : "Viene"}${n}${from ? ` de ${safe(from)}` : ""}<small>${crew(m)}. Llega${n} ${day(m.arrive)}</small></span>${clockTag(m.arrive)}</div>`;
       })
       .join("");
+  /** Whoever chooses troops wants to know that there will be trees. */
+  const grove = (x, y) =>
+    rule(360, x, y)
+      ? `<p class="why">${icon(Trees, 14)} Ahí se pelea con monte: los caballos y los cañones se atascan entre los árboles.</p>`
+      : "";
   const stance = (name, value) =>
     `<fieldset class="stance"><legend>La batalla</legend>${[
       [1, "La dirijo yo"],
