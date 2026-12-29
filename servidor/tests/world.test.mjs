@@ -3,11 +3,10 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { ways } from "./past.mjs";
-import { listen, origin, site } from "./site.mjs";
+import { listen, origin, site, version } from "./site.mjs";
 
 // One hour of this world lasts under a second.
 const HASTE = 6000;
-const version = "0123456789abcdef";
 const SOON = /alcanzan|dos obras|llena|lugar|en nivel/;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sum = (list) => list.reduce((a, b) => a + b, 0);

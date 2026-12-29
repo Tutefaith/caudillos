@@ -307,6 +307,11 @@ export class Charla {
       case "/limpiar":
         this.sweep(body.now);
         return Response.json({});
+      case "/mudar":
+        for (const socket of this.ctx.getWebSockets(body.id)) {
+          this.shut(socket);
+        }
+        return Response.json({});
       case "/olvidar":
         this.forget(body.id);
         return Response.json({});
@@ -382,6 +387,12 @@ export class Charla {
       );
     }
     const person: Person = { ...row, at, faction };
+    for (const old of this.ctx.getWebSockets(id)) {
+      const before = seat(old);
+      if (before.at === at && before.faction !== faction) {
+        this.shut(old);
+      }
+    }
     for (const old of this.ctx.getWebSockets(id).slice(TABS - 1)) {
       old.close(1000, "Otra pestaña");
     }
@@ -400,7 +411,17 @@ export class Charla {
     socket.close(code === 1005 || code === 1006 ? 1000 : code);
   }
 
+  /** The page comes back on its own, as who they are now. */
+  private shut(socket: WebSocket) {
+    // Without a side, nothing more of theirs reaches it while it leaves.
+    socket.serializeAttachment({ ...seat(socket), faction: -1 });
+    socket.close(1000);
+  }
+
   webSocketMessage(socket: WebSocket, data: string | ArrayBuffer) {
+    if (socket.readyState !== 1) {
+      return;
+    }
     const person = seat(socket);
     try {
       const told = JSON.parse(String(data).slice(0, 4000)) as Told;

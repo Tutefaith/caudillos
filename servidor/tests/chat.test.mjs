@@ -507,3 +507,36 @@ test("What was said before threads existed is still there", () => {
     [1, 1, "todos"]
   );
 });
+
+test("Whoever changes sides leaves the rooms of the old one", async (t) => {
+  const { call, enter, join } = await town(t);
+  const [ana, berta] = await Promise.all([join("Anahi", 1), join("Berta", 1)]);
+  const [an, be] = await Promise.all([ana, berta].map(enter));
+  be.send({ t: "decir", room: "faccion", text: "Nos vemos en el vado" });
+  await an.next(heard("Nos vemos en el vado"));
+
+  const { caudillo } = await call("session", {}, ana);
+  await call(
+    "caudillo",
+    { caudillo: { ...caudillo, faction: 3 }, caudilloRevision: 1 },
+    ana
+  );
+  // The page that was open hears and says nothing more.
+  be.send({ t: "decir", room: "faccion", text: "Mejor en la posta" });
+  await be.next(heard("Mejor en la posta"));
+  await assert.rejects(an.next(heard("Mejor en la posta"), 400));
+  try {
+    an.send({ t: "decir", room: "faccion", text: "¿A qué hora?" });
+  } catch {
+    // It is already closed.
+  }
+  const now = await enter(ana);
+  assert.deepEqual(said(now.hello, "faccion"), []);
+  now.send({ t: "decir", room: "faccion", text: "Llegué" });
+  await now.next(heard("Llegué"));
+  const other = await enter(berta);
+  assert.deepEqual(said(other.hello, "faccion"), [
+    "Nos vemos en el vado",
+    "Mejor en la posta",
+  ]);
+});

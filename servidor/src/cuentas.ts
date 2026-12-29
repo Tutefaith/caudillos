@@ -703,6 +703,11 @@ function visited(
   );
 }
 
+/** Whoever changes sides leaves the rooms of the old one. If the chat does not
+ * answer, it happens when they come back to it. */
+const changeRooms = (env: Bindings, id: string) =>
+  chat(env, "mudar", { id }).catch(() => undefined);
+
 /** The faction of the account, which duels and practices use, is the one of the
  * first world. The world has just said that this one is good. */
 async function follow(
@@ -716,6 +721,9 @@ async function follow(
     )
       .bind(order.faction, id)
       .run();
+  }
+  if (order?.op === "bando") {
+    await changeRooms(env, id);
   }
 }
 
@@ -1040,7 +1048,11 @@ async function changeLeader(env: Bindings, input: Command, user: Player) {
       409
     );
   }
-  return saveLeader(env, input, user);
+  const saved = await saveLeader(env, input, user);
+  if (faction === null && saved.ok) {
+    await changeRooms(env, user.id);
+  }
+  return saved;
 }
 
 async function insider(

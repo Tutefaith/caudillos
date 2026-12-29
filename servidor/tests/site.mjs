@@ -1,8 +1,13 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
 
 export const origin = "https://caudillos.xyz";
+/** What a browser with the engine of today says that it runs. */
+export const version = createHash("sha256")
+  .update(await readFile(new URL("../../reglas/engine.wasm", import.meta.url)))
+  .digest("hex")
+  .slice(0, 16);
 
 /** The compiled worker, with everything production gives it. The first world
  * begins now, unless told otherwise. `more` is for whoever also needs the pages,
@@ -75,11 +80,11 @@ export function listen(res, patience = 5000) {
     }
   });
   socket.accept();
-  const next = (want) =>
+  const next = (want, most = patience) =>
     new Promise((resolve, reject) => {
       const timeout = setTimeout(
         () => reject(new Error(`Missing ${want}`)),
-        patience
+        most
       );
       const check = () => {
         const n = inbox.findIndex(want);
