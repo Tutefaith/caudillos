@@ -151,15 +151,22 @@ test("Dominios accounts on the compiled Cloudflare worker", async (t) => {
     a.close();
     b.close();
 
-    // Different states on the same turn void the match.
+    // The server has its own field: nobody voids a match with a false one.
     const c = await enter(host, { mapa: 0 });
     const room = await c.next(type("sala"));
     const d = await enter(guest.cookie, { codigo: room.code });
     await d.next(type("inicio"));
     c.send({ t: "h", n: 50, h: 1 });
     d.send({ t: "h", n: 50, h: 2 });
-    assert.ok((await c.next(type("fin"))).text.includes("anulada"));
-    assert.ok((await d.next(type("fin"))).text.includes("anulada"));
+    c.send({ t: "listo" });
+    d.send({ t: "listo" });
+    const mark = await c.next(type("h"), 9000);
+    assert.equal(mark.n, 50);
+    assert.deepEqual(await d.next(type("h")), mark);
+    c.send({ t: "o", c: [7] });
+    const end = await d.next(type("h"));
+    assert.ok(end.n > 50);
+    assert.deepEqual((await d.next(Array.isArray))[0], end.n);
   }
   assert.equal((await call("session")).user, null);
   await call("register", player, "", 403, "https://other.invalid");
