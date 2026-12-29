@@ -7629,8 +7629,8 @@ export class Mundo {
       place: (town ?? post)?.name ?? band,
       setup: withMore(
         [
-          // The map, and what battles have since the fog. See niebla.blood.
-          rule(220, rule(18, battle.x, battle.y)),
+          // The map, and what the land of that cell has. See niebla.blood.
+          rule(361, battle.x, battle.y),
           // Without a caudillo they fight like the outlaws of the country.
           attacker?.leader.faction ?? 4,
           attacker?.leader.skill ?? 0,

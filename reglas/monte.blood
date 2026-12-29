@@ -1,0 +1,305 @@
+/// Woods on a battlefield. Among the trees one sees little and is hardly seen,
+/// and marches slowly: horses much more than men, and a gun almost not at all.
+/// Whoever strikes from there gives himself away. There are woods only where
+/// the land has them: the north, the Chaco and the Litoral, never the pampa.
+///
+/// As with the hills, every wood has its twin across the middle of the field.
+/// None touches water, rock, a camp, a town nor the places where armies form.
+/// Header slot 28 says it with 40 more: see niebla.blood. The sources and how it
+/// was measured are in docs/monte.md.
+namespace dominios
+
+/// Rounds of trees for each map, and their twins: where and how wide. Two that
+/// overlap make one wood.
+const ROUNDS: u64 = 5
+const WOODS: [f64; 60] = [
+    8.0,5.0,3.8,  7.0,9.5,3.0,  31.5,-2.0,4.4,  31.0,2.0,3.4,  0.0,0.0,0.0,
+    4.5,11.5,3.8,  8.0,14.5,3.6,  31.0,-1.5,4.5,  33.5,2.5,3.5,  1.8,2.0,2.7,
+    10.6,1.8,3.3,  12.0,5.0,2.9,  31.0,-1.5,4.3,  33.5,2.5,3.3,  0.0,0.0,0.0,
+    11.5,3.0,3.5,  9.0,4.6,2.9,  30.5,-1.5,4.5,  33.0,2.5,3.5,  0.0,0.0,0.0,
+]
+/// How far one sees from among the trees, and from how far one is seen there.
+const SCREEN: f64 = 5.0
+/// What is left of the pace there: on foot, on horseback and pulling a gun.
+const THICK_FOOT: f64 = 0.72
+const THICK_HORSE: f64 = 0.42
+const THICK_GUN: f64 = 0.3
+/// What is left of a rider's blow where there is no room to charge.
+const CRAMPED: f64 = 0.8
+
+fn wooded(w: [f64]) -> bool { ground_of(w)/40%2 == 1 }
+/// Only products: the same in every browser.
+fn covert(map: f64, x: f64, z: f64) -> bool {
+    let n: u64 = map.to_u64()*ROUNDS*3
+    let end = n+ROUNDS*3
+    while n < end && end <= 60 {
+        let r = sq(WOODS[n+2])
+        if sq(x-WOODS[n])+sq(z-WOODS[n+1]) < r || sq(x+WOODS[n])+sq(z+WOODS[n+1]) < r { return true }
+        n += 3
+    }
+    false
+}
+/// For the picture: x, z and width of the nth round of trees, or 0 beyond them.
+fn spinney(w: [f64], n: u64, part: u64) -> f64 {
+    if !wooded(w) || n >= ROUNDS || part > 2 { return 0.0 }
+    WOODS[(map_of(w).to_u64()*ROUNDS+n)*3+part]
+}
+fn among(w: [f64], i: u64) -> bool { wooded(w) && covert(map_of(w),w[i+2],w[i+3]) }
+/// Whether the trees hide j. Not for a while after he shoots or strikes.
+fn sheltered(w: [f64], j: u64) -> bool { w[j] <= 4.0 && w[j+10] <= 0.0 && among(w,j) }
+fn heavy(w: [f64], i: u64) -> bool { w[i] == 4.0 || gun(w,i) }
+fn hinder(k: f64) -> f64 { if k == 4.0 { THICK_HORSE } else if k == CANNON { THICK_GUN } else { THICK_FOOT } }
+
+/// How much farther than he is somebody seems to a lieutenant when he is among
+/// the trees: first the open field. For a rider, and for the rest.
+const THORNS: f64 = 12.0
+const BRUSH: f64 = 5.0
+/// Where the defence waits in ambush on each map, by the way the attack comes, and
+/// how near the enemy has to be to its line for those to come out behind him.
+const LAIRS: [f64; 8] = [9.2,5.0, -5.2,-12.2, 11.4,3.2, 10.8,3.6]
+const SPRING: f64 = 12.0
+fn lair(w: [f64]) -> (f64, f64) {
+    let n = map_of(w).to_u64()%4*2
+    (LAIRS[n],LAIRS[n+1])
+}
+/// One of every four riflemen, who shoot from there at whoever goes for the line.
+/// Only if there are lancers enough to hold it without them.
+fn ambush(mut w: [f64]) {
+    let rifles: u64 = 0
+    let lancers: u64 = 0
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if w[i+1] == 1.0 {
+            if w[i] == 3.0 { rifles += 1 }
+            if w[i] == 2.0 { lancers += 1 }
+        }
+        i += 24
+    }
+    if rifles < 4 || lancers*3 < rifles*2 { return }
+    let (x,z) = lair(w)
+    let n: u64 = 0
+    i = 32
+    while i < w[0].to_u64() {
+        if w[i] == 3.0 && w[i+1] == 1.0 {
+            if n%4 == 0 {
+                let place = n/4
+                let dx = x+((place%4).to_f64()-1.5)*0.95
+                let dz = z+((place/4%5).to_f64()-1.5)*0.95
+                if clear(w,dx,dz) { assail(mut w,i,dx,dz) } else { assail(mut w,i,x,z) }
+            }
+            n += 1
+        }
+        i += 24
+    }
+}
+/// Whether he waits among the trees, or goes there to do it, with nobody upon him.
+fn lurking(w: [f64], i: u64) -> bool {
+    if w[i] != 3.0 || w[i+7] != 0.0 { return false }
+    if w[i+22] > 0.0 { covert(map_of(w),w[i+8],w[i+9]) } else { among(w,i) }
+}
+
+/// Whether the land of a cell has woods to fight in: where it is all woodland,
+/// or by a river or in a sierra with some of it around.
+fn timbered(x: f64, y: f64) -> bool {
+    let t = tract(x,y)
+    if t == 0 { return false }
+    if t/32 == 1 { return true }
+    if t/32 == 0 { return false }
+    let n: u64 = 0
+    for j in 0..5u64 { for i in 0..5u64 {
+        if tract(x+i.to_f64()-2.0,y+j.to_f64()-2.0)/32 == 1 { n += 1 }
+    } }
+    n >= 6
+}
+/// The ground of a new battle on a cell of the world.
+fn terrain_at(x: f64, y: f64) -> f64 { scene(x,y)+(if timbered(x,y) { 70.0 } else { 30.0 }) }
+
+/// 360: whether the battles of a cell have woods; 361: the ground of a battle on
+/// a cell; 362: a = 0 how far one sees in a wood, 1 pace left on foot, 2 on
+/// horseback, 3 pulling a gun, 4 what is left of a rider's blow.
+fn woodland(op: u32, a: f64, b: f64) -> f64 {
+    if op == 360 { return if timbered(a,b) { 1.0 } else { 0.0 } }
+    if op == 361 { return terrain_at(a,b) }
+    if op == 362 { return if a == 0.0 { SCREEN } else if a == 1.0 { THICK_FOOT } else if a == 2.0 { THICK_HORSE } else if a == 3.0 { THICK_GUN } else { CRAMPED } }
+    0.0
+}
+
+test "Woods are mirrored and leave alone water, camps, towns and who forms" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for m in 0..4u64 {
+        let map = m.to_f64()
+        for slot in mut aux { slot = 0.0 }
+        aux[IDS] = map+70.0
+        aux[IDS+3] = 1.0
+        aux[IDS+4] = 45.0
+        aux[IDS+5] = 45.0
+        aux[IDS+9] = 1.0
+        aux[IDS+10] = 55.0
+        aux[IDS+11] = 55.0
+        aux[IDS+13] = 1.0
+        for n in 0..10u64 { aux[IDS+14+n] = 10.0 }
+        deploy(mut w,aux)
+        assert wooded(w) && hilly(w) && foggy(w) && map_of(w) == map
+        let trees: f64 = 0.0
+        let x: f64 = -39.0
+        while x <= 39.0 {
+            let z: f64 = -31.0
+            while z <= 31.0 {
+                assert covert(map,x,z) == covert(map,0.0-x,0.0-z)
+                if covert(map,x,z) {
+                    trees += 1.0
+                    assert land(map,x,z,0.2)
+                    let i: u64 = 32
+                    while i < w[0].to_u64() {
+                        // In front of the lines, nobody begins in a wood.
+                        if w[i] >= 5.0 { assert hypot(w[i+2]-x,w[i+3]-z) > w[i+6]+0.3 }
+                        i += 24
+                    }
+                }
+                z += 0.5
+            }
+            x += 0.5
+        }
+        // Enough to look for, and most of the field open.
+        assert trees > 600.0 && trees < 1700.0
+        let i: u64 = 32
+        while i < w[0].to_u64() {
+            if soldier(w,i) { assert !among(w,i) }
+            i += 24
+        }
+        let (a,b) = lair(w)
+        assert covert(map,a,b) && hypot(a-LINE_X,b-LINE_Z) < 15.0
+    }
+}
+test "Among the trees one sees little and is hardly seen, until he shoots" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for ground in [31.0f64,71.0f64] {
+        aux[IDS] = ground
+        deploy(mut w,aux)
+        let trees = ground > 70.0
+        let i = spawn(mut w,3.0,0.0,31.0,-1.5)
+        let foe = spawn(mut w,4.0,1.0,24.5,-1.5)
+        assert among(w,i) == trees && !among(w,foe)
+        look(mut w)
+        assert spotted(w,i) != trees && spotted(w,foe) != trees
+        assert (eyes(w,i) == SCREEN) == trees && eyes(w,foe) > 15.0
+        w[i+10] = 1.0
+        look(mut w)
+        assert spotted(w,i) && spotted(w,foe) != trees
+        w[i+10] = 0.0
+        look(mut w)
+        assert spotted(w,i) != trees
+        w[foe+2] = 26.2
+        look(mut w)
+        assert spotted(w,i) && spotted(w,foe)
+    }
+}
+test "Horses and guns are slower there than men, and go around if they can" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    let part = [0.0f64,0.0f64,0.0f64]
+    for n in 0..3u64 {
+        let k = [2.0f64,4.0f64,CANNON][n]
+        let far = [0.0f64,0.0f64]
+        for t in 0..2u64 {
+            aux[IDS] = if t == 1 { 71.0 } else { 31.0 }
+            deploy(mut w,aux)
+            w[15] = 0.0
+            w[27] = 0.0
+            let i = spawn(mut w,k,0.0,29.0,-1.5)
+            spawn(mut w,2.0,1.0,-35.0,28.0)
+            // Into the wood, and across it.
+            aux[IDS] = i.to_f64()
+            issue(mut w,mut aux,0.0,2,1,0,0.0,34.0,-1.5)
+            for s in 0..25u64 { advance(mut w,mut aux,mut g,0.05) }
+            far[t] = w[i+2]-29.0
+            w[i+2] = 24.0
+            let deep = false
+            issue(mut w,mut aux,0.0,2,1,0,0.0,38.0,-1.5)
+            for s in 0..1200u64 {
+                advance(mut w,mut aux,mut g,0.05)
+                if covert(1.0,w[i+2],w[i+3]) && covert(1.0,w[i+2]+0.8,w[i+3]) && covert(1.0,w[i+2]-0.8,w[i+3]) { deep = true }
+            }
+            assert hypot(w[i+2]-38.0,w[i+3]+1.5) < 0.6 && w[i+22] == 0.0
+            assert deep == (k == 2.0 || t == 0)
+        }
+        part[n] = far[1]/far[0]
+    }
+    assert part[0] > 0.6 && part[0] < 0.85
+    assert part[1] < part[0]-0.2 && part[2] < part[1] && part[2] > 0.15
+}
+test "A rider does not follow anybody into a wood, but obeys whoever sends him" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    for told in 0..2u64 {
+        aux[IDS] = 71.0
+        deploy(mut w,aux)
+        w[15] = 0.0
+        w[27] = 0.0
+        let i = spawn(mut w,4.0,0.0,25.0,-1.5)
+        let foe = spawn(mut w,2.0,1.0,29.5,-1.5)
+        w[foe+12] = 3.0
+        look(mut w)
+        assert spotted(w,foe)
+        aux[IDS] = i.to_f64()
+        issue(mut w,mut aux,0.0,11,1,0,0.0,0.0,0.0)
+        if told == 1 { assert issue(mut w,mut aux,0.0,2,1,foe.to_u32(),0.0,0.0,0.0) == 1.0 }
+        for n in 0..100u64 { advance(mut w,mut aux,mut g,0.05) }
+        assert among(w,i) == (told == 1) && (w[foe+4] < w[foe+5]) == (told == 1)
+    }
+}
+test "The defence keeps some riflemen in ambush and calls them when it is time" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    for m in 0..4u64 { for wood in 0..2u64 {
+        for slot in mut aux { slot = 0.0 }
+        aux[IDS] = m.to_f64()+(if wood == 1 { 70.0 } else { 30.0 })
+        aux[IDS+4] = 1.0
+        aux[IDS+10] = 12.0
+        aux[IDS+11] = 12.0
+        deploy(mut w,aux)
+        // Nobody comes yet.
+        w[15] = 0.0
+        for n in 0..300u64 { advance(mut w,mut aux,mut g,0.05) }
+        let hidden: f64 = 0.0
+        let i: u64 = 32
+        while i < w[0].to_u64() {
+            if w[i+1] == 1.0 && among(w,i) { hidden += 1.0; assert w[i] == 3.0 && !spotted(w,i) }
+            i += 24
+        }
+        assert hidden == (if wood == 1 { 3.0 } else { 0.0 })
+        // The enemy comes by surprise to the line, and they go out to help.
+        w[34] = LINE_X-4.0
+        w[35] = LINE_Z+4.0
+        w[36] = 5000.0
+        for n in 0..200u64 { advance(mut w,mut aux,mut g,0.05) }
+        i = 32
+        while i < w[0].to_u64() {
+            if w[i] == 3.0 { assert !lurking(w,i) }
+            i += 24
+        }
+    } }
+}
+test "The north and the Litoral have woods and the pampa does not" {
+    let some: f64 = 0.0
+    for y in 0..ROWS { for x in 0..COLS {
+        let a = x.to_f64()
+        let b = y.to_f64()
+        let t = tract(a,b)
+        if t > 0 {
+            if t/32 == 0 { assert !timbered(a,b) }
+            if t/32 == 1 { assert timbered(a,b) }
+            if timbered(a,b) { some += 1.0 }
+            let ground = terrain_at(a,b).to_u64()
+            assert (ground%10).to_f64() == scene(a,b) && ground/10%2 == 1 && ground/20%2 == 1
+            assert (ground/40%2 == 1) == timbered(a,b)
+        }
+    } }
+    assert some > 10000.0
+    assert battleground(0.0) == 30.0 && battleground(1.0) == 71.0
+}

@@ -4,14 +4,16 @@
 //
 // It hides things on this screen and nothing else. Every browser runs the whole
 // battle, so one that somebody modified could show the other side.
+import { SCREEN } from "./monte.js";
 export const COLS = 80,
   ROWS = 64; // one point for each pace of the field
 const EVERY = 200; // ms between looks
 const EDGE = 1.6; // paces that the border takes to close
 
 /** How much of each point the eyes reach, from 0 to 255. Each one is
- * [x, z, how far], in paces of the field. */
-export function lift(eyes, out = new Uint8Array(COLS * ROWS)) {
+ * [x, z, how far], in paces of the field. `trees` marks the points of a wood,
+ * where nobody sees far. */
+export function lift(eyes, out = new Uint8Array(COLS * ROWS), trees = null) {
   out.fill(0);
   const done = new Set();
   for (const [x, z, far] of eyes) {
@@ -35,7 +37,8 @@ export function lift(eyes, out = new Uint8Array(COLS * ROWS)) {
         const i = row * COLS + col;
         if (out[i] === 255) continue;
         const d = Math.hypot(col + 0.5 - a, row + 0.5 - b),
-          v = Math.min(1, (most - d) / EDGE) * 255;
+          reach = trees?.[i] ? Math.min(most, SCREEN + EDGE / 2) : most,
+          v = Math.min(1, (reach - d) / EDGE) * 255;
         if (v > out[i]) out[i] = v;
       }
   }
@@ -51,6 +54,14 @@ export class Veil {
     this.at = -Infinity;
     this.fresh = false;
     this.share = 1;
+    this.trees = game.woods.length
+      ? Uint8Array.from({ length: COLS * ROWS }, (_, i) =>
+          game.wood(
+            (i % COLS) + 0.5 - COLS / 2,
+            Math.floor(i / COLS) + 0.5 - ROWS / 2,
+          ),
+        )
+      : null;
   }
   /** Looks again if it is time. Says whether the picture changed. */
   look(t) {
@@ -63,7 +74,7 @@ export class Veil {
     this.share = first ? 1 : 0;
     for (let i = 0; i < now.length; i++) pair[i * 2] = now[i];
     if (game.over) now.fill(255);
-    else lift(game.eyes(), now);
+    else lift(game.eyes(), now, this.trees);
     for (let i = 0; i < now.length; i++) pair[i * 2 + 1] = now[i];
     this.fresh = true;
     return true;

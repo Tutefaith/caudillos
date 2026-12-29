@@ -224,6 +224,19 @@ export class Game {
   height(x, z) {
     return this.cmd(14, x, z);
   }
+  /** Rounds of trees, each [x, z, how wide], with their twins. */
+  get woods() {
+    const list = [];
+    for (let n = 0, r; (r = this.cmd(16, n, 2)); n++) {
+      const [x, z] = [this.cmd(16, n, 0), this.cmd(16, n, 1)];
+      list.push([x, z, r], [-x, -z, r]);
+    }
+    return list;
+  }
+  /** Whether a place is among the trees. */
+  wood(x, z) {
+    return this.cmd(15, x, z) === 1;
+  }
   get foggy() {
     return Math.floor((this.w[28] - 1) / 10) % 2 === 1;
   }

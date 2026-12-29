@@ -158,6 +158,7 @@ fn prey(w: [f64], i: u64) -> (u64, f64) {
     let best: u64 = 0
     let reach: f64 = 1000000.0
     let fog = foggy(w)
+    let trees = wooded(w)
     let j: u64 = 32
     while j < w[0].to_u64() {
         if w[j] > 0.0 && w[j+1] == 1.0-w[i+1] && (w[j] <= 5.0 || w[j] == 8.0) && (!fog || w[mark(j)] > 0.0) {
@@ -166,7 +167,7 @@ fn prey(w: [f64], i: u64) -> (u64, f64) {
             let dz = w[j+3]-w[i+3]
             if dx < reach && -dx < reach && dz < reach && -dz < reach {
                 // Buildings can wait while there are men to fight.
-                let d = distance(w,i,j)+(if w[j] == 5.0 { 14.0 } else if w[j] == 8.0 { 3.0 } else if gun(w,j) && w[i] == 4.0 { -CHARGE } else { 0.0 })
+                let d = distance(w,i,j)+(if w[j] == 5.0 { 14.0 } else if w[j] == 8.0 { 3.0 } else if gun(w,j) && w[i] == 4.0 { -CHARGE } else { 0.0 })+(if trees && w[j] <= 4.0 && !among(w,i) && among(w,j) { if w[i] == 4.0 { THORNS } else { BRUSH } } else { 0.0 })
                 if d < reach { reach = d; best = j }
             }
         }
@@ -181,6 +182,8 @@ const LINE_Z: f64 = -7.0
 /// the riders held back until the infantry is close. The defence waits near its
 /// walls, comes out for whoever approaches and forms again when they leave. Both
 /// know only what their people see, and the attack searches when that is nobody.
+/// With woods, the riders of both leave whoever is in one to the infantry, and a
+/// part of the defence waits in ambush there: see monte.blood.
 fn lieutenant(mut w: [f64], team: f64) {
     let ours = soldiers(w,team)
     let theirs = sighted(w,team)
@@ -190,12 +193,19 @@ fn lieutenant(mut w: [f64], team: f64) {
     }
     let near: f64 = 1000000.0
     let foot: f64 = 0.0
+    let infantry = false
+    let trees = wooded(w)
+    // How near the enemy is to those who do not wait in ambush.
+    let clash: f64 = 1000000.0
+    if team == 1.0 && trees && w[1] < 0.5 { ambush(mut w) }
     let struck = team == 1.0 && battered(w)
     let i: u64 = 32
     while i < w[0].to_u64() {
         if w[i+1] == team && w[i] > 1.0 && w[i] <= 4.0 {
             let (_,d) = prey(w,i)
             if w[i] != 4.0 { foot += 1.0 }
+            if w[i] < 3.5 { infantry = true }
+            if trees && d < clash && !lurking(w,i) { clash = d }
             if d < near && (w[i] != 4.0 || team == 1.0) { near = d }
         }
         i += 24
@@ -216,6 +226,10 @@ fn lieutenant(mut w: [f64], team: f64) {
             }
             let hurt = w[i+4] < w[i+5]
             let go = if team == 0.0 { w[i] != 4.0 || foot == 0.0 || near < 9.0 || d < 8.0 } else { near < 12.0 || hurt || d < 13.0 || struck }
+            if trees && go {
+                if w[i] == 4.0 && infantry && j != 0 && w[j] <= 4.0 && among(w,j) { go = false }
+                if team == 1.0 && !struck && !hurt && clash > SPRING && d > SCREEN+0.5 && lurking(w,i) { go = false }
+            }
             let busy = w[i+7] != 0.0 && w[w[i+7].to_u64()] <= 4.0 && w[w[i+7].to_u64()] > 0.0 && distance(w,i,w[i+7].to_u64()) < 7.0
             let close = j != 0 && (team == 0.0 || hypot(w[j+2]-LINE_X,w[j+3]-LINE_Z) < 20.0)
             if close && go && !busy { assail(mut w,i,w[j+2],w[j+3]) }

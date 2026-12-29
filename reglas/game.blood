@@ -178,6 +178,8 @@ fn closest(w: [f64], i: u64, reach: f64, leash: f64) -> u64 {
     let z = w[i+3]
     let end = w[0].to_u64()
     let fog = foggy(w)
+    // A rider does not follow anybody into a wood on his own.
+    let wary = w[i] == 4.0 && wooded(w) && !among(w,i)
     while j < end {
         if w[j] > 0.0 && w[j+1] != w[i+1] && w[j+1] < 2.0 && w[j+4] > 0.0 {
             // Most are too far in one axis alone, which spares the root.
@@ -186,7 +188,7 @@ fn closest(w: [f64], i: u64, reach: f64, leash: f64) -> u64 {
             let dz = w[j+3]-z
             if dx < far && -dx < far && dz < far && -dz < far {
                 let d = distance(w,i,j)-w[j+6]
-                if d < limit && (!fog || w[mark(j)] == 2.0) && (leash == 0.0 || (harmful(w[j]) && !astray(w,i,j,leash))) {
+                if d < limit && (!fog || w[mark(j)] == 2.0) && (leash == 0.0 || (harmful(w[j]) && !astray(w,i,j,leash))) && !(wary && d > 1.5 && among(w,j)) {
                     limit = d
                     best = j
                 }
@@ -408,6 +410,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 if w[h+5] == 2.0 { power *= 1.2 }
                 if k == 2.0 && militia(w,i) { power *= FIERCE }
                 if light(w,i) { power *= LANCE }
+                if k == 4.0 && among(w,i) { power *= CRAMPED }
                 power *= edge(k,w[j])*exposure(w,j,k,d)*wield(w,i,j)
                 // Battles between armies are fought at a pace a person can lead.
                 if battle(w) { power *= 0.6 }
@@ -434,6 +437,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
         if w[h+9] == 3.0 { speed *= 1.10 }
         if k > 1.0 && w[i+13] != 0.0 { speed *= 1.0+CLOSED_SLOW*std.num.min(0.0,formed(w[i+13])) }
         if hilly(w) { speed *= climb(w,i,dx/d,dz/d) }
+        if among(w,i) { speed *= hinder(k) }
         vx = speed*dx/d
         vz = speed*dz/d
         w[i+16] = dx/d
@@ -652,6 +656,8 @@ pub fn command(mut w: [f64], op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
     }
     if op == 13 { return eyes(w,a.to_u64()) }
     if op == 14 { return height(w,a,b) }
+    if op == 16 { return spinney(w,a.to_u64(),b.to_u64()) }
+    if op == 15 { return if wooded(w) && covert(map_of(w),a,b) { 1.0 } else { 0.0 } }
     let i = a.to_u64()
     if op == 8 { return cancel_training(mut w,i,b.to_u64()) }
     if w[i] == 5.0 || w[i] == 7.0 { return rally(mut w,i,b.to_u64(),c,d,op == 6) }
