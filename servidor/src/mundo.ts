@@ -5466,11 +5466,7 @@ export class Mundo {
     { x, y }: { x: number; y: number },
     mail: boolean,
     now: number,
-    {
-      aim,
-      bid,
-      count = 1,
-    }: { aim?: Aim; bid?: Bid; count?: number } = {}
+    { aim, bid, count = 1 }: { aim?: Aim; bid?: Bid; count?: number } = {}
   ) {
     const { cost, route } = travel([town.x, town.y], [x, y]);
     this.depart(
