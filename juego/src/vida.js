@@ -2,6 +2,7 @@
 // the crews of each work. It is all scenery. Nothing here changes the rules.
 import atlas from "../art/atlas.json" with { type: "json" };
 import extra from "../art/pueblo.json" with { type: "json" };
+import { census, grow, luck } from "./barrio.js";
 import { random } from "./game.js";
 import {
   beside,
@@ -15,9 +16,9 @@ import {
   stage,
   workOf,
 } from "./plano.js";
-import { land } from "./shore.js";
+import { bridge, land } from "./shore.js";
 
-const WIDE = 38,
+const WIDE = 78,
   DEEP = 62,
   X0 = -39,
   Z0 = -31;
@@ -112,6 +113,14 @@ const LOADING = {
 // The ore mill is smaller than its picture, like everything in the country.
 const MILL = 0.75;
 
+// Open country beyond the houses, for the animals that lose their place.
+const MEADOWS = [
+  [8, -20],
+  [21, -23],
+  [32, -17],
+  [-34, 27],
+];
+
 // A heap of [cost, cell], the cheapest first.
 function push(heap, item) {
   let n = heap.length;
@@ -139,9 +148,18 @@ function pull(heap) {
   return top;
 }
 
+/** Seconds that a new house takes to go up, when somebody is looking. */
+const RAISE = 5.5;
+const HOUSE = /casa|teja|azotea|altos|rancho|toldo|posta/;
+
 export class Life {
+  /** `crowd` comes from `census`. `before` is the life of the same place a
+   * moment ago, and `still` says that nothing should move on its own. */
   constructor(o) {
-    const { map, levels, troops, hero, civ, tint, solid, busy, id } = o;
+    const { map, levels, troops, hero, civ, tint, solid, busy, id } = o,
+      crowd = o.crowd ?? census({ people: 24 });
+    this.id = id;
+    this.crowd = crowd;
     this.lots = o.lots ?? FIRST_LAND; // the land of the settlement
     this.map = map;
     this.levels = levels;
@@ -152,12 +170,23 @@ export class Life {
     this.clock = 0;
     this.agents = [];
     this.busy = busy;
-    this.pieces = pieces(map, levels, id, this.lots, o.chapel).filter(
-      // Whoever builds clears the ground first.
-      (p) =>
-        !busy.includes(p.wild) ||
-        Math.hypot(p.x - SITES[p.wild][0], p.z - SITES[p.wild][1]) > 2.9,
-    );
+    const hood = grow(map, id, crowd, this.stage);
+    this.houses = hood.houses;
+    this.pieces = [
+      ...pieces(map, levels, this.lots, o.chapel).filter(
+        // Whoever builds clears the ground first.
+        (p) =>
+          !busy.includes(p.wild) ||
+          Math.hypot(p.x - SITES[p.wild][0], p.z - SITES[p.wild][1]) > 2.9,
+      ),
+      ...hood.houses,
+      ...hood.things,
+    ];
+    // A house that was not there a moment ago goes up in front of whoever looks.
+    this.reach = hood.houses.length;
+    const old = o.before?.reach ?? this.reach;
+    this.rising = o.still || this.reach - old > 6 ? [] : hood.houses.slice(old);
+    for (const p of this.rising) p.age = 0;
     this.sources = [];
     this.saws = [];
     this.mills = [];
@@ -169,7 +198,16 @@ export class Life {
     ]);
     this.clearings.push([...spot(-11.5, 4.6), 3.6]);
     if (levels[16]) this.clearings.push([...spot(-6, 13.5), 4]);
-    this.path = paths(levels, 1, this.lots);
+    this.path = paths(levels, 1, this.lots, hood.streets);
+    /** What the ground is painted from. It is only painted again when `key`
+     * changes, and that takes a moment. */
+    this.plan = {
+      key: [
+        ...[map, this.stage, hood.key, levels[7] > 0, levels[16] > 0],
+        ...FIELDS.map((n) => (levels[n] ? workOf(n, this.lots) : 0)),
+      ].join(),
+      path: this.path,
+    };
     this.solid = [...solid, ...this.pieces];
     this.pave();
     this.settle();
@@ -180,8 +218,13 @@ export class Life {
       const heap = this.pieces.find((p) => p.name === "obra");
       if (heap) this.builders(heap, 0.62);
     }
+    for (const p of this.rising) this.mount(p);
     // The day is well under way when somebody looks.
-    for (let n = 0; n < 160; n++) this.step(0.25);
+    this.eager = true;
+    for (let n = o.before ? 6 : 60; n > 0; n--) this.step(0.25);
+    this.eager = false;
+    for (const p of this.rising) p.age = 0;
+    if (o.before) this.welcome(o.before.agents);
   }
   pick(list) {
     return list[Math.floor(this.rand() * list.length)];
@@ -199,11 +242,42 @@ export class Life {
       for (let i = 0; i < WIDE; i++) {
         const x = X0 + i + 0.5,
           z = Z0 + j + 0.5;
-        if (!land(this.map, x, z, 0.9)) continue;
-        if (this.solid.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 0.15))
-          continue;
-        this.cost[j * WIDE + i] = this.ground(x, z) ? 1 : 2.4;
+        if (
+          land(this.map, x, z, 0.9) ||
+          // The planks of the bridge, and nobody by the rail.
+          (this.map === 0 &&
+            bridge(z + Math.sign(z - 14) * 0.5) &&
+            z > 0 &&
+            land(0, x, z))
+        )
+          this.cost[j * WIDE + i] = this.ground(x, z) ? 1 : 2.4;
       }
+    for (const p of this.solid) {
+      const far = p.r + 0.15;
+      for (let z = Math.ceil(p.z - far - 0.5) + 0.5; z < p.z + far; z++)
+        for (let x = Math.ceil(p.x - far - 0.5) + 0.5; x < p.x + far; x++) {
+          const c = this.cell(x, z);
+          if (c >= 0 && Math.hypot(p.x - x, p.z - z) < far) this.cost[c] = 0;
+        }
+    }
+    // A gap between houses that leads nowhere is no place to go.
+    const open = [this.free(...spot(-3.6, 2.5))],
+      seen = new Uint8Array(WIDE * DEEP);
+    for (seen[open[0]] = 1; open.length;) {
+      const c = open.pop(),
+        i = c % WIDE;
+      for (const n of [
+        c - WIDE,
+        c + WIDE,
+        i ? c - 1 : -1,
+        i < WIDE - 1 ? c + 1 : -1,
+      ])
+        if (this.cost[n] && !seen[n]) {
+          seen[n] = 1;
+          open.push(n);
+        }
+    }
+    for (let c = 0; c < seen.length; c++) if (!seen[c]) this.cost[c] = 0;
   }
   ground(x, z) {
     return this.path(x, z) < 0.35;
@@ -213,6 +287,9 @@ export class Life {
       j = Math.floor(z - Z0);
     if (i < 0 || j < 0 || i >= WIDE || j >= DEEP) return -1;
     return j * WIDE + i;
+  }
+  centre(c) {
+    return [X0 + (c % WIDE) + 0.5, Z0 + Math.floor(c / WIDE) + 0.5];
   }
   /** The nearest free cell to a place somebody wants to reach. */
   free(x, z) {
@@ -337,59 +414,72 @@ export class Life {
     const { stage: s, levels } = this,
       sum = levels.slice(0, 10).reduce((a, b) => a + b, 0);
     // Doors and corners people go to, some more than others.
-    const homes = this.pieces.filter((p) =>
-      [
-        "casa",
-        "teja",
-        "azotea1",
-        "azotea2",
-        "altos",
-        "toldo",
-        "posta",
-        "posta2",
-      ].includes(p.name),
-    );
+    const homes = this.pieces.filter((p) => HOUSE.test(p.name) && !p.empty),
+      door = (p) => [p.x + 0.3, p.z + (p.home ? 1.5 : 1.9)];
     const plaza = (this.plaza = spot(-0.4, 4.6));
     this.yard = [SITES[7][0], SITES[7][1]];
     this.errands = [
-      plaza,
-      plaza,
-      spot(1.6, 5.6),
-      spot(-2.6, 3.4),
-      spot(0.2, 2.6),
-      ...homes.map((p) => [p.x + 0.5, p.z + 1.9]),
+      ...[plaza, plaza, spot(1.6, 5.6), spot(-2.6, 3.4), spot(0.2, 2.6)],
     ];
     for (const n of [5, 6, 7, 9])
       if (levels[n]) this.errands.push([SITES[n][0] + 0.6, SITES[n][1] + 2.3]);
-    for (const p of this.pieces)
-      if (/puesto|pozo|iglesia|capilla/.test(p.name)) {
-        const at = [p.x + 0.4, p.z + (/ig|ca/.test(p.name) ? 3 : 1.5)];
-        this.errands.push(at, at);
-      }
+    // Water, bread and prayers for some, the counter and the horses for others.
+    const wells = [],
+      bars = [];
+    for (const p of this.pieces) {
+      const at = [p.x + 0.4, p.z + (/ig|ca/.test(p.name) ? 3 : 1.5)];
+      if (/puesto|pozo|iglesia|capilla/.test(p.name)) this.errands.push(at, at);
+      if (/pozo|aljibe|horno|puesto|iglesia|capilla/.test(p.name))
+        wells.push(at);
+      if (/pulperia|palenque|fogon|carreta/.test(p.name)) bars.push(at);
+    }
     if (levels[9]) this.errands.push([SITES[9][0], SITES[9][1] + 2.6]);
-    const people = Math.round(
-      Math.min(
-        64,
-        [5, 9, 16, 26, 38][s] + sum * [0.4, 0.4, 0.35, 0.3, 0.26][s],
-      ),
-    );
-    for (let n = 0; n < people; n++) {
-      const q = this.rand(),
-        child = q > 0.86,
-        kind = child
-          ? this.pick(["paisano", "vecino", "mujer"])
-          : q < 0.4
-            ? "mujer"
-            : q < 0.6 || s < 1
-              ? "paisano"
-              : "vecino";
-      this.add(kind, this.pick(this.errands), {
-        go: "errand",
-        child,
-        scale: child ? 0.66 : 0.96 + this.rand() * 0.08,
-        speed: child ? 1.5 : 0.75 + this.rand() * 0.35,
-        restless: child ? 1.5 : 7,
-      });
+    const doors = homes.map(door),
+      own = (n) => homes[Math.floor(luck(this.id, n, 1) * homes.length)],
+      { out, kids, old, women } = this.crowd;
+    const children = Math.round(out * kids),
+      groups = [];
+    for (let n = 0; n < out; n++) {
+      const home = homes.length ? own(n) : null,
+        from = home && this.rand() < 0.6 ? door(home) : this.pick(this.errands);
+      if (n < children) {
+        // Most children play in the street, close to some door.
+        if (n % 5 < 4 && children > 2) {
+          if (n % 5 === 0) {
+            const c = this.free(...(n ? (this.pick(doors) ?? plaza) : plaza));
+            groups.push(c < 0 ? plaza : this.centre(c));
+          }
+          this.add(this.pick(["paisano", "vecino", "mujer"]), groups.at(-1), {
+            ...{
+              go: "play",
+              child: true,
+              centre: groups.at(-1),
+              restless: 1.2,
+            },
+            scale: 0.56 + this.rand() * 0.18,
+            speed: 1.5,
+          });
+          continue;
+        }
+        this.add(this.pick(["paisano", "vecino", "mujer"]), from, {
+          ...{ go: "errand", child: true, home, doors, restless: 1.5 },
+          scale: 0.6 + this.rand() * 0.16,
+          speed: 1.4,
+        });
+        continue;
+      }
+      const woman = luck(this.id, n, 2) < women,
+        aged = luck(this.id, n, 3) < old / Math.max(0.1, 1 - kids);
+      this.add(
+        woman ? "mujer" : this.rand() < 0.5 || s < 1 ? "paisano" : "vecino",
+        from,
+        {
+          ...{ go: "errand", home, doors, haunts: woman ? wells : bars },
+          scale: (aged ? 0.93 : 0.96) + this.rand() * 0.08,
+          speed: aged ? 0.5 : 0.75 + this.rand() * 0.35,
+          restless: aged ? 14 : 7,
+        },
+      );
     }
     const church = this.pieces.find((p) => /iglesia|capilla/.test(p.name));
     if (church) {
@@ -410,16 +500,36 @@ export class Life {
       }
     };
     const yard = homes.length ? homes : [{ x: -16, z: 18 }];
-    for (const p of yard.slice(0, 7))
+    for (const p of yard.filter((_, n) => n < 7 || n % 6 === 0).slice(0, 14))
       herd("gallina", s < 2 ? 3 : 2, [p.x + 1.4, p.z + 2.4], 1.7);
     herd("perro", 2 + s, plaza, 9, { restless: 4 });
     const [horses, cows, sheep, birds] = [
       [spot(-9.6, -6.6), spot(-12.6, 7.4), spot(5.4, -7.6), spot(-17, 0)],
       [spot(-15, -8), spot(-18.5, 7), spot(7.5, -9), [-29.6, 1.4]],
     ][s] ?? [spot(-20.5, -8.5), spot(-24.5, 3), [-29.6, 1]];
-    herd("caballo", 3, horses, s ? 4.4 : 3);
-    herd("vaca", s < 1 ? 5 : 3, cows, s ? 4.4 : 3.4);
-    herd("oveja", s < 1 ? 6 : 7, sheep, 3);
+    // Where houses arrive, the animals go on to open ground.
+    const open = (centre, r) =>
+      [centre, ...MEADOWS].find(
+        ([x, z]) =>
+          land(this.map, x, z, r) &&
+          this.houses.every((p) => Math.hypot(p.x - x, p.z - z) > r + 1.2),
+      ) ?? MEADOWS[0];
+    const wide = s ? 4.4 : 3.2;
+    herd("caballo", 3, open(horses, 3), s ? 4.4 : 3);
+    herd("vaca", s < 1 ? 5 : 3, open(cows, wide), wide);
+    herd("oveja", s < 1 ? 6 : 7, open(sheep, 3), 3);
+    // And the pens between the houses have some of their own.
+    for (const p of this.pieces)
+      if (p.lot && p.name === "corral")
+        for (let k = 0; k < 3; k++)
+          this.add(
+            p.lot % 2 ? "oveja" : "caballo",
+            this.around([p.x, p.z], 0.6),
+            {
+              ...{ go: "roam", centre: [p.x, p.z], r: 0.7, free: true },
+              restless: 14,
+            },
+          );
     if (birds) herd("nandu", 4 - s, birds, s ? 2.8 : 4);
     // Fresh horses in the corral of the posta, and a chasqui who leaves at a
     // gallop and comes back.
@@ -449,7 +559,7 @@ export class Life {
         restless: 14,
       });
     // Wild cattle and horses graze where a ranch could stand.
-    const open = FIELDS.filter((n) => levels[n]),
+    const worked = FIELDS.filter((n) => levels[n]),
       free = FIELDS.filter(
         (n) =>
           !levels[n] && !this.busy.includes(n) && workOf(n, this.lots) === 10,
@@ -459,12 +569,12 @@ export class Life {
       herd("caballo", free.length > 4 ? 1 : 2, beside(n, 0.4, -0.6), 2.9);
     }
     // Carts between the works and the store.
-    if (open.length)
+    if (worked.length)
       for (let n = 0; n < 1 + (sum > 14) + (sum > 40) + (sum > 70); n++)
         this.add("carro", spot(-3.6, -8 + n * 5), {
           go: "haul",
           leg: n,
-          stops: open,
+          stops: worked,
           team: SKIN,
           coat: HIDES.vaca[n % 5],
         });
@@ -634,6 +744,16 @@ export class Life {
     // Next to the walls of a house, or to the heap of a work that starts.
     this.builders({ x, z }, this.levels[n] && !FIELDS.includes(n) ? 1 : 0.62);
   }
+  /** Two hands around a house that goes up. They leave when it is done. */
+  mount(p) {
+    for (const [dx, angle] of [
+      [-0.9, 2.5],
+      [0.8, 3.7],
+    ])
+      this.add("peon", [p.x + dx, p.z + 1.15], {
+        ...{ go: "work", angle, state: "act", rate: 1, until: p },
+      });
+  }
   builders({ x, z }, near) {
     for (const [dx, dz, angle] of [
       [-1.9, 1.7, 2.4],
@@ -692,9 +812,17 @@ export class Life {
         (b) => b.kind === a.kind && b.go === a.go && b.child === a.child,
       );
       if (n < 0) continue;
-      const { x, z, angle, step, team, coat } = left.splice(n, 1)[0];
-      if (this.cost[this.cell(x, z)])
-        Object.assign(a, { x, z, angle, step, way: [] });
+      const { x, z, angle, step, team, coat, inside, wait } = left.splice(
+        n,
+        1,
+      )[0];
+      // Whoever was indoors comes out of the house that is theirs now.
+      if (inside && a.home)
+        Object.assign(a, {
+          ...{ x: a.home.x, z: a.home.z + 0.75, inside, wait, way: [] },
+        });
+      else if (!inside && this.cost[this.cell(x, z)])
+        Object.assign(a, { x, z, angle, step, inside: false, way: [] });
       Object.assign(a, { team, coat });
     }
   }
@@ -702,8 +830,12 @@ export class Life {
   // A moment of the day -------------------------------------------------------
   step(dt) {
     this.clock += dt;
-    this.plans = 2;
+    this.plans = this.eager ? 8 : 2;
     for (const a of this.agents) this[a.go](a, dt);
+    if (!this.rising.length) return;
+    for (const p of this.rising) p.age += dt;
+    this.rising = this.rising.filter((p) => p.age < RAISE);
+    this.agents = this.agents.filter((a) => !a.until || a.until.age < RAISE);
   }
   walk(a, dt, target) {
     const dx = target[0] - a.x,
@@ -740,9 +872,79 @@ export class Life {
     a.wait = 1 + this.rand() * (a.restless ?? 7);
   }
   errand(a, dt) {
+    if (a.way.length) {
+      if (this.follow(a, dt)) this.arrive(a);
+      return;
+    }
+    if (this.rest(a, dt)) {
+      if (a.look !== undefined) this.turn(a, a.look, dt);
+      return;
+    }
+    if (this.plans <= 0) return;
+    const { home } = a,
+      q = this.rand(),
+      leaves = a.inside;
+    a.inside = false;
+    a.look = undefined;
+    a.bound = home && q < 0.3;
+    this.head(a, a.bound ? [home.x + 0.3, home.z + 1.5] : this.where(a, q));
+    if (leaves && a.way.length) a.way.unshift([home.x + 0.2, home.z + 1.5]);
+    // The last step is through the door.
+    if (a.bound && a.way.length) a.way.push([home.x, home.z + 0.75]);
+  }
+  /** Somewhere to go: mostly what is near, and sometimes the plaza. */
+  where(a, q) {
+    const list =
+      q < 0.55 && a.haunts?.length
+        ? a.haunts
+        : q < 0.78 && a.doors?.length
+          ? a.doors
+          : this.errands;
+    let to = this.pick(list);
+    if (list !== this.errands)
+      for (let n = 0; n < 3; n++) {
+        const other = this.pick(list);
+        if (
+          Math.hypot(other[0] - a.x, other[1] - a.z) <
+          Math.hypot(to[0] - a.x, to[1] - a.z)
+        )
+          to = other;
+      }
+    return this.around(to, 1.1);
+  }
+  /** At home one goes in for a while. Elsewhere there is somebody to talk to. */
+  arrive(a) {
+    if (a.bound) {
+      a.inside = true;
+      a.wait = 6 + this.rand() * 16;
+      return;
+    }
+    const b = this.agents.find(
+      (b) =>
+        b !== a &&
+        b.go === "errand" &&
+        !b.inside &&
+        !b.way.length &&
+        Math.hypot(b.x - a.x, b.z - a.z) < 1.5,
+    );
+    if (!b) return;
+    a.look = Math.atan2(b.x - a.x, b.z - a.z);
+    b.look ??= a.look + Math.PI;
+    a.wait += 3;
+    b.wait = Math.max(b.wait, 3 + this.rand() * 3);
+  }
+  turn(a, to, dt) {
+    a.angle +=
+      Math.atan2(Math.sin(to - a.angle), Math.cos(to - a.angle)) *
+      Math.min(1, dt * 5);
+  }
+  /** Children run around one another and stop only to catch their breath. */
+  play(a, dt) {
     if (a.way.length) return void this.follow(a, dt);
     if (this.rest(a, dt)) return;
-    this.head(a, this.around(this.pick(this.errands), 1.1));
+    const to = this.around(a.centre, 2);
+    if (this.cost[this.cell(...to)] && this.clear([a.x, a.z], to)) a.way = [to];
+    a.wait = this.rand() ** 3 * 4;
   }
   patrol(a, dt) {
     if (a.way.length) return void this.follow(a, dt);
@@ -863,9 +1065,20 @@ export class Life {
     this.puffs = (this.puffs ?? 0) - dt;
     if (this.puffs > 0 || !dt) return;
     this.puffs = 0.22;
-    const homes = this.pieces.filter((p) =>
-      /azotea1|casa|teja|fogon|posta/.test(p.name),
+    const homes = this.pieces.filter(
+      (p) =>
+        /azotea|casa|teja|rancho|horno|fogon|posta/.test(p.name) &&
+        !p.empty &&
+        p.age === undefined,
     );
+    if (homes.length > 40) this.puffs = 0.13;
+    for (const p of this.rising)
+      world.air.dust(
+        p.x + (this.rand() - 0.5) * 2,
+        p.z + 0.4 + this.rand() * 0.7,
+        0.2,
+        0.42,
+      );
     const p = homes[Math.floor(this.rand() * homes.length)],
       fire = this.pieces.find((q) => q.name === "fogon");
     const rise = (x, y, z, size, alpha, life, color) =>
@@ -881,7 +1094,7 @@ export class Life {
     if (p)
       rise(
         p.x + 0.5,
-        p.name === "fogon" ? 0.5 : 1.9,
+        /fogon|horno/.test(p.name) ? 0.5 : p.home ? 1.6 : 1.9,
         p.z - 0.3,
         0.12,
         0.34,
@@ -946,10 +1159,22 @@ export class Life {
         put(extra.pueblo.corral_a, p.x, p.z, p.scale, p.z - 2.6 * p.scale);
         put(extra.pueblo.corral_b, p.x, p.z, p.scale, p.z + 1.4 * p.scale);
       } else {
-        p.team ??= /^posta/.test(p.name) ? this.tint : this.pick(CLOTH);
-        p.coat ??= this.pick(CLOTH);
-        const low = /granja|huerta|maiz/.test(p.name) ? 1.3 : 0;
-        put(f, p.x, p.z, p.scale, p.z - low, p.team, p.coat, p.name);
+        const cloth = (n) =>
+          CLOTH[Math.floor(luck(p.x, p.z, n) * CLOTH.length)];
+        p.team ??= /^posta/.test(p.name)
+          ? this.tint
+          : p.name === "parral"
+            ? SKIN // leaves have no cloth to dye
+            : cloth(1);
+        p.coat ??= cloth(2);
+        const low = /granja|huerta|maiz/.test(p.name) ? 1.3 * p.scale : 0,
+          up = p.age === undefined ? 1 : (p.age - 1.4) / (RAISE - 2);
+        if (up < 1) put(atlas.campo.obra, p.x, p.z, 0.75, p.z - 0.02);
+        if (up > 0)
+          put(
+            ...[f, p.x, p.z, p.scale, p.z - low, p.team, p.coat, p.name],
+            Math.min(1, up),
+          );
       }
     }
     for (const [n, [x, z]] of this.saws.entries())
@@ -982,6 +1207,7 @@ export class Life {
       );
     }
     for (const a of this.agents)
-      if (!body(a)) put(this.frame(a), a.x, a.z, a.scale, a.z, a.team, a.coat);
+      if (!a.inside && !body(a))
+        put(this.frame(a), a.x, a.z, a.scale, a.z, a.team, a.coat);
   }
 }

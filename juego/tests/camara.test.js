@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Rig } from "../src/camara.js";
+import { LEAST, reach, Rig } from "../src/camara.js";
+import { WILDS } from "../src/terrain.js";
 import { gust, sway } from "../src/viento.js";
 import { grain } from "../src/suelo.js";
 
@@ -150,4 +151,25 @@ test("El grano del suelo se repite sin costura", () => {
     }
     assert(border <= inside * 2 + 12, `canal ${k}: ${border} y ${inside}`);
   }
+});
+test("Un pueblo se ve de más lejos sin llegar al vacío, y una batalla igual que antes", () => {
+  // Half of what fits on each screen, as src/world.js counts it.
+  const half = (w, h, zoom) => {
+    const tall = Math.max(20, (28 * h) / w) / zoom / 2;
+    return [(tall * w) / h, tall / FLAT];
+  };
+  for (const [w, h] of [
+    [390, 844],
+    [844, 390],
+    [1280, 800],
+    [2560, 1080],
+  ]) {
+    const [ex, ez] = half(w, h, 0.46),
+      [x, z] = reach(ex, ez, WILDS);
+    assert(x + ex <= WILDS[0] && z + ez <= WILDS[1], `${w}×${h}`);
+    // Everything that can be built is still within reach.
+    assert(x + ex > 39 && z + ez > 31, `${w}×${h}`);
+    assert.deepEqual(reach(...half(w, h, LEAST)), [37, 29]);
+  }
+  assert.equal(new Rig().least, 0.62);
 });

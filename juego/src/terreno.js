@@ -27,7 +27,7 @@ export const detailFor = (density) => (density < 9 ? 0 : density < 33 ? 1 : 2);
 /** Pixels, on the page, of a river of a size when a cell takes `s`. */
 const RIVERS = [0.55, 0.8, 1.1, 1.5, 2.1, 3, 4.2];
 export const riverWidth = (size, s) =>
-  RIVERS[size] * Math.min(1.7, Math.max(0.55, (s / 15) ** 0.5));
+  RIVERS[size] * Math.min(2.1, Math.max(0.55, (s / 15) ** 0.5));
 
 export class Ground {
   constructor({ cols, rows, kinds, refresh }) {
@@ -368,7 +368,10 @@ export class Ground {
   ways(c, box, s, px) {
     const seen = this.roads.filter((r) => meet(r.box, box));
     if (!seen.length) return;
-    const wide = Math.min(3.6, Math.max(1, s * 0.13));
+    const wide = Math.min(
+      3.6 + Math.max(0, s - 40) * 0.06,
+      Math.max(1, s * 0.13),
+    );
     for (const [color, alpha, width] of [
       ["#3a2413", 0.72, wide + 1.7],
       ["#e2c892", 1, wide],

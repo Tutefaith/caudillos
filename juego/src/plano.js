@@ -7,7 +7,8 @@ const COS = Math.cos(0.3),
   SIN = Math.sin(0.3);
 /** From the askew grid of streets to the field. The comandancia is (0, 0). */
 export const spot = (u, v) => [COS * u + SIN * v - 13, -SIN * u + COS * v + 14];
-const grid = (x, z) => [
+/** And back, from the field to that grid. */
+export const plot = (x, z) => [
   COS * (x + 13) - SIN * (z - 14),
   SIN * (x + 13) + COS * (z - 14),
 ];
@@ -58,32 +59,6 @@ export const stage = (levels) => {
   return n < 10 ? 0 : n < 25 ? 1 : n < 45 ? 2 : n < 70 ? 3 : 4;
 };
 
-// Free lots, from the plaza outwards, taken as the settlement grows.
-const LOTS = [
-  [-12.2, -4.8],
-  [6.4, 5.2],
-  [-0.9, -9.4],
-  [-17.7, 5.2],
-  [5.6, -9.2],
-  [-17.7, 0.2],
-  [-12.2, -9.6],
-  [-17.7, -4.6],
-  [-3.6, -13.6],
-  [-17.8, -9.4],
-  [2.4, -13.8],
-  [-9.4, -13.8],
-  [-23, 0.6],
-  [-17.8, 10.6],
-  [-23, 5.4],
-  [-15.2, -13.8],
-  [-23, -4.4],
-];
-const COUNT = [0, 3, 7, 12, 17];
-
-const noise = (n) => {
-  const x = Math.sin(n * 91.7) * 43758.5453;
-  return x - Math.floor(x);
-};
 // Streets as [u1, v1, u2, v2, half width, first stage].
 const STREETS = [
   [-9.4, 2.5, 4.6, 2.5, 0.75, 0],
@@ -135,6 +110,12 @@ const ROADS = {
   14: ["west", [-33.6, -12.6], 0.5],
   15: ["pass", [-33.8, -1.2], 0.5],
 };
+/** Every street and every road there may be, for whoever looks for a lot. */
+export const streetway = () => STREETS;
+export const roadway = () =>
+  Object.values(ROADS)
+    .filter(([from]) => from)
+    .map(([from, to, w]) => [...ROADS[from][1], ...to, w]);
 const reach = (places) => {
   const open = new Set();
   for (let at of places)
@@ -169,29 +150,53 @@ const box = (x, y, w, h) =>
   Math.hypot(Math.max(Math.abs(x) - w, 0), Math.max(Math.abs(y) - h, 0)) +
   Math.min(Math.max(Math.abs(x) - w, Math.abs(y) - h), 0);
 
-/** Distance to trodden ground: below zero inside a street, a yard or a work. */
-export function paths(levels, side = 1, lots = FIRST_LAND) {
+// Ground is asked about thousands of times, so each patch of the field knows
+// which shapes come close to it. Beyond that, it is only "far".
+const PATCH = 2,
+  FAR = 3;
+/** Distance to trodden ground: below zero inside a street, a yard or a work.
+ * `more` are the streets of the neighbours, from src/barrio.js. */
+export function paths(levels, side = 1, lots = FIRST_LAND, more = []) {
   const s = stage(levels),
-    streets = STREETS.filter((l) => l[5] <= s),
     fields = FIELDS.filter((n) => levels[n]),
-    roads = reach(fields),
-    yards = fields.flatMap((n) =>
-      YARDS[workOf(n, lots)].map(([u, v, r]) => [...beside(n, u, v), r]),
-    );
+    shapes = [];
+  const line = (a, b, c, e, w) =>
+    shapes.push((x, z) => segment(x, z, a, b, c, e) - w);
+  const round = (a, b, r) =>
+    shapes.push((x, z) => Math.hypot(x - a, z - b) - r);
+  const yard = (a, b, w, h) =>
+    shapes.push((x, z) => {
+      const [u, v] = plot(x, z);
+      return box(u - a, v - b, w, h);
+    });
+  round(...spot(0, 0), 2.4);
+  yard(0.3, 5.5, 3.6, 2.4);
+  if (levels[7]) yard(-12.1, 5, 2.6, 1.6);
+  if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
+  for (const [a, b, c, e, w, first] of STREETS)
+    if (first <= s) line(...spot(a, b), ...spot(c, e), w);
+  for (const road of reach(fields)) line(...road);
+  for (const street of more) line(...street);
+  for (const n of fields)
+    for (const [u, v, r] of YARDS[workOf(n, lots)])
+      round(...beside(n, u, v), r);
+  const patches = new Map();
+  const patch = (x, z) => {
+    const [i, j] = [Math.floor(x / PATCH), Math.floor(z / PATCH)],
+      key = i * 4096 + j;
+    let near = patches.get(key);
+    if (!near) {
+      const [a, b] = [(i + 0.5) * PATCH, (j + 0.5) * PATCH];
+      near = shapes.filter((d) => d(a, b) < FAR + PATCH);
+      patches.set(key, near);
+    }
+    return near;
+  };
   return (x, z) => {
     x *= side;
     z *= side;
-    const [u, v] = grid(x, z);
-    let d = Math.hypot(u, v) - 2.4;
-    d = Math.min(d, box(u - 0.3, v - 5.5, 3.6, 2.4));
-    if (levels[7]) d = Math.min(d, box(u + 12.1, v - 5, 2.6, 1.6));
-    for (const [a, b, c, e, w] of streets)
-      d = Math.min(d, segment(u, v, a, b, c, e) - w);
-    for (const [a, b, c, e, w] of roads)
-      d = Math.min(d, segment(x, z, a, b, c, e) - w);
-    for (const [a, b, r] of yards)
-      d = Math.min(d, Math.hypot(x - a, z - b) - r);
-    if (levels[POSTA]) d = Math.min(d, box(u + 5.8, v - 11.6, 3.2, 2.2));
+    let d = FAR;
+    for (const shape of patch(x, z)) d = Math.min(d, shape(x, z));
     return d * 1.05;
   };
 }
@@ -334,9 +339,10 @@ const slim = (name) => /^(arbol|pasto|seco)/.test(name);
 
 /** Where the church stands, across the plaza. */
 export const CHURCH = spot(-6.6, 5.8);
-/** Everything that stands in the settlement besides the ten buildings. With a
- * `chapel` (see src/misiones.js) the church is there earlier and grows. */
-export function pieces(map, levels, seed = 1, lots = FIRST_LAND, chapel = 0) {
+/** Everything that stands in the settlement besides the ten buildings and the
+ * houses of the neighbours, which are in src/barrio.js. With a `chapel` (see
+ * src/misiones.js) the church is there earlier and grows. */
+export function pieces(map, levels, lots = FIRST_LAND, chapel = 0) {
   const s = stage(levels),
     list = [];
   // `wild` is the place a piece belongs to while nobody works there, and null
@@ -355,7 +361,7 @@ export function pieces(map, levels, seed = 1, lots = FIRST_LAND, chapel = 0) {
     add("fogon", at(-0.4, 5.4));
     for (const [n, lot] of [
       [-6.8, 5.6],
-      [5, 5.4],
+      [4.4, 9.2],
       [-6.2, -4.2],
       [-0.4, -5],
     ].entries())
@@ -393,22 +399,6 @@ export function pieces(map, levels, seed = 1, lots = FIRST_LAND, chapel = 0) {
     if (levels[POSTA] > 1) add("corral", at(-3.7, 12.1), 0.55);
     if (levels[POSTA] > 4) add("parva", at(-5.1, 14.5), 0.5);
   }
-  // Houses get better with the place: huts, tiled roofs, flat roofs, storeys.
-  const kinds = [
-    [],
-    ["casa", "casa", "teja"],
-    ["teja", "casa", "azotea1", "teja"],
-    ["azotea1", "teja", "azotea2", "altos", "azotea1"],
-    ["altos", "azotea2", "azotea1", "altos", "teja"],
-  ][s];
-  LOTS.slice(0, COUNT[s]).forEach(([u, v], n) => {
-    // The oldest houses stand closer to the plaza and are the finest.
-    const luck = Math.floor(noise(seed + n * 3.1) * kinds.length);
-    const kind =
-      n > COUNT[s] * 0.7 && s > 1 ? ["casa", "teja"][n % 2] : kinds[luck];
-    add(kind, at(u, v), 1, 1.35);
-    if (n % 3 === 1) add("ropa", at(u + 1.9, v - 1.6), 0.8);
-  });
   if (s > 2)
     for (const [u, v] of [
       [-4.4, 1.7],

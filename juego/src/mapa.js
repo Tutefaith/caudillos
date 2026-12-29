@@ -47,6 +47,11 @@ provinces[31] = "Tierra Adentro";
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 const RICH = 11; // from this close the rich lands are marked
 const GRID = 12; // and from this one the cells
+/** The closest one gets, in pixels per cell. The largest tiles have 64. */
+export const NEAREST = 64;
+// Things have a size of their own, so that they do not cover the land. Very
+// near there is land to spare and they may grow again.
+const upTo = (most, s) => most * (1 + Math.max(0, s - 40) / 60);
 /** Thick of the numbers on the borders: above, the columns; aside, the rows. */
 export const EDGE = [15, 25];
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
@@ -171,7 +176,7 @@ export class Chart {
   }
   zoom(by, px, py) {
     const [x, y] = this.at(px, py);
-    this.scale = clamp(this.scale * by, this.least, 40);
+    this.scale = clamp(this.scale * by, this.least, NEAREST);
     const [a, b] = this.at(px, py);
     this.x += x - a;
     this.y += y - b;
@@ -215,7 +220,8 @@ export class Chart {
   go(x, y, scale) {
     this.x = x + 0.5;
     this.y = y + 0.5;
-    if (scale) this.scale = clamp(Math.max(scale, this.scale), this.least, 40);
+    if (scale)
+      this.scale = clamp(Math.max(scale, this.scale), this.least, NEAREST);
     this.redraw();
   }
   /** Close enough to see the rich lands. */
@@ -446,8 +452,9 @@ export class Chart {
     }
     for (const d of this.deals) {
       const [x, y] = this.screen(d.x + 0.5, d.y + 0.5);
-      this.icon("carreta", NOBODY, x, y, clamp(s * 2, 24, 46));
-      if (s > 9) this.plate("Contrabandistas", x, y + clamp(s, 12, 22), {});
+      this.icon("carreta", NOBODY, x, y, clamp(s * 2, 24, upTo(46, s)));
+      if (s > 9)
+        this.plate("Contrabandistas", x, y + clamp(s, 12, upTo(22, s)), {});
     }
     this.labels = [];
     nations(this, s);
@@ -689,7 +696,7 @@ export class Chart {
   wealth(s) {
     const { c } = this,
       { innerWidth, innerHeight } = window,
-      size = clamp(s * 1.25, 17, 32);
+      size = clamp(s * 1.25, 17, upTo(32, s));
     for (const [x, y, kind] of this.rich) {
       const [a, b] = this.screen(x + 0.5, y + 0.5);
       if (a < -20 || b < -20 || a > innerWidth + 20 || b > innerHeight + 20)
@@ -706,7 +713,7 @@ export class Chart {
   }
   outlaws(s) {
     const { c } = this,
-      size = clamp(s * 1.6, 20, 42);
+      size = clamp(s * 1.6, 20, upTo(42, s));
     for (const [x, y, level] of this.bands) {
       if (this.cleared.has(x + y * this.cols)) continue;
       const [a, b] = this.screen(x + 0.5, y + 0.5);
@@ -757,7 +764,7 @@ export class Chart {
   stages(s) {
     const { c } = this,
       { innerWidth, innerHeight } = window,
-      r = clamp(s * 0.67, 6, 14);
+      r = clamp(s * 0.67, 6, upTo(14, s));
     for (const [x, y, kind, name] of stops) {
       const [a, b] = this.screen(x + 0.5, y + 0.5);
       if (a < -60 || b < -20 || a > innerWidth + 60 || b > innerHeight + 20)
@@ -827,7 +834,7 @@ export class Chart {
   /** Everybody on the move: mine by their route, the rest where they are. */
   columns(s) {
     const now = this.clock(),
-      size = clamp(s * 2.2, 26, 48);
+      size = clamp(s * 2.2, 26, upTo(48, s));
     for (const r of this.rides) {
       const { x, y, passed } = whereabouts(r, now);
       this.dashes(
@@ -891,7 +898,7 @@ export class Chart {
     const [x, y] = this.screen(p.x + 0.5, p.y + 0.5);
     if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80)
       return;
-    const size = clamp(s * 2, 18, 50);
+    const size = clamp(s * 2, 18, upTo(50, s));
     this.c.globalAlpha = p.at || p.empty ? 0.6 : 1;
     this.icon(
       p.kind === 2 ? "puesto" : "atalaya",
@@ -943,8 +950,8 @@ export class Chart {
     const skin = t.faction >= 0 ? t.faction : empire ? EMPIRE : NOBODY;
     const look = looks(t.size);
     const size = t.city
-      ? clamp(s * (2 + weight * 0.35), 16 + weight * 2.4, 74)
-      : clamp(s * (1.75 + look * 0.22), 13 + look * 2, 46 + look * 7);
+      ? clamp(s * (2 + weight * 0.35), 16 + weight * 2.4, upTo(74, s))
+      : clamp(s * (1.75 + look * 0.22), 13 + look * 2, upTo(46 + look * 7, s));
     if (t.mine) this.halo(x, y, size, skin);
     // Places out of sight are drawn as they were, and paler.
     const { c } = this;

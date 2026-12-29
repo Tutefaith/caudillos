@@ -2,6 +2,8 @@
 
 Cada pueblo y cada ciudad guarda su gente por edad y sexo. Las reglas están en [reglas/poblacion.blood](../reglas/poblacion.blood). Acá se cuenta de dónde salen las proporciones, qué es una estimación nuestra y por qué los números del juego son los que son.
 
+Lo que se ve en el pueblo sale de estos números: cuántas casas hay, cuántas están ocupadas y cuántos chicos, mayores, mujeres y hombres andan por la calle. Cómo se dibuja está en [docs/figuras.md](figuras.md#el-barrio).
+
 ## Las proporciones
 
 De cada mil personas de un pueblo en el que no pasó nada raro:

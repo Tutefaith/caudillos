@@ -1,9 +1,11 @@
 import { cardName, meter } from "./medidor.js";
+import { reach } from "./camara.js";
 import { clamp, random } from "./game.js";
 import {
   W,
   H,
   SPAN,
+  WILDS,
   mix,
   ground,
   splat,
@@ -615,12 +617,13 @@ export class World {
     this.focus();
   }
   focus() {
-    this.x = clamp(this.x, -37, 37);
-    this.z = clamp(this.z, -29, 29);
     const h = Math.max(20, (28 * innerHeight) / innerWidth) / this.zoom;
     this.ey = h / 2;
     this.ex = (this.ey * innerWidth) / innerHeight;
     this.unit = innerHeight / h;
+    const [x, z] = reach(this.ex, this.ey / FLAT, this.game?.plan && WILDS);
+    this.x = clamp(this.x, -x, x);
+    this.z = clamp(this.z, -z, z);
   }
   screen(x, y, z) {
     return [
@@ -1178,8 +1181,8 @@ export class World {
     if (life) {
       life.step(Math.min(dt, 0.1));
       life.show(
-        (f, x, z, scale, depth, team, coat, name) =>
-          queue.push([depth, 7, f, x, z, scale, team, coat, name]),
+        (f, x, z, scale, depth, team, coat, name, up) =>
+          queue.push([depth, 7, f, x, z, scale, team, coat, name, up]),
         (f, p) => this.sprite(f, p.x, 0, p.z, p.scale, GREY),
         (...pole) => queue.push([pole[0], 8, pole]),
         (a) => {
@@ -1250,7 +1253,7 @@ export class World {
           (o[0] === 2 ? LEAF : item[6]) ?? GREY,
           1,
           item[7] ?? GREY,
-          1,
+          item[9] ?? 1,
           0,
           move,
         );

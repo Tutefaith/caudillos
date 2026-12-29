@@ -46,11 +46,11 @@ import { honour } from "./invitaciones.js";
 import { elective, MAIN, nextSeason } from "./mundos.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { clear } from "./niebla.js";
+import { census } from "./barrio.js";
 import {
   CHURCH,
   COUNTRY,
   FIELDS,
-  paths,
   SITES,
   stage as growth,
   stages,
@@ -819,6 +819,9 @@ export function realm({
   });
 
   // The settlement --------------------------------------------------------------
+  /** How far a town is seen from. Battles keep the limit of the camera. */
+  const FARTHEST = 0.46;
+  const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function raise() {
     const t = town();
     if (!t || !world) return;
@@ -826,14 +829,21 @@ export function realm({
       crowd = t.troops.slice(0, 3).map((n) => Math.ceil(n / 4) * 4),
       hero = ready(t);
     const chapel = parish.state(t);
+    // Its people, in steps: nothing is made again for every newborn.
+    const people = census(
+      { people: t.people, mouths: t.mouths, room: t.room, folk: t.folk },
+      saving(),
+    );
     const key = [
       ...[t.id, t.levels, t.land, crowd, hero, doing, !!t.dry, chapel],
+      ...Object.values(people),
     ].join();
     if (key === villageKey && world.game === village) return;
     const same = village?.town === t.id && world.game === village;
     const camera = [world.x, world.z, world.zoom];
     villageKey = key;
-    const neighbours = same ? village.life.agents : [];
+    rig.least = FARTHEST;
+    const before = same ? village.life : null;
     village = Game.village(module, {
       map: rule(18, t.x, t.y),
       civ: me().faction,
@@ -843,19 +853,7 @@ export function realm({
     });
     village.town = t.id;
     village.dry = !!t.dry;
-    const { w } = village,
-      grown = growth(t.levels),
-      worked = FIELDS.map((n) => (t.levels[n] ? workOf(n, t.land) : 0));
-    village.plan = {
-      key: [
-        village.map,
-        grown,
-        worked,
-        t.levels[BARRACKS] > 0,
-        t.levels[POSTA] > 0,
-      ].join(),
-      path: paths(t.levels, 1, t.land),
-    };
+    const { w } = village;
     village.life = new Life({
       id: t.id,
       map: village.map,
@@ -866,11 +864,14 @@ export function realm({
       tint: livery[me().faction].tint,
       busy: doing,
       chapel,
+      crowd: people,
+      before,
+      still: quiet(),
       solid: village
         .all()
         .map((i) => ({ x: w[i + 2], z: w[i + 3], r: w[i + 6] })),
     });
-    village.life.welcome(neighbours);
+    village.plan = village.life.plan;
     world.load(village);
     if (same) [world.x, world.z, world.zoom] = camera;
     else frame(false);
@@ -898,8 +899,8 @@ export function realm({
           [-25, 7, -6, 23],
           [-26, 6, -6, 24],
           [-27, 6, -6, 25],
-          [-30, 5, -6, 26],
-          [-33, 4, -6, 27],
+          [-30, 5, -4, 26],
+          [-32, 4, -2, 27],
         ][grown];
     rig.stop();
     [world.x, world.z, world.zoom] = [(x1 + x2) / 2, (z1 + z2) / 2, 1];
@@ -1049,6 +1050,8 @@ export function realm({
   }
   function place() {
     const { levels, land } = town();
+    // From afar there is only room for the levels.
+    plots.classList.toggle("far", world.unit < 20);
     if (!bell.hidden) {
       const [x, y] = world.screen(CHURCH[0], 3.4, CHURCH[1]);
       bell.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
