@@ -89,7 +89,7 @@ test("El parte cuenta cómo les fue a los vecinos", () => {
     plural,
   );
   assert.match(some, /9 vecinos salieron/);
-  assert.match(some, /2 murieron y 1 volvió herido al trabajo\. Las lanzas/);
+  assert.match(some, /2 murieron y 1 quedó herido\. Las lanzas/);
 });
 
 test("En la batalla los vecinos pelean del lado del pueblo y valen menos", () => {
