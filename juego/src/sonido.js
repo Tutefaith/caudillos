@@ -23,7 +23,12 @@ export const wanted = {
   ambiente: true,
   voces: true,
   volumen: 100,
+  // Heard even with the switch of an iPhone on silent.
+  llave: false,
 };
+/** Only iPhones and iPads silence a page with a switch, and let it say so. */
+export const switched =
+  Boolean(navigator.audioSession) && navigator.maxTouchPoints > 1;
 try {
   Object.assign(wanted, JSON.parse(localStorage.getItem(KEY)));
 } catch {}
@@ -45,9 +50,17 @@ let ctx,
   lastTune = "",
   beds = {},
   live = 0,
-  spoke = 0;
+  spoke = 0,
+  beat = [0, 0]; // the clock of the sound at the last tap, and when that was
 const bank = {}; // decoded files, on demand
 
+/** Either leaves alone what the person is already listening to, and is silent
+ * when the phone is, or sounds in any case. */
+function session() {
+  if (navigator.audioSession)
+    navigator.audioSession.type =
+      switched && wanted.llave ? "playback" : "ambient";
+}
 /** Browsers allow sound only after a tap or a key. */
 function wake() {
   if (!ctx) {
@@ -75,8 +88,7 @@ function wake() {
     bus.musica.connect(under).connect(out);
     floor = ctx.createGain();
     floor.connect(bus.ambiente);
-    // Leaves alone whatever the person is already listening to.
-    if (navigator.audioSession) navigator.audioSession.type = "ambient";
+    session();
     player = new Audio(clickSrc);
     volume = ctx.createGain();
     volume.gain.value = 0;
@@ -84,10 +96,26 @@ function wake() {
     player.play().catch(() => {});
     begin();
   }
-  if (ctx.state === "suspended" && !document.hidden)
-    ctx.resume().catch(() => {});
+  if (document.hidden) return;
+  // After a call or a locked screen an iPhone says "interrupted", or says it is
+  // running with its clock stopped.
+  const t = performance.now(),
+    stuck =
+      ctx.state === "running" &&
+      beat[1] &&
+      t - beat[1] > 1500 &&
+      ctx.currentTime === beat[0];
+  beat = [ctx.currentTime, t];
+  if (stuck)
+    ctx
+      .suspend()
+      .then(() => ctx.resume())
+      .catch(() => {});
+  else if (ctx.state !== "running") ctx.resume().catch(() => {});
+  else if (tune && wanted.musica && player.paused && !player.ended)
+    player.play().catch(() => {});
 }
-for (const e of ["pointerup", "keydown"])
+for (const e of ["pointerup", "touchend", "click", "keydown"])
   addEventListener(e, wake, { capture: true, passive: true });
 document.addEventListener("visibilitychange", () => {
   if (!ctx) return;
@@ -114,6 +142,7 @@ export function setVolume(v) {
 export function toggle(k) {
   wanted[k] = !wanted[k];
   keep();
+  if (k === "llave") return session();
   if (!ctx) return;
   bus[k].gain.setTargetAtTime(wanted[k] ? LEVEL[k] : 0, ctx.currentTime, 0.12);
   if (k === "musica") wanted[k] ? begin() : hush(0.4);

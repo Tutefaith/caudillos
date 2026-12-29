@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-6",
+    title: "El sonido en el iPhone",
+    items: [
+      {
+        title: "Que suene aunque esté en silencio",
+        text: "Si tu iPhone o iPad tiene puesto el silencio, el juego también se calla. Ahora podés elegir: abrí el menú y tocá Sonar con el teléfono en silencio. Además, después de una llamada o de bloquear la pantalla, el sonido vuelve al tocar el juego.",
+        video: AT + "2026-12-29-6-sonido.mp4",
+        poster: AT + "2026-12-29-6-sonido.jpg",
+        alt: "En el menú del juego se toca Sonar con el teléfono en silencio y el botón queda encendido.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-5",
     title: "Tu nombre trae gente",
     items: [

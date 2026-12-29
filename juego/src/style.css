@@ -1037,6 +1037,9 @@ kbd {
   gap: 8px;
   margin-top: 12px;
 }
+.switched .switches {
+  grid-template-columns: 1fr;
+}
 .graphics small {
   display: block;
   margin: 6px 0 12px;

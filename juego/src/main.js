@@ -58,6 +58,7 @@ import {
   say,
   setMood,
   setVolume,
+  switched,
   toggle,
   wanted,
 } from "./sonido.js";
@@ -1702,6 +1703,12 @@ const preferences = () => `<div class="scale-control">
        `<button data-sound="${k}" aria-pressed="${wanted[k]}">${icon(wanted[k] ? Volume2 : VolumeX, 18)}${label}</button>`,
    )
    .join("")}</div>
+ ${
+   switched
+     ? `<div class="graphics switched"><div class="switches"><button data-sound="llave" aria-pressed="${wanted.llave}">${icon(wanted.llave ? Volume2 : VolumeX, 18)}Sonar con el teléfono en silencio</button></div>
+   <small>${wanted.llave ? "Puede cortar la música que escuches en otra aplicación." : "¿No escuchás nada? Si el teléfono está en silencio, el juego también. Tocá acá para que suene igual."}</small></div>`
+     : ""
+ }
  <div class="scale-control">
    <label for="volume">Volumen</label>
    <output id="volume-value" for="volume">${wanted.volumen} %</output>
