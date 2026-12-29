@@ -1833,7 +1833,7 @@ export class Mundo {
       .filter((m) => m.owner === town.owner)
       .flatMap(({ trip }) => (trip.crew ? [trip.crew] : []));
     return [this.veins.workers(this.camps(town)) ?? [], ...going].reduce(
-      (all, folk) => joined(folk, all),
+      (all, folk) => joined(all, folk),
       onlyMen(0)
     );
   }

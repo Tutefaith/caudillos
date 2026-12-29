@@ -28,7 +28,7 @@ const [WOMEN, MEN] = [6, 7];
 export const VEIN_NAMES = [
   "Veta de plata",
   "Veta de piedra",
-  "Monte grande",
+  "Monte tupido",
   "Hacienda cimarrona",
   "Campo fértil",
 ];

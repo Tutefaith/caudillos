@@ -49,7 +49,7 @@ fn lucky(x: f64, y: f64, roll: f64) -> f64 {
 /// the wood it takes to set up the huts, and the levels of the comandancia for
 /// which it is: the small ones are for whoever begins, the great ones for later.
 const CREWS: [f64; 3] = [10.0,20.0,32.0]
-const HAULED: [f64; 3] = [14.0,20.0,30.0]
+const HAULED: [f64; 3] = [24.0,36.0,64.0]
 const HUTS: [f64; 3] = [50.0,200.0,600.0]
 const FROM: [f64; 3] = [1.0,4.0,7.0]
 const UP_TO: [f64; 3] = [5.0,8.0,99.0]

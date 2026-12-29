@@ -381,14 +381,16 @@ export function outposts(on) {
   const stale = (at) =>
     `<p class="seen">Avistado ${ago(on.now() - at)}. Desde entonces puede haber cambiado.</p>`;
 
-  /** All of them, to see at a glance who is about to run out of food. */
+  /** All of them but those at work, to see at a glance who is about to run out of food. */
   function list() {
     const { posts = [], rides = [], marches } = on.state;
     const lines = [
-      ...posts.map(
-        (p) =>
-          `<div class="line" data-post="${p.x},${p.y}">${tile(FACES[p.kind], on.me().faction)}<span>${safe(p.name)}<small>${p.busy ? "La guardia está peleando" : total(p.troops) ? `${plural(total(p.troops), "soldado", "soldados")}, víveres para` : "Vacío. Se viene abajo en"}</small></span>${p.busy ? "" : on.clockTag(p.until)}</div>`,
-      ),
+      ...posts
+        .filter((p) => FACES[p.kind])
+        .map(
+          (p) =>
+            `<div class="line" data-post="${p.x},${p.y}">${tile(FACES[p.kind], on.me().faction)}<span>${safe(p.name)}<small>${p.busy ? "La guardia está peleando" : total(p.troops) ? `${plural(total(p.troops), "soldado", "soldados")}, víveres para` : "Vacío. Se viene abajo en"}</small></span>${p.busy ? "" : on.clockTag(p.until)}</div>`,
+        ),
       ...marches.filter((m) => m.kind === "chasqui").map(errand),
       ...rides.map(
         ({ arrive, from }) =>
@@ -490,6 +492,7 @@ export function outposts(on) {
     crossed,
     deals,
     errand,
+    known: () => on.known(),
     list,
     mine,
     order,
