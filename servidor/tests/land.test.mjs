@@ -283,7 +283,10 @@ test("The outskirts open with the comandancia, one choice at a time", async (t) 
   const refused = await build(OUTER[1]);
   assert.equal(refused.status, 409);
   assert.ok(refused.data.error.includes("comandancia"));
-  for (const nobody of [17, 18, 19, PLACES.length]) {
+  for (const nobody of [...PLACES.keys(), PLACES.length]) {
+    if (PLACES[nobody]) {
+      continue;
+    }
     assert.equal((await build(nobody)).status, 409);
   }
   const end = Date.now() + 20_000;

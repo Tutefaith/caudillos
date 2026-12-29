@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { LOTS, PLACES } from "../../reglas/lugares.js";
 import { past, rules } from "./past.mjs";
 
 // The smithy on the compiled worker: lances for the neighbours, who come out
@@ -162,12 +163,14 @@ async function older(t) {
   const { alive, close, play, write } = await begin(t, [
     change("levels=?,land=?", JSON.stringify(LEVELS), land),
   ]);
+  const grown = PLACES.map((_, n) => LEVELS[n] ?? 0);
   const { data } = await play(0, { op: "estado" });
-  assert.deepEqual(data.towns[0].levels, [...LEVELS, 0]);
-  assert.deepEqual(data.towns[0].land, JSON.parse(land));
+  assert.deepEqual(data.towns[0].levels, grown);
+  assert.deepEqual(data.towns[0].land.slice(0, 6), JSON.parse(land));
+  assert.equal(data.towns[0].land.length, LOTS);
   await close();
   await write([]);
   const again = await (await alive()).play(0, { op: "estado" });
-  assert.deepEqual(again.data.towns[0].levels, [...LEVELS, 0]);
-  assert.deepEqual(again.data.towns[0].land, JSON.parse(land));
+  assert.deepEqual(again.data.towns[0].levels, grown);
+  assert.deepEqual(again.data.towns[0].land, data.towns[0].land);
 }
