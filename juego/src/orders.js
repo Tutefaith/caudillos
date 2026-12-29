@@ -42,12 +42,12 @@ export function postures(game, ids) {
 /** And the formations, also of those still changing: the slot holds four times
  * the formation and, up to one more or less, how formed they are. */
 export function formations(game, ids) {
-  const men = soldiers(game, ids);
+  const men = soldiers(game, ids).filter((i) => game.w[i] !== 3.5);
   return [...new Set(men.map((i) => Math.round(game.w[i + 13] / 4)))].sort();
 }
 /** Whether somebody there can close ranks, which riders cannot. */
 export const infantry = (game, ids) =>
-  soldiers(game, ids).some((i) => game.w[i] < 4);
+  soldiers(game, ids).some((i) => game.w[i] < 3.5);
 
 export function producer(w, i, me = 0) {
   return !!i && w[i + 1] === me && (w[i] === 5 || w[i] === 7) && !w[i + 11];

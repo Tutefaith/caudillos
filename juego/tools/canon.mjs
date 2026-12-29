@@ -25,7 +25,8 @@ const pole = (ink, a, b, r, joint = 0, sides = 6, ao) => ({
   path: [a, b].map((p, n) => [...p, Array.isArray(r) ? r[n] : r, joint]),
 });
 // Bones: the ground it stands on, the whole gun, its wheels, the tube that
-// jumps back, and the pole of the team, which goes away once it settles.
+// jumps back, and the pole of the team. The muzzle looks ahead and the team
+// goes behind: under way the game turns all of it round.
 const BODY = 1,
   WHEELS = 2,
   TUBE = 3,
@@ -181,9 +182,7 @@ function gun() {
     beam("viejo", [-0.46, 0.72, -3.8], [0.46, 0.72, -3.8], 0.05, 0.05, SHAFT),
   );
   const still = { suelo: qy(0), pieza: qx(0), ruedas: qx(0), eje: qx(0) },
-    // Under way the trail goes in front, lifted by the team.
-    towed = { ...still, pieza: qy(TAU / 2) };
-  const FAR = [0, -40, 0]; // out of sight, below the field
+    home = { tubo: [0, 0, 0], pieza: [0, 0, 0] };
   return {
     bones: [
       ["suelo", -1, [0, 0, 0]],
@@ -194,13 +193,7 @@ function gun() {
     ],
     tubes: T,
     clips: {
-      idle: [
-        1,
-        () => ({
-          R: still,
-          T: { tubo: [0, 0, 0], pieza: [0, 0, 0], eje: FAR },
-        }),
-      ],
+      idle: [1, () => ({ R: still, T: home })],
       // It jumps back and is rolled to its place again.
       shoot: [
         1.5,
@@ -222,7 +215,6 @@ function gun() {
             T: {
               tubo: [0, 0, -0.06 * kick],
               pieza: [0, 0, -0.5 * back],
-              eje: FAR,
             },
           };
         },
@@ -230,8 +222,8 @@ function gun() {
       walk: [
         0.4,
         (t) => ({
-          R: { ...towed, ruedas: qx((-t * TAU) / SPOKES) },
-          T: { tubo: [0, 0, 0], pieza: [0, 0, 0], eje: [0, 0, 0] },
+          R: { ...still, ruedas: qx((-t * TAU) / SPOKES) },
+          T: home,
         }),
         (TAU * R) / SPOKES,
       ],

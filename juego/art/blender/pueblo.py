@@ -379,4 +379,6 @@ def parque(P,M):
     rod(M['beam'],P,(1.05,-1.62,.09),(2.2,-1.38,.09),.07,.06); rod(M['beam'],P,(1.1,-1.82,.09),(2.25,-1.6,.09),.065,.06); rod(M['bronce'],P,(1.35,-1.86,.26),(2.0,-1.28,.24),.1,.075,16)
     flag(P,M,-2.02,-.5,0,2.4,1.0)
 SPR.update({'parque':(parque,H,7,5.6,1.05)})
+def canon(P,M): pieza(P,M,0,-.2,.9,1.3) # for whoever cannot draw the figures
+SPR.update({'canon':(canon,H,3.4,3.2,.5)})
 def i_canon(P,M): pieza(P,M,0,-.15,.75); balas(P,M,.72,-.62,.075,3)

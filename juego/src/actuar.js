@@ -231,6 +231,16 @@ export function direct(actor, now) {
   });
 }
 
+/** A field gun: rolls behind its team and jumps back with every shot. */
+export function serve(actor, now) {
+  if (now.dead) return;
+  if (now.struck)
+    return void actor.play("shoot", { t: 0.1, fade: 0.04, again: true });
+  if (now.pace > (actor.playing === "walk" ? 0.12 : 0.3))
+    return void actor.play("walk", { t: 0 });
+  if (!actor.busy()) actor.play("idle");
+}
+
 /** Seconds until a unit strikes, read from the state of the rules. */
 export function foresee(w, i, lag = 0) {
   const j = w[i + 7];

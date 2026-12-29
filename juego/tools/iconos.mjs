@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 const dir = process.argv[2] + "/i/",
   N = 176;
 const names =
-  "alimento madera oro piedra peon lancero fusilero jinete comandancia casa cuartel cuartel_b mangrullo granja frutales monte veta cantera galpon pulperia carreta cueros vaqueria posta chasqui puesto atalaya toldos chozas ogas rukas techos lanza mision ruinas herreria".split(
+  "alimento madera oro piedra peon lancero fusilero jinete comandancia casa cuartel cuartel_b mangrullo granja frutales monte veta cantera galpon pulperia carreta cueros vaqueria posta chasqui puesto atalaya toldos chozas ogas rukas techos lanza mision ruinas herreria parque canon".split(
     " ",
   );
 const sheet = async (suffix, background, file, options) =>

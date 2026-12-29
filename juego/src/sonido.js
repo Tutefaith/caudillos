@@ -4,6 +4,7 @@ import index from "../art/sonido.json" with { type: "json" };
 import clickSrc from "../art/sound/select.wav";
 import buildSrc from "../art/sound/build.wav";
 import battleSrc from "../art/sound/battle.wav";
+import gunSrc from "../art/sound/canon.mp3";
 import { Calm } from "./calma.js";
 
 const FOLDER = "caudillos/",
@@ -234,19 +235,26 @@ function quiet() {
 function breeze() {
   if (mood === "batalla" && wanted.ambiente && ctx) bed("viento", 0.16);
 }
-const EFFECTS = [clickSrc, buildSrc, battleSrc],
-  LOUD = [0.17, 0.26, 0.15];
+const EFFECTS = [clickSrc, buildSrc, battleSrc, gunSrc],
+  LOUD = [0.17, 0.26, 0.15, 0.34];
 const effects = EFFECTS.map((src) => new Audio(src)),
   clips = [];
-let quietUntil = 0;
+let quietUntil = 0,
+  fired = 0;
 /**
- * Buttons, works and clashes. `near` tells a clash that just happens somewhere,
+ * Buttons, works, clashes and guns. `near` tells a clash that just happens somewhere,
  * from 0 to 1, from one the player asked for.
  */
 export function play(i = 0, near) {
   if (!wanted.ambiente) return;
   const t = performance.now(),
-    clash = i === 2;
+    clash = i === 2,
+    gun = i === 3;
+  // Several guns at once are heard as one.
+  if (gun) {
+    if (t < fired) return;
+    fired = t + 260;
+  }
   if (clash) {
     if (t < quietUntil) return;
     // Volleys come and go: some close together, then a breath.
@@ -257,10 +265,13 @@ export function play(i = 0, near) {
   }
   const gain =
       LOUD[i] *
-      (clash ? (0.35 + 0.65 * (near ?? 1)) * (0.7 + Math.random() * 0.4) : 1),
-    pitch = clash ? 0.78 + Math.random() * 0.4 : 0.97 + Math.random() * 0.06;
+      (clash || gun
+        ? (0.35 + 0.65 * (near ?? 1)) * (0.7 + Math.random() * 0.4)
+        : 1),
+    pitch =
+      clash || gun ? 0.78 + Math.random() * 0.4 : 0.97 + Math.random() * 0.06;
   if (ctx?.state === "running") {
-    if (clash) yieldFor(1.4, 0.55);
+    if (clash || gun) yieldFor(1.4, 0.55);
     clips[i] ??= fetch(EFFECTS[i])
       .then((r) => r.arrayBuffer())
       .then((data) => ctx.decodeAudioData(data))
@@ -274,7 +285,8 @@ export function play(i = 0, near) {
       source.playbackRate.value = pitch;
       volume.gain.value = gain;
       // Far away only the thud arrives.
-      tone.frequency.value = clash ? 1100 + 5200 * (near ?? 1) ** 2 : 9000;
+      tone.frequency.value =
+        clash || gun ? 1100 + 5200 * (near ?? 1) ** 2 : 9000;
       source.connect(tone).connect(volume).connect(out);
       source.start();
       source.onended = () => volume.disconnect();

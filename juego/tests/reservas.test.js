@@ -189,18 +189,18 @@ const force = () => ({
 });
 test("La tropa se cuenta una sola vez, esté donde esté", () => {
   const all = roll(force());
-  assert.deepEqual(all.total, [19, 6, 7, 1]);
-  assert.deepEqual(all.training, [5, 0, 0, 0]);
+  assert.deepEqual(all.total, [19, 6, 7, 1, 0]);
+  assert.deepEqual(all.training, [5, 0, 0, 0, 0]);
   assert.deepEqual(
     [all.road, all.guard, all.fight],
     [
-      [10, 0, 0, 0],
-      [3, 0, 0, 0],
-      [0, 4, 0, 0],
+      [10, 0, 0, 0, 0],
+      [3, 0, 0, 0, 0],
+      [0, 4, 0, 0, 0],
     ],
   );
   const { towns, marches } = force();
-  assert.deepEqual(roll({ towns, marches }).total, [16, 2, 7, 1]);
+  assert.deepEqual(roll({ towns, marches }).total, [16, 2, 7, 1, 0]);
 });
 test("La lista de tropa dice dónde está cada uno y con quién va el caudillo", () => {
   const { towns, ...rest } = force();

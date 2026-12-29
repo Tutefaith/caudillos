@@ -44,7 +44,14 @@ for (let y = PAD; !spot && y + h + PAD < H; y += 2)
 if (!spot) throw new Error("No queda lugar en la lámina");
 const [x, y] = spot;
 const add = async (file, input, left, top, options) => {
-  const all = await sharp(file)
+  // The icons take one more row when theirs are full.
+  const { height } = await sharp(file).metadata(),
+    more = Math.max(0, top + N * file.includes("iconos") - height);
+  const base = await sharp(file)
+    .extend({ bottom: more, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toBuffer();
+  const all = await sharp(base)
     .composite([{ input, left, top }])
     .toBuffer({ resolveWithObject: true });
   await sharp(all.data).webp(options).toFile(file);
@@ -88,10 +95,16 @@ await add("art/iconos.webp", `${dir}/i/${name}.png`, ...at, {
 });
 await add(
   "art/iconos-divisa.webp",
-  await sharp(`${dir}/i/${name}_m.png`)
-    .flatten({ background: "#000" })
-    .png()
-    .toBuffer(),
+  existsSync(`${dir}/i/${name}_m.png`)
+    ? await sharp(`${dir}/i/${name}_m.png`)
+        .flatten({ background: "#000" })
+        .png()
+        .toBuffer()
+    : await sharp({
+        create: { width: N, height: N, channels: 3, background: "#000" },
+      })
+        .png()
+        .toBuffer(),
   ...at,
   { quality: 84, effort: 6 },
 );

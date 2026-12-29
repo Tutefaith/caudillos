@@ -6,7 +6,7 @@
 // is in shadow once or not at all, however many stand in the way.
 import { Skeleton, times } from "./esqueleto.js";
 import { parse } from "./glb.js";
-import { Actor, chance, direct } from "./actuar.js";
+import { Actor, chance, direct, serve } from "./actuar.js";
 import { toneGLSL } from "./luz.js";
 
 const LEN = Math.hypot(38, 41),
@@ -368,7 +368,8 @@ export class Figures {
   }
   /** Adds a figure, or says that its model is not here. `o` remembers its body
    * between pictures. who: { rider, mount, team, coat, cloth, scale }, or
-   * { cart, crew: [{ model, at: [x, z] }], shift } for what others pull. */
+   * { cart, crew: [{ model, at: [x, z], angle }], shift } for what others pull.
+   * about turns the whole of it, and gun says that it stops and shoots. */
   add(o, who, now, alpha = 1) {
     const began = performance.now(),
       base = who.mount ?? who.cart,
@@ -404,7 +405,8 @@ export class Figures {
     const scale = (who.scale ?? 1) * b.tall,
       legs = b.mount ?? b.rider;
     now.scale = scale;
-    if (who.cart) legs.play("walk", { t: 0 });
+    if (who.gun) serve(legs, now);
+    else if (who.cart) legs.play("walk", { t: 0 });
     else if (!b.mount) direct(legs, now);
     else {
       // The horse only carries. What the rider does with the arms is apart.
@@ -424,15 +426,23 @@ export class Figures {
     return item ?? true;
   }
   /** One of those who pull: goes where the shaft takes it, on its own feet. */
-  pull(c, { at, coat, team }, o, who, scale, dt) {
-    const s = Math.sin(o.angle) * scale,
-      k = Math.cos(o.angle) * scale,
+  pull(c, spec, o, who, scale, dt) {
+    c.gone = !spec;
+    if (!spec) return;
+    const { at, coat, team, dead, work } = spec,
+      turn = o.angle + (who.about ?? 0),
+      s = Math.sin(turn) * scale,
+      k = Math.cos(turn) * scale,
       z = at[1] + (who.shift ?? 0),
       x = o.px + k * at[0] + s * z,
       y = o.pz - s * at[0] + k * z;
     let far = c.x === undefined ? 0 : Math.hypot(x - c.x, y - c.z);
     if (far > 1) far = 0;
-    const back = far && (x - c.x) * s + (y - c.z) * k < -0.4 * far * scale;
+    c.angle = spec.angle ?? turn;
+    const back =
+      far &&
+      (x - c.x) * Math.sin(c.angle) + (y - c.z) * Math.cos(c.angle) <
+        -0.4 * far;
     Object.assign(c, {
       x,
       z: y,
@@ -440,7 +450,7 @@ export class Figures {
       team: team ?? who.team,
     });
     if (dt > 0) c.pace += (far / dt - c.pace) * (1 - Math.exp(-dt * 10));
-    direct(c.actor, { dt, pace: c.pace, scale });
+    direct(c.actor, { dt, pace: c.pace, scale, dead, work });
     const stride = c.actor.top.clip.stride || 1.2;
     c.phase += (back ? -far : far) / (stride * scale) + 1;
     c.phase -= Math.floor(c.phase);
@@ -449,7 +459,7 @@ export class Figures {
   /** Outline on screen. Nothing outside of it is worth posing. */
   stage(o, b, who, scale, alpha) {
     const { eye } = this,
-      angle = o.angle ?? 0,
+      angle = (o.angle ?? 0) + (who.about ?? 0),
       shift = (who.shift ?? 0) * scale,
       x = o.px - eye.x + Math.sin(angle) * shift,
       z = o.pz - eye.z + Math.cos(angle) * shift,
@@ -514,9 +524,10 @@ export class Figures {
       part(rider, seat, who.team, who.cloth ?? who.coat);
     }
     for (const c of b.crew ?? []) {
+      if (c.gone) continue;
       const steer = Math.max(-0.3, Math.min(0.3, (o.spin ?? 0) * 0.5)),
-        ck = Math.cos(angle + steer) * scale,
-        cs = Math.sin(angle + steer) * scale,
+        ck = Math.cos(c.angle + steer) * scale,
+        cs = Math.sin(c.angle + steer) * scale,
         cx = c.x - eye.x,
         cz = c.z - eye.z;
       part(
