@@ -18,10 +18,20 @@ export interface Load {
   mules?: number;
 }
 
+const FOOT = 2;
+const RIDER = 4;
+/** What the animals of an army eat in an hour: a horse for each rider. */
+const fodder = (troops: number[]) =>
+  (troops[RIDER - 2] ?? 0) * (rule(7, RIDER) - rule(7, FOOT));
+/** And its people, those on horseback too. */
+const rations = (troops: number[], guests: number) =>
+  total(troops.map((n, i) => n * rule(7, i + 2))) -
+  fodder(troops) +
+  guests * rule(7, FOOT);
 /** Food that an army goes through in an hour. Whoever else has to be fed on the
  * way is counted here, and nowhere else. */
 export const appetite = (troops: number[], guests = 0) =>
-  total(troops.map((n, i) => n * rule(7, i + 2))) + guests * rule(7, 2);
+  rations(troops, guests) + fodder(troops);
 
 /** What some soldiers need for a way there and back of so many hours. With
  * `more`, also for some people to come back with them. */

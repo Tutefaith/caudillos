@@ -5467,3 +5467,85 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
     display: none;
   }
 }
+
+/* What an expedition takes to eat */
+.rations {
+  margin: 12px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--linea);
+}
+.rations h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 0;
+}
+.rations h3 .quiet {
+  margin: 0;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 400;
+}
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+.need {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.need .tile {
+  width: 34px;
+}
+.need small,
+.rations .check small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--apagado);
+}
+.need.lack b,
+.need.lack small {
+  color: #ef8a72;
+}
+.rations .check {
+  align-items: flex-start;
+}
+.rations .check small {
+  margin-top: 2px;
+}
+.steps {
+  margin: 0 0 12px;
+  padding: 10px 12px 4px;
+  background: var(--alto);
+  border-left: 3px solid var(--divisa);
+}
+.steps ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.steps li .tile {
+  flex-shrink: 0;
+  width: 44px;
+}
+.steps li b {
+  display: block;
+}
+.steps .quiet {
+  margin: 4px 0 0;
+  padding: 9px 0;
+}
