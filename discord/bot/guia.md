@@ -1,8 +1,8 @@
-Novedades incluidas hasta: 2026-12-29-40.
+Novedades incluidas hasta: 2026-12-29-41.
 
 # Qué es Caudillos
 
-Juego de estrategia en línea, gratis, por navegador (computadora o teléfono), en https://caudillos.xyz. Está en Alpha. Fundás un pueblo en un mapa que comparten todos, crece aunque no estés conectado, y podés dirigir las batallas en tiempo real. Época: guerras civiles del Río de la Plata. Hace falta un navegador con WebGL 2 y WebAssembly. No hay aplicación de tienda.
+Juego de estrategia en línea, gratis, por navegador (computadora o teléfono), en https://caudillos.xyz. Está en Alpha. Fundás un pueblo en un mapa que comparten todos, crece aunque no estés conectado, y dirigís las batallas en tiempo real. Época: guerras civiles del Río de la Plata. Hace falta un navegador con WebGL 2 y WebAssembly. Las versiones nuevas se cargan solas; si algo se ve raro, recargar. No hay aplicación de tienda.
 
 # Empezar
 
@@ -177,7 +177,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 - El Mundo 1 empezó el 27 de diciembre de 2026 y la temporada dura 90 días, de 1810 a 1852. Cada dos o tres días se abre un capítulo de la Crónica, y casi todos cambian alguna regla mientras duran. Tocando la fecha ves qué rige y hasta cuándo. Lo que viene es sorpresa.
 - Gana la facción que más puntos junta gobernando ciudades. Está en Marcador. Desde el día 63 y medio, la que va primera es el Restaurador, y las demás pueden sumarse a la Coalición.
-- Pasado el día 90 no se ataca más. Una semana después empieza otra temporada con el mapa vacío. Quedan la cuenta, el caudillo y los mensajes privados; no los pueblos, la tropa ni los recursos.
+- Desde el día 90 no se ataca. Una semana después empieza otra temporada con el mapa vacío. Quedan la cuenta, el caudillo y los mensajes privados; no los pueblos, la tropa ni los recursos.
 - El Mundo 2 va al doble de velocidad y dura 45 días. Todavía no abrió y no hay fecha anunciada.
 
 # Hablar con otros y ajustes
@@ -186,16 +186,16 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y para qué pueblo, y queda una tarjeta que ven solo los de tu facción. Cada uno manda lo que quiera con las carretas de su mercado. Dura 2 días y hay un pedido abierto de recursos por pueblo. En un día podés recibir hasta lo que tus pueblos producen en 6 horas, y 1500 como mínimo. Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda y comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Se quedan 48 horas, más si vuelve a pedir. Cualquiera de los dos los hace volver antes, salvo en plena batalla. Se van si falta comida u oro. Las bajas se reparten, y los heridos se curan en su pueblo. Quien los manda no ve ese pueblo.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca tuyo, hasta 10 casilleros. Da un título y laureles, nunca recursos.
-- Avisos en el celular: en el menú. Avisan ataques, obras terminadas y galpones llenos. En iPhone hace falta iOS 16.4 y agregar el juego a la pantalla de inicio.
+- Avisos en el celular: en el menú. De ataques, obras terminadas y galpones llenos. En iPhone hace falta iOS 16.4 y agregar el juego a la pantalla de inicio.
 - Esconder el panel: la flecha del borde o la tecla P.
-- En el menú están el sonido (y que suene con el iPhone en silencio) y los gráficos: Completos, Livianos o Mínimos. Si anda lento, probá Mínimos.
+- En el menú están el sonido (y que suene con el iPhone en silencio) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos.
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si piden algo de esto, hoy no está y pueden votarlo o proponerlo en #ideas. No digas que va a salir.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si lo piden, hoy no está y pueden votarlo o proponerlo en #ideas. No digas que va a salir.
 
 # El Discord
 
-- #ideas para proponer, #errores para avisar fallas, #novedades con lo que se publica, #hoja-de-ruta con lo que está hecho y lo que se está mirando, #votaciones para elegir entre todos.
-- Para un error ayuda contar qué hacías, en qué aparato y navegador, y una captura.
+- #ideas para proponer, #errores para avisar fallas, #novedades con lo que se publica, #hoja-de-ruta con lo hecho y lo que se está mirando, #votaciones para elegir entre todos.
+- Para un error ayuda decir qué hacías, aparato, navegador y una captura.
 - El código es abierto: https://github.com/ataschz/caudillos
