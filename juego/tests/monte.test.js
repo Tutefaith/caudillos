@@ -58,7 +58,7 @@ test("Las batallas de antes y las de la pampa siguen sin monte", () => {
 });
 test("En los duelos y la práctica hay monte solo en el Litoral", () => {
   assert.deepEqual(
-    maps.map((_, map) => battleground(rule, map) >= WOODS),
+    maps.map((_, map) => Math.floor(battleground(rule, map) / 40) % 2 === 1),
     maps.map((m) => m === maps[1]),
   );
 });

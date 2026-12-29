@@ -140,6 +140,8 @@ Cada número de las tablas es la plata que necesita el que ataca por cada 100 qu
 
 **Que nadie quede trabado.** En 9.216 batallas más, 6.912 de ellas con zanja, ninguna con zanja llegó al límite de tiempo. También hay pruebas que hacen entrar y salir a cada tropa en los cuatro campos, y encontrar el portón a quien está pegado a cada tramo.
 
+**En la orilla del río (#41).** Lo que se hizo acá para que nadie quede encajado contra la barranca pasó después a todas las batallas nuevas del campo con río, con dos mejoras. El que se encaja sale hacia donde iba, y no hacia cualquier lado. Y el camino recto mira el agua de verdad: antes lo miraba en cuadros de medio paso, y podía rozar la esquina de un puente sin saberlo. De 960 cruces de un cañón se trababan 142 y ahora 5, que son siempre dos cañones propios que se topan de frente. De los demás se trababan entre 25 y 41, y ahora ninguno. En 500 batallas enteras, con cañones y sin zanja, había alguien trabado en 99 y ahora en 3, por amontonamiento, y el que ataca gana lo mismo: 314 y 313. Las batallas ya empezadas y las de los otros tres campos no cambian: 192 repetidas dieron exactamente lo mismo.
+
 **Las batallas de antes.** 272 batallas sin zanja, repetidas con las reglas anteriores y las nuevas, dieron exactamente lo mismo.
 
 **Lo que falta.** Son batallas de máquina contra máquina. Cómo la usa la gente se va a ver jugando.

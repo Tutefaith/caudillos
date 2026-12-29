@@ -100,7 +100,7 @@ test("También con niebla, en los cuatro campos", () => {
 });
 test("También con monte, y las de antes siguen con el campo que tenían", () => {
   for (let map = 0; map < 4; map++) {
-    for (const ground of [0, 10, 30, 70]) {
+    for (const ground of [0, 10, 30, 70, 230]) {
       same([ground + map, ...setup.slice(1)]);
     }
   }
