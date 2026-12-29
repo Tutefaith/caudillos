@@ -11,6 +11,10 @@ const IDS = 9001;
  * reckon leaves how many are left. See reglas/milicia.blood. */
 const CALLED = 33;
 const STANDING = 34;
+/** The same for the guns of each side. See reglas/artilleria.blood. */
+const GUNS = 40;
+const SERVED = 42;
+const CANNON = 3.5;
 
 type Call = (...values: number[]) => number;
 const engine = () =>
@@ -91,30 +95,49 @@ export type Troops = [number, number, number];
 export interface Outcome {
   foe: Troops;
   foeHero: boolean;
+  /** Guns of each side that still have who serves them. */
+  guns: [number, number];
   hero: boolean;
   left: Troops;
   /** How many are left of the neighbours who came out. */
   militia: number;
   won: boolean;
 }
-/** The setup of a battle with the neighbours who defend their town. */
-export const withMilitia = (setup: number[], militia: number) =>
-  militia
-    ? [...setup, ...new Array(CALLED - setup.length).fill(0), militia]
-    : setup;
+/** The setup of a battle with whatever came later: the neighbours who defend
+ * their town and the guns of each side. */
+export function withMore(
+  setup: number[],
+  { guns: [ours, theirs], militia }: { guns: number[]; militia: number }
+) {
+  const more = [
+    [CALLED, militia],
+    [GUNS, ours],
+    [GUNS + 1, theirs],
+  ].filter(([, n]) => n);
+  if (!more.length) {
+    return setup;
+  }
+  const last = more.at(-1)?.[0] ?? 0;
+  const all = [...setup, ...new Array(last + 1 - setup.length).fill(0)];
+  for (const [slot, n] of more) {
+    all[slot] = n;
+  }
+  return all;
+}
 /** A battle nobody came to lead: strength on paper and three rolls of luck. */
 export function reckon(setup: number[]): Outcome {
   shared ??= engine();
   page ||= shared.memory.grow(Math.ceil((AUX * 8) / 65_536)) * 65_536;
   const aux = new Float64Array(shared.memory.buffer, page, AUX);
-  // A setup from before the militia is shorter, and must not find the last one.
-  aux.fill(0, IDS, IDS + STANDING + 1);
+  // Most setups are shorter, and must not find what the last one left.
+  aux.fill(0, IDS, IDS + SERVED + 2);
   aux.set(setup, IDS);
   shared.reckon(page, AUX, Math.random(), Math.random(), Math.random());
   const [won, l, f, j, hero, fl, ff, fj, foeHero] = aux.subarray(IDS + 24);
   return {
     foe: [fl, ff, fj],
     foeHero: foeHero > 0,
+    guns: [aux[IDS + SERVED], aux[IDS + SERVED + 1]],
     hero: hero > 0,
     left: [l, f, j],
     militia: aux[IDS + STANDING],
@@ -242,6 +265,7 @@ export class Field {
     return {
       foe,
       foeHero,
+      guns: [this.count(CANNON, 0), this.count(CANNON, 1)],
       hero,
       left: count(0, hero),
       militia,
