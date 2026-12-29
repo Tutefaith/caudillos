@@ -1,6 +1,7 @@
 import type { SqlStorageValue } from "@cloudflare/workers-types";
+import { rule, type Troops } from "./motor";
 
-// Asking friends for goods. The request belongs to the world and its card to the
+// Asking friends for goods, or for soldiers to defend a town. The request belongs to the world and its card to the
 // chat of a group, which carries nothing but the key of the request: whoever
 // cannot read the group never has it. A request tells where its town is because
 // its owner chose to, and nothing else of the map.
@@ -21,6 +22,8 @@ const LEAST = 1500;
 const KEPT = 30 * DAY;
 /** Cards that a page may ask for at once. */
 const CARDS = 30;
+/** What a request is for, when it is not one of the goods. */
+export const SOLDIERS = 5;
 
 interface Request {
   asked: number;
@@ -52,6 +55,10 @@ interface Place {
 }
 interface Host<T extends Place> {
   haste: () => number;
+  /** Soldiers leave for the town of a friend. */
+  lend: (from: T, to: T, troops: Troops, id: string, now: number) => void;
+  /** Those lent to a town, there or on their way, and by whom. */
+  lent: (town: T) => [owner: string, many: number][];
   /** What the towns of somebody make in an hour. */
   makes: (owner: string) => number;
   names: string[];
@@ -67,6 +74,14 @@ interface Host<T extends Place> {
 
 const amount = (n: unknown): n is number =>
   Number.isInteger(n) && (n as number) > 0 && (n as number) <= 1e6;
+
+/** Soldiers of the three kinds, if that is what an order has. */
+const readTroops = (list: unknown): Troops | undefined =>
+  Array.isArray(list) &&
+  list.length === 3 &&
+  list.every((n) => Number.isInteger(n) && n >= 0 && n <= 1000)
+    ? (list as Troops)
+    : undefined;
 
 export class Support<T extends Place> {
   private readonly host: Host<T>;
@@ -93,8 +108,33 @@ export class Support<T extends Place> {
   private live(request: Request, now: number) {
     return (
       request.until > now &&
-      request.sent < request.asked &&
+      this.sent(request) < request.asked &&
       this.place(request) !== undefined
+    );
+  }
+
+  /** Goods are gone once they are sent. Soldiers count while they are there. */
+  private given(request: Request) {
+    const place = this.place(request);
+    return request.what === SOLDIERS
+      ? ((place && this.host.lent(place)) ?? [])
+      : request.gave;
+  }
+  private sent(request: Request) {
+    return request.what === SOLDIERS
+      ? this.given(request).reduce((all, [, n]) => all + n, 0)
+      : request.sent;
+  }
+
+  /** Until when the owner of a town has asked again for soldiers, after some
+   * had come. */
+  renewed(town: T, since: number, now: number) {
+    const lasts = Math.round(OPEN / this.host.haste());
+    return Math.max(
+      0,
+      ...this.read("town=? AND what=? AND until>?", town.id, SOLDIERS, now)
+        .filter((r) => this.place(r) && r.until - lasts > since)
+        .map((r) => r.until)
     );
   }
 
@@ -113,7 +153,9 @@ export class Support<T extends Place> {
       owner,
       now - DAY / this.host.haste()
     );
-    const waiting = open.reduce((n, r) => n + r.asked - r.sent, 0);
+    const waiting = open
+      .filter((r) => r.what !== SOLDIERS)
+      .reduce((n, r) => n + r.asked - r.sent, 0);
     return { left: Math.max(0, most - got - waiting), most };
   }
 
@@ -123,13 +165,27 @@ export class Support<T extends Place> {
     { n, what }: Record<string, unknown>,
     now: number
   ) {
-    const { names, refuse, write } = this.host;
-    if (!(amount(n) && Number.isInteger(what) && names[what as number])) {
+    const { names, refuse } = this.host;
+    const soldiers = what === SOLDIERS;
+    const known = Number.isInteger(what) && names[what as number];
+    if (!(amount(n) && (known || soldiers))) {
       return refuse("Elegí qué pedir y cuánto.");
     }
     const open = this.openOf(player.id, now);
-    if (open.some((r) => r.town === town.id)) {
-      refuse(`${town.name} ya tiene un pedido abierto.`);
+    if (
+      open.some((r) => r.town === town.id && (r.what === SOLDIERS) === soldiers)
+    ) {
+      refuse(
+        `${town.name} ya tiene un pedido abierto${soldiers ? " de soldados" : ""}.`
+      );
+    }
+    if (soldiers) {
+      const most = rule(340);
+      if (n > most) {
+        refuse(`Un pueblo puede tener hasta ${most} soldados prestados.`);
+      }
+      this.open(player.id, town.id, SOLDIERS, n, now);
+      return;
     }
     const room = this.host.space(town)[what as number];
     if (n > room) {
@@ -148,14 +204,25 @@ export class Support<T extends Place> {
           : "Por hoy ya pediste todo lo que se puede. Probá mañana."
       );
     }
+    this.open(player.id, town.id, what as number, n, now);
+  }
+
+  private open(
+    owner: string,
+    town: number,
+    what: number,
+    n: number,
+    now: number
+  ) {
+    const { write } = this.host;
     write("DELETE FROM pedido WHERE until<?", now - KEPT);
     write("DELETE FROM apoyo WHERE at<?", now - DAY);
     write(
       "INSERT INTO pedido (id,owner,town,what,asked,sent,gave,until) VALUES (?,?,?,?,?,0,'[]',?)",
       crypto.randomUUID(),
-      player.id,
-      town.id,
-      what as number,
+      owner,
+      town,
+      what,
       n,
       now + Math.round(OPEN / this.host.haste())
     );
@@ -164,10 +231,12 @@ export class Support<T extends Place> {
   give(
     player: Person,
     from: T,
-    { n, pedido }: Record<string, unknown>,
+    { n: goods, pedido, troops }: Record<string, unknown>,
     now: number
   ) {
     const { refuse, write } = this.host;
+    const soldiers = readTroops(troops);
+    const n = soldiers ? soldiers[0] + soldiers[1] + soldiers[2] : goods;
     if (!amount(n)) {
       return refuse("Elegí cuánto mandar.");
     }
@@ -175,24 +244,33 @@ export class Support<T extends Place> {
       typeof pedido === "string" ? this.read("id=?", pedido) : [];
     const other = request && this.host.player(request.owner);
     const to = request && this.place(request);
+    const fits = (request?.what === SOLDIERS) === (soldiers !== undefined);
     // The same answer for those of another faction, who should not have the key.
     if (
-      !(other && to && this.live(request, now)) ||
+      !(other && to && fits && this.live(request, now)) ||
       other.leader.faction !== player.leader.faction
     ) {
       return refuse("Ese pedido ya no está.");
     }
     if (other.id === player.id) {
-      refuse("Ese pedido es tuyo. Mandá las carretas desde el mercado.");
+      refuse(
+        soldiers
+          ? "Ese pedido es tuyo. Mandá tu tropa desde el panel del pueblo."
+          : "Ese pedido es tuyo. Mandá las carretas desde el mercado."
+      );
     }
     if (player.shield > now) {
       refuse(
         "Mientras dura tu protección de principiante podés pedir ayuda, pero no mandarla."
       );
     }
-    const lacks = request.asked - request.sent;
+    const lacks = request.asked - this.sent(request);
     if (n > lacks) {
       refuse(`Ya falta menos: ${lacks}.`);
+    }
+    if (soldiers) {
+      this.host.lend(from, to, soldiers, request.id, now);
+      return;
     }
     this.host.send(from, to, request.what, { id: request.id, n }, now);
     const gave = new Map(request.gave);
@@ -267,19 +345,19 @@ export class Support<T extends Place> {
   }
 
   private show(request: Request, now: number) {
-    const { asked, gave, id, sent, until, what } = request;
+    const { asked, id, until, what } = request;
     const open = this.live(request, now);
     const place = this.place(request);
     return {
       asked,
-      gave: gave.flatMap(([who, n]) => {
+      gave: this.given(request).flatMap(([who, n]) => {
         const user = this.host.player(who)?.user;
         return user ? [{ n, user }] : [];
       }),
       id,
       open,
       place: place?.name ?? "",
-      sent,
+      sent: this.sent(request),
       until,
       what,
       // Once it is over there is nowhere to go.

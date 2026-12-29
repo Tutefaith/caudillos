@@ -3782,6 +3782,15 @@ button.line b {
   border: 1px solid var(--linea);
   border-radius: 3px;
 }
+#talk .plea.troops label span {
+  width: 76px;
+}
+#talk .plea label i {
+  flex: none;
+  min-width: 52px;
+  font-style: normal;
+  color: var(--apagado);
+}
 #talk .plea > button {
   min-height: 42px;
 }

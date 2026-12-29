@@ -13,7 +13,7 @@ import {
   workAt,
   ZONES,
 } from "../../reglas/lugares.js";
-import { type Plea, SUPPORT, Support } from "./apoyo";
+import { type Plea, SOLDIERS, SUPPORT, Support } from "./apoyo";
 import {
   type Army,
   army,
@@ -27,6 +27,15 @@ import {
   whole,
   worth,
 } from "./artilleria";
+import {
+  type Aid,
+  type Guest,
+  Guests,
+  LENT,
+  portions,
+  together,
+  type Why,
+} from "./auxilio";
 import { type Notice, notify } from "./avisos";
 import type { Fight, Side } from "./batalla";
 import { type Affairs, COUNCIL, Council, isHeard } from "./cabildo";
@@ -460,6 +469,8 @@ interface Battle {
   town: number;
   /** What they carried, and where they were going if this was on their way. */
   trip: Load & {
+    /** Those of them whom friends had lent. They are counted in `foe` too. */
+    aids?: Aid[];
     /** Defenders who are in the town but not at their post. */
     apart?: Troops;
     /** The animals that go with them, as in a march. */
@@ -562,6 +573,29 @@ const naturals = (list: unknown, length: number, max: number) =>
 const goods = (amount: (r: number) => number) =>
   YIELDS.map((_, r) => amount(r)) as Goods;
 const nothing = () => goods(() => 0);
+/** What each of those who defended is left with, once the soldiers that were lent
+ * are told apart from those of the place. */
+function apart(battle: Battle, outcome: Outcome) {
+  const { aids } = battle.trip;
+  if (!aids) {
+    return { alone: { battle, outcome }, others: [] };
+  }
+  const mine = own(battle.foe, aids);
+  const [alive, ...others] = portions(
+    [mine, ...aids.map((a) => a.troops)],
+    outcome.foe
+  );
+  return {
+    alone: {
+      battle: { ...battle, foe: mine },
+      outcome: { ...outcome, foe: alive },
+    },
+    others,
+  };
+}
+/** Of some defenders, those who are not lent. */
+const own = (foe: Troops, aids: Aid[] = []) =>
+  together(aids).map((n, k) => foe[k] - n) as Troops;
 const only = (which: number, amount: number) =>
   goods((r) => (r === which ? amount : 0));
 const cost = (building: number, level: number) =>
@@ -645,6 +679,10 @@ const leads = (route: Route | undefined, { x, y }: Town) =>
 const readPass = (value: unknown): Manner =>
   WAYS.find((way) => way === value) ?? "pagar";
 
+/** Soldiers for the town of a friend, and not for one's own. */
+const isLent = ({ kind, trip }: Pick<March, "kind" | "trip">) =>
+  kind === "refuerzo" && trip.gift !== undefined;
+
 /** Carts with something for a city, and not for a post. */
 const forCity = ({ kind, trip }: March) =>
   kind === "abasto" && Boolean(trip.aid || trip.fair || trip.trade);
@@ -725,6 +763,7 @@ ${TRADING}
 ${ROOTS}
 ${COUNCIL}
 ${SUPPORT}
+${LENT}
 DROP TABLE IF EXISTS mudanza;
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
 ${DEEDS}
@@ -922,6 +961,7 @@ export class Mundo {
   private readonly smithy: Smithy;
   private readonly crafts: Crafts;
   private readonly wards: Wards;
+  private readonly lent: Guests;
   private readonly fortunes: Fortunes;
   private readonly commerce: Commerce<Town>;
   private readonly roots: Roots;
@@ -958,6 +998,7 @@ export class Mundo {
     this.smithy = new Smithy(host);
     this.crafts = new Crafts(host);
     this.wards = new Wards(host);
+    this.lent = new Guests(host);
     this.fortunes = new Fortunes(host, CITIES, !env.DOMINIOS_SUERTE);
     this.commerce = this.merchants(host);
     this.roots = new Roots(host);
@@ -1025,6 +1066,7 @@ export class Mundo {
     this.renown.drop();
     this.crafts.drop();
     this.wards.drop();
+    this.lent.drop();
     this.fortunes.drop();
     this.commerce.drop();
     this.roots.drop();
@@ -1558,6 +1600,7 @@ export class Mundo {
     }
     const turns = {
       city: this.fortunes.due(),
+      guest: this.lent.due(),
       house: this.commerce.due(),
       root: this.roots.due(),
       ward: this.wards.due(),
@@ -1601,6 +1644,8 @@ export class Mundo {
       this.arrive(Number(id));
     } else if (kind === "ward") {
       this.recover(Number(id), t);
+    } else if (kind === "guest") {
+      this.lodging(Number(id), t);
     } else if (kind === "post") {
       this.hunger(Number(id), t);
     } else if (kind === "gate") {
@@ -1624,15 +1669,26 @@ export class Mundo {
     }
   }
 
-  /** Its soldiers on the march and in battle. */
+  /** Its soldiers on the march, in battle and with friends. */
   private away(town: Town): { troops: Army; trip?: March["trip"] }[] {
     return [
       ...this.departed(town.id).filter((m) => m.owner === town.owner),
       ...this.rows<{ trip?: March["trip"]; troops: Army }>(
-        "SELECT troops, trip FROM battle WHERE origin=?1 AND owner=?2 UNION ALL SELECT json_insert(foe,'$[3]',0,'$[4]',coalesce(json_extract(trip,'$.guns'),0)), '{}' FROM battle WHERE town=?1 AND since>0 AND foeowner IS ?2",
+        "SELECT troops, trip FROM battle WHERE origin=? AND owner=?",
         town.id,
         town.owner
       ),
+      ...this.rows<Battle>(
+        "SELECT * FROM battle WHERE town=? AND since>0 AND foeowner IS ?",
+        town.id,
+        town.owner
+      ).map(({ foe, trip }) => ({
+        troops: army(own(foe, trip.aids), trip.guns),
+      })),
+      // Whoever they defend feeds them.
+      ...this.lent
+        .from(town.id, town.owner)
+        .map(({ troops }) => ({ trip: { food: 0 }, troops: army(troops) })),
     ];
   }
 
@@ -1673,6 +1729,7 @@ export class Mundo {
         appetite(fed) +
         appetite(abed) +
         neighbours * rule(88) +
+        appetite(together(this.lent.in(town.id))) +
         this.roots.needs(town.id),
       wages: sum(all.map((n, i) => n * rule(WAGE, kindOf(i)))),
       wagons: all[3] + sum(training.map((j) => (j.what === CART ? j.qty : 0))),
@@ -2310,6 +2367,9 @@ export class Mundo {
       case "desistir":
         this.support.close(id, order, now);
         break;
+      case "devolver":
+        this.giveBackGuests(player, order, now);
+        break;
       case "nombrar": {
         const town = mine();
         if (town.city) {
@@ -2405,7 +2465,10 @@ export class Mundo {
       ...this.view(id, now, order.mapa === true),
       // Only for whoever has a card in front.
       ...(Array.isArray(order.pedidos) && {
-        tarjetas: this.support.cards(player, order.pedidos, now),
+        tarjetas: this.support
+          .cards(player, order.pedidos, now)
+          // Pages opened before soldiers were lent cannot draw them.
+          .filter((c) => c.what !== SOLDIERS || order.tropa === true),
       }),
     };
     // Only for whoever opens the table.
@@ -3965,6 +4028,345 @@ export class Mundo {
     }
   }
 
+  // Soldiers of friends --------------------------------------------------------
+
+  /** Some soldiers set out to defend the town of a friend. Neither the
+   * caudillo, nor guns, nor loose horses go with them. */
+  private lend(
+    from: Town,
+    to: Town,
+    troops: Troops,
+    plea: string,
+    now: number
+  ) {
+    const player = this.player(from.owner);
+    if (!player) {
+      return;
+    }
+    const chosen = army(troops);
+    this.spare(from, chosen);
+    from.troops = from.troops.map((n, i) => n - chosen[i]) as Army;
+    this.store(from);
+    this.depart(
+      {
+        fx: from.x,
+        fy: from.y,
+        hero: 0,
+        kind: "refuerzo",
+        loot: nothing(),
+        name: to.name,
+        origin: from.id,
+        owner: player.id,
+        play: 0,
+        trip: { gift: to.owner ?? "", plea: { id: plea, n: sum(troops) } },
+        troops: chosen,
+        x: to.x,
+        y: to.y,
+      },
+      this.pace(player, chosen, false),
+      now
+    );
+    this.note("tropa:prestada", now);
+  }
+
+  /** They get to the town they came to defend, if it is still of the same
+   * person. */
+  private lodge(
+    player: Player,
+    march: March,
+    target: Town | undefined,
+    now: number
+  ) {
+    const host = this.player(target?.owner ?? null);
+    const { gift } = march.trip;
+    if (
+      !target ||
+      host?.id !== gift ||
+      host?.leader.faction !== player.leader.faction
+    ) {
+      this.report(player.id, now, {
+        kind: "auxilio",
+        place: march.name,
+        que: "vuelta",
+        troops: march.troops,
+        why: "pueblo",
+      });
+      this.goHome(player, march, march.troops, march.loot, now);
+      return;
+    }
+    this.settle(target, now);
+    const troops = march.troops.slice(0, 3) as Troops;
+    // The town they left may be of somebody else by now.
+    const origin = this.homeFor(player, march.origin);
+    if (origin) {
+      this.tend(origin.id, now);
+    }
+    const until = this.lent.lodge({
+      origin: origin?.id ?? march.origin,
+      owner: player.id,
+      since: now,
+      town: target.id,
+      troops,
+    });
+    const news = {
+      kind: "auxilio",
+      place: target.name,
+      que: "llegada",
+      troops,
+      until,
+    };
+    this.report(player.id, now, { ...news, side: 0, user: host?.user });
+    this.report(target.owner ?? "", now, {
+      ...news,
+      side: 1,
+      user: player.user,
+    });
+  }
+
+  /** Sees if they still have what to eat and who pays them. While they fight
+   * nobody leaves. */
+  private lodging(id: number, now: number) {
+    const guest = this.lent.find(id);
+    const town = guest && this.town(guest.town);
+    if (!(guest && town)) {
+      this.lent.leave(id);
+      return;
+    }
+    const [fight] = this.rows<{ until: number }>(
+      "SELECT until FROM battle WHERE town=? AND since>0",
+      town.id
+    );
+    if (fight) {
+      this.lent.keep({ ...guest, due: Math.max(now, fight.until) + 1000 });
+      return;
+    }
+    const beat = HOUR / this.haste;
+    const { rates } = this.live(town, now);
+    const why = this.reasonToLeave(guest, town, rates, now);
+    if (why === "plazo") {
+      const until = this.support.renewed(town, guest.since, now);
+      if (until) {
+        this.lent.keep({ ...guest, due: now + 1, since: now, until });
+        this.report(guest.owner, now, {
+          kind: "auxilio",
+          place: town.name,
+          que: "siguen",
+          troops: guest.troops,
+          until,
+          user: this.player(town.owner)?.user,
+        });
+        return;
+      }
+    }
+    if (why) {
+      this.dislodge(guest, why, now);
+      return;
+    }
+    const lasts = rates[0] < 0 ? (town.res[0] / -rates[0]) * beat : beat;
+    this.lent.keep({
+      ...guest,
+      due: Math.min(
+        guest.until,
+        Math.ceil(now + Math.max(1, Math.min(beat, lasts)))
+      ),
+    });
+  }
+
+  /** The same as settle, and tells what comes in and goes out by the hour. */
+  private live(town: Town, now: number) {
+    const before = town.res;
+    const life = this.grow(town, now);
+    this.keep(town, before, life, now);
+    return life;
+  }
+
+  private reasonToLeave(
+    guest: Guest,
+    town: Town,
+    rates: number[],
+    now: number
+  ): undefined | Why {
+    const lender = this.player(guest.owner);
+    const host = this.player(town.owner);
+    if (lender?.leader.faction !== host?.leader.faction) {
+      return "bando";
+    }
+    if (rates[0] < 0 && town.res[0] < 1) {
+      return "comida";
+    }
+    const home = this.town(guest.origin);
+    if (lender && home?.owner === lender.id) {
+      const { calm, rates: chest } = this.live(home, now);
+      const patient = Math.max(calm, lender.shield) > now;
+      if (!patient && chest[GOLD] < 0 && home.res[GOLD] < 1) {
+        return "sueldo";
+      }
+    }
+    return now >= guest.until ? "plazo" : undefined;
+  }
+
+  /** They go back to their own, and both sides know why. */
+  private dislodge(guest: Guest, why: Why, now: number) {
+    const lender = this.player(guest.owner);
+    const town = this.town(guest.town);
+    if (town) {
+      this.settle(town, now);
+    }
+    this.tend(guest.origin, now);
+    this.lent.leave(guest.id);
+    if (!(lender && town)) {
+      return;
+    }
+    const { origin, troops } = guest;
+    const { name: place, x, y } = town;
+    this.goHome(
+      lender,
+      { hero: 0, origin, x, y },
+      army(troops),
+      nothing(),
+      now
+    );
+    const host = this.player(town.owner);
+    const news = { kind: "auxilio", place, que: "vuelta", troops, why };
+    this.report(lender.id, now, { ...news, side: 0, user: host?.user });
+    if (host && why !== "pueblo") {
+      this.report(host.id, now, { ...news, side: 1, user: lender.user });
+    }
+  }
+
+  /** Whoever lent them calls them back, or whoever has them sends them home. */
+  private giveBackGuests(
+    player: Player,
+    order: Record<string, unknown>,
+    now: number
+  ) {
+    const guest = this.lent.find(order.tropa);
+    const town = guest && this.town(guest.town);
+    if (
+      !(guest && town) ||
+      (guest.owner !== player.id && town.owner !== player.id)
+    ) {
+      return refuse("Esa tropa ya no está ahí.");
+    }
+    if (this.fighting(town.id)) {
+      refuse("Están peleando. Esperá a que termine la batalla.");
+    }
+    this.dislodge(guest, "volver", now);
+  }
+
+  /** What a battle cost to those who were there for a friend. Their wounded are
+   * nursed in the town they came from, and the horses of their dead that were
+   * not lost go there too. */
+  private mournGuests(
+    battle: Battle,
+    town: Town | undefined,
+    {
+      hurt: ours,
+      others,
+      outcome,
+      riders: nursed,
+    }: { hurt: number; others: Troops[]; outcome: Outcome; riders: number },
+    now: number
+  ) {
+    const { aids } = battle.trip;
+    // How many of them there were and how many are left, for their host, and
+    // the wounded and the riders among them together with the rest.
+    const all = {
+      horses: 0,
+      hurt: ours,
+      lent: aids && [sum(together(aids)), sum(others.map(sum))],
+      riders: nursed,
+    };
+    for (const [n, aid] of (aids ?? []).entries()) {
+      const guest = this.lent.find(aid.id);
+      const lender = this.player(aid.owner);
+      if (!(guest && lender && town)) {
+        continue;
+      }
+      const left = others[n];
+      const fell = aid.troops.map((many, k) => many - left[k]);
+      this.tend(guest.origin, now);
+      const troops = guest.troops.map((many, k) => many - fell[k]) as Troops;
+      if (sum(troops)) {
+        this.lent.keep({ ...guest, troops });
+      } else {
+        this.lent.leave(guest.id);
+      }
+      const { x, y } = town;
+      const { origin } = guest;
+      const hurt = this.carry(
+        lender,
+        { origin, x, y },
+        fell,
+        !outcome.won,
+        now
+      );
+      const riders = rescued(fell, hurt?.n ?? 0)[2];
+      const horses = outcome.won ? 0 : caught(fell[2] - riders);
+      const home = horses && this.homeFor(lender, origin);
+      if (home) {
+        bringHerd(home, { horses });
+        this.store(home);
+        all.horses += horses;
+      }
+      all.hurt += hurt?.n ?? 0;
+      all.riders += riders;
+      this.report(lender.id, now, {
+        horses: horses || undefined,
+        hurt,
+        kind: "auxilio",
+        left,
+        place: town.name,
+        que: "batalla",
+        troops: aid.troops,
+        user: this.player(battle.foeowner)?.user,
+        won: !outcome.won,
+      });
+    }
+    return all;
+  }
+
+  /** A city was taken. Whoever was helping to defend it goes home, and those
+   * who had left it to help others go back to another town of their owner. */
+  private evict({ foeowner }: Battle, town: Town, now: number) {
+    for (const guest of this.lent.in(town.id)) {
+      this.dislodge(guest, "pueblo", now);
+    }
+    const chief = this.player(foeowner);
+    const refuge = chief && this.townsOf(chief.id)[0];
+    if (refuge) {
+      this.settle(refuge, now);
+      for (const guest of this.lent.from(town.id, chief.id)) {
+        this.lent.keep({ ...guest, origin: refuge.id });
+      }
+    }
+  }
+
+  /** Who has soldiers of whom. Neither sees more of the map for that. */
+  private quarters(id: string, towns: Town[]) {
+    const lent = this.lent.of(id).flatMap((guest) => {
+      const town = this.town(guest.town);
+      return town ? [{ guest, town, user: town.owner }] : [];
+    });
+    const here = towns.flatMap((town) =>
+      this.lent.in(town.id).map((guest) => ({ guest, town, user: guest.owner }))
+    );
+    const show = (list: typeof lent) =>
+      list.map(({ guest, town, user }) => ({
+        busy: this.fighting(town.id),
+        id: guest.id,
+        origin: guest.owner === id ? guest.origin : undefined,
+        place: town.name,
+        town: town.id,
+        troops: guest.troops,
+        until: guest.until,
+        user: this.player(user)?.user ?? "",
+        x: town.x,
+        y: town.y,
+      }));
+    return { aca: show(here), afuera: show(lent) };
+  }
+
   // Artillery -----------------------------------------------------------------
 
   /** Guns that the parks of somebody can look after, and those there are. */
@@ -4959,7 +5361,7 @@ export class Mundo {
       kind,
       name,
       play,
-      trip: { pass },
+      trip: { gift: trip.gift, pass, plea: trip.plea },
       x,
       y,
     });
@@ -6014,6 +6416,19 @@ export class Mundo {
   /** What the requests between friends need from the rest of the world. */
   private friends() {
     return new Support<Town>({
+      lend: (from, to, troops, plea, now) => {
+        this.lend(from, to, troops, plea, now);
+      },
+      lent: (town) => {
+        const many = new Map<string, number>();
+        const coming = this.heading(town.x, town.y).filter(
+          (m) => isLent(m) && m.trip.gift === town.owner
+        );
+        for (const { owner, troops } of [...this.lent.in(town.id), ...coming]) {
+          many.set(owner, (many.get(owner) ?? 0) + sum(troops));
+        }
+        return [...many];
+      },
       haste: () => this.haste,
       makes: (owner) => {
         const player = this.player(owner);
@@ -6245,6 +6660,10 @@ export class Mundo {
       return;
     }
     this.account(march, now);
+    if (isLent(march)) {
+      this.lodge(player, march, target, now);
+      return;
+    }
     if (forCity(march)) {
       this.unloadAt(player, march, now);
       return;
@@ -6782,10 +7201,23 @@ export class Mundo {
 
   /** Soldiers, caudillo and guns of a town take their places. */
   private callUp(battle: Battle, town: Town, now: number) {
-    const all = this.defenders(town);
-    battle.foe = this.fortunes.steady(town.city, all);
+    const lent = this.lent.in(town.id);
+    const [all, ...others] = this.defenders(town, lent);
+    const mine = this.fortunes.steady(town.city, all);
+    const aids = lent
+      .map(({ id, origin, owner }, n) => ({
+        id,
+        origin,
+        owner,
+        troops: this.fortunes.steady(town.city, others[n]),
+      }))
+      .filter(({ troops }) => sum(troops));
+    battle.foe = add(mine, together(aids));
     battle.foeowner = town.owner;
-    const apart = all.map((n, k) => n - battle.foe[k]) as Troops;
+    if (aids.length) {
+      battle.trip = { ...battle.trip, aids };
+    }
+    const apart = all.map((n, k) => n - mine[k]) as Troops;
     if (sum(apart)) {
       battle.trip = { ...battle.trip, apart };
     }
@@ -6799,7 +7231,7 @@ export class Mundo {
     }
     town.troops = add(
       town.troops,
-      army(battle.foe, guns).map((n) => -n)
+      army(mine, guns).map((n) => -n)
     );
     this.store(town);
   }
@@ -6812,11 +7244,17 @@ export class Mundo {
     return outsider(foeowner) ? Number(foeowner?.slice(2)) : rule(15, x, y);
   }
 
-  /** The walls have a limit; past it, everyone sends a fair share. */
-  private defenders(town: Town): Troops {
-    const all = town.troops.slice(0, 3) as Troops;
-    const share = Math.min(1, rule(26, 1) / Math.max(1, sum(all)));
-    return all.map((n) => Math.floor(n * share)) as Troops;
+  /** The walls have a limit; past it, everyone sends a fair share. First the
+   * soldiers of the town, and then each of those who were lent to it. */
+  private defenders(town: Town, lent: Guest[]): Troops[] {
+    const all = [
+      town.troops.slice(0, 3) as Troops,
+      ...lent.map(({ troops }) => troops),
+    ];
+    const share = Math.min(1, rule(26, 1) / Math.max(1, sum(all.map(sum))));
+    return all.map(
+      (troops) => troops.map((n) => Math.floor(n * share)) as Troops
+    );
   }
 
   private fight(battle: Battle): Fight {
@@ -6932,21 +7370,28 @@ export class Mundo {
       outcome.won && !conquered
         ? this.plunder(battle, town, outcome, now)
         : nothing();
+    const { alone, others } = apart(battle, outcome);
     const { guns, militia, ours } = this.stand(
-      battle,
+      alone.battle,
       { conquered, post, town },
-      outcome,
+      alone.outcome,
       now
     );
     const sacked = this.desecrate(battle, town, outcome, now);
     const { mine, riders, theirs } = this.nurse(
-      battle,
+      alone.battle,
       { conquered, post, town },
-      outcome,
+      alone.outcome,
+      now
+    );
+    const friends = this.mournGuests(
+      battle,
+      town,
+      { hurt: theirs?.n ?? 0, others, outcome, riders },
       now
     );
     const rode = riding(battle.troops, battle.trip.mounts);
-    const horses = this.roundUp(battle, town, outcome, riders);
+    const horses = this.roundUp(battle, town, outcome, friends);
     this.takeHome(battle, town, outcome, loot, now);
     const common = {
       ...this.tale(battle, outcome),
@@ -6969,6 +7414,7 @@ export class Mundo {
         hurt: theirs,
         respect: respect[1],
         dropped: this.pickUp(battle, outcome),
+        lent: friends.lent,
         spoils: outcome.won ? undefined : this.spoils(battle),
         side: 1,
         won: !outcome.won,
@@ -6979,7 +7425,7 @@ export class Mundo {
         attacker,
         battle,
         outcome,
-        { followers, guns: ours, hurt: theirs?.n },
+        { followers, guns: ours, hurt: friends.hurt },
         now
       );
       this.report(attacker.id, now, {
@@ -7162,13 +7608,14 @@ export class Mundo {
 
   /** Whoever wins keeps half of the horses of the riders who fell, of both
    * sides. The attackers take them home, and a town that held or was taken has
-   * them at once, together with what nobody is left to take back. It returns
-   * how many the attackers have, and the defenders. */
+   * them at once, together with what nobody is left to take back. Those that
+   * were lent went home with their soldiers. It returns how many the attackers
+   * have, and the defenders. */
   private roundUp(
     battle: Battle,
     town: Town | undefined,
     outcome: Outcome,
-    nursed = 0
+    { horses: lent, riders: nursed }: { horses: number; riders: number }
   ): [number?, number?] {
     const { foe, hero, left, won } = outcome;
     const { trip } = battle;
@@ -7185,12 +7632,13 @@ export class Mundo {
     if (!town?.owner) {
       return [];
     }
-    bringHerd(town, { horses });
+    const mine = Math.max(0, horses - lent);
+    bringHerd(town, { horses: mine });
     if (taken || !(hero || sum(left))) {
       bringHerd(town, trip);
     }
     this.store(town);
-    return taken ? [horses] : [undefined, horses];
+    return taken ? [horses] : [undefined, mine];
   }
 
   /** What both sides read about a battle, whoever they are. */
@@ -7530,6 +7978,7 @@ export class Mundo {
           this.encamp(attacker.id, city);
         }
         this.unloadArmy(city, battle.trip);
+        this.evict(battle, city, now);
       }
       return;
     }
@@ -8733,6 +9182,14 @@ export class Mundo {
     this.distrust(id);
     const lost = this.townsOf(id);
     const cities = lost.filter((t) => t.city);
+    // Those whom friends had lent them go home, and theirs leave with them.
+    for (const guest of lost.flatMap((t) => this.lent.in(t.id))) {
+      this.dislodge(guest, "pueblo", now);
+    }
+    for (const guest of this.lent.of(id)) {
+      this.tend(guest.town, now);
+      this.lent.leave(guest.id);
+    }
     const { leader, user } = this.player(id) ?? {};
     const faction = leader?.faction;
     if (cities.length && faction !== undefined) {
@@ -8964,7 +9421,8 @@ export class Mundo {
       .sort(soon)
       .map(({ foeplay: _, owner: __, trip, ...m }) => ({
         ...m,
-        ayuda: trip.plea ? true : undefined,
+        ayuda: trip.plea && !isLent({ ...m, trip }) ? true : undefined,
+        prestada: isLent({ ...m, trip }) || undefined,
         from: label(m.fx, m.fy),
         gente: travellers(trip.camp),
         // Horses that some of the soldiers on foot ride.
@@ -9026,7 +9484,9 @@ export class Mundo {
     const visitors = towns.flatMap((town) =>
       this.heading(town.x, town.y)
         .filter(
-          (m) => m.owner !== id && (m.kind === "ataque" || m.kind === "venta")
+          (m) =>
+            m.owner !== id &&
+            (m.kind === "ataque" || m.kind === "venta" || isLent(m))
         )
         .sort(soon)
         .map((m) => ({
@@ -9070,11 +9530,12 @@ export class Mundo {
         user: this.player(m.owner)?.user ?? alias(m.owner),
       }));
     const incoming = visitors
-      .filter(({ march }) => march.kind === "venta")
+      .filter(({ march }) => march.kind !== "ataque")
       .map(({ march: m, seen }) => ({
         ...seen,
         ayuda: m.trip.gift ? true : undefined,
         loot: m.loot,
+        troops: isLent(m) ? m.troops.slice(0, 3) : undefined,
         user: this.player(m.owner)?.user ?? m.name,
       }));
     const battles = this.rows<Battle>(
@@ -9096,6 +9557,7 @@ export class Mundo {
     }));
     return {
       alarms,
+      auxilio: player && this.quarters(id, towns),
       apoyo:
         player &&
         this.support.view(id, sum(towns.map((t) => sum(t.gives))), now),

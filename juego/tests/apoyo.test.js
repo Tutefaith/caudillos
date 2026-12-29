@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   asking,
+  calling,
+  lending,
   readNumber,
   remaining,
   sending,
@@ -61,7 +63,8 @@ const card = (o) => ({
   ...o,
 });
 function start(state, answer = () => true) {
-  const sent = [];
+  const sent = [],
+    asked = [];
   let looks = 0;
   const help = support({
     cap: () => 1000,
@@ -69,6 +72,8 @@ function start(state, answer = () => true) {
     fmt,
     goods: ["a", "m", "o", "p", "c"],
     hoard: (t) => t.stock,
+    idle: (t) => t.idle ?? [0, 0, 0],
+    lent: () => ({ hours: 48, most: 55 }),
     look: () => looks++,
     market: () => true,
     now: () => 0,
@@ -80,10 +85,13 @@ function start(state, answer = () => true) {
     span: (s) => `${s} s`,
     state: () => state,
     tile: () => "",
-    travel: () => 60,
+    travel: (kinds) => {
+      asked.push(kinds);
+      return 60;
+    },
     wares,
   });
-  return { help, sent, looks: () => looks };
+  return { asked, help, sent, looks: () => looks };
 }
 const world = (o) => ({
   apoyo: { left: 900, most: 1500, open: [] },
@@ -147,4 +155,77 @@ test("El pedido sale con sus palabras, y sin amigos no se pide", async () => {
   assert.deepEqual(sent, [{ op: "pedir", town: 1, what: 1, n: 500 }]);
   assert.doesNotMatch(help.ask(2), /data-do="pedir"/);
   assert.match(help.ask(2), /data-tell="k"/);
+});
+
+test("Dice por qué no se pueden pedir o mandar soldados", () => {
+  assert.equal(calling({ n: 20, most: 55, there: 35 }), "");
+  assert.match(calling({ n: 0, most: 55, there: 0 }), /cuántos/);
+  assert.match(calling({ n: 56, most: 55, there: 0 }), /hasta 55/);
+  assert.match(calling({ n: 21, most: 55, there: 35 }), /ya hay 35/);
+  const lend = (troops, lacks = 10) =>
+    lending({ troops, lacks, has: [8, 4, 0] });
+  assert.equal(lend([8, 2, 0]), "");
+  assert.match(lend([0, 0, 0]), /cuántos/);
+  assert.match(lend([0, 0, 1]), /No tenés/);
+  assert.match(lend([8, 3, 0]), /menos: 10/);
+  assert.match(lend([2, 0, 0], 1), /uno solo/);
+});
+test("Los soldados se piden aparte de los recursos, y además de los que ya están", async () => {
+  const state = world({
+    auxilio: {
+      aca: [{ town: 1, troops: [5, 0, 0] }],
+      afuera: [],
+    },
+    incoming: [
+      { ayuda: true, town: 1, troops: [0, 0, 3] },
+      { ayuda: true, loot: [9, 0, 0, 0, 0], town: 1 },
+    ],
+  });
+  state.apoyo.open.push({ ...card(), id: "goods", town: 1 });
+  const { help, sent } = start(state, () => {
+    state.apoyo.open.push({
+      ...card({ asked: 28, id: "men", place: "Pueblo 1", sent: 8, what: 5 }),
+      town: 1,
+    });
+    return true;
+  });
+  assert.match(help.ask(2), /ya tiene un pedido abierto de recursos/);
+  help.choose({ name: "what", value: "5" });
+  assert.match(help.ask(2), /hasta 55 soldados.*ya hay 8/);
+  assert.match((await help.plead("48")).stop, /ya hay 8/);
+  assert.deepEqual(await help.plead("20"), {
+    aid: "men",
+    text: "Necesito 20 soldados en Pueblo 1.",
+  });
+  assert.deepEqual(sent, [{ op: "pedir", town: 1, what: 5, n: 28 }]);
+  assert.match(help.ask(2), /pedido abierto de soldados/);
+});
+test("Se eligen los soldados que van, y el viaje es el del más lento", async () => {
+  const state = world();
+  state.towns[1].idle = [12, 0, 4];
+  const { asked, help, sent } = start(state);
+  help.learn([card({ asked: 20, sent: 12, what: 5 })], ["k"]);
+  assert.match(help.card("k"), /12 de 20 soldados/);
+  const page = help.give("k");
+  // Only the towns with somebody to send, and nobody is chosen for them.
+  assert.doesNotMatch(page, /Pueblo 1|name="k1"/);
+  assert.match(page, /name="k0"[^>]*value=""/);
+  assert.deepEqual(asked.at(-1), [2, 4]);
+  assert.match((await help.help("k")).stop, /cuántos/);
+  help.choose({ name: "k2", value: "9" });
+  assert.match((await help.help("k")).stop, /No tenés/);
+  help.choose({ name: "k2", value: "3" });
+  help.give("k");
+  assert.deepEqual(asked.at(-1), [4]);
+  assert.deepEqual(await help.help("k"), {
+    done: true,
+    said: "Salió la tropa.",
+  });
+  assert.deepEqual(sent, [
+    { op: "apoyar", town: 2, pedido: "k", troops: [0, 0, 3] },
+  ]);
+  // Those who went are not chosen again for another request.
+  assert.match(help.give("k"), /name="k2"[^>]*value=""/);
+  state.towns[1].idle = [0, 0, 0];
+  assert.match(help.give("k"), /No tenés soldados/);
 });

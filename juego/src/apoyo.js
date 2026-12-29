@@ -1,5 +1,6 @@
-// Asking the friends of a group for goods, and sending them. The chat only
-// carries the key of each request: what is missing is told by the world.
+// Asking the friends of a group for goods or soldiers, and sending them. The chat
+// only carries the key of each request: what is missing is told by the world.
+import { helpers, SOLDIERS } from "./auxilio.js";
 import { inbound } from "./reservas.js";
 
 const HOUR = 3_600_000;
@@ -44,6 +45,27 @@ export function sending({ n, lacks, has, carts, fmt }) {
   return "";
 }
 
+/** What stops somebody from asking for soldiers. `there` are those of friends
+ * that the town already has. */
+export function calling({ n, most, there }) {
+  if (!n) return "Poné cuántos soldados necesitás.";
+  if (n + there > most)
+    return there
+      ? `Entran hasta ${most} soldados de amigos y ya hay ${there}.`
+      : `Podés pedir hasta ${most} soldados.`;
+  return "";
+}
+/** What stops somebody from sending these soldiers. */
+export function lending({ troops, lacks, has }) {
+  const n = sum(troops);
+  if (!n) return "Elegí cuántos mandar.";
+  if (troops.some((many, k) => many > has[k])) return "No tenés tantos ahí.";
+  if (n > lacks)
+    return lacks === 1 ? "Falta uno solo." : `Faltan menos: ${lacks}.`;
+  return "";
+}
+const RANKS = ["Lanceros", "Fusileros", "Jinetes"];
+
 /** The cards and the two forms. They know the world through what they are given. */
 export function support({
   cap,
@@ -51,6 +73,8 @@ export function support({
   fmt,
   goods,
   hoard,
+  idle,
+  lent,
   look,
   market,
   now,
@@ -66,7 +90,7 @@ export function support({
     known = new Map(),
     looked = new Set(), // those the world was already asked about
     chosen = {};
-  const thing = (r) => wares[r].toLowerCase();
+  const thing = (r) => (r === SOLDIERS ? "soldados" : wares[r].toLowerCase());
   const towns = () => state().towns;
   const plea = () => {
     const list = towns();
@@ -76,9 +100,11 @@ export function support({
     };
   };
   const helper = (card) => {
-    const able = towns().filter(market);
+    const men = card.what === SOLDIERS,
+      able = towns().filter(men ? (t) => sum(idle(t)) : market);
     // The one that can send the most, unless another was chosen.
-    const most = (t) => Math.min(hoard(t)[card.what], carts(t));
+    const most = (t) =>
+      men ? sum(idle(t)) : Math.min(hoard(t)[card.what], carts(t));
     const town =
       able.find((t) => t.id === chosen.from) ??
       [...able].sort((a, b) => most(b) - most(a))[0];
@@ -103,7 +129,54 @@ export function support({
           `<option value="${id}"${id === on ? " selected" : ""}>${safe(name)}</option>`,
       )
       .join("");
-  const load = (what, n) => `${fmt(n)} de ${thing(what)}`;
+  const load = (what, n) =>
+    what === SOLDIERS
+      ? `${fmt(n)} ${n === 1 ? "soldado" : "soldados"}`
+      : `${fmt(n)} de ${thing(what)}`;
+  /** A town asks for goods once at a time, and the same with soldiers. */
+  const pending = (t, what) =>
+    state().apoyo.open.find(
+      (o) => o.town === t.id && (o.what === SOLDIERS) === (what === SOLDIERS),
+    );
+  const things = () => [
+    ...wares.map((name, r) => [r, name]),
+    [SOLDIERS, "Soldados"],
+  ];
+  const hours = () =>
+    `${fmt(lent().hours)} ${lent().hours === 1 ? "hora" : "horas"}`;
+  /** How much still fits, under the form. */
+  const limits = (t, what, left) => {
+    if (what !== SOLDIERS)
+      return `En el galpón entran ${fmt(free(t)[what])} más. Por hoy podés pedir hasta ${fmt(left)}.`;
+    const there = helpers(state(), t);
+    return `Entran hasta ${lent().most} soldados de amigos por pueblo${there ? ` y ya hay ${there}` : ""}. Defienden, comen de tu galpón y se van a las ${hours()}.`;
+  };
+  const field = (name, label, value, more = "") =>
+    `<label><span>${label}</span><input name="${name}" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="done" value="${value || ""}">${more}</label>`;
+  /** Whom to send, in the order of the troops of a town. */
+  const picked = (t) =>
+    idle(t).map((has, k) => Math.min(has, readNumber(chosen[`k${k}`] ?? "")));
+  function march(c, able, t) {
+    const has = idle(t),
+      lacks = c.asked - c.sent,
+      going = picked(t);
+    // With nobody chosen, what the slowest of them would take.
+    const kinds = (sum(going) ? going : has).flatMap((n, k) =>
+      n ? k + 2 : [],
+    );
+    return `<p>${safe(c.user)} pide soldados para defender ${safe(c.place)}. ${lacks === 1 ? "Falta uno" : `Faltan ${fmt(lacks)}`}.</p>
+        <form data-do="mandar" class="plea troops"><label><span>Desde</span><select name="from">${options(
+          able.map((o) => [o.id, o.name]),
+          t.id,
+        )}</select></label>${has
+          .map((n, k) =>
+            n ? field(`k${k}`, RANKS[k], going[k], `<i>de ${fmt(n)}</i>`) : "",
+          )
+          .join(
+            "",
+          )}<p class="why">Tardan ${span(travel(kinds, c.x, c.y, false, t))} en llegar.</p><button>Mandar</button></form>
+        <p class="empty">Siguen siendo tuyos. Allá les dan de comer y vos les seguís pagando el sueldo. Vuelven solos a las ${hours()}, o cuando los llames. Los heridos se curan en tu pueblo. Quien los recibe no puede atacar con ellos.</p>`;
+  }
 
   return {
     /** What to ask the world about, while a card is in front. */
@@ -139,7 +212,7 @@ export function support({
         : c.open
           ? remaining(c.until, now())
           : "Cerrado";
-      return `<div class="aid${c.open ? "" : " over"}">${tile(goods[c.what])}<div><b>${fmt(c.sent)} de ${load(c.what, c.asked)}</b><i style="--va:${Math.min(1, c.sent / c.asked)}"></i><small>${c.open ? `${safe(c.place)} (${c.x}, ${c.y}). ` : ""}${status}.</small>${c.gave.length ? `<small>Mandaron: ${c.gave.map((g) => `${safe(g.user)} ${fmt(g.n)}`).join(", ")}.</small>` : ""}</div>${
+      return `<div class="aid${c.open ? "" : " over"}">${tile(c.what === SOLDIERS ? "lancero" : goods[c.what])}<div><b>${fmt(Math.min(c.sent, c.asked))} de ${load(c.what, c.asked)}</b><i style="--va:${Math.min(1, c.sent / c.asked)}"></i><small>${c.open ? `${safe(c.place)} (${c.x}, ${c.y}). ` : ""}${status}.</small>${c.gave.length ? `<small>Mandaron: ${c.gave.map((g) => `${safe(g.user)} ${fmt(g.n)}`).join(", ")}.</small>` : ""}</div>${
         !c.open
           ? ""
           : c.mine
@@ -152,38 +225,34 @@ export function support({
       const { left, most, open } = state().apoyo ?? {};
       if (most === undefined) return "";
       const { town: t, what } = plea();
-      const busy = open.some((o) => o.town === t.id);
+      const busy = pending(t, what),
+        men = what === SOLDIERS;
       return `${
         friends
-          ? busy
-            ? ""
-            : `<form data-do="pedir" class="plea"><label><span>Para</span><select name="town">${options(
-                towns().map((o) => [o.id, o.name]),
-                t.id,
-              )}</select></label><label><span>Qué</span><select name="what">${options(
-                wares.map((name, r) => [r, name]),
-                what,
-              )}</select></label><label><span>Cuánto</span><input name="n" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="done"></label><p class="why">En el galpón entran ${fmt(free(t)[what])} más. Por hoy podés pedir hasta ${fmt(left)}.</p><button>Pedir</button></form>`
-          : `<p class="empty">En este grupo no hay nadie más de tu facción. Los pedidos son entre caudillos de la misma facción.</p>`
-      }${
-        busy && friends
-          ? `<form class="plea"><label><span>Para</span><select name="town">${options(
+          ? `<form${busy ? "" : ` data-do="pedir"`} class="plea"><label><span>Para</span><select name="town">${options(
               towns().map((o) => [o.id, o.name]),
               t.id,
-            )}</select></label><p class="why">${safe(t.name)} ya tiene un pedido abierto. Cerralo para hacer otro.</p></form>`
-          : ""
+            )}</select></label><label><span>Qué</span><select name="what">${options(
+              things(),
+              what,
+            )}</select></label>${
+              busy
+                ? `<p class="why">${safe(t.name)} ya tiene un pedido abierto de ${men ? "soldados" : "recursos"}. Cerralo para hacer otro.</p>`
+                : `${field("n", men ? "Cuántos" : "Cuánto")}<p class="why">${limits(t, what, left)}</p><button>Pedir</button>`
+            }</form>`
+          : `<p class="empty">En este grupo no hay nadie más de tu facción. Los pedidos son entre caudillos de la misma facción.</p>`
       }${
         open.length
           ? `<h3>Tus pedidos abiertos</h3>${open
               .map(
                 (o) =>
-                  `<p class="muted"><span>${load(o.what, o.asked)} para ${safe(o.place)}<small>Mandaron ${fmt(o.sent)}. ${remaining(o.until, now())}.</small></span>${friends ? `<button data-tell="${o.id}">Mostrar acá</button>` : ""}<button data-close="${o.id}">Cerrar</button></p>`,
+                  `<p class="muted"><span>${load(o.what, o.asked)} para ${safe(o.place)}<small>${o.what === SOLDIERS ? `Hay o van ${fmt(o.sent)}` : `Mandaron ${fmt(o.sent)}`}. ${remaining(o.until, now())}.</small></span>${friends ? `<button data-tell="${o.id}">Mostrar acá</button>` : ""}<button data-close="${o.id}">Cerrar</button></p>`,
               )
               .join("")}`
           : ""
       }${
         friends
-          ? `<p class="empty">El pedido dice qué te falta, en qué pueblo y dónde queda. Lo leen solo los de tu facción que están en este grupo, y no muestra nada más del mapa. Entre todos te pueden mandar hasta ${fmt(most)} por día.</p>`
+          ? `<p class="empty">El pedido dice qué te falta, en qué pueblo y dónde queda. Lo leen solo los de tu facción que están en este grupo, y no muestra nada más del mapa.${men ? "" : ` Entre todos te pueden mandar hasta ${fmt(most)} por día.`}</p>`
           : ""
       }`;
     },
@@ -195,7 +264,8 @@ export function support({
         return `<p class="empty">Mientras dura tu protección de principiante podés pedir ayuda, pero no mandarla.</p>`;
       const { able, town: t } = helper(c);
       if (!t)
-        return `<p class="empty">Para mandar carretas necesitás un mercado.</p>`;
+        return `<p class="empty">${c.what === SOLDIERS ? "No tenés soldados para mandar." : "Para mandar carretas necesitás un mercado."}</p>`;
+      if (c.what === SOLDIERS) return march(c, able, t);
       const f = facts(c, t),
         n = Math.max(0, Math.min(f.lacks, f.has, f.carts));
       return `<p>${safe(c.user)} pide ${thing(c.what)} para ${safe(c.place)}. ${f.lacks === 1 ? "Falta" : "Faltan"} ${fmt(f.lacks)}.</p>
@@ -208,11 +278,13 @@ export function support({
     /** Something was chosen in a form. */
     choose({ name, value }) {
       if (["town", "what", "from"].includes(name)) chosen[name] = Number(value);
+      if (/^k\d$/.test(name)) chosen[name] = value;
     },
     /** Asks for what the form says. Gives back what to say in the group. */
     async plead(text) {
       const { town: t, what } = plea(),
         n = readNumber(text);
+      if (what === SOLDIERS) return this.muster(t, n);
       const stop = asking({
         n,
         room: free(t)[what],
@@ -221,14 +293,24 @@ export function support({
       });
       if (stop) return { stop };
       if (!(await send({ op: "pedir", town: t.id, what, n }))) return {};
-      return this.words(state().apoyo.open.find((o) => o.town === t.id)?.id);
+      return this.words(pending(t, what)?.id);
+    },
+    /** Asks for more soldiers, besides those who are already there. */
+    async muster(t, n) {
+      const there = helpers(state(), t),
+        stop = calling({ n, most: lent().most, there });
+      if (stop) return { stop };
+      const what = SOLDIERS;
+      if (!(await send({ op: "pedir", town: t.id, what, n: n + there })))
+        return {};
+      return this.words(pending(t, what)?.id);
     },
     words(key) {
       const o = state().apoyo.open.find((r) => r.id === key);
       return o
         ? {
             aid: o.id,
-            text: `Necesito ${load(o.what, o.asked)} en ${o.place}.`,
+            text: `Necesito ${load(o.what, o.what === SOLDIERS ? o.asked - o.sent : o.asked)} en ${o.place}.`,
           }
         : {};
     },
@@ -237,6 +319,21 @@ export function support({
         n = readNumber(text);
       if (!c?.open) return { stop: "Este pedido ya no está." };
       const { town: t } = helper(c);
+      if (c.what === SOLDIERS) {
+        const troops = [0, 1, 2].map((k) => readNumber(chosen[`k${k}`] ?? ""));
+        const stop = t
+          ? lending({ troops, lacks: c.asked - c.sent, has: idle(t) })
+          : "No tenés soldados para mandar.";
+        if (stop) return { stop };
+        const done = await send({
+          op: "apoyar",
+          town: t.id,
+          pedido: key,
+          troops,
+        });
+        if (done) for (const k of [0, 1, 2]) delete chosen[`k${k}`];
+        return { done, said: "Salió la tropa." };
+      }
       const stop = sending({ n, ...facts(c, t) });
       if (stop) return { stop };
       return {
