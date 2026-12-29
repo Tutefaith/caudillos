@@ -4,11 +4,13 @@ import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
 import {
   arranging,
+  circles,
   clockOf,
   CONVOYS,
   DAILY,
   EVERY,
   haggling,
+  KIN,
   loading,
   nextTime,
   OPENS,
@@ -46,6 +48,17 @@ test("Se le ofrece a quien está cerca, y a la propia facción desde más lejos"
     partners(rule, { x: 0, y: 0 }, 3, towns, 2).map((t) => t.id),
     [3, 2],
   );
+});
+test("Los de la propia facción van aparte, y el elegido no se pierde", () => {
+  const near = [1, 2, 3, 4, 5].map((id) => ({ id, faction: id % 2 }));
+  const ids = (chosen, most) =>
+    circles(near, 0, chosen, most).map((some) => some.map((t) => t.id));
+  assert.deepEqual(ids(0), [
+    [2, 4],
+    [1, 3, 5],
+  ]);
+  assert.deepEqual(ids(KIN, 1), [[], [1]]);
+  assert.deepEqual(ids(4, 1), [[4], [1]]);
 });
 test("La carga tiene que estar en el galpón y entrar en las carretas", () => {
   assert.equal(loading({ goods: [500, 0, 0, 0, 100], has, carts: 600 }), "");
@@ -114,10 +127,11 @@ test("Las ofertas a mi nombre van primero, después las más cercanas", () => {
     { id: 4, x: 1, y: 0, takers: [8], to: 0 },
     { id: 5, x: 1, y: 0, takers: [], to: 0, mine: true },
     { id: 6, x: 1, y: 0, takers: [], to: 8 },
+    { id: 7, x: 5, y: 0, takers: [7], to: KIN },
   ];
   assert.deepEqual(
     within(offers, { id: 7, x: 0, y: 0 }).map((o) => o.id),
-    [3, 2, 1],
+    [3, 2, 7, 1],
   );
   assert.deepEqual(
     proposals(offers, [{ id: 7 }, { id: 8 }]).map((o) => o.id),

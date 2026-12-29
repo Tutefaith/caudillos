@@ -59,11 +59,13 @@ import {
 import { meter } from "./medidor.js";
 import {
   arranging,
+  circles,
   clockOf,
   DAILY,
   distance,
   EVERY,
   haggling,
+  KIN,
   loading,
   nextTime,
   OPENS,
@@ -1493,7 +1495,7 @@ export function realm({
   function haggle(t, waiting) {
     const level = t.levels[SHOP];
     if (level < OPENS)
-      return `<p>Con el mercado en nivel ${OPENS} hacés tratos con los pueblos que tengas cerca. Con los de tu facción, desde el doble de lejos.</p>`;
+      return `<p>Con el mercado en nivel ${OPENS} hacés tratos con los pueblos que tengas cerca. Con los de tu facción, desde el doble de lejos, y podés ofrecerles solo a ellos.</p>`;
     const mine = offers().filter((o) => o.mine && o.town === t.id);
     const others = state.towns.filter(
       (o) => o !== t && within(offers(), o).some((d) => !waiting.includes(d)),
@@ -1513,7 +1515,7 @@ export function realm({
       space: cap(t) - has(t, o.give),
     });
     return `<div class="offer"><h3>${safe(o.name)}</h3>
-      <small>De ${safe(o.user)}, ${civs[o.faction][0]}. ${o.to === t.id ? "Te lo propone a vos." : ""}</small>
+      <small>De ${safe(o.user)}, ${civs[o.faction][0]}. ${o.to === t.id ? "Te lo propone a vos." : o.to === KIN ? "Es solo para tu facción." : ""}</small>
       <div class="swapped"><div><small>Recibís</small>${loot(only(o.give, o.given))}</div><div><small>Das</small>${priceTag(t, only(o.ask, o.asked))}</div></div>
       <small>Las carretas tardan ${span(drive(o))}. Vence en ${clockTag(o.until)}</small>
       ${stop || note ? `<p class="why">${stop || note}</p>` : ""}
@@ -1522,7 +1524,7 @@ export function realm({
   }
   const amountOf = (good, n) => `${fmt(n)} de ${wares[good].toLowerCase()}`;
   const pledge = (o) =>
-    `<div class="line pledge"><span>${amountOf(o.give, o.given)} por ${amountOf(o.ask, o.asked)}<small>${o.to ? `Para ${safe(country.towns.find((c) => c[0] === o.to)?.[5] ?? "un pueblo")}` : "Para cualquiera"}. Vence en ${clockTag(o.until)}</small></span><button class="quiet" data-withdraw="${o.id}">Retirar</button></div>`;
+    `<div class="line pledge"><span>${amountOf(o.give, o.given)} por ${amountOf(o.ask, o.asked)}<small>${o.to === KIN ? "Solo para tu facción" : o.to ? `Para ${safe(country.towns.find((c) => c[0] === o.to)?.[5] ?? "un pueblo")}` : "Para cualquiera"}. Vence en ${clockTag(o.until)}</small></span><button class="quiet" data-withdraw="${o.id}">Retirar</button></div>`;
   /** Everybody this town can deal with. */
   const nearby = (t) =>
     partners(
@@ -1562,20 +1564,26 @@ export function realm({
     const { give, given, ask, asked } = terms(t),
       near = nearby(t),
       to = near.find((o) => o.id === draft.oto),
+      kin = draft.oto === KIN,
+      [friends, others] = circles(near, me().faction, draft.oto),
       stop = objection(t);
+    const group = (label, towns) =>
+      towns.length
+        ? `<optgroup label="${label}">${towns
+            .map(
+              (o) =>
+                `<option value="${o.id}" ${o === to ? "selected" : ""}>${safe(o.name)}, de ${safe(o.user)}</option>`,
+            )
+            .join("")}</optgroup>`
+        : "";
     return `<form data-form="ofrecer" class="swap haggle"><h3>Proponer un trato</h3>
       <span>Das</span><input name="ogiven" type="number" min="1" value="${given}" aria-label="Cuánto das"><select name="ogive" aria-label="Qué das">${options(give)}</select>
       <span>Pedís</span><input name="oasked" type="number" min="1" value="${asked}" aria-label="Cuánto pedís"><select name="oask" aria-label="Qué pedís">${options(ask)}</select>
-      <span>A</span><select name="oto" class="wide" aria-label="A quién"><option value="0">Cualquiera que esté cerca</option>${near
-        .slice(0, 60)
-        .map(
-          (o) =>
-            `<option value="${o.id}" ${o === to ? "selected" : ""}>${safe(o.name)}, de ${safe(o.user)}</option>`,
-        )
-        .join("")}</select>
+      <span>A</span><select name="oto" class="wide" aria-label="A quién"><option value="0">Cualquiera que esté cerca</option><option value="${KIN}" ${kin ? "selected" : ""}>Solo tu facción</option>${group("De tu facción", friends)}${group("De otras facciones", others)}</select>
+      ${kin && !friends.length ? "<p>Por ahora no conocés a nadie de tu facción a mano. Podés ofrecer igual.</p>" : ""}
       <p class="why" data-check="ofrecer">${stop}</p>
       <button class="go" ${stop ? "disabled" : ""}>Proponer ${to ? `<small>${span(travel([0], to.x, to.y))} de carreta</small>` : ""}</button>
-      <p>${to ? `${safe(to.name)} tiene que tener un mercado en nivel ${OPENS}. ` : ""}Lo que das sale del galpón y queda en las carretas hasta ${long(2)}. Si nadie lo toma, vuelve.</p></form>`;
+      <p>${to ? `${safe(to.name)} tiene que tener un mercado en nivel ${OPENS}. ` : kin ? `La ven solo los de tu facción con mercado en nivel ${OPENS}. ` : ""}Lo que das sale del galpón y queda en las carretas hasta ${long(2)}. Si nadie lo toma, vuelve.</p></form>`;
   }
   /** Checks again what is being typed, without drawing the form again. */
   function verify() {

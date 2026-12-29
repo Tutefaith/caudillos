@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-8",
+    title: "Tratos solo para tu facción",
+    items: [
+      {
+        title: "Elegí a quién le ofrecés",
+        text: "Al proponer un trato en el mercado, ahora podés elegir Solo tu facción. Lo ven y lo aceptan nada más que los de tu lado, desde el doble de lejos que los demás. En la lista, los pueblos de tu facción van primero. La idea salió del Discord.",
+        video: AT + "2026-12-29-8-faccion.mp4",
+        poster: AT + "2026-12-29-8-faccion.jpg",
+        alt: "En el mercado se abre la lista de a quién ofrecerle un trato y se elige Solo tu facción. Al proponerlo, queda en Lo que ofrecés como Solo para tu facción.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-5",
     title: "Tu nombre trae gente",
     items: [
