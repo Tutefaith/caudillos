@@ -39,6 +39,34 @@ export const toll = (n, trade) =>
       : trade
         ? `${n} % de la carga`
         : `${n} de oro por soldado`;
+/** Why somebody went by an outpost and left nothing. */
+const EXCUSES = {
+  fuera: "no le pagan a nadie",
+  pagado: "ya había pagado acá",
+  reglas: "así están tus reglas",
+  vacia: "iban vacías",
+  dos: "ya pagó dos peajes en el viaje",
+  nuevo: "recién llega al juego",
+};
+/** The last ones who went by one of mine. Chasquis and those who go back home
+ * look the same on the map, and here they are the same line without a name. */
+export function passers(list, { loot, tile }) {
+  if (!list?.length) return "<p>Todavía no pasó nadie.</p>";
+  return list
+    .map(({ cart, loot: left, user, why }) => {
+      if (!user)
+        return `<div class="line">${tile("jinete")}<span>Jinetes de paso<small>Gratis: volvían a su casa o llevaban noticias</small></span></div>`;
+      const told = why
+        ? `Gratis: ${EXCUSES[why] ?? ""}`
+        : left
+          ? total(left)
+            ? "Dejaron"
+            : "No tenían con qué pagar"
+          : "Pagó el peaje";
+      return `<div class="line">${tile(cart ? "carreta" : "jinete")}<span>${cart ? "Carretas" : "Tropa"} de ${safe(user)}<small>${told}</small>${left ? loot(left) : ""}</span></div>`;
+    })
+    .join("");
+}
 /** What stops a garrison from leaving, or nothing. */
 export function objection({ rule, kind, town, troops, food, far, have, most }) {
   const need = rule(55, kind, 2),
@@ -310,13 +338,16 @@ export function outposts(on) {
         ? `${on.loot(p.chest)}<button class="go" data-pack="collect">Llevarlo a ${safe(t.name)}</button>`
         : "<p>Todavía no pasó nadie que pague.</p>"
     }
+      <h3>Los últimos que pasaron</h3>${passers(p.pasaron, on)}
       <form data-form="reglas" class="army rules"><h3>Quién pasa</h3>
         <table><thead><tr><th></th><th>Carretas</th><th>Ejércitos</th></tr></thead><tbody>
         ${row("Tu facción", "faccion", faccion)}${row("Los demás", "resto", resto)}
         ${salvo.map((o, n) => row(safe(o.user), `salvo.${n}.pago`, o.pago, `<button type="button" class="quiet" data-deals="${n}">Quitar</button>`)).join("")}
         </tbody></table>
         <div class="named"><input name="guest" type="text" maxlength="24" placeholder="Trato aparte con…" value="${safe(draft.guest ?? "")}" aria-label="Nombre de otra persona"><button type="button" class="quiet" data-deals="add">Agregar</button></div>
-        <p>Las carretas dejan parte de la carga. Los ejércitos pagan en oro por cada soldado. Quien recién llega al juego pasa gratis.</p>
+        <p>Las carretas dejan parte de la carga. Los ejércitos pagan en oro por cada soldado.</p>
+        <p>Nunca pagan los chasquis, quienes vuelven a su casa, las carretas vacías, los malones y bandoleros, quien recién llega al juego ni quien ya pagó dos peajes en el viaje.</p>
+        <p>Se cobra a ${on.rule(57)} leguas o menos. Tu guardia ve hasta ${on.rule(53, PUESTO)}: a quien rodea el puesto lo ves pasar cerca, pero no paga.</p>
         <button class="go">Guardar</button></form>`;
   }
   /** One of the rules changed: "resto.0" or "salvo.2.pago.1". */

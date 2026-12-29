@@ -3410,7 +3410,7 @@ export function realm({
   };
   // The reports have some of the same buttons.
   news.onclick = board.onclick = (e) => {
-    const b = e.target.closest("button, [data-go]");
+    const b = e.target.closest("button, [data-go], [data-post]");
     if (!b) return;
     const { dataset: d } = b,
       t = town();

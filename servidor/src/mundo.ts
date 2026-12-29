@@ -162,9 +162,12 @@ import {
   CLOSED,
   DEALS,
   doorstep,
+  type Excuse,
   entrance,
   feeFor,
   type Manner,
+  noted,
+  type Passer,
   plainRules,
   type Rules,
   readFee,
@@ -504,6 +507,8 @@ interface March {
     pace?: number;
     /** Outposts that already let it through. */
     paid?: number[];
+    /** Outposts that already wrote it down. It changes nothing about paying. */
+    noted?: number[];
     /** Whether those who follow the caudillo are among them. */
     party?: boolean;
     /** What to do when somebody asks for a toll. */
@@ -542,6 +547,8 @@ interface Post {
   kind: number;
   name: string;
   owner: string;
+  /** The last ones who went by an outpost. */
+  passed: Passer[];
   /** How much its town sends when they are about to run out, or 0. */
   refill: number;
   /** Only of an outpost. */
@@ -840,6 +847,7 @@ const CALM = "calm INTEGER NOT NULL DEFAULT 0";
 const FOLK = "folk TEXT NOT NULL DEFAULT '[]'";
 const BARRED = "barred INTEGER NOT NULL DEFAULT 0";
 const WARM = "warm INTEGER NOT NULL DEFAULT 0";
+const PASSED = "passed TEXT NOT NULL DEFAULT '[]'";
 const TRIP = "trip TEXT NOT NULL DEFAULT '{}'";
 /** Whoever is asked for a part of the load instead of gold. */
 const TRADE = new Set<string>(["abasto", "comercio", "venta"]);
@@ -848,6 +856,9 @@ const laden = ({ kind, trip }: { kind: string; trip?: March["trip"] }) =>
   TRADE.has(kind) || trip?.camp !== undefined;
 /** Carts with goods and nobody to look after them. */
 const CARGO = new Set<string>(["abasto", "comercio"]);
+/** What looks like carts to whoever sees them go by. */
+const onWheels = ({ kind }: { kind: string }) =>
+  HAULS.has(kind) || kind === "fundar" || kind === "veta";
 /** Nobody stops them. */
 const FREE = new Set<string>(["chasqui", "vuelta"]);
 const POST = "post INTEGER NOT NULL DEFAULT 0";
@@ -864,7 +875,7 @@ CREATE INDEX IF NOT EXISTS march_place ON march (x, y);
 CREATE INDEX IF NOT EXISTS march_origin ON march (origin);
 CREATE INDEX IF NOT EXISTS job_town ON job (town);
 CREATE TABLE IF NOT EXISTS battle (id TEXT PRIMARY KEY, owner TEXT NOT NULL, origin INTEGER NOT NULL, town INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, troops TEXT NOT NULL, hero INTEGER NOT NULL, foeowner TEXT, foe TEXT NOT NULL, foehero INTEGER NOT NULL, play INTEGER NOT NULL, foeplay INTEGER NOT NULL, until INTEGER NOT NULL, since INTEGER NOT NULL, ${POST}, ${TRIP});
-CREATE TABLE IF NOT EXISTS post (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, kind INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, name TEXT NOT NULL, town INTEGER NOT NULL, troops TEXT NOT NULL, food REAL NOT NULL, at INTEGER NOT NULL, due INTEGER NOT NULL, warned INTEGER NOT NULL, refill INTEGER NOT NULL, rules TEXT NOT NULL DEFAULT 'null', chest TEXT NOT NULL DEFAULT '[0,0,0,0,0]', UNIQUE (x, y));
+CREATE TABLE IF NOT EXISTS post (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, kind INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, name TEXT NOT NULL, town INTEGER NOT NULL, troops TEXT NOT NULL, food REAL NOT NULL, at INTEGER NOT NULL, due INTEGER NOT NULL, warned INTEGER NOT NULL, refill INTEGER NOT NULL, rules TEXT NOT NULL DEFAULT 'null', chest TEXT NOT NULL DEFAULT '[0,0,0,0,0]', ${PASSED}, UNIQUE (x, y));
 CREATE TABLE IF NOT EXISTS known (owner TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS band (x INTEGER NOT NULL, y INTEGER NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (x, y));
 CREATE TABLE IF NOT EXISTS report (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, seen INTEGER NOT NULL);
@@ -1371,6 +1382,7 @@ export class Mundo {
         "shops",
         "herd",
         "dug",
+        "passed",
       ]) {
         if (typeof row[field] === "string") {
           row[field] = JSON.parse(row[field]);
@@ -1464,6 +1476,9 @@ export class Mundo {
     }
     if (!this.hasColumn("town", "shops")) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${SHOPS}`);
+    }
+    if (!this.hasColumn("post", "passed")) {
+      this.sql.exec(`ALTER TABLE post ADD COLUMN ${PASSED}`);
     }
     if (!this.hasColumn("town", "riders")) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${RIDERS}`);
@@ -3832,7 +3847,7 @@ export class Mundo {
 
   private storePost(post: Post) {
     this.sql.exec(
-      "UPDATE post SET name=?, town=?, troops=?, food=?, at=?, due=?, warned=?, refill=?, rules=?, chest=? WHERE id=?",
+      "UPDATE post SET name=?, town=?, troops=?, food=?, at=?, due=?, warned=?, refill=?, rules=?, chest=?, passed=? WHERE id=?",
       post.name,
       post.town,
       JSON.stringify(post.troops),
@@ -3843,6 +3858,7 @@ export class Mundo {
       post.refill,
       JSON.stringify(post.rules),
       JSON.stringify(post.chest),
+      JSON.stringify(post.passed),
       post.id
     );
     this.watches?.set(post.id, post);
@@ -4353,11 +4369,7 @@ export class Mundo {
         round(((next[0] - x) / lasts) * 60_000, 4),
         round(((next[1] - y) / lasts) * 60_000, 4),
         owner?.leader.faction ?? -1,
-        Number(
-          HAULS.has(march.kind) ||
-            march.kind === "fundar" ||
-            march.kind === "veta"
-        ),
+        Number(onWheels(march)),
         owner?.user ?? (march.name || alias(march.owner)),
         // Only from a mangrullo can they be counted.
         sees(lookouts, x, y)
@@ -6472,12 +6484,20 @@ export class Mundo {
     return this.gates;
   }
 
+  /** Whether there is a guard to see a march of somebody else go by. */
+  private watched(march: March, { owner, rules, troops }: Post) {
+    return (
+      Boolean(rules && sum(troops) && march.owner) && owner !== march.owner
+    );
+  }
+
   /** What an outpost asks from a march, 0 if nothing. */
   private asked(march: March, { id, owner, rules, troops }: Post) {
     const { paid, side, tolls } = march.trip;
     if (
       !(rules && sum(troops)) ||
       owner === march.owner ||
+      FREE.has(march.kind) ||
       side === undefined ||
       paid?.includes(id)
     ) {
@@ -6494,12 +6514,48 @@ export class Mundo {
     return fee > 0 && (enough || isEmpty) ? 0 : fee;
   }
 
-  /** Finds out which outpost a march gets to next. Those who go back home, the
-   * chasquis and those who left before there were roads are never stopped. */
+  /** Why an outpost asks nothing from a march. */
+  private excuse(march: March, { id, rules }: Post): Excuse {
+    const { paid, side } = march.trip;
+    if (FREE.has(march.kind)) {
+      return "vuelve";
+    }
+    if (outsider(march.owner)) {
+      return "fuera";
+    }
+    if (paid?.includes(id)) {
+      return "pagado";
+    }
+    const trade = laden(march);
+    const fee =
+      rules && side !== undefined ? feeFor(rules, march.owner, side) : [0, 0];
+    if (!fee[Number(!trade)]) {
+      return "reglas";
+    }
+    return trade && !(sum(march.loot) + priceOf(march.trip)) ? "vacia" : "dos";
+  }
+
+  /** The guard writes down somebody who goes by. */
+  private jot(march: March, post: Post, more: Omit<Passer, "by" | "cart">) {
+    march.trip.noted = [...(march.trip.noted ?? []), post.id];
+    const cart = onWheels(march) || undefined;
+    const passed = noted(post.passed, { by: march.owner, cart, ...more });
+    if (passed !== post.passed) {
+      post.passed = passed;
+      this.sql.exec(
+        "UPDATE post SET passed=? WHERE id=?",
+        JSON.stringify(passed),
+        post.id
+      );
+    }
+  }
+
+  /** Finds out which outpost a march gets to next, either to pay or only to be
+   * written down. Those who left before there were roads are never stopped. */
   private plot(march: March) {
     this.gates?.delete(march.id);
-    const { route } = march.trip;
-    if (!route || FREE.has(march.kind)) {
+    const { noted: known, route } = march.trip;
+    if (!route) {
       return;
     }
     for (const post of this.outposts()) {
@@ -6515,7 +6571,8 @@ export class Mundo {
         t > (post.rules?.since ?? 0) &&
         t < march.arrive &&
         !(before && before.t <= t) &&
-        this.asked(march, post)
+        (this.asked(march, post) ||
+          (this.watched(march, post) && !known?.includes(post.id)))
       ) {
         this.gates?.set(march.id, { post: post.id, t });
       }
@@ -6556,13 +6613,28 @@ export class Mundo {
     const post = stop && this.posts().get(stop.post);
     const player = march && this.player(march.owner);
     this.gates?.delete(id);
-    if (!(march && post && player)) {
+    if (!(march && post)) {
       return;
     }
     const fee = this.asked(march, post);
+    if (!fee && this.watched(march, post)) {
+      // They go by as if nobody were there: it only stays in the list.
+      this.jot(march, post, { why: this.excuse(march, post) });
+      this.sql.exec(
+        "UPDATE march SET trip=? WHERE id=?",
+        JSON.stringify(march.trip),
+        march.id
+      );
+      this.track(march.id);
+      return;
+    }
+    if (!player) {
+      return;
+    }
     const foe = this.player(post.owner);
     if (!fee || player.shield > now) {
       // Nobody charges those who have just arrived in the country.
+      this.jot(march, post, { why: "nuevo" });
       this.wave(march, post);
       return;
     }
@@ -6593,6 +6665,18 @@ export class Mundo {
       march.id
     );
     this.track(march.id);
+  }
+
+  /** No outpost remembers somebody who left the game. */
+  private strike(id: string) {
+    for (const post of this.outposts()) {
+      const passed = post.passed.filter(({ by }) => by !== id);
+      if (post.rules?.named[id] || passed.length < post.passed.length) {
+        const { [id]: _, ...named } = post.rules?.named ?? {};
+        const rules = post.rules && { ...post.rules, named };
+        this.storePost({ ...post, passed, rules });
+      }
+    }
   }
 
   /** Tells what was paid, once they get somewhere. */
@@ -6640,6 +6724,7 @@ export class Mundo {
       this.store(town);
     }
     const user = this.player(post.owner)?.user ?? "";
+    this.jot(march, post, laden(march) ? { loot } : {});
     this.storePost({ ...post, chest: add(post.chest, loot) });
     this.wave(march, post, {
       tolls: [...(march.trip.tolls ?? []), { loot, place: post.name, user }],
@@ -10755,12 +10840,7 @@ export class Mundo {
     for (const post of this.postsOf(id)) {
       this.dropPost(post, now);
     }
-    for (const post of this.outposts()) {
-      if (post.rules?.named[id]) {
-        const { [id]: _, ...named } = post.rules.named;
-        this.storePost({ ...post, rules: { ...post.rules, named } });
-      }
-    }
+    this.strike(id);
     this.sql.exec("DELETE FROM known WHERE owner=?", id);
     this.minds.delete(id);
     this.oblivion(user);
@@ -11255,6 +11335,14 @@ export class Mundo {
     }
     const toll = post.rules && {
       chest: post.chest,
+      // Whoever is no longer in the game has no name to show.
+      pasaron: post.passed.flatMap(({ by, cart, loot, why }) => {
+        if (!by) {
+          return [{ why }];
+        }
+        const user = outsider(by) ? alias(by) : this.player(by)?.user;
+        return user ? [{ cart, loot, user, why }] : [];
+      }),
       rules: {
         faccion: post.rules.friends,
         resto: post.rules.rest,
