@@ -24,3 +24,7 @@ Al proponer un cambio en este repositorio aceptás que tu código se publique ba
 Quien aporta arte conserva su autoría. Al proponerlo en este repositorio, le da a Ata Herrera un permiso gratuito, permanente, mundial y no exclusivo para usarlo, modificarlo, publicarlo y sublicenciarlo como parte de Caudillos y de su difusión. También declara que lo hizo o que tiene derecho a aportarlo, e indica de dónde sale todo material ajeno. Para el resto del mundo rigen las mismas condiciones que para el arte de Caudillos.
 
 Antes de integrar el primer aporte de cada persona le pedimos que lo acepte por escrito en su propuesta, y que diga cómo quiere figurar en los créditos, que van en este archivo.
+
+### Créditos
+
+- **Tute** ([Tutefaith](https://github.com/Tutefaith)): el aserradero y la mina que crecen en cada nivel, y los movimientos del pico, el hacha y la sierra.

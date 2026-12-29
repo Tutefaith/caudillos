@@ -8,6 +8,19 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-60",
+    title: "El aserradero y la mina crecen",
+    items: [
+      {
+        title: "Algo nuevo en cada nivel",
+        text: "El aserradero empieza con dos hombres y una sierra, y termina con galpón, dos sierras y tablones para cargar. La mina pasa de un pozo abierto a un cerro con vías, horno y torre. En la mina y la cantera los peones ahora pican con pico, y los hacheros usan hacha. Es solo cómo se ve: dan lo mismo que antes. Lo hizo Tute, un jugador. ¡Gracias!",
+        video: AT + "2026-12-29-60-obras.mp4",
+        poster: AT + "2026-12-29-60-obras.jpg",
+        alt: "El mismo aserradero y la misma mina en los niveles 1, 3, 5, 7, 8 y 10. Arriba, los aserradores con su sierra, y después el galpón de tejas. Abajo, el pozo de la mina, que termina en un cerro con portal de piedra, horno y torre.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-59",
     title: "Si el chasqui vuelve, la orden también",
     items: [
