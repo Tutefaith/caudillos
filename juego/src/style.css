@@ -2716,6 +2716,13 @@ kbd {
 .alarm.event.roots.empty {
   background: #54301c;
 }
+.expedition .step span {
+  flex: 1;
+  max-width: none;
+}
+.expedition .step b {
+  white-space: nowrap;
+}
 .roots .growth {
   display: block;
   height: 8px;

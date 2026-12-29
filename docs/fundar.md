@@ -9,12 +9,12 @@ Una sola ciudad bien llevada tiene que alcanzar para jugar. Fundar otra es una d
 3. Si no hay comida, la gente se vuelve de a poco al pueblo del que salió. Nadie muere, siempre quedan 20 y el pueblo no se borra. Se avisa una vez, cuando empieza.
 4. Con raíces ya no necesita nada especial, y rinde una parte de lo que rinden las mismas obras en el primer pueblo. Es para siempre: el caudillo no está ahí.
 
-| Pueblo          | Se van | Alimento, madera, oro, piedra y cueros | Echa raíces en | Alimento por hora, aparte de su gente | Después rinde | Sin gente nueva en el que dejan |
-| --------------- | ------ | -------------------------------------- | -------------- | ------------------------------------- | ------------- | ------------------------------- |
-| Segundo         | 60     | 5.000, 5.000, 3.000, 4.000 y 500       | 6 días         | 80                                    | 40 %          | 2 días                          |
-| Tercero         | 84     | 1,8 veces más                          | 9 días         | 140                                   | 30 %          | 3 días                          |
-| Cuarto          | 108    | 1,8 veces más                          | 12 días        | 220                                   | 25 %          | 4 días                          |
-| Quinto en más   | 132    | 1,8 veces más, hasta 36.000            | 15 días        | 320                                   | 20 %          | 5 días                          |
+| Pueblo        | Se van | Alimento, madera, oro, piedra y cueros | Echa raíces en | Alimento por hora, aparte de su gente | Después rinde | Sin gente nueva en el que dejan |
+| ------------- | ------ | -------------------------------------- | -------------- | ------------------------------------- | ------------- | ------------------------------- |
+| Segundo       | 60     | 5.000, 5.000, 3.000, 4.000 y 500       | 6 días         | 80                                    | 40 %          | 2 días                          |
+| Tercero       | 84     | 1,8 veces más                          | 9 días         | 140                                   | 30 %          | 3 días                          |
+| Cuarto        | 108    | 1,8 veces más                          | 12 días        | 220                                   | 25 %          | 4 días                          |
+| Quinto en más | 132    | 1,8 veces más, hasta 36.000            | 15 días        | 320                                   | 20 %          | 5 días                          |
 
 El primer día rinde el 15 %. En el mundo x2 los tiempos son la mitad y por hora se come el doble.
 
