@@ -192,3 +192,74 @@ test("Las afueras no cambian en nada una batalla", () => {
     assert.deepEqual([...a.w], [...b.w], `mapa ${map}`);
   }
 });
+
+test("Cada nivel del aserradero se ve distinto, en cualquier lugar", () => {
+  const lots = new Array(LOTS).fill(1),
+    camp = FIELDS.filter((n) => workOf(n, lots) === 2);
+  assert(camp.length > 10);
+  for (const map of [0, 1, 2, 3])
+    for (const n of camp) {
+      const all = Array.from({ length: 10 }, (_, i) => {
+        const only = everywhere(0).map((_, k) => (k === n ? i + 1 : 0)),
+          { saws, agents } = life(map, only, { lots });
+        for (const { high, men } of saws) {
+          assert.deepEqual(
+            men.map((a) => a.saw),
+            high ? ["above", "below"] : ["saw", "saw"],
+          );
+          assert(men.every((a) => agents.includes(a)));
+        }
+        const things = pieces(map, only, lots)
+          .filter((p) => p.wild === null)
+          .map((p) => [p.name, p.scale]);
+        return { saws: saws.map((s) => s.high).join(), things };
+      });
+      const looks = new Set(all.map((l) => JSON.stringify(l)));
+      assert.equal(looks.size, 10, `obra ${n}, mapa ${map}`);
+      // On the ground first, then high, and in the end two of them.
+      assert.deepEqual(
+        all.map((l) => l.saws),
+        [
+          ...new Array(3).fill("false"),
+          ...new Array(4).fill("true"),
+          ...new Array(3).fill("true,true"),
+        ],
+      );
+    }
+});
+test("Sin figuras, la sierra se dibuja con su gente y nadie sale dos veces", () => {
+  const place = life(1, everywhere(8), { lots: new Array(LOTS).fill(1) });
+  const count = (body) => {
+    let sprites = 0;
+    const men = new Map();
+    place.show(
+      () => sprites++,
+      () => {},
+      () => {},
+      (a) => {
+        if (a.saw) men.set(a, (men.get(a) ?? 0) + 1);
+        return body;
+      },
+    );
+    assert.equal(men.size, place.saws.length * 2);
+    assert([...men.values()].every((n) => n === 1));
+    return sprites;
+  };
+  const others = place.agents.filter((a) => !a.saw && !a.inside).length;
+  // One picture for each saw, against the log and its blade.
+  assert.equal(count(null) - others, count(true) - place.saws.length);
+});
+test("Cada oficio con su herramienta: hacha, pico o azada", () => {
+  const lots = new Array(LOTS).fill(1),
+    tools = { 1: undefined, 2: "chop", 3: "pick", 4: "pick" };
+  for (const kind of [1, 2, 3, 4]) {
+    const n = FIELDS.find((f) => workOf(f, lots) === kind),
+      only = everywhere(0).map((_, k) => (k === n ? 4 : 0)),
+      hands = life(1, only, { lots }).agents.filter(
+        (a) => a.kind === "peon" && a.go === "work",
+      );
+    assert(hands.length);
+    assert.equal(hands[0].tool, tools[kind], `obra ${kind}`);
+    if (kind === 2) assert(hands.every((a) => a.tool === "chop"));
+  }
+});

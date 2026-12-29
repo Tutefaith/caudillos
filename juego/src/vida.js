@@ -17,6 +17,7 @@ import {
   MOAT,
   paths,
   PEN,
+  sawsOf,
   pieces,
   PLACED,
   SITES,
@@ -116,6 +117,12 @@ const MULE = [
 /** Size of people, animals and carts next to the buildings: a grown person
  * goes through a door. They cover less ground too, but not by as much. */
 export const BODY = 0.6;
+// The high saw: where its log points, how high it is to stand on, and how far
+// back on the ground something at a height is seen.
+const ALONG = [0.969, 0.247],
+  LOG = 1.27,
+  RISE = 41 / 38,
+  STROKE = 1.6;
 const GAIT = 0.74;
 // What each kind of work sounds like, and where its carts load.
 const NOISE = { 1: "campo", 2: "sierra", 3: "pico", 4: "cincel", 10: "campo" };
@@ -128,6 +135,11 @@ const LOADING = {
 };
 // The ore mill is smaller than its picture, like everything in the country.
 const MILL = 0.75;
+// What flies off the rock of a mine and of a quarry.
+const ORE = [0.78, 0.6, 0.38],
+  STONE = [0.74, 0.72, 0.68],
+  WOOD = [0.8, 0.62, 0.38],
+  SAWDUST = [0.86, 0.68, 0.42];
 
 // Open country beyond the houses, for the animals that lose their place.
 const MEADOWS = COMMONS.map(([x, z]) => [x, z]);
@@ -707,8 +719,10 @@ export class Life {
       );
     }
   }
-  /** Somebody who works at (u, v) facing (tu, tv), both from the centre. */
-  crew(n, u, v, tu, tv, extra) {
+  /** Somebody who works at (u, v) facing (tu, tv), both from the centre. With
+   * a colour of `rock` in front, it comes off in chips under the pick, or under
+   * the axe when it is a tree. */
+  crew(n, u, v, tu, tv, extra, rock) {
     const [x, z] = beside(n, u, v),
       [a, b] = beside(n, tu, tv);
     // The first of each work is always there.
@@ -719,6 +733,8 @@ export class Life {
         angle: Math.atan2(a - x, b - z),
         state: "act",
         rate: 0.8 + this.rand() * 0.25,
+        rock,
+        tool: rock && (rock === WOOD ? "chop" : "pick"),
       });
   }
   farm(n, level) {
@@ -748,17 +764,43 @@ export class Life {
       });
   }
   wood(n, level) {
-    this.saws.push(beside(n, 0, 0.2));
-    if (level > 7) this.saws.push(beside(n, -0.3, 3.1));
-    this.crew(n, -3, -2.6, -3.6, -3);
-    if (level > 3) this.crew(n, 2, -3.3, 1.4, -3.7, true);
-    if (level > 6) this.crew(n, -0.7, -3.4, -1.2, -3.9, true);
+    for (const { at, high } of sawsOf(n, level)) this.saw(at, high);
+    this.crew(n, -3, -2.6, -3.6, -3, false, WOOD);
+    if (level > 3) this.crew(n, 3.1, -2.1, 3.7, -2.6, true, WOOD);
+    if (level > 6) this.crew(n, -1.9, -3.4, -1.2, -3.9, true, WOOD);
+  }
+  /** Two men and a blade: face to face over a log on the ground, or one on top
+   * of a high log and the other under it. */
+  saw([x, z], high) {
+    const man = (saw, dx, dz, angle, more) =>
+      this.add("peon", [x + dx, z + dz], {
+        ...{ go: "hold", state: "act", saw, angle, ...more },
+      });
+    const [ux, uz] = ALONG,
+      way = Math.atan2(ux, uz);
+    this.saws.push({
+      ...{ x, z, high },
+      men: high
+        ? [
+            man("above", ux * -0.37, uz * -0.37, way, {
+              ...{ y: LOG, depth: z + 0.03 },
+            }),
+            man("below", ux * -0.37, uz * -0.37, way, {
+              ...{ depth: z - 0.03, rock: SAWDUST },
+            }),
+          ]
+        : [
+            man("saw", -0.71, 0.13, Math.PI / 2, { rock: SAWDUST }),
+            man("saw", 0.71, 0.13, -Math.PI / 2, { late: 0.5 }),
+          ],
+    });
   }
   mine(n, level) {
-    this.crew(n, -1.5, -0.4, -1.6, -1.6);
-    if (level > 1) this.crew(n, 1.5, -0.6, 1.4, -1.6, true);
+    // Close to the rock and half sideways, so that the pick is seen to land.
+    this.crew(n, -1.2, -0.75, -2, -1.4, false, ORE);
+    if (level > 1) this.crew(n, 1.95, -0.6, 1.1, -1.1, true, ORE);
     if (level > 5) this.crew(n, -1.6, 0.8, -2.2, 1, true);
-    if (level > 7) this.crew(n, 2.9, -1.4, 2.8, -2.4, true);
+    if (level > 7) this.crew(n, 3.0, -1.45, 2.2, -1.95, true, ORE);
     const mill = millOf(n, level);
     if (mill) {
       const [x, z] = mill;
@@ -781,10 +823,10 @@ export class Life {
       });
   }
   quarry(n, level) {
-    this.crew(n, -0.9, 0, -0.9, -1.2);
-    if (level > 1) this.crew(n, 0.3, 0.1, 0.3, -1.2, true);
+    this.crew(n, -0.75, -0.95, -1.5, -1.6, false, STONE);
+    if (level > 1) this.crew(n, 0.1, -0.9, 0.85, -1.5, true, STONE);
     if (level > 4) this.crew(n, -1.4, 1.6, -2.1, 1.4, true);
-    if (level > 6) this.crew(n, -3.2, -1.8, -3.3, -2.7, true);
+    if (level > 6) this.crew(n, -2.95, -1.85, -3.75, -2.35, true, STONE);
     if (!this.few || n % 2)
       this.add("peon", beside(n, -0.8, 0.9), {
         go: "carry",
@@ -918,6 +960,12 @@ export class Life {
         (b) => b.kind === a.kind && b.go === a.go && b.child === a.child,
       );
       if (n < 0) continue;
+      // A better saw has its men somewhere else.
+      if (a.saw) {
+        const { team, coat } = left.splice(n, 1)[0];
+        Object.assign(a, { team, coat });
+        continue;
+      }
       const { x, z, angle, step, team, coat, inside, wait } = left.splice(
         n,
         1,
@@ -1153,6 +1201,8 @@ export class Life {
   work(a, dt) {
     a.step = (a.step + dt * a.rate) % 1;
   }
+  /** Those at a saw only keep its time, see show. */
+  hold() {}
   drill(a, dt) {
     // Fourteen seconds at rest, then across the yard and back.
     const t = (this.clock * 0.6) % 26,
@@ -1313,15 +1363,31 @@ export class Life {
           );
       }
     }
-    for (const [n, [x, z]] of this.saws.entries())
-      put(
-        extra.pueblo["sierra" + (Math.floor(this.clock * 7 + n * 2) % 6)],
-        x,
-        z,
-        0.66, // two men are part of the picture
-        z,
-        CLOTH[(n + 1) % CLOTH.length],
-      );
+    for (const [n, { x, z, high, men }] of this.saws.entries()) {
+      const beat = this.clock / STROKE + n * 0.37,
+        pull = Math.cos(beat * Math.PI * 2) * 0.14;
+      for (const a of men) a.beat = (beat + (a.late ?? 0)) % 1;
+      if (!men.map(body).every(Boolean)) {
+        const f = Math.floor(this.clock * 7 + n * 2) % 6;
+        // Without figures, two men are part of the picture.
+        const cloth = CLOTH[(n + 1) % CLOTH.length];
+        put(extra.pueblo["sierra" + f], x, z, 0.66, z, cloth);
+      } else if (high) {
+        const [ux, uz] = ALONG,
+          up = (1.25 + pull) * RISE;
+        put(extra.pueblo.caballete, x, z, 0.66, z);
+        put(
+          extra.pueblo.hoja,
+          ...[x - ux * 0.185, z - uz * 0.185 - up, 0.66, z - 0.02],
+        );
+      } else {
+        put(extra.pueblo.burro, x, z, 0.66, z);
+        put(
+          extra.pueblo.trozadora,
+          ...[x + pull, z + 0.13 - 0.475 * RISE, 0.66, z + 0.14],
+        );
+      }
+    }
     for (const { mill, turn } of this.mills) {
       const [x, z] = mill,
         [sx, sz] = [Math.cos(turn), Math.sin(turn)];
@@ -1343,7 +1409,7 @@ export class Life {
       );
     }
     for (const a of this.agents)
-      if (!a.inside && !body(a))
+      if (!a.saw && !a.inside && !body(a))
         put(this.frame(a), a.x, a.z, a.scale, a.z, a.team, a.coat);
   }
 }

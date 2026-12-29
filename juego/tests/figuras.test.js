@@ -7,6 +7,7 @@ import {
   Actor,
   HIT,
   SHOT,
+  chips,
   clipFor,
   direct,
   foresee,
@@ -90,7 +91,17 @@ test("Los ciclos cierran y la mezcla no encoge los huesos", () => {
     s.pose(layers, out, 0);
     return out;
   };
-  for (const name of ["idle", "walk", "run", "work"]) {
+  for (const name of [
+    "idle",
+    "walk",
+    "run",
+    "work",
+    "pick",
+    "chop",
+    "saw",
+    "above",
+    "below",
+  ]) {
     const clip = s.clips[name],
       a = pose([{ clip, t: 0, loop: true, w: 1 }]),
       b = pose([{ clip, t: clip.duration * 0.99999, loop: true, w: 1 }]);
@@ -243,6 +254,39 @@ test("Sin un ciclo se usa el más parecido, y nunca falla", () => {
       assert(a.top.clip.frames > 1);
     }
   }
+});
+test("El pico y el hacha sacan esquirlas una vez por golpe, y la azada ninguna", () => {
+  for (const [tool, blows] of [
+    ["pick", 5],
+    ["chop", 5],
+    [undefined, 0],
+  ]) {
+    const a = cast("peon", 0.3),
+      dt = 1 / 50;
+    let n = 0;
+    direct(a, { ...calm, work: true, tool });
+    const seconds = 5 * a.clips.pick.duration;
+    for (let t = 0; t < seconds - dt / 2; t += dt) {
+      direct(a, { ...calm, work: true, tool });
+      a.tick(dt, 0);
+      n += chips(a);
+    }
+    assert(Math.abs(n - blows) <= (tool ? 1 : 0), `${n} golpes`);
+  }
+});
+test("Los dos de una sierra llevan el mismo tiempo", () => {
+  const [a, b] = [cast("peon", 0.2), cast("peon", 0.8)];
+  for (let n = 0; n < 200; n++) {
+    const beat = (n / 97) % 1;
+    direct(a, { ...calm, work: true, saw: "above", beat });
+    direct(b, { ...calm, work: true, saw: "below", beat });
+    for (const man of [a, b]) {
+      man.tick(1 / 60, 0);
+      near(man.top.t / man.top.clip.duration, beat);
+    }
+  }
+  assert.equal(a.playing, "above");
+  assert.equal(b.playing, "below");
 });
 test("El mismo tipo de figura no se mueve al unísono", () => {
   const all = [0.11, 0.37, 0.52, 0.93].map((n) => cast("lancero", n));

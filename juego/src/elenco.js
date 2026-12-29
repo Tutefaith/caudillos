@@ -1,5 +1,5 @@
 // Which figure plays each part, and what it is told about what goes on.
-import { foresee, glide } from "./actuar.js";
+import { chips, foresee, glide } from "./actuar.js";
 
 const TROOP = [
   null,
@@ -215,9 +215,10 @@ export function neighbour(figures, a, dt) {
               : null;
   if (!who) return null;
   const o = (a.eye ??= { seed: a.seed, angle: a.angle });
+  o.y = a.y ?? 0;
   glide(o, a.x, a.z, dt, a.angle, a.state === "walk", NIMBLE[kind] ?? 11);
   const troop = kind === "lancero" || kind === "fusilero" || kind === "jinete";
-  return figures.add(
+  const item = figures.add(
     o,
     {
       ...who,
@@ -231,7 +232,12 @@ export function neighbour(figures, a, dt) {
       moved: o.moved,
       pace: o.pace,
       work: a.state === "act",
+      tool: a.tool,
+      saw: a.saw,
+      beat: a.beat,
       rest: { pasta: "graze", echada: "lie" }[a.state],
     },
   );
+  a.chips = !!(item && a.rock && chips(o.body.rider));
+  return item;
 }

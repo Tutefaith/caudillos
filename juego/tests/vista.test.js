@@ -74,6 +74,10 @@ test("Hay vista previa solo donde algo se ve distinto", () => {
   const mine = FIELDS.find((n) => workOf(n) === 3);
   assert(steady(mine, 3));
   assert.equal(steady(mine, 4), null);
+  // A sawmill has something new in every level.
+  const wood = FIELDS.find((n) => workOf(n) === 2);
+  for (let level = 1; level <= 10; level++)
+    assert(steady(wood, level), `aserradero ${level}`);
 });
 test("En un lugar vacío siempre hay algo para mostrar, y la cámara lo encuadra", () => {
   for (const [site, p] of PLACES.entries()) {

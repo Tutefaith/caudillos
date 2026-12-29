@@ -116,6 +116,46 @@ def peon():
         up = dict(b, hips=(-.03, -.03, -.05), turn=(-24, 0, 0), spine=(-14, -8, -4), head=(8, 10, 0), grip=(-.16, 1.5, .1), aim=(188, 62), clavR=(14, 4), clavL=(12, 8)); mid = dict(b, hips=(-.01, -.06, .02), turn=(-18, 8, 0), spine=(-4, 16, 0), head=(4, 14, 0), grip=(-.12, 1.32, .42), aim=(4, 38)); hit = dict(b, hips=(.02, -.13, .02), turn=(-10, 20, 0), spine=(4, 30, 0), head=(4, 26, 0), grip=(-.07, .72, .56), aim=(2, -52), clavR=(-2, 12), clavL=(-2, 12), footR=(-.14, -.16, -34, 0, 10)); drag = dict(hit, hips=(.0, -.12, -.04), turn=(-14, 17, 0), spine=(0, 26, 0), grip=(-.1, .75, .4), aim=(2, -49)); lift = dict(b, hips=(-.02, -.07, -.05), turn=(-20, 8, 0), spine=(-6, 13, 0), head=(6, 16, 0), grip=(-.16, 1.05, .36), aim=(6, 8))
         return loop(act(s, cycle([(0, up), (.24, mid), (.42, hit), (.52, dict(hit, grip=(-.07, .71, .545))), (.76, drag), (1.0, lift)], 1.3333)))
     yield 'work', work
+    def pick():
+        # Against a wall of rock: the right hand slides up the handle to lift and down to strike.
+        b = dict(footL=(.13, .22, 10, 0, 0), footR=(-.15, -.2, -40, 0, 0), two=1, along=-.3, clavR=(0, 6), clavL=(0, 6), poleR=(-.8, -.6, -.2), poleL=(.8, -.7, -.1), top=.6, spin=180)
+        up = dict(b, hips=(-.04, -.03, -.08), turn=(-34, -2, 0), spine=(-16, -12, -5), head=(10, 6, 0), grip=(-.2, 1.5, .08), aim=(24, 122), slide=.3, clavR=(14, 4), clavL=(12, 8))
+        high = dict(up, hips=(-.03, -.02, -.05), spine=(-19, -15, -5), grip=(-.19, 1.56, .06), aim=(25, 131))
+        mid = dict(b, hips=(.0, -.05, .03), turn=(-16, 8, 0), spine=(-2, 10, 0), head=(6, 8, 0), grip=(-.13, 1.4, .4), aim=(14, 52), slide=.1)
+        hit = dict(b, hips=(.03, -.11, .07), turn=(-2, 14, 0), spine=(10, 20, 2), head=(4, 14, 0), grip=(-.05, .98, .47), aim=(5, -13), clavR=(-2, 14), clavL=(-2, 12), footR=(-.15, -.2, -36, 0, 14))
+        jolt = dict(hit, hips=(.025, -.105, .05), spine=(9, 17, 2), head=(4, 10, 0), grip=(-.055, 1.01, .445), aim=(5, -9))
+        pry = dict(hit, hips=(.01, -.13, -.03), turn=(-8, 10, 0), spine=(4, 16, 0), grip=(-.07, .9, .4), aim=(6, -4), footR=(-.15, -.2, -38, 0, 4))
+        lift = dict(b, hips=(-.03, -.07, -.06), turn=(-22, 4, 0), spine=(-8, 8, -2), head=(8, 10, 0), grip=(-.17, 1.12, .34), aim=(14, 38), slide=.3)
+        return loop(act(s, cycle([(0, up), (.16, high), (.33, mid), (.43, hit), (.5, jolt), (.6, hit), (.86, pry), (1.2, lift)], 1.6)))
+    yield 'pick', pick
+    def chop():
+        # Felling: the axe goes back over the right shoulder and comes across and down, low on the trunk.
+        b = dict(footL=(.17, .2, 22, 0, 0), footR=(-.17, -.14, -42, 0, 0), two=1, along=-.3, clavR=(0, 6), clavL=(0, 6), poleR=(-.8, -.6, -.2), poleL=(.8, -.7, -.1), top=.6, spin=60)
+        up = dict(b, hips=(-.06, -.04, -.05), turn=(-44, 0, 0), spine=(-34, -6, -4), head=(34, 8, 0), grip=(-.3, 1.36, .06), aim=(-118, 48), slide=.3, clavR=(12, 0), clavL=(8, 12))
+        high = dict(up, spine=(-38, -8, -5), head=(38, 8, 0), grip=(-.31, 1.41, .03), aim=(-126, 52))
+        mid = dict(b, hips=(.0, -.07, .02), turn=(-22, 6, 0), spine=(-10, 12, 0), head=(14, 12, 0), grip=(-.2, 1.2, .38), aim=(-62, 22), slide=.1)
+        hit = dict(b, hips=(.03, -.13, .05), turn=(-4, 12, 0), spine=(8, 24, 2), head=(0, 14, 0), grip=(-.06, .86, .47), aim=(-7, -12), clavR=(-2, 14), clavL=(-2, 12), footR=(-.17, -.14, -38, 0, 10))
+        jolt = dict(hit, hips=(.025, -.125, .04), spine=(7, 22, 2), grip=(-.065, .87, .46), aim=(-9, -11))
+        free = dict(hit, hips=(.0, -.12, -.03), turn=(-12, 10, 0), spine=(0, 18, 0), grip=(-.12, .89, .4), aim=(-16, -8))
+        lift = dict(b, hips=(-.04, -.07, -.05), turn=(-28, 4, 0), spine=(-16, 8, -2), head=(20, 10, 0), grip=(-.24, 1.05, .28), aim=(-58, 14), slide=.3)
+        return loop(act(s, cycle([(0, up), (.14, high), (.32, mid), (.43, hit), (.5, jolt), (.72, hit), (.92, free), (1.24, lift)], 1.6)))
+    yield 'chop', chop
+    # Two men and one long saw. The blade is a picture that the game moves, so the hands go up and down, or to and fro, like a pendulum: 23 cm each way.
+    def pull(far, near, n=12):
+        mix = lambda u: {k: tuple(np.array(far[k]) * u + np.array(near[k]) * (1 - u)) if isinstance(far[k], tuple) else far[k] for k in far}
+        g = loop(act(s, cycle([(1.6 * i / n, mix(.5 + .5 * np.cos(2 * np.pi * i / n))) for i in range(n)], 1.6))); g['hide'] = ['arma']; return g
+    def saw():  # face to face, a peg in both hands
+        b = dict(footL=(.13, .2, 10, 0, 0), footR=(-.15, -.2, -40, 0, 0), aim=(0, 88), two=1, along=.13, poleR=(-.8, -.6, -.4), poleL=(.8, -.6, -.4))
+        return pull(dict(b, hips=(.0, -.09, .09), turn=(-6, 12, 0), spine=(4, 24, 0), head=(2, 8, 0), grip=(-.01, .88, .59), clavR=(0, 14), clavL=(0, 14)), dict(b, hips=(.0, -.1, -.1), turn=(-14, 2, 0), spine=(-6, 4, 0), head=(8, 10, 0), grip=(-.01, .88, .13), clavR=(2, -6), clavL=(2, -6)))
+    yield 'saw', saw
+    def above():  # standing on the log
+        b = dict(footL=(.09, .1, 10, 0, 0), footR=(-.09, -.22, -24, 0, 0), aim=(90, 0), two=0., loose=1., poleR=(-.9, -.3, -.3), poleL=(.9, -.3, -.3))
+        return pull(dict(b, hips=(.0, -.03, -.03), turn=(0, 4, 0), spine=(0, 12, 0), head=(0, 22, 0), right=(-.14, 1.035, .3), left=(.14, 1.035, .28), clavR=(6, 4), clavL=(6, 4)), dict(b, hips=(.0, -.15, -.13), turn=(0, 20, 0), spine=(0, 34, 0), head=(0, 34, 0), right=(-.14, .565, .3), left=(.14, .565, .28), clavR=(-4, 8), clavL=(-4, 8)))
+    yield 'above', above
+    def below():  # under it, looking up
+        b = dict(footL=(.12, .18, 10, 0, 0), footR=(-.14, -.2, -34, 0, 0), aim=(90, 0), two=0., loose=1., poleR=(-.9, -.6, .1), poleL=(.9, -.6, .1))
+        return pull(dict(b, hips=(.0, -.02, .02), turn=(0, -2, 0), spine=(0, -4, 0), head=(0, -20, 0), right=(-.14, 1.485, .3), left=(.14, 1.485, .28), clavR=(16, 4), clavL=(16, 4)), dict(b, hips=(.0, -.13, -.04), turn=(0, 6, 0), spine=(0, 12, 0), head=(0, -8, 0), right=(-.14, 1.015, .3), left=(.14, 1.015, .28), clavR=(0, 4), clavL=(0, 4)))
+    yield 'below', below
     def hurt(): r = dict(HOE, hips=(-.03, -.05, -.08), turn=(-14, -6, 5), spine=(-16, -14, 6), head=(-14, -16, 8), grip=(-.33, 1.0, .1), aim=(-30, 78), left=(.3, 1.12, .2), clavL=(8, 4)); return once(play([(0, HOE), (.1, r), (.2, dict(r, hips=(-.02, -.06, -.06), spine=(-8, 10, 4), head=(-6, 12, 4))), (.35, HOE)], .35))
     yield 'hurt', hurt
     yield 'die', lambda: once(fall(HOE, dict(HOE, hips=(-.02, -.06, -.06), turn=(-12, -8, 4), spine=(-10, -14, 4), head=(-10, -18, 6), left=(.24, 1.1, .2), clavL=(6, -6), clavR=(6, -6)), yaw=20), wind=.12, settle=16)
@@ -189,4 +229,6 @@ def mujer(): BASKET = dict(STAND, grip=(-.36, .79, .06), aim=(0, 0), left=(.2, .
 if __name__ == '__main__':
     for n, make in (globals()[NAME]() if not ONLY or '_' not in ONLY[0] else [('die', lambda: raw(ONLY[0], *map(int, ONLY[1:])))]):
         if ONLY and '_' not in ONLY[0] and n not in ONLY: continue
-        c = make(); np.savez(f'{W}/{NAME}.{n}.clip.npz', rot=c['rot'], meta=json.dumps(dict(move=list(c['move']), extras=c['extras'])), **{f'move{k}': v for k, v in c['move'].items()}); print(NAME, n, len(c['rot']), c['extras'], flush=True)
+        c = make()
+        if 'hacha' in s.names: c.setdefault('hide', ['zapapico' if n == 'chop' else 'hacha'])
+        np.savez(f'{W}/{NAME}.{n}.clip.npz', rot=c['rot'], meta=json.dumps(dict(move=list(c['move']), extras=c['extras'], hide=c.get('hide', []))), **{f'move{k}': v for k, v in c['move'].items()}); print(NAME, n, len(c['rot']), c['extras'], flush=True)
