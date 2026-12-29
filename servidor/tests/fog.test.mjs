@@ -665,7 +665,8 @@ test("Only from a mangrullo can an army be counted", async (t) => {
   ];
   const { edit, look, ask } = await open(t, {
     factions: [2, 3],
-    haste: 100,
+    // They must still be on the road at the end, however slow the machine is.
+    haste: 10,
     rows: [town(1, 0, a), town(2, 1, b)],
   });
   const attack = (x, y) => ({
