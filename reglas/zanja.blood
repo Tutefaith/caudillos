@@ -1,0 +1,604 @@
+/// The ditch and the palisade of a settlement. The first levels dig a ditch and
+/// the next ones raise, behind it, a row of stakes side by side, palo a pique.
+/// Both go around the old part of the town and leave three gates, always open,
+/// so nobody is ever shut in or out. They only hinder whoever attacks: he goes
+/// in by a gate, slowly, or opens a breach. Guns are for that, and lancers can
+/// do it by hand. The sources and how it was measured are in docs/zanja.md.
+///
+/// Header slot 28 says that there are works with 80 more: see niebla.blood. In a
+/// battle, slots 18 and 19 of the header, the third and fourth goods of the
+/// defence, hold its first stake and its level. A stretch of stakes is an entity
+/// of kind 17: 15 is half its length and 16 and 17 the way it runs.
+namespace dominios
+
+const STAKES: f64 = 17.0
+/// Level from which there is a palisade besides the ditch.
+const PALISADE: f64 = 4.0
+/// The sides of the ring, as seen from the comandancia of a town of the world:
+/// from x, z to x, z, and in how many stretches of stakes. Those with none are
+/// the gates: to the country, before the enemy and to the east. The back leans
+/// on the edge of the field.
+const SIDES: u64 = 11
+const RING: [f64; 55] = [
+    -17.4,16.9, -17.4,-7.4, 5.0,
+    -17.4,-7.4, -8.77,-12.04, 2.0,
+    -8.77,-12.04, -5.43,-12.68, 0.0,
+    -5.43,-12.68, 2.6,-14.2, 2.0,
+    2.6,-14.2, 4.05,-12.86, 1.0,
+    4.05,-12.86, 6.55,-10.54, 0.0,
+    6.55,-10.54, 8.0,-9.2, 1.0,
+    8.0,-9.2, 8.6,-4.0, 1.0,
+    8.6,-4.0, 8.6,-0.8, 1.0,
+    8.6,-0.8, 8.6,3.2, 0.0,
+    8.6,3.2, 8.6,16.9, 3.0
+]
+const STRETCHES: u64 = 16
+/// Where the ditch begins and ends, from the line of the stakes outwards.
+const BRINK: f64 = 0.6
+const BANK: f64 = 2.1
+/// What is left of the pace of an attacker in a new ditch, on foot, on horseback
+/// and with a gun, and going through a gate. Every level until there are stakes
+/// digs it deeper.
+const SUNK_FOOT: f64 = 0.6
+const SUNK_HORSE: f64 = 0.4
+const SUNK_GUN: f64 = 0.3
+const DEEPER: f64 = 0.06
+const GATEWAY: f64 = 0.7
+const NARROWER: f64 = 0.01
+/// What is left of a blow struck from the bottom of the ditch, and what every
+/// level takes from those struck in a gate, where there is no room.
+const BELOW: f64 = 0.8
+const JAM: f64 = 0.02
+/// Life of a stretch of stakes: at level 0, and for each one.
+const TIMBER: f64 = 260.0
+const TIMBERS: f64 = 60.0
+/// How much of their blows riders and rifles spend on wood, next to a lancer.
+const HOOF: f64 = 0.4
+const LEAD: f64 = 0.15
+/// What is left of the fire of an attack on whoever has stakes before him: at
+/// the first level with them, and what each one more takes away. Those behind
+/// them shoot through the loopholes.
+const COVER: f64 = 0.65
+const THICKER: f64 = 0.03
+/// How near nobody gets to a stake, and how near it closes the way.
+const THICK: f64 = 0.3
+const SHADE: f64 = 0.42
+
+fn dug_in(w: [f64]) -> bool { ground_of(w)/80%2 == 1 && battle(w) }
+fn fenced(w: [f64]) -> bool { dug_in(w) && w[19] >= PALISADE }
+/// Stretches that still stand.
+fn standing(w: [f64]) -> u64 {
+    let n: u64 = 0
+    if !fenced(w) { return 0 }
+    let at = w[18].to_u64()
+    for k in 0..STRETCHES { if w[at+k*24] == STAKES { n += 1 } }
+    n
+}
+/// From the field to the plan of the town, that always defends.
+fn plan_x(x: f64) -> f64 { 13.0-x }
+fn plan_z(z: f64) -> f64 { -14.0-z }
+
+/// How far beyond the line of the stakes a place of the plan is, below zero
+/// within it, and by which side.
+fn beyond(x: f64, z: f64) -> (f64, u64) {
+    let far: f64 = -1000.0
+    let side: u64 = 0
+    for n in 0..SIDES {
+        let i = n*5
+        let dx = RING[i+2]-RING[i]
+        let dz = RING[i+3]-RING[i+1]
+        let d = (dz*(x-RING[i])-dx*(z-RING[i+1]))/hypot(dx,dz)
+        if d > far { far = d; side = n }
+    }
+    (far,side)
+}
+fn within_ring(w: [f64], x: f64, z: f64) -> bool { let (d,_) = beyond(plan_x(x),plan_z(z)); d < 0.0 }
+/// What an attacker finds in a place of the field: 0 nothing, 1 the ditch, 2 the
+/// way through a gate.
+fn footing(x: f64, z: f64) -> u64 {
+    let px = plan_x(x)
+    let pz = plan_z(z)
+    if px < -20.0 || px > 11.2 || pz < -17.4 { return 0 }
+    let (d,_) = beyond(px,pz)
+    if d < -0.8 || d > BANK { return 0 }
+    for n in [2u64,5u64,9u64] {
+        let i = n*5
+        let dx = RING[i+2]-RING[i]
+        let dz = RING[i+3]-RING[i+1]
+        let t = (dx*(px-RING[i])+dz*(pz-RING[i+1]))/(dx*dx+dz*dz)
+        if t > 0.0 && t < 1.0 && std.f64.abs((dz*(px-RING[i])-dx*(pz-RING[i+1]))/hypot(dx,dz)) <= BANK { return 2 }
+    }
+    if d >= BRINK { 1 } else { 0 }
+}
+/// What the works leave of a blow of an attacker. Who defends knows them well.
+fn footed(w: [f64], i: u64) -> f64 {
+    if w[i+1] != 0.0 || !dug_in(w) { return 1.0 }
+    let f = footing(w[i+2],w[i+3])
+    if f == 1 { BELOW } else if f == 2 { 1.0-JAM*std.num.min(TOP,w[19]) } else { 1.0 }
+}
+fn trudge(w: [f64], i: u64) -> f64 {
+    if w[i+1] != 0.0 { return 1.0 }
+    let f = footing(w[i+2],w[i+3])
+    if f == 0 { return 1.0 }
+    if f == 2 { return GATEWAY-NARROWER*std.num.min(TOP,w[19]) }
+    (if w[i] == 4.0 { SUNK_HORSE } else if gun(w,i) { SUNK_GUN } else { SUNK_FOOT })-DEEPER*std.num.min(PALISADE-1.0,w[19])
+}
+
+/// Digs the ditch and raises the stakes that a level gives.
+fn enclose(mut w: [f64], level: f64) {
+    if level <= 0.0 { return }
+    w[19] = level
+    if level < PALISADE { return }
+    let count: u64 = 0
+    for n in 0..SIDES {
+        let i = n*5
+        let parts = RING[i+4]
+        let dx = RING[i+2]-RING[i]
+        let dz = RING[i+3]-RING[i+1]
+        let long = hypot(dx,dz)
+        for k in 0..parts.to_u64() {
+            let t = (k.to_f64()+0.5)/parts
+            let j = spawn(mut w,STAKES,1.0,13.0-RING[i]-dx*t,-14.0-RING[i+1]-dz*t)
+            if j == 0 { return }
+            if count == 0 { w[18] = j.to_f64() }
+            count += 1
+            w[j+4] = (TIMBER+TIMBERS*level)*(if w[20] == 3.0 { 1.35 } else { 1.0 })
+            w[j+5] = w[j+4]
+            w[j+6] = 0.2
+            w[j+15] = long/parts/2.0
+            w[j+16] = 0.0-dx/long
+            w[j+17] = 0.0-dz/long
+        }
+    }
+}
+
+/// Place of a stretch that is nearest to somebody.
+fn nearest(w: [f64], j: u64, x: f64, z: f64) -> (f64, f64) {
+    let t = std.num.clamp((x-w[j+2])*w[j+16]+(z-w[j+3])*w[j+17],0.0-w[j+15],w[j+15])
+    (w[j+2]+w[j+16]*t,w[j+3]+w[j+17]*t)
+}
+fn beside_stakes(w: [f64], j: u64, x: f64, z: f64) -> f64 {
+    let (a,b) = nearest(w,j,x,z)
+    hypot(a-x,b-z)
+}
+/// Where to stand to strike a stretch, on the side where one already is.
+fn foothold(w: [f64], i: u64, j: u64) -> (f64, f64) {
+    let x = w[i+2]
+    let z = w[i+3]
+    let t = std.num.clamp((x-w[j+2])*w[j+16]+(z-w[j+3])*w[j+17],0.35-w[j+15],w[j+15]-0.35)
+    // Outwards is to the left of the way it runs, as seen in the field.
+    let (nx,nz) = outward(w,j)
+    let s: f64 = if within_ring(w,x,z) { -0.72 } else { 0.72 }
+    (w[j+2]+w[j+16]*t+nx*s,w[j+3]+w[j+17]*t+nz*s)
+}
+fn outward(w: [f64], j: u64) -> (f64, f64) { (w[j+17],0.0-w[j+16]) }
+/// Whether stakes that stand come between two places.
+fn walled(w: [f64], x: f64, z: f64, a: f64, b: f64) -> bool {
+    if !fenced(w) { return false }
+    let at = w[18].to_u64()
+    for k in 0..STRETCHES {
+        let j = at+k*24
+        if w[j] == STAKES {
+            let p = (x-w[j+2])*w[j+17]-(z-w[j+3])*w[j+16]
+            let q = (a-w[j+2])*w[j+17]-(b-w[j+3])*w[j+16]
+            if (p > 0.0) != (q > 0.0) {
+                let t = p/(p-q)
+                let along = (x+(a-x)*t-w[j+2])*w[j+16]+(z+(b-z)*t-w[j+3])*w[j+17]
+                if along >= -w[j+15] && along <= w[j+15] { return true }
+            }
+        }
+    }
+    false
+}
+/// Nobody goes through stakes that stand: he slides along them.
+fn fend(mut w: [f64], i: u64, x: f64, z: f64) {
+    let at = w[18].to_u64()
+    for k in 0..STRETCHES {
+        let j = at+k*24
+        if w[j] == STAKES {
+            let nx = w[j+17]
+            let nz = 0.0-w[j+16]
+            let now = (w[i+2]-w[j+2])*nx+(w[i+3]-w[j+3])*nz
+            if now < 3.0 && now > -3.0 {
+                let old = (x-w[j+2])*nx+(z-w[j+3])*nz
+                let along = (w[i+2]-w[j+2])*w[j+16]+(w[i+3]-w[j+3])*w[j+17]
+                if along >= -w[j+15] && along <= w[j+15] {
+                    let s: f64 = if old >= 0.0 { 1.0 } else { -1.0 }
+                    if now*s < THICK {
+                        w[i+2] += nx*(s*THICK-now)
+                        w[i+3] += nz*(s*THICK-now)
+                        let v = w[i+14]*nx+w[i+15]*nz
+                        if v*s < 0.0 { w[i+14] -= nx*v; w[i+15] -= nz*v }
+                    }
+                } else {
+                    // Around the last stake of the stretch.
+                    let end = if along > 0.0 { w[j+15] } else { 0.0-w[j+15] }
+                    let ex = w[i+2]-w[j+2]-w[j+16]*end
+                    let ez = w[i+3]-w[j+3]-w[j+17]*end
+                    let d = hypot(ex,ez)
+                    if d < THICK && d > 0.001 {
+                        w[i+2] += ex*(THICK-d)/d
+                        w[i+3] += ez*(THICK-d)/d
+                    }
+                }
+            }
+        }
+    }
+}
+/// What the stakes leave of a shot of i at j.
+fn cover(w: [f64], i: u64, j: u64) -> f64 {
+    if w[i+1] == 0.0 && w[j] <= 4.0 && walled(w,w[i+2],w[i+3],w[j+2],w[j+3]) { screened(w[19]) } else { 1.0 }
+}
+fn screened(level: f64) -> f64 { COVER-THICKER*(std.num.min(TOP,level)-PALISADE) }
+/// What a blow of a kind of soldier does to wood, next to one of a lancer.
+fn chop(k: f64) -> f64 { if k == 4.0 { HOOF } else if k == 3.0 { LEAD } else { 1.0 } }
+
+/// Which stretch the attack goes for: one already hurt, or the nearest to its
+/// people that can be reached.
+fn weak(w: [f64]) -> u64 {
+    let n: f64 = 0.0
+    let x: f64 = 0.0
+    let z: f64 = 0.0
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if w[i+1] == 0.0 && soldier(w,i) { n += 1.0; x += w[i+2]; z += w[i+3] }
+        i += 24
+    }
+    if n == 0.0 { return 0 }
+    x /= n
+    z /= n
+    let best: u64 = 0
+    let least: f64 = 1000000.0
+    let at = w[18].to_u64()
+    for k in 0..STRETCHES {
+        let j = at+k*24
+        if w[j] == STAKES {
+            let (nx,nz) = outward(w,j)
+            if land(map_of(w),w[j+2]+nx*1.0,w[j+3]+nz*1.0,0.6) && land(map_of(w),w[j+2]+nx*5.0,w[j+3]+nz*5.0,0.3) {
+                let d = hypot(w[j+2]+nx*3.0-x,w[j+3]+nz*3.0-z)+40.0*(w[j+4]/w[j+5]-1.0)
+                if d < least { least = d; best = j }
+            }
+        }
+    }
+    best
+}
+/// Where the nth of those who wait outside stands, that far from a stretch.
+fn gather(w: [f64], j: u64, n: u64, far: f64) -> (f64, f64) {
+    let (nx,nz) = outward(w,j)
+    let a = far+(n/9).to_f64()*0.95
+    let b = ((n%9).to_f64()-4.0)*0.95
+    (w[j+2]+nx*a+w[j+16]*b,w[j+3]+nz*a+w[j+17]*b)
+}
+const HACKERS: u64 = 10
+
+/// Gates, and stretches that fell: middle of the nth, in the field, and which
+/// way is out. Beyond the last one, x is a thousand.
+fn opening(w: [f64], n: u64) -> (f64, f64, f64, f64) {
+    if n < 3 {
+        let i = (if n == 0 { 2u64 } else if n == 1 { 5u64 } else { 9u64 })*5
+        let dx = RING[i+2]-RING[i]
+        let dz = RING[i+3]-RING[i+1]
+        let long = hypot(dx,dz)
+        return (13.0-RING[i]-dx/2.0,-14.0-RING[i+1]-dz/2.0,0.0-dz/long,dx/long)
+    }
+    if fenced(w) && n < 3+STRETCHES {
+        let j = w[18].to_u64()+(n-3)*24
+        if w[j] == 0.0 {
+            let (nx,nz) = outward(w,j)
+            return (w[j+2],w[j+3],nx,nz)
+        }
+    }
+    (1000.0,0.0,0.0,0.0)
+}
+/// Whether a foe is someone to go out for: within the ring, on his way through an
+/// opening or, if there is only a ditch, down in it.
+fn upon(w: [f64], j: u64) -> bool {
+    let (d,_) = beyond(plan_x(w[j+2]),plan_z(w[j+3]))
+    if d < 0.2 { return true }
+    if d > BANK+0.6 { return false }
+    if !fenced(w) { return true }
+    for n in 0..3+STRETCHES {
+        let (x,z,_,_) = opening(w,n)
+        if x < 999.0 && hypot(w[j+2]-x,w[j+3]-z) < 2.0 { return true }
+    }
+    false
+}
+/// Where the nth of the defence waits for a foe who is still outside: rifles by
+/// the stakes in front of him and the rest behind the opening closest to him.
+fn guardpost(w: [f64], i: u64, j: u64, n: u64) -> (f64, f64) {
+    let spread = ((n%7).to_f64()-3.0)*0.8
+    if w[i] == 3.0 || gun(w,i) {
+        let px = plan_x(w[j+2])
+        let pz = plan_z(w[j+3])
+        let (d,side) = beyond(px,pz)
+        let k = side*5
+        let dx = RING[k+2]-RING[k]
+        let dz = RING[k+3]-RING[k+1]
+        let long = hypot(dx,dz)
+        let back = d+0.9+(n/7%2).to_f64()*0.8
+        return (13.0-px+dz/long*back-dx/long*spread,-14.0-pz-dx/long*back-dz/long*spread)
+    }
+    let best: f64 = 1000000.0
+    let bx = LINE_X
+    let bz = LINE_Z
+    for k in 0..3+STRETCHES {
+        let (x,z,nx,nz) = opening(w,k)
+        if x < 999.0 {
+            let d = hypot(w[j+2]-x,w[j+3]-z)
+            if d < best {
+                best = d
+                // To the sides of it, where the stakes cover them.
+                let back = (if w[i] == 4.0 { 5.0 } else { 1.0 })+(n/2%3).to_f64()*0.8
+                let aside = (if n%2 == 0 { 2.3 } else { -2.3 })*(1.0+(n/6%4).to_f64()*0.36)
+                bx = x-nx*back-nz*aside
+                bz = z-nz*back+nx*aside
+            }
+        }
+    }
+    (bx,bz)
+}
+/// The defence of a town with works, once a second. It stays behind them while
+/// it can. Says whether this soldier already has what to do.
+fn man(mut w: [f64], i: u64, j: u64, d: f64, n: u64, sally: bool) -> bool {
+    if j == 0 || sally || w[j] > 4.0 { return false }
+    // The riders wait further back, for the rifles, unless they are reached.
+    if (if w[i] == 4.0 { d < 2.5 } else { upon(w,j) }) { return false }
+    if d > 15.0 { return false }
+    let ranged = w[i] == 3.0 || gun(w,i)
+    if ranged && d < 6.0 { return true }
+    let (x,z) = guardpost(w,i,j,n)
+    if hypot(w[i+2]-x,w[i+3]-z) > 1.4 && (w[i+22] == 0.0 || hypot(w[i+8]-x,w[i+9]-z) > 2.5) && clear(w,x,z) { assail(mut w,i,x,z) }
+    true
+}
+/// Whether those of the defence who fight hand to hand come out: the lancers and
+/// the riders. The first, when they have had enough of the fire or outside there
+/// are hardly any but rifles. The second, once those who stop them are few.
+fn sallies(w: [f64]) -> (bool, bool) {
+    let all: f64 = 0.0
+    let hurt: f64 = 0.0
+    let foes: f64 = 0.0
+    let pikes: f64 = 0.0
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if w[i] == 2.0 || w[i] == 4.0 {
+            if w[i+1] == 0.0 { foes += 1.0; if w[i] == 2.0 { pikes += 1.0 } } else {
+                all += 1.0
+                if w[i+4] < w[i+5] { hurt += 1.0 }
+            }
+        }
+        i += 24
+    }
+    (hurt*2.0 > all || foes*3.0 < all,pikes*3.0 < all)
+}
+
+/// Slot of the setup with the level of the works.
+const ENCLOSED: u64 = 46
+
+/// What the works add to the defence on paper, from thousands of battles between
+/// lieutenants: the first levels little, and more with stakes. Two guns, that
+/// open a breach from afar, leave quiet at 0.
+fn rampart(aux: [f64], quiet: f64) -> f64 {
+    if aux[IDS+13] <= 0.0 { 1.0 } else { 1.0+quiet*bulwark(aux[IDS+ENCLOSED]) }
+}
+fn bulwark(level: f64) -> f64 {
+    let l = std.num.clamp(level,0.0,TOP)
+    if l < PALISADE { 0.02*l } else { 0.1+0.015*(l-PALISADE) }
+}
+
+/// 370: level from which there are stakes; 371: life of a stretch at level a;
+/// 372: a = 0 pace left in the ditch on foot, 1 on horseback, 2 with a gun, 3
+/// through a gate, at level b, and 4 what is left of a blow from below; 373: number b of side a
+/// of the ring: x, z, x, z and its stretches; 374: how many sides; 375: from
+/// where, b = 0, to where, 1, the ditch goes; 376: what is left of the fire at
+/// whoever has stakes before him, at level a; 377: what the works add to the
+/// defence at level a.
+fn moat(op: u32, a: f64, b: f64) -> f64 {
+    if op == 370 { return PALISADE }
+    if op == 371 { return if a < PALISADE { 0.0 } else { TIMBER+TIMBERS*std.num.min(TOP,a) } }
+    if op == 372 {
+        let l = std.num.clamp(b,0.0,TOP)
+        if a == 3.0 { return GATEWAY-NARROWER*l }
+        if a > 3.0 { return BELOW }
+        return (if a == 0.0 { SUNK_FOOT } else if a == 1.0 { SUNK_HORSE } else { SUNK_GUN })-DEEPER*std.num.min(PALISADE-1.0,l)
+    }
+    if op == 373 { return if a >= 0.0 && a < SIDES.to_f64() && b >= 0.0 && b < 5.0 { RING[a.to_u64()*5+b.to_u64()] } else { 0.0 } }
+    if op == 374 { return SIDES.to_f64() }
+    if op == 375 { return if b == 0.0 { BRINK } else { BANK } }
+    if op == 376 { return if a < PALISADE { 1.0 } else { screened(a) } }
+    if op == 377 { return bulwark(a) }
+    0.0
+}
+
+/// Setup of a town of the world with all its buildings and nobody in it.
+priv fn bare(mut aux: [f64], map: f64, level: f64) {
+    for n in 0..60u64 { aux[IDS+n] = 0.0 }
+    aux[IDS] = map
+    aux[IDS+13] = 1.0
+    for n in 0..10u64 { aux[IDS+14+n] = 9.0 }
+    aux[IDS+22] = 0.0
+    aux[IDS+ENCLOSED] = level
+}
+/// The first soldier on a field where no lieutenant commands.
+priv fn lone(mut w: [f64], k: f64, team: f64, x: f64, z: f64) -> u64 {
+    w[15] = 0.0
+    w[27] = 0.0
+    spawn(mut w,k,team,x,z)
+}
+test "The ring closes: only the gates are left between one stretch and the next" {
+    for n in 0..SIDES-1 { assert RING[n*5+2] == RING[n*5+5] && RING[n*5+3] == RING[n*5+6] }
+    let parts: f64 = 0.0
+    let gates: u64 = 0
+    for n in 0..SIDES { parts += RING[n*5+4]; if RING[n*5+4] == 0.0 { gates += 1 } }
+    assert parts == STRETCHES.to_f64() && gates == 3
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    bare(mut aux,1.0,10.0)
+    deploy(mut w,aux)
+    lone(mut w,2.0,0.0,-5.0,5.0)
+    assert standing(w) == STRETCHES
+    // Whoever crosses the line meets stakes, except at a gate.
+    for n in 0..SIDES {
+        let i = n*5
+        for k in 1..10u64 {
+            let t = k.to_f64()/10.0
+            let x = 13.0-RING[i]-(RING[i+2]-RING[i])*t
+            let z = -14.0-RING[i+1]-(RING[i+3]-RING[i+1])*t
+            let long = hypot(RING[i+2]-RING[i],RING[i+3]-RING[i+1])
+            let nx = 0.0-(RING[i+3]-RING[i+1])/long
+            let nz = (RING[i+2]-RING[i])/long
+            assert !within_ring(w,x+nx*0.5,z+nz*0.5) && within_ring(w,x-nx*0.3,z-nz*0.3)
+            assert walled(w,x+nx*0.5,z+nz*0.5,x-nx*0.3,z-nz*0.3) == (RING[i+4] > 0.0)
+        }
+    }
+}
+test "Nobody is shut in or out: on every field they go in and come out" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    for map in 0..4u64 {
+        for k in [2.0f64,4.0f64,CANNON] {
+            for trip in 0..2u64 {
+                // From the camp of the attack to the well of the town, and back.
+                let (ax,az) = if trip == 0 { (-10.0f64,9.0f64) } else { (9.0f64,-5.0f64) }
+                let (bx,bz) = if trip == 0 { (9.0f64,-5.0f64) } else { (-10.0f64,9.0f64) }
+                bare(mut aux,map.to_f64(),10.0)
+                deploy(mut w,aux)
+                let i = lone(mut w,k,0.0,ax,az)
+                spawn(mut w,2.0,1.0,38.0,25.0)
+                aux[IDS] = i.to_f64()
+                issue(mut w,mut aux,0.0,2,1,0,0.0,bx,bz)
+                w[i+4] = 100000.0
+                w[i+12] = 3.0
+                for n in 0..2400u64 { advance(mut w,mut aux,mut g,0.05) }
+                assert w[i] == k
+                assert hypot(w[i+2]-bx,w[i+3]-bz) < 3.0
+                assert standing(w) == STRETCHES
+            }
+        }
+    }
+}
+test "A ditch slows the attacker, the rider most, and not whoever lives there" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    // In the ditch, before the north side of the front.
+    bare(mut aux,1.0,3.0)
+    deploy(mut w,aux)
+    let i = lone(mut w,2.0,0.0,14.2,1.4)
+    let (d,_) = beyond(plan_x(w[i+2]),plan_z(w[i+3]))
+    assert d > BRINK && d < BANK && standing(w) == 0 && dug_in(w)
+    let foot = trudge(w,i)
+    w[i] = 4.0
+    let horse = trudge(w,i)
+    w[i] = CANNON
+    assert horse < foot && trudge(w,i) < foot && foot < 0.6
+    assert footed(w,i) < 1.0
+    w[i] = 4.0
+    w[i+1] = 1.0
+    assert trudge(w,i) == 1.0 && footed(w,i) == 1.0
+    // Each level digs it deeper.
+    w[i+1] = 0.0
+    w[19] = 1.0
+    assert trudge(w,i) > horse
+    // Without works nobody is slowed there.
+    bare(mut aux,1.0,0.0)
+    deploy(mut w,aux)
+    i = lone(mut w,4.0,0.0,14.2,1.4)
+    assert !dug_in(w) && !fenced(w)
+}
+test "The defence starts behind its works, and there is room for everybody" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for map in 0..4u64 {
+        for level in [1.0f64,10.0f64] {
+            bare(mut aux,map.to_f64(),level)
+            deploy(mut w,aux)
+            lone(mut w,2.0,0.0,-5.0,5.0)
+            aux[IDS+4] = 40.0
+            aux[IDS+5] = 40.0
+            aux[IDS+6] = 20.0
+            aux[IDS+10] = 40.0
+            aux[IDS+11] = 40.0
+            aux[IDS+12] = 20.0
+            aux[IDS] = map.to_f64()
+            deploy(mut w,aux)
+            let inside: u64 = 0
+            let outside: u64 = 0
+            let i: u64 = 32
+            while i < w[0].to_u64() {
+                if soldier(w,i) {
+                    if within_ring(w,w[i+2],w[i+3]) { inside += 1; assert w[i+1] == 1.0 } else { outside += 1; assert w[i+1] == 0.0 }
+                }
+                i += 24
+            }
+            assert inside == 100 && outside == 100
+            assert standing(w) == (if level >= PALISADE { STRETCHES } else { 0u64 })
+        }
+    }
+}
+test "Lancers open a breach by hand, a gun sooner and from afar, and then there is a way" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    let took = [0.0f64,0.0f64,0.0f64]
+    for way in 0..3u64 {
+        let k: f64 = if way == 0 { 2.0 } else if way == 1 { 4.0 } else { CANNON }
+        bare(mut aux,1.0,4.0)
+        deploy(mut w,aux)
+        lone(mut w,k,0.0,-4.0,-9.0)
+        spawn(mut w,2.0,1.0,38.0,25.0)
+        // The one between the gates of the front and of the east.
+        let j = w[18].to_u64()+11*24
+        let many: u64 = if way == 2 { 1 } else { 6 }
+        for n in 1..many { spawn(mut w,k,0.0,-4.0-n.to_f64()*0.8,-9.0) }
+        let i: u64 = 32
+        let n: u64 = 0
+        while i < w[0].to_u64() {
+            if w[i] == k && w[i+1] == 0.0 { aux[IDS+n] = i.to_f64(); n += 1 }
+            i += 24
+        }
+        assert n == many
+        assert issue(mut w,mut aux,0.0,2,n.to_u32(),j.to_u32(),0.0,0.0,0.0) >= 1.0
+        while w[j] == STAKES && w[2] == 0.0 && w[1] < 300.0 { advance(mut w,mut aux,mut g,0.05) }
+        assert w[j] == 0.0
+        took[way] = w[1]
+        assert !walled(w,w[j+2]-1.0,w[j+3],w[j+2]+1.0,w[j+3])
+        assert standing(w) == STRETCHES-1
+    }
+    assert took[0] < took[1] && took[2] < 60.0
+}
+test "Stakes cover from fire those behind them, and more at every level" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    bare(mut aux,1.0,4.0)
+    deploy(mut w,aux)
+    let i = lone(mut w,3.0,0.0,1.6,-9.0)
+    let j = spawn(mut w,2.0,1.0,6.0,-9.0)
+    assert walled(w,w[i+2],w[i+3],w[j+2],w[j+3])
+    let least = cover(w,i,j)
+    assert least < 1.0 && cover(w,j,i) == 1.0
+    w[19] = 10.0
+    assert cover(w,i,j) < least && cover(w,i,j) > 0.3
+}
+test "On paper the works help, without deciding, and two guns undo them" {
+    let aux = Vec.filled<f64>(9600,0.0)
+    assert rampart(aux,1.0) == 1.0
+    aux[IDS+13] = 1.0
+    assert rampart(aux,1.0) == 1.0
+    let last: f64 = 1.0
+    for n in 1..11u64 {
+        aux[IDS+ENCLOSED] = n.to_f64()
+        let v = rampart(aux,1.0)
+        assert v > last && v < 1.25 && rampart(aux,0.0) == 1.0
+        last = v
+    }
+    aux[IDS+4] = 34.0
+    aux[IDS+10] = 30.0
+    aux[IDS+ENCLOSED] = 0.0
+    assert reckon(mut aux,0.5,0.5,0.5) == 1.0
+    aux[IDS+ENCLOSED] = 8.0
+    assert reckon(mut aux,0.5,0.5,0.5) == 0.0
+    aux[IDS+4] = 44.0
+    assert reckon(mut aux,0.5,0.5,0.5) == 1.0
+    assert exists(21.0) && works(ZANJA,1.0,1) == 140.0
+    assert moat(370,0.0,0.0) == PALISADE && moat(371,3.0,0.0) == 0.0 && moat(371,4.0,0.0) == TIMBER+4.0*TIMBERS
+}

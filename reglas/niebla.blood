@@ -1,7 +1,7 @@
 /// Fog of war. Each side sees around its people and buildings, and nobody goes
 /// for whom his side does not see. Old battles have none: header slot 28 says so,
 /// with the map plus one and, on top of that, 10 if there is fog, 20 if there
-/// are hills and 40 if there are woods.
+/// are hills, 40 if there are woods and 80 if a town defends with works.
 ///
 /// The fog a person sees is drawn by the browser. Both of them hold the whole
 /// battle, so a modified one could show it all: that is the price of running the
@@ -42,6 +42,7 @@ fn outlook(w: [f64], i: u64) -> f64 {
     let k = w[i]
     if w[i+11] > 0.0 { return 4.0 }
     if k == 1.0 { return 9.0 }
+    if k == STAKES { return 0.0 }
     if k == 2.0 || k == 3.0 { return 11.0 }
     if k == 4.0 || k == 8.0 { return 16.0 }
     if k == 5.0 { return 15.0 }
@@ -54,12 +55,12 @@ fn located(w: [f64], j: u64) -> bool { !foggy(w) || w[j+1] > 1.0 || w[mark(j)] >
 fn dangerous(k: f64) -> bool { (k > 1.0 && k <= 4.0) || k == 8.0 }
 fn astir(w: [f64], team: f64) -> bool { battle(w) && w[1]-w[MET+team.to_u64()] >= LOST }
 
-/// Everybody knows where a comandancia is.
+/// Everybody knows where a comandancia is, and the stakes around it.
 fn unveil(mut w: [f64]) {
     if !foggy(w) { return }
     let i: u64 = 32
     while i < w[0].to_u64() {
-        if w[i] == 5.0 { w[mark(i)] = 1.0 }
+        if w[i] == 5.0 || w[i] == STAKES { w[mark(i)] = 1.0 }
         i += 24
     }
     look(mut w)
@@ -99,7 +100,7 @@ fn watching(w: [f64], j: u64) -> bool {
     let end = w[0].to_u64()
     let i: u64 = 32
     while i < end {
-        if w[i+1] == foe && w[i] > 0.0 {
+        if w[i+1] == foe && w[i] > 0.0 && w[i] != STAKES {
             let dx = w[i+2]-x
             let dz = w[i+3]-z
             // Nobody sees as far as this in one axis alone.

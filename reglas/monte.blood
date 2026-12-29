@@ -28,12 +28,18 @@ const THICK_GUN: f64 = 0.3
 const CRAMPED: f64 = 0.8
 
 fn wooded(w: [f64]) -> bool { ground_of(w)/40%2 == 1 }
+/// Whoever encloses his town clears the wood that comes near the ditch.
+fn felled(map: f64, n: u64) -> bool { (map == 2.0 && n == 0) || (map == 3.0 && n < 2) }
+priv fn covert(map: f64, x: f64, z: f64) -> bool { thicket(map,x,z,false) }
+fn grove(w: [f64], x: f64, z: f64) -> bool { wooded(w) && thicket(map_of(w),x,z,dug_in(w)) }
 /// Only products: the same in every browser.
-fn covert(map: f64, x: f64, z: f64) -> bool {
+fn thicket(map: f64, x: f64, z: f64, clean: bool) -> bool {
     let n: u64 = map.to_u64()*ROUNDS*3
+    let from = n
     let end = n+ROUNDS*3
     while n < end && end <= 60 {
         let r = sq(WOODS[n+2])
+        if clean && felled(map,(n-from)/3) { n += 3; continue }
         if sq(x-WOODS[n])+sq(z-WOODS[n+1]) < r || sq(x+WOODS[n])+sq(z+WOODS[n+1]) < r { return true }
         n += 3
     }
@@ -42,9 +48,11 @@ fn covert(map: f64, x: f64, z: f64) -> bool {
 /// For the picture: x, z and width of the nth round of trees, or 0 beyond them.
 fn spinney(w: [f64], n: u64, part: u64) -> f64 {
     if !wooded(w) || n >= ROUNDS || part > 2 { return 0.0 }
+    // It keeps its number, with no width.
+    if dug_in(w) && part == 2 && felled(map_of(w),n) { return 0.0001 }
     WOODS[(map_of(w).to_u64()*ROUNDS+n)*3+part]
 }
-fn among(w: [f64], i: u64) -> bool { wooded(w) && covert(map_of(w),w[i+2],w[i+3]) }
+fn among(w: [f64], i: u64) -> bool { grove(w,w[i+2],w[i+3]) }
 /// Whether the trees hide j. Not for a while after he shoots or strikes.
 fn sheltered(w: [f64], j: u64) -> bool { w[j] <= 4.0 && w[j+10] <= 0.0 && among(w,j) }
 fn heavy(w: [f64], i: u64) -> bool { w[i] == 4.0 || gun(w,i) }
@@ -95,7 +103,7 @@ fn ambush(mut w: [f64]) {
 /// Whether he waits among the trees, or goes there to do it, with nobody upon him.
 fn lurking(w: [f64], i: u64) -> bool {
     if w[i] != 3.0 || w[i+7] != 0.0 { return false }
-    if w[i+22] > 0.0 { covert(map_of(w),w[i+8],w[i+9]) } else { among(w,i) }
+    if w[i+22] > 0.0 { grove(w,w[i+8],w[i+9]) } else { among(w,i) }
 }
 
 /// Whether the land of a cell has woods to fight in: where it is all woodland,
