@@ -1,4 +1,5 @@
 import type {
+  D1Database,
   DurableObjectState,
   SqlStorage,
   SqlStorageValue,
@@ -63,6 +64,10 @@ const AID = /^[0-9a-f-]{36}$/;
 const READS = /[\p{L}\p{N}]/u;
 const START = /^\w{2,20}$/;
 const WHO = new Set(["todos", "aliados", "nadie"]);
+/** Calls everybody in the room, only as a whole word. */
+const ALL = /(?<![\p{L}\p{M}\p{N}_@])@(?:todos|all)(?![\p{L}\p{M}\p{N}_])/iu;
+/** Names that nobody can take, since they mean everybody. */
+export const RESERVED = /^(?:todos|all)$/i;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS person (id TEXT PRIMARY KEY, user TEXT NOT NULL COLLATE NOCASE, name TEXT NOT NULL, faction INTEGER NOT NULL);
@@ -93,12 +98,23 @@ const COLUMNS = [
   // The key of a request for help, and the only side that reads it.
   ["message", "aid", "TEXT NOT NULL DEFAULT ''"],
   ["message", "side", "TEXT NOT NULL DEFAULT ''"],
+  // Whether it calls everybody. Kept once here, and whom it reaches is worked
+  // out when they read it.
+  ["message", "calls", "INTEGER NOT NULL DEFAULT 0"],
   ["person", "world", "INTEGER NOT NULL DEFAULT 1"],
   ["person", "mentions", "INTEGER NOT NULL DEFAULT 1"],
   ["person", "letters", "TEXT NOT NULL DEFAULT 'todos'"],
   ["person", "brought", "INTEGER NOT NULL DEFAULT 0"],
   // Whether they were ever in a group or invited to one. The rest are not asked.
   ["person", "teams", "INTEGER NOT NULL DEFAULT 0"],
+  // The last message before they came to the first world, before the room of
+  // their faction opened to them there, or -1 if it did not happen, and before
+  // they last let the world call them.
+  ["person", "since", "INTEGER NOT NULL DEFAULT 0"],
+  ["person", "home", "INTEGER NOT NULL DEFAULT 0"],
+  ["person", "called", "INTEGER NOT NULL DEFAULT 0"],
+  ["side", "since", "INTEGER NOT NULL DEFAULT 0"],
+  ["side", "home", "INTEGER NOT NULL DEFAULT 0"],
   // The name the group had when it was reported.
   ["report", "place", "TEXT NOT NULL DEFAULT ''"],
   // Whether it counts to hide what was said. The staff reads them all.
@@ -107,7 +123,7 @@ const COLUMNS = [
 /** Creates what is missing and keeps everything that was said. */
 export function prepare(sql: Pick<SqlStorage, "exec">) {
   sql.exec(SCHEMA);
-  for (const table of ["message", "person", "report"]) {
+  for (const table of ["message", "person", "report", "side"]) {
     const has = new Set(
       sql
         .exec(`PRAGMA table_info(${table})`)
@@ -123,9 +139,14 @@ export function prepare(sql: Pick<SqlStorage, "exec">) {
   sql.exec(
     "CREATE INDEX IF NOT EXISTS message_thread ON message (thread, id) WHERE thread>0"
   );
+  sql.exec(
+    "CREATE INDEX IF NOT EXISTS message_calls ON message (room, id) WHERE calls=1"
+  );
 }
 
 export interface Guest {
+  /** Whether they may call everybody. */
+  admin?: boolean;
   /** The world they come from and its season, or nothing if it is the first of
    * the first. */
   at?: string;
@@ -140,14 +161,20 @@ export interface Guest {
   user: string;
 }
 interface Person {
+  /** Whether they were an admin when last told. What counts is the database. */
+  admin: boolean;
   /** The world on screen: "" is the first one. */
   at: string;
   /** When their account was made. */
   born: number;
   /** How many friends they brought to the game. */
   brought: number;
+  /** The last message before they last let the world call them. */
+  called: number;
   /** Their side in that world. */
   faction: number;
+  /** The last message before the room of their faction opened to them there. */
+  home: number;
   id: string;
   /** Who may write to them: "todos", "aliados" or "nadie". */
   letters: string;
@@ -156,6 +183,8 @@ interface Person {
   name: string;
   /** Whether they have a town there, which opens the room of their faction. */
   settled: boolean;
+  /** The last message before they came to that world. */
+  since: number;
   /** Whether they were ever in a group or invited to one. */
   teams: number;
   user: string;
@@ -168,6 +197,8 @@ interface Message {
   at: number;
   author: string;
   brought?: number;
+  /** Whether it calls everybody in the room. */
+  calls: number;
   faction: number;
   hidden: number;
   id: number;
@@ -257,6 +288,10 @@ const inside = (room: string, person: Person) =>
   (room === factionRoom(person) && person.settled) ||
   (room.startsWith("d:") && room.slice(2).split(":").includes(person.id));
 
+/** Whether they let others call them in a room. */
+const callable = (room: string, { mentions, world }: Person) =>
+  !isWorld(room) || Boolean(world && mentions);
+
 /** The names written with @, without repeating. */
 export const called = (text: string) => [
   ...new Set(
@@ -274,17 +309,34 @@ const sideIn = (at: string) =>
     : "p.faction";
 const seat = (socket: WebSocket): Person =>
   ({
+    admin: false,
     at: "",
     born: Date.now(),
     brought: 0,
+    called: 0,
+    home: 0,
     letters: "todos",
     mentions: 1,
     settled: false,
+    since: 0,
     teams: 0,
     world: 1,
     ...(socket.deserializeAttachment() as Partial<Person>),
   }) as Person;
+/** The room of a faction opens with the first town, and is another one for who
+ * changes sides. What was said to everybody there before is not for them. */
+const opens = (faction: string, now: string) =>
+  `CASE WHEN ${now}<0 THEN -1 WHEN home<0 OR faction<>${faction} THEN ${now} ELSE home END`;
 const SILENT = "SELECT other FROM mute WHERE person=";
+
+/** Whether they are an admin now. Only the panel says who is. */
+export const isAdmin = async (db: D1Database, id: string) =>
+  Boolean(
+    await db
+      .prepare("SELECT 1 AS yes FROM admin WHERE user_id=?")
+      .bind(id)
+      .first()
+  );
 
 /** Asks the rooms for something from another part of the site. */
 export async function chat<T>(env: Bindings, action: string, body: unknown) {
@@ -301,12 +353,14 @@ export const chatRoom = NAME;
 
 export class Charla {
   private readonly ctx: DurableObjectState;
+  private readonly db: D1Database;
   private readonly sql: SqlStorage;
   // Lives as long as the object is awake, which is longer than it measures.
   private readonly recent = new Map<string, number[]>();
 
-  constructor(ctx: DurableObjectState) {
+  constructor(ctx: DurableObjectState, env: Bindings) {
     this.ctx = ctx;
+    this.db = env.DOMINIOS_DB;
     this.sql = ctx.storage.sql;
     prepare(this.sql);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("p", "p"));
@@ -318,6 +372,7 @@ export class Charla {
     }
     const body = (await request.json()) as {
       act: string;
+      admin: boolean;
       days: number;
       id: string;
       message: number;
@@ -341,6 +396,9 @@ export class Charla {
         return Response.json({});
       case "/olvidar":
         this.forget(body.id);
+        return Response.json({});
+      case "/rol":
+        this.promote(body.id, body.admin === true);
         return Response.json({});
       default:
         return Response.json({}, { status: 404 });
@@ -387,6 +445,7 @@ export class Charla {
 
   private enter(request: Request) {
     const {
+      admin = false,
       at = "",
       born = Date.now(),
       brought = 0,
@@ -399,23 +458,36 @@ export class Charla {
     );
     const name = clean(`${caudillo.first} ${caudillo.last}`);
     const { faction } = caudillo;
-    const [row] = this.rows<Omit<Person, "at" | "born" | "settled">>(
-      `INSERT INTO person (id,user,name,faction,brought) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(id) DO UPDATE SET user=?2, name=?3, brought=?5${at ? "" : ", faction=?4"} RETURNING *`,
+    const last = this.newest();
+    const home = settled ? last : -1;
+    const [row] = this.rows<Omit<Person, "admin" | "at" | "born" | "settled">>(
+      `INSERT INTO person (id,user,name,faction,brought,since,home) VALUES (?1,?2,?3,?4,?5,${at ? "-1,-1" : "?6,?7"}) ON CONFLICT(id) DO UPDATE SET user=?2, name=?3, brought=?5${at ? "" : `, since=CASE WHEN since<0 THEN ?6 ELSE since END, home=${opens("?4", "?7")}, faction=?4`} RETURNING *`,
       id,
       user,
       name,
       faction,
-      brought
+      brought,
+      ...(at ? [] : [last, home])
     );
-    if (at) {
-      this.sql.exec(
-        "INSERT INTO side (person,world,faction) VALUES (?1,?2,?3) ON CONFLICT(person,world) DO UPDATE SET faction=?3",
-        id,
-        at,
-        faction
-      );
-    }
-    const person: Person = { ...row, at, born, faction, settled };
+    const [marks] = at
+      ? this.rows<Pick<Person, "home" | "since">>(
+          `INSERT INTO side (person,world,faction,since,home) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(person,world) DO UPDATE SET home=${opens("?3", "?5")}, faction=?3 RETURNING home, since`,
+          id,
+          at,
+          faction,
+          last,
+          home
+        )
+      : [];
+    const person: Person = {
+      ...row,
+      ...marks,
+      admin,
+      at,
+      born,
+      faction,
+      settled,
+    };
     for (const old of this.ctx.getWebSockets(id)) {
       const before = seat(old);
       const same = before.faction === faction && before.settled === settled;
@@ -452,14 +524,25 @@ export class Charla {
     socket.close(1000);
   }
 
-  webSocketMessage(socket: WebSocket, data: string | ArrayBuffer) {
+  async webSocketMessage(socket: WebSocket, data: string | ArrayBuffer) {
     if (socket.readyState !== 1) {
       return;
     }
-    const person = seat(socket);
     try {
       const told = JSON.parse(String(data).slice(0, 4000)) as Told;
-      this.ctx.storage.transactionSync(() => this.hear(socket, person, told));
+      // Everything else is heard at once, in order.
+      const admin =
+        told.t === "decir" && seat(socket).admin && ALL.test(clean(told.text))
+          ? await this.confirmed(seat(socket).id)
+          : false;
+      // It may have been told to leave meanwhile.
+      if (socket.readyState !== 1) {
+        return;
+      }
+      const person = seat(socket);
+      this.ctx.storage.transactionSync(() =>
+        this.hear(socket, person, told, admin)
+      );
     } catch (cause) {
       if (cause instanceof Refused) {
         this.tell(socket, { t: "aviso", text: cause.message });
@@ -467,6 +550,28 @@ export class Charla {
         throw cause;
       }
     }
+  }
+
+  /** Asked for every call: a page open since before may not know better. */
+  private async confirmed(id: string) {
+    try {
+      return await isAdmin(this.db, id);
+    } catch {
+      return refuse("No se pudo mandar. Probá en unos segundos.");
+    }
+  }
+  /** Tells the open pages of somebody whether they are an admin now. */
+  private promote(id: string, admin: boolean) {
+    for (const tab of this.ctx.getWebSockets(id)) {
+      const there: Person = { ...seat(tab), admin };
+      tab.serializeAttachment(there);
+      this.tell(tab, { settings: this.settings(there), t: "ajustes" });
+    }
+  }
+  private newest() {
+    return this.rows<{ id: number }>(
+      "SELECT COALESCE(MAX(id),0) AS id FROM message"
+    )[0].id;
   }
 
   /** Whether this has happened fewer than so many times in ten seconds. */
@@ -483,7 +588,7 @@ export class Charla {
     return true;
   }
 
-  private hear(socket: WebSocket, person: Person, told: Told) {
+  private hear(socket: WebSocket, person: Person, told: Told, admin: boolean) {
     if (!this.calm(person.id, 60)) {
       return;
     }
@@ -497,7 +602,7 @@ export class Charla {
       case "ajustar":
         return this.adjust(person, told);
       case "decir":
-        return this.say(socket, person, told);
+        return this.say(socket, person, told, admin);
       case "visto":
         return this.mark(person, told);
       case "silenciar":
@@ -507,6 +612,9 @@ export class Charla {
           refuse("No encontramos a esa persona.");
         if (other.id === person.id) {
           return;
+        }
+        if (told.t === "escuchar") {
+          this.unmuted(person.id, other.id);
         }
         this.sql.exec(
           told.t === "silenciar"
@@ -534,6 +642,17 @@ export class Charla {
         return this.gather(socket, person, told);
       default:
     }
+  }
+
+  /** What somebody muted said to everybody meanwhile does not call later. */
+  private unmuted(id: string, other: string) {
+    this.sql.exec(
+      `INSERT INTO seen (person,room,last) SELECT ?1,'@'||?2,MAX(id) FROM message
+       WHERE calls=1 AND author=?2 AND EXISTS (SELECT 1 FROM mute WHERE person=?1 AND other=?2) HAVING COUNT(*)>0
+       ON CONFLICT(person,room) DO UPDATE SET last=excluded.last`,
+      id,
+      other
+    );
   }
 
   private find(user: unknown, at: string) {
@@ -711,14 +830,14 @@ export class Charla {
       return { named: [], shy: [] };
     }
     const all = called(line)
+      .filter((user) => !RESERVED.test(user))
       .slice(0, CALLS)
       .flatMap((user) => this.find(user, person.at) ?? [])
       .filter((p) => p.id !== person.id && within(p));
     if (all.length > NAMES) {
       refuse(`Podés nombrar hasta ${NAMES} personas por mensaje.`);
     }
-    const reached = (p: Person) =>
-      !isWorld(where) || Boolean(p.world && p.mentions);
+    const reached = (p: Person) => callable(where, p);
     const named = all.filter(reached);
     if (named.length) {
       const before = this.rows<{ names: string }>(
@@ -746,7 +865,7 @@ export class Charla {
       : { aid: "", only: "" };
   }
 
-  private say(socket: WebSocket, person: Person, told: Told) {
+  private say(socket: WebSocket, person: Person, told: Told, admin: boolean) {
     const now = Date.now();
     this.silenced(person, now);
     const line = clean(told.text);
@@ -763,14 +882,17 @@ export class Charla {
     const { named, shy } = this.named(person, where, line, now, root);
     const names = named.map((p) => p.user).join(",");
     const { aid, only } = this.carried(person, where, told.aid, root);
+    const crowd = !where.startsWith("d:") && ALL.test(line);
+    const calls = Number(crowd && admin);
     const [{ id }] = this.rows<{ id: number }>(
-      "INSERT INTO message (room,author,text,at,thread,names,aid,side) VALUES (?,?,?,?,?,?,?,?) RETURNING id",
+      "INSERT INTO message (room,author,text,at,thread,names,calls,aid,side) VALUES (?,?,?,?,?,?,?,?,?) RETURNING id",
       where,
       person.id,
       line,
       now,
       root?.id ?? 0,
       names,
+      calls,
       aid,
       only
     );
@@ -789,6 +911,7 @@ export class Charla {
       aid,
       at: now,
       author: person.id,
+      calls,
       hidden: 0,
       id,
       names,
@@ -803,10 +926,20 @@ export class Charla {
       for (const [to, who] of this.audience(where, deaf, id, only)) {
         this.tell(to, {
           t: "mensaje",
-          message: this.show(who, message),
+          message: this.show(who, message, callable(where, who)),
           other: this.facing(who, where),
         });
       }
+    }
+    this.remark(socket, crowd && !admin, shy);
+  }
+  /** What its author should know about a message that went out all the same. */
+  private remark(socket: WebSocket, plain: boolean, shy: Person[]) {
+    if (plain) {
+      this.tell(socket, {
+        t: "aviso",
+        text: "Solo un admin puede nombrar a todos. Tu mensaje salió como texto común.",
+      });
     }
     if (shy.length) {
       const who = shy.map((p) => p.user).join(" y ");
@@ -847,7 +980,7 @@ export class Charla {
     )) {
       this.tell(socket, {
         t: "respuesta",
-        message: this.show(who, message),
+        message: this.show(who, message, callable(root.room, who)),
         ...(yours.has(who.id) &&
           !away.has(who.id) && { root: this.show(who, root) }),
       });
@@ -964,8 +1097,13 @@ export class Charla {
 
   // What each one chooses -----------------------------------------------------
 
-  private settings({ letters, mentions, world }: Person) {
-    return { letters, mentions: Boolean(mentions), world: Boolean(world) };
+  private settings({ admin, letters, mentions, world }: Person) {
+    return {
+      letters,
+      mentions: Boolean(mentions),
+      world: Boolean(world),
+      ...(admin && { admin }),
+    };
   }
   private adjust(person: Person, { letters, mentions, world }: Told) {
     const next: Person = {
@@ -975,20 +1113,26 @@ export class Charla {
         typeof mentions === "boolean" ? Number(mentions) : person.mentions,
       world: typeof world === "boolean" ? Number(world) : person.world,
     };
+    // Whatever called everybody while they did not want it is not news now.
+    if (callable("mundo", next) && !callable("mundo", person)) {
+      next.called = this.newest();
+    }
     if (!this.calm(`a:${person.id}`, 10)) {
       refuse("Vas muy rápido. Esperá unos segundos.");
     }
     this.sql.exec(
-      "UPDATE person SET letters=?, mentions=?, world=? WHERE id=?",
+      "UPDATE person SET letters=?, mentions=?, world=?, called=? WHERE id=?",
       next.letters,
       next.mentions,
       next.world,
+      next.called,
       person.id
     );
     for (const tab of this.ctx.getWebSockets(person.id)) {
       // Each page may be at another world.
       const there: Person = {
         ...seat(tab),
+        called: next.called,
         letters: next.letters,
         mentions: next.mentions,
         world: next.world,
@@ -1068,7 +1212,8 @@ export class Charla {
     );
     return { faction: person.faction, name: "", user: this.nameOf(team) };
   }
-  private show(person: Person, m: Message) {
+  /** `reached` is whether a call to everybody in it is also for them. */
+  private show(person: Person, m: Message, reached = false) {
     return {
       at: m.at,
       faction: m.faction,
@@ -1080,13 +1225,19 @@ export class Charla {
       user: m.user,
       ...(m.aid && { aid: m.aid }),
       ...(m.brought && { brought: m.brought }),
+      ...(m.calls && { all: true }),
+      ...(m.calls && reached && m.author !== person.id && { called: true }),
       ...(m.names && { names: m.names.split(",") }),
       ...(m.thread && { thread: m.thread }),
     };
   }
 
   /** Messages as this person sees them, with reactions and answers. */
-  private dress(person: Person, messages: Message[]) {
+  private dress(
+    person: Person,
+    messages: Message[],
+    calls = this.callsTo(person)
+  ) {
     const ids = JSON.stringify(messages.map((m) => m.id));
     const reactions = new Map<
       number,
@@ -1127,8 +1278,9 @@ export class Charla {
         { last: { at: m.at, id: m.id, text: m.text, user: m.user }, n: m.n },
       ])
     );
+    const called = new Set(calls.map((m) => m.id));
     return messages.map((m) => ({
-      ...this.show(person, m),
+      ...this.show(person, m, called.has(m.id)),
       ...(reactions.has(m.id) && {
         reactions: [...(reactions.get(m.id)?.values() ?? [])],
       }),
@@ -1137,16 +1289,18 @@ export class Charla {
   }
 
   /** The threads this person takes part in and what is new in each. */
-  private following(person: Person) {
+  private following(person: Person, calls: Message[]) {
     return this.rows<Message & { last: number; unread: number }>(
       `SELECT r.*, p.user, p.name, ${side(person.at)},
          (SELECT MAX(id) FROM message WHERE thread=r.id AND thread>0 AND hidden=0) AS last,
          (SELECT COUNT(*) FROM message a WHERE a.thread=r.id AND a.thread>0 AND a.id>f.seen AND a.hidden=0 AND a.author<>?1
-            AND a.author NOT IN (${SILENT}?1) AND a.id NOT IN (SELECT message FROM mention WHERE person=?1)) AS unread
+            AND a.author NOT IN (${SILENT}?1) AND a.id NOT IN (SELECT message FROM mention WHERE person=?1)
+            AND a.id NOT IN (SELECT value FROM json_each(?2))) AS unread
        FROM follow f JOIN message r ON r.id=f.thread JOIN person p ON p.id=r.author
        WHERE f.person=?1 AND r.hidden=0 AND r.author NOT IN (${SILENT}?1)
        ORDER BY f.thread DESC LIMIT ${THREADS}`,
-      person.id
+      person.id,
+      JSON.stringify(calls.map((m) => m.id))
     )
       .filter((r) => r.last && this.sees(person, r))
       .map((r) => ({
@@ -1155,20 +1309,48 @@ export class Charla {
         unread: r.unread,
       }));
   }
-  private mentionsOf(person: Person) {
+  /** The last calls to everybody that reach this person, newest first: those
+   * made in their rooms since they are there, by whom they hear. */
+  private callsTo(person: Person) {
+    const rooms = Object.fromEntries([
+      ...(person.settled ? [[factionRoom(person), person.home]] : []),
+      ...(callable("mundo", person)
+        ? [[worldRoom(person), Math.max(person.since, person.called)]]
+        : []),
+      ...(person.teams
+        ? this.rows<{ since: number; team: number }>(
+            "SELECT team,since FROM member WHERE person=?",
+            person.id
+          ).map(({ since, team }) => [teamRoom(team), since])
+        : []),
+    ]);
     return this.rows<Message>(
+      `SELECT m.*, p.user, p.name, ${side(person.at)} FROM json_each(?2) w JOIN message m ON m.room=w.key AND m.calls=1 AND m.id>w.value
+       JOIN person p ON p.id=m.author LEFT JOIN message r ON r.id=m.thread AND m.thread>0
+       WHERE m.author<>?1 AND m.hidden=0 AND COALESCE(r.hidden,0)=0 AND m.author NOT IN (${SILENT}?1)
+         AND m.id>COALESCE((SELECT last FROM seen WHERE person=?1 AND room='@'||m.author),0)
+       ORDER BY m.id DESC LIMIT ${MENTIONS}`,
+      person.id,
+      JSON.stringify(rooms)
+    ).filter((m) => this.sees(person, m));
+  }
+  private mentionsOf(person: Person, calls: Message[]) {
+    const own = this.rows<Message>(
       `SELECT m.*, p.user, p.name, ${side(person.at)} FROM mention x JOIN message m ON m.id=x.message JOIN person p ON p.id=m.author
        LEFT JOIN message r ON r.id=m.thread AND m.thread>0
        WHERE x.person=?1 AND m.hidden=0 AND COALESCE(r.hidden,0)=0 AND m.author NOT IN (${SILENT}?1)
        ORDER BY x.message DESC LIMIT ${MENTIONS}`,
       person.id
-    )
-      .filter((m) => this.sees(person, m))
-      .reverse()
-      .map((m) => this.show(person, m));
+    ).filter((m) => this.sees(person, m));
+    // The same one may also name them.
+    return [...new Map([...own, ...calls].map((m) => [m.id, m])).values()]
+      .sort((a, b) => a.id - b.id)
+      .slice(-MENTIONS)
+      .map((m) => this.show(person, m, calls.includes(m)));
   }
 
   private welcome(socket: WebSocket, person: Person) {
+    const calls = this.callsTo(person);
     const past = (room: string, since: number) =>
       this.rows<Message>(
         `SELECT m.*, p.user, p.name, ${side(person.at)} FROM message m JOIN person p ON p.id=m.author
@@ -1186,7 +1368,7 @@ export class Charla {
       ).map((r) => [r.room, r.last])
     );
     const open = (room: string, since = 0) => ({
-      messages: this.dress(person, past(room, since)),
+      messages: this.dress(person, past(room, since), calls),
       room: this.label(person, room),
       seen: seen.get(room) ?? 0,
     });
@@ -1205,7 +1387,7 @@ export class Charla {
     this.tell(socket, {
       ...circles,
       t: "hola",
-      mentions: this.mentionsOf(person),
+      mentions: this.mentionsOf(person, calls),
       mentionsSeen: seen.get("menciones") ?? 0,
       muted: this.rows<{ user: string }>(
         "SELECT p.user FROM mute m JOIN person p ON p.id=m.other WHERE m.person=? ORDER BY p.user",
@@ -1221,7 +1403,7 @@ export class Charla {
         ...letters,
       ],
       settings: this.settings(person),
-      threads: this.following(person),
+      threads: this.following(person, calls),
       user: person.user,
     });
   }
@@ -1764,7 +1946,7 @@ export class Charla {
     this.sql.exec("DELETE FROM person WHERE id=?", id);
     this.sql.exec("DELETE FROM side WHERE person=?", id);
     this.sql.exec("DELETE FROM mute WHERE person=?1 OR other=?1", id);
-    this.sql.exec("DELETE FROM seen WHERE person=?", id);
+    this.sql.exec("DELETE FROM seen WHERE person=?1 OR room='@'||?1", id);
     this.sql.exec("DELETE FROM ban WHERE person=?", id);
     this.sql.exec("DELETE FROM report WHERE author=?1 OR reporter=?1", id);
     this.regroup(told.filter((who) => who !== id));

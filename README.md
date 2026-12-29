@@ -359,7 +359,9 @@ Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudfla
 
 Quien administra y las cuentas de prueba no suman en ningún número; una cuenta se aparta desde su ficha. Cada comparación espera a que el período anterior se haya contado entero. El panel pregunta quién está en línea cada 20 segundos y el resto cada 5 minutos, y nada mientras está escondido. Los nombres de los bienes, las obras y las órdenes están en [admin/src/nombres.js](admin/src/nombres.js); el contorno del mapa se rehace con `node admin/tools/pais.mjs`.
 
-Para sumar a alguien: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
+Quien lleva la charla es **admin**, un rol aparte que se da y se quita desde la ficha de cada jugador en el panel. Un admin puede escribir `@todos` o `@all` en Mundo, en su facción y en sus grupos para que el mensaje le llegue como mención a cada uno. No abre el panel ni saca a nadie de los números.
+
+Para sumar a alguien al panel: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
 
 ## Desarrollo
 

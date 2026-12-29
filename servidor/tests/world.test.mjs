@@ -406,8 +406,9 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   // What comes in and what is spent is counted for each of the goods.
   assert.deepEqual([fights("entra:").length, fights("gasta:").length], [5, 5]);
 
-  // Turning round halfway takes as long as they had been walking.
-  const away = camp(town, 1, 80);
+  // Turning round halfway takes as long as they had been walking, and never less
+  // than a second. It is far, so that a slow machine calls them back in time.
+  const away = camp(town, 1, 150);
   const [here] = won.towns.filter((x) => x.id === t1);
   state = await ana.ask(attack(away.x, away.y, [1, 1, 0], false));
   const [out] = state.marches;
@@ -435,7 +436,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
 
   // If they lost their city meanwhile, they walk to the town that is left.
   const { troops } = state.towns.find((x) => x.id === city.id);
-  const farther = camp(city, 1, 110);
+  const farther = camp(city, 1, 150);
   state = await ana.ask({
     ...attack(farther.x, farther.y, troops.slice(0, 3), true),
     town: city.id,

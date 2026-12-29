@@ -362,6 +362,13 @@ test("La ficha entiende los pueblos de diez y de dieciséis lugares", () => {
   assert.ok(text.includes("Cueros 5 · Bien 5 6"));
   assert.ok(text.includes("12 niveles de obra"));
   assert.ok(page.includes("&lt;Sur&gt;") && !page.includes("<Sur>"));
+  assert.ok(page.includes('data-admin="dar"') && !text.includes("@todos"));
+  const boss = sheetPage(
+    undefined,
+    { player: { ...more.player, admin: 1 } },
+    folk,
+  );
+  assert.ok(boss.includes('data-admin="quitar"') && boss.includes("@todos"));
   clean(sheetPage(undefined, more, folk));
   clean(sheetPage(undefined, { player: null }, folk));
 });
