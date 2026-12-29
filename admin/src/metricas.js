@@ -187,6 +187,93 @@ export function originsPage(m) {
   )}<p class="note">Llegaron: navegadores que abrieron el link sin tener la sesión abierta. Cuentas: se registraron. Siguen a la semana: jugaron siete días después de registrarse, o más tarde. ${help}</p>`;
 }
 
+/** What is behind each message. Every browser says the same thing in its own
+ * words, and the first cause that fits is the one. */
+const CAUSES = [
+  [
+    "La conexión se cortó",
+    /no se pudo conectar|load failed|failed to fetch|networkerror|network (error|connection)|dynamically imported module|importing a module/i,
+    true,
+  ],
+  [
+    "De otra página o de una extensión",
+    /^script error|resizeobserver|extension/i,
+    true,
+  ],
+  ["El navegador no dejó arrancar las reglas", /webassembly|out of memory/i],
+  [
+    "Las reglas se cortaron",
+    /unreachable|out of bounds|call stack|divide|integer overflow|indirect call/i,
+  ],
+  [
+    "Faltaba un dato",
+    /cannot (read|set) propert|is not an object|is (undefined|null|not a function|not iterable|not defined)|null is not|undefined is not/i,
+  ],
+  ["Una imagen no cargó", /imagebitmap|lámina|image|decode/i],
+  ["La placa de video", /webgl|shader|texture/i],
+];
+export function causes(errors, traces = []) {
+  const groups = new Map();
+  for (const e of errors) {
+    const [name, , outside = false] = CAUSES.find(([, sign]) =>
+      sign.test(e.text),
+    ) ?? ["Otros"];
+    const g = groups.get(name) ?? {
+      name,
+      outside,
+      n: 0,
+      last: 0,
+      texts: [],
+      traces: [],
+    };
+    groups.set(name, g);
+    g.n += e.n;
+    g.last = Math.max(g.last, e.last);
+    g.texts.push(e);
+    g.traces.push(...traces.filter((t) => t.text === e.text));
+  }
+  return [...groups.values()].sort((a, b) => b.n - a.n);
+}
+function faultList(m) {
+  const all = causes(m.errors, m.traces),
+    write = (list) =>
+      list
+        .map(
+          (g) =>
+            `<details data-fold="error ${safe(g.name)}"><summary>${safe(g.name)} · <b>${fmt(g.n)}</b> <small>${since(m.now - g.last)}</small></summary>${table(
+              ["Qué pasó", "Veces", "Última"],
+              g.texts.map((e) => [
+                safe(e.text),
+                fmt(e.n),
+                since(m.now - e.last),
+              ]),
+              "words",
+            )}${
+              g.traces.length
+                ? table(
+                    ["Dónde", "Veces"],
+                    g.traces
+                      .slice(0, 40)
+                      .map((t) => [
+                        `${safe([t.scene, t.spot].filter(Boolean).join(" · ") || "Sin lugar")}<br><small>${safe([t.version || "sin versión", t.browser].filter(Boolean).join(" · "))}</small>`,
+                        fmt(t.n),
+                      ]),
+                    "words",
+                  )
+                : '<p class="note">Todavía sin lugar ni versión: se anotan desde el 29 dic.</p>'
+            }</details>`,
+        )
+        .join(""),
+    sum = (list) => list.reduce((n, g) => n + g.n, 0),
+    ours = all.filter((g) => !g.outside),
+    theirs = all.filter((g) => g.outside);
+  return `${ours.length ? `<h4 class="causes">Del juego: ${fmt(sum(ours))}</h4>${write(ours)}` : ""}${
+    theirs.length
+      ? `<h4 class="causes">De la conexión o de afuera: ${fmt(sum(theirs))}</h4>${write(theirs)}`
+      : ""
+  }`;
+}
+
 export function healthPage(m) {
   const { faults } = m,
     first = m.people.since,
@@ -201,19 +288,7 @@ export function healthPage(m) {
     <div class="pair"><section>
     <h3>Errores, 7 días</h3>
     <p><b class="mid">${fmt(faults?.n)}</b> <small>${weekly(faults?.n ?? 0, faults?.prior ?? 0, m, first)}</small></p>
-    ${
-      m.errors.length
-        ? table(
-            ["Qué pasó", "Veces", "Última"],
-            m.errors.map((e) => [
-              safe(e.text),
-              fmt(e.n),
-              since(m.now - e.last),
-            ]),
-            "words",
-          )
-        : ""
-    }
+    ${faultList(m)}
     <h3>Cuánto tarda en responder el servidor</h3>
     ${
       pings.length

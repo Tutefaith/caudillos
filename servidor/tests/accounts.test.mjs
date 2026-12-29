@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { listen, origin, site, version } from "./site.mjs";
 
+const MAIN = /src="\/assets\/([^"]+)\.js"/;
+
 const player = {
   name: "Player_One",
   password: randomBytes(18).toString("hex"),
@@ -213,10 +215,37 @@ test("Dominios accounts on the compiled Cloudflare worker", async (t) => {
   assert.equal(edited.caudilloRevision, 2);
   assert.equal(edited.revision, 0);
   await call("engine", other, one.cookie, 409);
+  // A page from before would break with the rules of today: it loads again. The
+  // one that did and still is the same gets them, instead of going round.
+  const [, page] = (await readFile("public/jugar.html", "utf8")).match(MAIN);
+  for (const old of [undefined, "jugar-viejo"]) {
+    const told = await call(
+      "engine",
+      { name: player.name, page: old },
+      one.cookie,
+      409
+    );
+    assert.deepEqual([told.turned, told.page], [true, page]);
+  }
+  await mf
+    .dispatchFetch(`${origin}/api/dominios/engine`, {
+      method: "POST",
+      headers: {
+        origin,
+        "content-type": "application/json",
+        cookie: one.cookie,
+      },
+      body: JSON.stringify({
+        name: player.name,
+        page: "jugar-viejo",
+        sure: true,
+      }),
+    })
+    .then((res) => assert.equal(res.status, 200));
   const engine = await mf.dispatchFetch(`${origin}/api/dominios/engine`, {
     method: "POST",
     headers: { origin, "content-type": "application/json", cookie: one.cookie },
-    body: JSON.stringify({ name: player.name }),
+    body: JSON.stringify({ name: player.name, page }),
   });
   assert.equal(engine.status, 200);
   assert.equal(engine.headers.get("content-type"), "application/wasm");

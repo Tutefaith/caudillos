@@ -8,12 +8,26 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-41",
+    id: "2026-12-29-42",
     title: "Un arreglo en las batallas",
     items: [
       {
         title: "Nadie se traba en la orilla",
         text: "En el campo con río, un cañón o un soldado podía quedar trabado en la orilla, cerca de un puente, y no avanzar más. Ya no pasa. Las batallas que ya habían empezado terminan como estaban.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-41",
+    title: "El juego se pone al día solo",
+    items: [
+      {
+        title: "Las novedades llegan sin recargar",
+        text: "Cuando sale una versión nueva y tenés el juego abierto, se carga sola en un momento tranquilo: nunca en una batalla ni mientras escribís. Antes, una página vieja podía mostrar errores o no dejarte entrar. Lo avisaron en el Discord.",
+      },
+      {
+        title: "También en navegadores más viejos",
+        text: "Hay versiones viejas de Chrome donde el mundo no abría. Ahora entran.",
       },
     ],
   },

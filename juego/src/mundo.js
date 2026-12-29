@@ -1260,7 +1260,6 @@ export function realm({
     if (key === villageKey && world.game === village) return;
     const same = village?.town === t.id && world.game === village;
     const camera = [world.x, world.z, world.zoom];
-    villageKey = key;
     rig.least = FARTHEST;
     const before = same ? village.life : null;
     village = Game.village(module, {
@@ -1295,6 +1294,8 @@ export function realm({
     });
     village.plan = village.life.plan;
     world.load(village);
+    // Only now is it done. If something failed on the way, it is tried again.
+    villageKey = key;
     if (same) [world.x, world.z, world.zoom] = camera;
     else frame(false);
     world.focus();
@@ -4186,12 +4187,17 @@ export function realm({
     get on() {
       return !root.hidden;
     },
+    /** Which part of the world is on screen. */
+    get tab() {
+      return tab;
+    },
     /** Something is on its way, or half written. */
     get engaged() {
       return (
         busy ||
         [...root.querySelectorAll("input, textarea")].some(
-          (el) => /^text/.test(el.type) && el.value !== el.defaultValue,
+          (el) =>
+            /^(text|number)/.test(el.type) && el.value !== el.defaultValue,
         )
       );
     },

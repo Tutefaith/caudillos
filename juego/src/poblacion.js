@@ -2,6 +2,7 @@
 // was recruited, and what they all eat and are paid. The sums are the same the
 // server makes, in reglas/poblacion.blood, so that whoever is about to give an
 // order can be told first what will come of it.
+import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
 import { chill, hearth } from "./lena.js";
 import { manned } from "./minas.js";
@@ -43,7 +44,7 @@ const soldiers = (t) => t.mouths - (t.wagons ?? 0);
  * are men unless they are `lads`, and with those who are still in `training`
  * already at their posts. */
 export function ledger(module) {
-  const { memory, live, rule } = new WebAssembly.Instance(module).exports,
+  const { memory, live, rule } = start(module),
     page = memory.grow(1) * 65_536;
   return (
     t,
