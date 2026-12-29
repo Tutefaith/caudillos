@@ -20,7 +20,7 @@ Desde la ficha de una nación con la que tenés tratado y 50 de trato, **Pedir a
 | Qué cuestan    | 25 de alimento cada uno, una sola vez                                                                    |
 | Qué gastan     | Comen como un jinete, 4 por hora. No cobran, no ocupan lugar ni cuentan en el límite de tropa            |
 | Cuántas veces  | Un grupo por caudillo, de una sola nación. Entre un pedido y otro a la misma, 72 horas                   |
-| Cómo salen     | Con cualquier ejército de ese pueblo, vaya o no el caudillo. Cuentan en los 110 y en la comida del viaje |
+| Cómo salen     | Con cualquier ejército de ese pueblo, vaya o no el caudillo. Cuentan en los 90 del ejército y en la comida del viaje |
 | Para atacar    | Al menos tantos soldados propios como auxiliares                                                         |
 | Defensa        | Defienden solos el pueblo donde están, menos contra su nación o contra una amiga de la suya              |
 | Adónde no van  | A cuidar un puesto ni a perseguir un malón                                                               |
