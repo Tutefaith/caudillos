@@ -82,6 +82,8 @@ export const ORDERS: ReadonlySet<unknown> = new Set([
 ]);
 /** Different errors kept each day. */
 const FAULTS = 200;
+/** And different places where they happen. */
+const TRACES = 600;
 
 const daysAgo = (now: number, n: number) => dayOf(now - n * 1440 * MINUTE);
 
@@ -185,6 +187,8 @@ export interface Pulse {
   gpu?: unknown;
   graphics?: unknown;
   scenes?: unknown;
+  /** When the game that is open was built. */
+  version?: unknown;
 }
 const SCENES = new Set(["pueblo", "batalla"]);
 const within = (value: unknown, low: number, high: number): value is number =>
@@ -193,6 +197,29 @@ const line = (value: unknown, length: number) =>
   typeof value === "string"
     ? value.replace(/\s+/g, " ").trim().slice(0, length)
     : "";
+
+const VERSION = /^\d{4}-\d\d-\d\d \d\d:\d\d UTC$/;
+/** What is on screen when something fails. */
+const PLACES: ReadonlySet<unknown> = new Set([
+  "entrada",
+  "pueblo",
+  "mapa",
+  "partes",
+  "charla",
+  "batalla",
+  "partida",
+]);
+/** The family of a browser, in this order: most of them say they are others. */
+const FAMILIES: [RegExp, string][] = [
+  [/Edg/, "Edge"],
+  [/OPR|Opera/, "Opera"],
+  [/SamsungBrowser/, "Samsung"],
+  [/Firefox|FxiOS/, "Firefox"],
+  [/Chrome|CriOS/, "Chrome"],
+  [/Safari|AppleWebKit/, "Safari"],
+];
+export const familyOf = (agent: string | null) =>
+  `${FAMILIES.find(([sign]) => sign.test(agent ?? ""))?.[1] ?? "Otro"}${PHONE.test(agent ?? "") ? " en celular" : ""}`;
 
 /** What a browser says about its own speed. Nothing here names the player. */
 export async function pulse(
@@ -238,9 +265,32 @@ export async function pulse(
           level
         )
     );
+  const version =
+    typeof data?.version === "string" && VERSION.test(data.version)
+      ? data.version
+      : "";
   for (const error of errors) {
-    const text = line(error, 200);
+    // The versions from before only sent the text.
+    const text = line(error?.text ?? error, 200);
     if (text) {
+      const scene = PLACES.has(error?.scene) ? String(error.scene) : "";
+      writes.push(
+        db
+          .prepare(
+            `INSERT INTO trace (day,text,version,scene,spot,browser,n,last) SELECT ?1,?2,?4,?5,?6,?7,1,?3
+             WHERE EXISTS(SELECT 1 FROM trace WHERE day=?1 AND text=?2 AND version=?4 AND scene=?5 AND spot=?6 AND browser=?7) OR (SELECT COUNT(*) FROM trace WHERE day=?1)<${TRACES}
+             ON CONFLICT DO UPDATE SET n=n+1, last=?3`
+          )
+          .bind(
+            day,
+            text,
+            now,
+            version,
+            scene,
+            line(error?.spot, 80),
+            familyOf(agent)
+          )
+      );
       writes.push(
         db
           .prepare(
@@ -361,6 +411,7 @@ export async function forgetSamples(db: D1Database) {
   await db.batch([
     db.prepare("DELETE FROM pace WHERE day<?").bind(old),
     db.prepare("DELETE FROM fault WHERE day<?").bind(old),
+    db.prepare("DELETE FROM trace WHERE day<?").bind(old),
     db
       .prepare("DELETE FROM crowd WHERE at<?")
       .bind(Date.now() - KEEP * 1440 * MINUTE),
@@ -749,7 +800,7 @@ async function measure(env: Bindings, fresh: boolean, realm: Realm) {
         .bind(week),
       db
         .prepare(
-          "SELECT text, SUM(n) AS n, MAX(last) AS last FROM fault WHERE day>=? GROUP BY text ORDER BY last DESC LIMIT 12"
+          "SELECT text, SUM(n) AS n, MAX(last) AS last FROM fault WHERE day>=? GROUP BY text ORDER BY n DESC, last DESC LIMIT 300"
         )
         .bind(week),
       db
@@ -764,6 +815,11 @@ async function measure(env: Bindings, fresh: boolean, realm: Realm) {
       db.prepare(
         "SELECT (SELECT COUNT(*) FROM outsider) AS apart, (SELECT MIN(day) FROM tally) AS since"
       ),
+      db
+        .prepare(
+          "SELECT text, version, scene, spot, browser, SUM(n) AS n, MAX(last) AS last FROM trace WHERE day>=? GROUP BY text, version, scene, spot, browser ORDER BY n DESC, last DESC LIMIT 600"
+        )
+        .bind(week),
     ]),
     censusOf(env, now, fresh, realm),
     lately("charla", 5 * MINUTE, fresh, () =>
@@ -774,7 +830,7 @@ async function measure(env: Bindings, fresh: boolean, realm: Realm) {
   ]);
   const [accounts, reach, days, cohorts, tallies, paces, bad, faults, came] =
     lists;
-  const [stayed, more] = lists.slice(9);
+  const [stayed, more, traces] = lists.slice(9);
   const all = accounts as Account[];
   const chiefs = new Map(folk.people.map((p) => [p.id, p]));
   const samples = paces as Sample[];
@@ -822,6 +878,7 @@ async function measure(env: Bindings, fresh: boolean, realm: Realm) {
     start,
     tallies,
     today,
+    traces,
     world: {
       annals,
       at,

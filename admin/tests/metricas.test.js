@@ -11,6 +11,7 @@ import {
 } from "../src/graficos.js";
 import { gone, playersPage, ranking, sheetPage } from "../src/jugadores.js";
 import {
+  causes,
   funnelPage,
   growthPage,
   healthPage,
@@ -432,6 +433,60 @@ test("El país se cuenta por semana y se agrupa en el mapa", () => {
     "11 mensajes en 7 días",
   ])
     assert.ok(text.includes(said), said);
+});
+
+test("Los errores se juntan por causa, y los de afuera no tapan los del juego", () => {
+  const last = blank.now - 60_000,
+    errors = [
+      ["No se pudo conectar. Revisá tu conexión y volvé a intentarlo.", 38],
+      ["unreachable", 19],
+      ["Script error.", 17],
+      ["Load failed", 9],
+      ["undefined is not an object (evaluating 'l.levels')", 8],
+      ["Failed to fetch", 6],
+      ["Unreachable code should not be executed (evaluating 't(o,K2)')", 4],
+      ["Cannot read properties of undefined (reading 'levels')", 3],
+      ["WebAssembly.Instance is disallowed on the main thread", 9],
+      ["An error occured reading the Blob argument to createImageBitmap", 5],
+      ["Algo nuevo", 1],
+    ].map(([text, n]) => ({ text, n, last })),
+    traces = [
+      {
+        text: "unreachable",
+        version: "2026-12-29 15:00 UTC",
+        scene: "pueblo",
+        spot: "reglas 212 < <b>.js:1:20",
+        browser: "Chrome en celular",
+        n: 4,
+        last,
+      },
+    ],
+    groups = causes(errors, traces),
+    of = (name) => groups.find((g) => g.name === name);
+  assert.equal(of("La conexión se cortó").n, 53);
+  assert.equal(of("Las reglas se cortaron").n, 23);
+  assert.equal(of("Las reglas se cortaron").traces.length, 1);
+  assert.equal(of("Faltaba un dato").n, 11);
+  assert.equal(of("El navegador no dejó arrancar las reglas").n, 9);
+  assert.equal(of("Una imagen no cargó").n, 5);
+  assert.equal(of("Otros").n, 1);
+  // Nothing is left out of the count.
+  assert.equal(
+    groups.reduce((n, g) => n + g.n, 0),
+    errors.reduce((n, e) => n + e.n, 0),
+  );
+  const page = healthPage({
+      ...blank,
+      errors,
+      traces,
+      faults: { n: 119, prior: 0 },
+    }),
+    text = plain(page);
+  clean(page.replace(/undefined is not|of undefined/g, ""));
+  assert.ok(text.includes("Del juego: 49"));
+  assert.ok(text.includes("De la conexión o de afuera: 70"));
+  assert.ok(text.includes("2026-12-29 15:00 UTC · Chrome en celular"));
+  assert.ok(!page.includes("<b>.js"));
 });
 
 test("Lo que escriben otros nunca entra como HTML", () => {

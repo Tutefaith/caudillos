@@ -92,6 +92,7 @@ import {
   welcome,
 } from "./mundos.js";
 import { meter } from "./medidor.js";
+import { version } from "./version.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { workshop } from "./taller.js";
 import { chronicle } from "./cronica.js";
@@ -1807,8 +1808,25 @@ function newSeason() {
   $("#begin").onclick = close;
   return true;
 }
-let arriving = false;
+let arriving = false,
+  failed = 0; // times in a row that the world did not open
+/** Loads the version that was published meanwhile. Never in a battle, nor under
+ * the hands of whoever is doing something. */
+function renew() {
+  if (!version.old || !realm.on || mode || arriving) return;
+  if (realm.engaged || accounts.busy || !$("#loading").hidden) return;
+  if (touched > back && performance.now() - touched < 180_000) return;
+  version.renew();
+}
+/** When the page was last looked at again, after another one. */
+let back = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  back = performance.now();
+  renew();
+});
 async function home(report = false) {
+  if (!report && version.old) return version.renew();
   if (!world) loadArt(needsDetail(saving)).catch(() => {});
   if (!accounts.player.caudillo) return edit(await accounts.host());
   if (invite) {
@@ -1829,6 +1847,7 @@ async function home(report = false) {
   arriving = true;
   try {
     await realm.open(report);
+    failed = 0;
     $("#loading").hidden = true;
     phone.mend();
     // Whoever comes back from a battle wants its report, not the news.
@@ -1840,7 +1859,10 @@ async function home(report = false) {
     meter.fault(err);
     $("#loading p").innerHTML =
       "No se pudo abrir el mundo. <button>Probar de nuevo</button>";
-    $("#loading button").onclick = () => home(report);
+    failed++;
+    // If once more was not enough, it may be the page itself.
+    $("#loading button").onclick = () =>
+      failed > 1 ? version.renew() : home(report);
     notice(err.message, 5000);
   }
   arriving = false;
@@ -1869,6 +1891,7 @@ async function siege(id) {
       },
     });
   } catch (err) {
+    if (!err.refused) meter.fault(err);
     home();
     notice(err.message, 5000);
   }
@@ -2293,6 +2316,7 @@ async function openRoom({ code, map = 0 }) {
       },
     });
   } catch (err) {
+    if (!err.refused) meter.fault(err);
     home();
     notice(err.message, 5000);
   }
@@ -2477,8 +2501,16 @@ function tell(least) {
   const sample = meter.harvest(least);
   if (!sample) return;
   told = now;
-  accounts.pulse({ ...sample, graphics: saving });
+  accounts.pulse({ ...sample, graphics: saving, version: __VERSION__ });
 }
+meter.place = () =>
+  realm.on
+    ? realm.tab
+    : game
+      ? game.battle
+        ? "batalla"
+        : "partida"
+      : "entrada";
 addEventListener("error", (e) => meter.fault(e.error ?? e.message));
 addEventListener("unhandledrejection", (e) => meter.fault(e.reason));
 document.addEventListener("visibilitychange", () => {
@@ -2630,5 +2662,9 @@ if (location.protocol === "file:") {
   setInterval(() => {
     if (!document.hidden) tell(10);
   }, 300_000);
+  // Often enough to be in time for whoever has just come back.
+  setInterval(() => {
+    if (!document.hidden) renew();
+  }, 3000);
   requestAnimationFrame(frame);
 }

@@ -95,6 +95,8 @@ const PRIVATE = new Set([
   "anfitrion",
   "invitar",
 ]);
+/** The version of the game that is published: the name of its main file. */
+const PAGE = typeof __PAGE__ === "string" ? __PAGE__ : "";
 const STAFF = new Set([
   "admin",
   "apartar",
@@ -142,6 +144,8 @@ interface Command {
   message?: number;
   name: string;
   order?: Record<string, unknown>;
+  /** Which version of the game the browser has open. */
+  page?: string;
   password?: string;
   pulse?: Pulse;
   revision?: number;
@@ -150,6 +154,8 @@ interface Command {
   season?: number;
   /** The landing has counted this visit already. */
   seen?: boolean;
+  /** It has loaded again already, and this is still the version it gets. */
+  sure?: boolean;
   /** What that phone wants to hear about. */
   wants?: unknown;
   /** The player a page of the panel is about. */
@@ -710,7 +716,7 @@ async function playKnown(
     }
     visited(env, known.id, input, headers, ctx);
     await follow(env, known.id, input);
-    return reply({ ...known.state, user: name });
+    return reply({ ...known.state, page: PAGE, user: name });
   } catch (cause) {
     if (cause instanceof Refusal) {
       return error(cause.message, 409);
@@ -796,7 +802,7 @@ async function playWorld(
       await place(env, input.world)
     );
     await follow(env, user.id, input);
-    return reply({ ...state, user: user.name });
+    return reply({ ...state, page: PAGE, user: user.name });
   } catch (cause) {
     if (cause instanceof Refusal) {
       return error(cause.message, 409);
@@ -1053,6 +1059,19 @@ async function authenticated(
     visited(env, user.id, input, headers, ctx);
   }
   if (action === "engine") {
+    // The rules of today break a page from before them. All the versions there
+    // have been load again when they are told this, and a new one says which it
+    // is. Only once: while a version is being published both may be around.
+    if (PAGE && input.page !== PAGE && !input.sure) {
+      return reply(
+        {
+          error: "Hay una versión nueva del juego.",
+          page: PAGE,
+          turned: true,
+        },
+        409
+      );
+    }
     const bytes = Uint8Array.from(atob(engine.split(",")[1]), (c) =>
       c.charCodeAt(0)
     );

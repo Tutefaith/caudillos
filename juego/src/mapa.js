@@ -9,7 +9,7 @@ import { shrines } from "./iglesia.js";
 import { turmoil } from "./ciudades.js";
 import { nations } from "./territorios.js";
 import { livery, EMPIRE, NOBODY } from "./world.js";
-import { dye, sheets, spot, COLS as SHEET } from "./icons.js";
+import { dye, picture, sheets, spot, COLS as SHEET } from "./icons.js";
 import { arrange, gather, geography, HAMLETS, looks, rule } from "./rotulos.js";
 import { Ground } from "./terreno.js";
 
@@ -159,8 +159,7 @@ export class Chart {
     };
   }
   async load() {
-    const answer = await fetch(iconSrc);
-    this.icons = await createImageBitmap(await answer.blob());
+    this.icons = await createImageBitmap(await picture(iconSrc));
     this.redraw();
   }
   move(e) {

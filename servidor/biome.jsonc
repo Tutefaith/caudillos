@@ -8,6 +8,7 @@
     "useIgnoreFile": true,
     "root": ".."
   },
+  "javascript": { "globals": ["__PAGE__"] },
   "linter": {
     "rules": {
       "style": {

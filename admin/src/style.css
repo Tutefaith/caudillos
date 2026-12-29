@@ -846,3 +846,10 @@ td {
   color: var(--apagado);
   font-size: 13px;
 }
+
+.causes {
+  margin: 1.2em 0 0.4em;
+}
+[data-fold^="error "] {
+  margin-bottom: 0.5em;
+}
