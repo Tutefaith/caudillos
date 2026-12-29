@@ -83,7 +83,7 @@ export function provisions(on) {
     `<div class="steps"><ol>
       <li>${tile("alimento")}<span><b>Salen con comida</b>De tu galpón, a lomo de mula. Si van cerca no hace falta.</span></li>
       <li>${tile("mula")}<span><b>Comen en el camino</b>Cuanta más gente y más lejos, más comida.</span></li>
-      <li>${tile("galpon")}<span><b>Vuelve lo que sobra</b>Y las mulas. Si alcanza la comida, algunos de los que vencieron se suman a tu pueblo.</span></li>
+      <li>${tile("galpon")}<span><b>Vuelve lo que sobra</b>Y las mulas. Si alcanza la comida, algunos de los vencidos se vienen a vivir a tu pueblo.</span></li>
     </ol><button type="button" class="quiet" data-lesson="0">Entendido</button></div>`;
 
   /** What the army in the form needs. `seconds` is how long it takes to arrive.
@@ -115,10 +115,10 @@ export function provisions(on) {
   /** What taking more is good for, with the numbers of this trip. */
   function gain({ extra, light, people: some }, more) {
     if (more)
-      return `Si ganan, pueden traer hasta ${people(some)} a vivir a tu pueblo.`;
+      return `Si ganan, pueden traer hasta ${people(some)} que se rindan. Van a vivir a tu pueblo.`;
     return light
-      ? `Con lo puesto se suma uno por cada soldado que pierdas. Con comida podés traer hasta ${people(some)}.`
-      : `Con lo justo vuelven los tuyos. Con ${fmt(extra)} de alimento más podés traer hasta ${people(some)}.`;
+      ? `Sirve para traer vencidos a vivir a tu pueblo: hasta ${fmt(some)}. Con lo puesto viene uno por cada soldado que pierdas.`
+      : `Con lo justo vuelven los tuyos. Con ${fmt(extra)} de alimento más podés traer hasta ${people(some)} que se rindan.`;
   }
   /** What to do when there is not enough: send fewer, or get more. */
   function wanting(t, { all, chosen, hours, lacks, load, more, stock }) {

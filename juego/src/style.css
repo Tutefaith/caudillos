@@ -5515,6 +5515,9 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
 .rations .check {
   align-items: flex-start;
 }
+.rations .check input {
+  flex-shrink: 0;
+}
 .rations .check small {
   margin-top: 2px;
 }

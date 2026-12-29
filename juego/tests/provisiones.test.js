@@ -48,7 +48,7 @@ test("Cerca van con lo puesto y nada los frena", () => {
   const { html, stop } = panels().pack(town(0, 0), army(10, 0, 0), HOUR / 2);
   assert.equal(stop, false);
   assert.match(plain(html), /Hasta acá van con lo puesto/);
-  assert.match(plain(html), /uno por cada soldado que pierdas/);
+  assert.match(plain(html), /viene uno por cada soldado que pierdas/);
   assert.doesNotMatch(html, /\[mula\]|faltan/);
 });
 
@@ -66,7 +66,7 @@ test("Lejos dice cuánta comida y cuántas mulas, y lo que hay", () => {
   assert.ok(text.includes("360 min de ida y vuelta"), text);
   assert.ok(
     text.includes(
-      `Con lo justo vuelven los tuyos. Con ${extra} de alimento más podés traer hasta ${people} personas.`,
+      `Con lo justo vuelven los tuyos. Con ${extra} de alimento más podés traer hasta ${people} personas que se rindan.`,
     ),
     text,
   );
