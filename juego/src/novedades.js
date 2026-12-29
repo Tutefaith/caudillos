@@ -8,6 +8,16 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-56",
+    title: "La Posta del Valle Fértil, libre",
+    items: [
+      {
+        title: "Sin bandoleros encima",
+        text: "En 57, 149 había bandoleros justo sobre la posta: se tapaban en el mapa y ahí no se podía levantar un puesto. Ya no están, y no acampan más en ninguna posta, vado ni paso. Los demás bandoleros siguen donde estaban. Si tenías tropa yendo para allá, vuelve sola a tu pueblo. Lo avisó un jugador en el Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-55",
     title: "Qué va y qué vuelve",
     items: [
