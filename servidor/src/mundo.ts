@@ -100,6 +100,20 @@ import { crowded, muster } from "./limite";
 import { SCORE, Score, seasonDay } from "./marcador";
 import { BARE, CRAFTED, CRAFTS, Crafts, nextCraft } from "./mejoras";
 import { stumble } from "./metricas";
+import {
+  DUG,
+  type Dug,
+  dig,
+  endOf,
+  heeded,
+  isOver,
+  manned,
+  nextEnd,
+  omens,
+  pits,
+  OVER as SPENT,
+  untouched,
+} from "./minas";
 import { dismount, everyoneRides, lesson, riding, saddle } from "./montados";
 import {
   type Kit,
@@ -382,6 +396,8 @@ interface Town {
   /** Until then nobody leaves for lack of pay, or dies of hunger. */
   calm: number;
   city: number;
+  /** What is gone of the vein of each mine and quarry. */
+  dug: Dug;
   /** The villagers by age and sex. It always adds up to `people`. */
   folk: Folk;
   /** Hands wanted for each of the goods, besides those a work needs. */
@@ -596,6 +612,18 @@ interface Convoy {
   /** What kept the last one from taking everything. */
   why: "" | "carretas" | "galpon" | "lleno";
 }
+/** What came of bringing a town up to date. */
+interface Growth extends Dependents, Land {
+  barred: number;
+  calm: number;
+  draw: Draw;
+  fire: [number, number];
+  /** Three kinds of soldiers who left, and the dead. */
+  gone: number[];
+  /** Mares, horses and mules. */
+  lost: number[];
+  rates: number[];
+}
 /** A town with what it is known to give and to need now. */
 type TownToday = Town & {
   gives: number[];
@@ -787,7 +815,7 @@ const FREE = new Set<string>(["chasqui", "vuelta"]);
 const POST = "post INTEGER NOT NULL DEFAULT 0";
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS player (id TEXT PRIMARY KEY, user TEXT NOT NULL, leader TEXT NOT NULL, shield INTEGER NOT NULL, home INTEGER NOT NULL, healed INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS town (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, name TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, city INTEGER NOT NULL, levels TEXT NOT NULL, res TEXT NOT NULL, at INTEGER NOT NULL, troops TEXT NOT NULL, rest INTEGER NOT NULL, ${LAND}, ${RIDERS}, ${PEOPLE}, ${HANDS}, ${CALM}, ${FOLK}, ${BARRED}, ${HERD}, ${WARM}, UNIQUE (x, y));
+CREATE TABLE IF NOT EXISTS town (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, name TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, city INTEGER NOT NULL, levels TEXT NOT NULL, res TEXT NOT NULL, at INTEGER NOT NULL, troops TEXT NOT NULL, rest INTEGER NOT NULL, ${LAND}, ${RIDERS}, ${PEOPLE}, ${HANDS}, ${CALM}, ${FOLK}, ${BARRED}, ${HERD}, ${WARM}, ${DUG}, UNIQUE (x, y));
 CREATE INDEX IF NOT EXISTS town_owner ON town (owner);
 CREATE TABLE IF NOT EXISTS job (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, kind TEXT NOT NULL, what INTEGER NOT NULL, qty INTEGER NOT NULL, start INTEGER NOT NULL, each INTEGER NOT NULL, done INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS job_done ON job (done);
@@ -1297,6 +1325,7 @@ export class Mundo {
         "folk",
         "shops",
         "herd",
+        "dug",
       ]) {
         if (typeof row[field] === "string") {
           row[field] = JSON.parse(row[field]);
@@ -1335,7 +1364,7 @@ export class Mundo {
 
   private store(town: Town) {
     this.sql.exec(
-      "UPDATE town SET owner=?, name=?, levels=?, res=?, at=?, troops=?, rest=?, riders=?, people=?, hands=?, folk=?, barred=?, shops=?, herd=? WHERE id=?",
+      "UPDATE town SET owner=?, name=?, levels=?, res=?, at=?, troops=?, rest=?, riders=?, people=?, hands=?, folk=?, barred=?, shops=?, herd=?, dug=? WHERE id=?",
       town.owner,
       town.name,
       JSON.stringify(town.levels),
@@ -1350,6 +1379,7 @@ export class Mundo {
       town.barred,
       JSON.stringify(town.shops),
       JSON.stringify(town.herd),
+      JSON.stringify(town.dug),
       town.id
     );
   }
@@ -1393,6 +1423,10 @@ export class Mundo {
     if (!this.hasColumn("town", "riders")) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${RIDERS}`);
     }
+    const endless = !this.hasColumn("town", "dug");
+    if (endless) {
+      this.sql.exec(`ALTER TABLE town ADD COLUMN ${DUG}`);
+    }
     const unherded = !this.hasColumn("town", "herd");
     if (unherded) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${HERD}`);
@@ -1429,6 +1463,31 @@ export class Mundo {
     this.populate(Date.now());
     if (unherded) {
       this.giveHerds(Date.now());
+    }
+    // The last, because the others may bring the towns up to date.
+    if (endless) {
+      this.limitMines(Date.now());
+    }
+  }
+
+  /** Until the last days of 2026 the mines never ended. Those that were there
+   * begin to count now, with everything in them, and their owners are told. */
+  private limitMines(now: number) {
+    const owners = new Set<string>();
+    for (const town of this.rows<Town>(
+      "SELECT id, owner, land, levels, x, y, at, dug FROM town WHERE owner IS NOT NULL"
+    )) {
+      if (town.owner && pits(town).length) {
+        owners.add(town.owner);
+        this.sql.exec(
+          "UPDATE town SET dug=? WHERE id=?",
+          JSON.stringify(untouched(town, now, this.haste)),
+          town.id
+        );
+      }
+    }
+    for (const owner of owners) {
+      this.report(owner, now, { kind: "mina", stage: 0 });
     }
   }
 
@@ -1915,8 +1974,11 @@ export class Mundo {
       player.id,
       land
     ).length;
+    const working = manned(town);
     const built = (r: number) =>
-      town.levels.filter((n, i) => n && workAt(i, town.land) === YIELDS[r]);
+      working.filter(
+        (_, i) => town.levels[i] && workAt(i, town.land) === YIELDS[r]
+      );
     const gives = goods((r) => {
       // The cities have nothing for the hides: their gift 4 is training.
       const more =
@@ -1925,7 +1987,9 @@ export class Mundo {
         this.crafts.tools(town.id, r);
       const levels = built(r);
       return sum(
-        (levels.length ? levels : [0]).map((n) =>
+        // With no work at all people find a little by themselves, but nothing
+        // comes out of a mine that is over.
+        (levels.length ? levels.filter(Boolean) : [0]).map((n) =>
           rule(3, r, n, faction, skill, more)
         )
       );
@@ -1988,8 +2052,19 @@ export class Mundo {
 
   /** Brings a settlement up to a moment: its stores, its people and whoever left
    * because there was nothing to pay them with. */
-  private grow(town: Town, at: number) {
+  private grow(town: Town, at: number): Growth {
     const player = this.player(town.owner);
+    // Until a mine ends, and from then on without it.
+    const end = player ? nextEnd(town, this.haste) : at;
+    if (end < at) {
+      const before = this.grow(town, end);
+      const after = this.grow(town, at);
+      return {
+        ...after,
+        gone: after.gone.map((n, i) => n + before.gone[i]),
+        lost: after.lost.map((n, i) => n + before.lost[i]),
+      };
+    }
     const dependents = this.dependents(town);
     const land = this.tilled(town, player);
     const barred = Math.max(town.barred, this.fortunes.barred(town.city));
@@ -2023,7 +2098,7 @@ export class Mundo {
       herd: town.herd,
       hours: Math.max(0, at - town.at) / beat,
       land: town.land,
-      levels: crops(town),
+      levels: crops({ land: town.land, levels: manned(town) }),
       limit: rule(4, town.levels[STORE]),
       name: sum(draw),
       patience: (Math.max(calm, player.shield) - town.at) / beat,
@@ -2038,6 +2113,7 @@ export class Mundo {
     town.folk = now.folk;
     town.herd = now.herd;
     town.troops = [...now.guard, town.troops[3], town.troops[GUNS]];
+    town.dug = dig(town, at, this.haste);
     town.at = Math.max(town.at, at);
     return {
       ...life,
@@ -2065,6 +2141,7 @@ export class Mundo {
       const grown = town.res.map((v, r) => v - before[r]);
       weigh(this.sql, dayOf(at), "entra", grown);
     }
+    this.foresee(town, at);
     this.store(town);
     if (town.owner && sum(gone) + sum(lost)) {
       if (sum(gone) && !this.fighting(town.id)) {
@@ -2073,6 +2150,25 @@ export class Mundo {
       }
       const home = gone[3] ? this.returning(town, gone[3], at) : undefined;
       this.mourn(town.owner, town, gone, lost, at, home);
+    }
+  }
+
+  /** Tells which mines are about to end, or did, once for each thing. */
+  private foresee(town: Town, at: number) {
+    for (const { stage, ...news } of town.owner
+      ? omens(town, this.haste)
+      : []) {
+      town.dug = heeded(town.dug, news.places, stage);
+      this.report(town.owner as string, at, {
+        ...news,
+        kind: "mina",
+        place: town.name,
+        stage,
+        town: town.id,
+      });
+      if (stage === SPENT) {
+        this.note("mina:agotada", at);
+      }
     }
   }
 
@@ -3031,16 +3127,22 @@ export class Mundo {
         refuse("Para otro lugar de las afueras hay que subir la comandancia.");
       }
     }
-    this.pay(town, cost(work, level));
-    this.queue(
-      town.id,
-      "obra",
-      what,
-      1,
+    const seconds =
       rule(2, work, level, town.levels[HOME]) *
-        this.weather(WORKING, town.x, town.y, now),
-      now
-    );
+      this.weather(WORKING, town.x, town.y, now);
+    if (level > 1 && pits(town).includes(what)) {
+      if (isOver(town, what)) {
+        refuse("La veta se agotó. Ya no hay nada para sacar.");
+      }
+      if (
+        endOf(town, what, this.haste) <=
+        now + (seconds * 1000) / this.haste
+      ) {
+        refuse("La veta se agota antes de terminar la obra.");
+      }
+    }
+    this.pay(town, cost(work, level));
+    this.queue(town.id, "obra", what, 1, seconds, now);
   }
 
   /** Opens a shop, or makes it bigger. The trade is chosen the first time. */
@@ -3490,7 +3592,7 @@ export class Mundo {
     if (!(natural(good, HIDES) && natural(count, 1000))) {
       return refuse("Elegí a cuántos conchabar.");
     }
-    const most = crew(crops(town)[good]);
+    const most = crew(crops({ land: town.land, levels: manned(town) })[good]);
     if (count > most) {
       refuse(
         most
@@ -5681,7 +5783,7 @@ export class Mundo {
     if (fit) {
       refuse(
         fit < 0
-          ? `Necesitás la comandancia en nivel ${rule(397, vein.size)}.`
+          ? `Necesitás la comandancia en nivel ${rule(396, vein.size, 1)}.`
           : "Es chico para vos: queda para los pueblos que recién empiezan."
       );
     }
@@ -10255,7 +10357,7 @@ export class Mundo {
     const towns = this.townsOf(id).map((town) => {
       const before = town.res;
       const { gone, lost, ...life } = this.grow(town, now);
-      if (sum(gone) + sum(lost)) {
+      if (sum(gone) + sum(lost) || omens(town, this.haste).length) {
         // It is kept at once, so that it is told only one time.
         this.keep(town, before, { gone, lost }, now);
       }
@@ -10276,6 +10378,10 @@ export class Mundo {
         crafts: this.crafts.of(town.id),
         raiz: this.roots.view(town.id),
         forge: town.levels[FORGE] ? this.smithy.view(town.id) : undefined,
+        // When each mine ends, or 0 if it did.
+        minas: Object.fromEntries(
+          pits(town).map((n) => [n, endOf(town, n, this.haste)])
+        ),
         room: roomOf(town),
         traffic: rule(305, town.x, town.y),
         wells: this.happening("pozos", "town", town.id) !== undefined,

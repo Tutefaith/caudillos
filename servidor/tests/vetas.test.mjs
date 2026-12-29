@@ -323,7 +323,9 @@ test("Places turn up near those who play, and only they hear of them", async (t)
   assert.ok(state.map.vetas.length > 0);
   for (const [, x, y, kind, size] of state.map.vetas) {
     assert.ok(apart([x, y], home) <= rule(395, kind < 2 ? 1 : 0));
-    assert.ok(LEVELS[0] >= rule(397, size) && LEVELS[0] <= rule(398, size));
+    assert.ok(
+      LEVELS[0] >= rule(396, size, 1) && LEVELS[0] <= rule(396, size, 2)
+    );
     assert.ok(size <= rule(399, x, y, kind));
   }
 });
