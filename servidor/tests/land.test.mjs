@@ -91,10 +91,10 @@ function caughtUp(tables) {
     }
   }
   assert.deepEqual(mine.land, FIRST);
-  assert.deepEqual(mine.levels, [1, 1, ...new Array(16).fill(0)]);
+  assert.deepEqual(mine.levels, [1, 1, ...new Array(17).fill(0)]);
   assert.deepEqual(mine.res, [5000, 5000, 5000, 5000, 600]);
   assert.deepEqual(free.land, cityLand(5));
-  assert.equal(free.levels.length, 18);
+  assert.equal(free.levels.length, 19);
   assert.deepEqual(free.res, [600, 600, 600, 600, 600 * rule(28, 5)]);
   assert.deepEqual(held.land, cityLand(3));
   assert.deepEqual(held.res, [600, 600, 600, 600, 600]);
@@ -134,7 +134,7 @@ test("Everybody starts with the same land", async (t) => {
     });
     const { towns } = await res.json();
     assert.deepEqual(towns[0].land, FIRST);
-    assert.deepEqual(towns[0].levels, [1, 1, ...new Array(16).fill(0)]);
+    assert.deepEqual(towns[0].levels, [1, 1, ...new Array(17).fill(0)]);
     assert.equal(Math.floor(towns[0].res[4]), 200);
     assert.equal(towns[0].carts, 0);
   }
@@ -190,7 +190,7 @@ test("Other towns get what the place gives, and work it", async (t) => {
   const [told] = state.reports;
   assert.equal(told.kind, "fundar");
   assert.deepEqual(told.land, fresh.land);
-  assert.deepEqual(fresh.levels, [1, 1, ...new Array(16).fill(0)]);
+  assert.deepEqual(fresh.levels, [1, 1, ...new Array(17).fill(0)]);
 
   // A second farm adds to the first one, and the hides also give meat.
   assert.deepEqual(home.land, FIRST);
@@ -220,7 +220,7 @@ test("Other towns get what the place gives, and work it", async (t) => {
   state = await wait((s) => !s.towns[0].jobs.length);
   assert.equal(state.towns[0].rates[4], yields(4, 1, 1));
   assert.equal(
-    (await play(0, { op: "construir", town: 1, what: 18 })).status,
+    (await play(0, { op: "construir", town: 1, what: 99 })).status,
     409
   );
 });

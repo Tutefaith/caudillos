@@ -38,6 +38,7 @@ export const ORDERS = {
   lanzas: "Encargar lanzas en la herrería",
   licenciar: "Licenciar tropa",
   marchar: "Marchar",
+  mejorar: "Mejorar armas, ropa o herramientas",
   milicia: "Decidir si los vecinos salen a defender",
   nombrar: "Poner nombre",
   ofrecer: "Ofrecer en el mercado",

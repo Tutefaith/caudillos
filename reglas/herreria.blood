@@ -1,0 +1,148 @@
+/// What the smithy of a town improves. Two short branches: what its soldiers
+/// carry, 0 arms and 1 clothing, and the tools of whoever works, 2 ploughs, 3
+/// axes and saws, 4 picks. The reasons and sources are in docs/herreria.md.
+///
+/// Gear makes nobody better against the troop that beats them, so it cannot
+/// change who beats whom: a lancer with the best poncho falls to a rifle just as
+/// soon. The militia, the towers and whoever has no town fight without it.
+namespace dominios
+
+const CRAFTS: u64 = 5
+const GRADES: f64 = 3.0
+/// What each level adds to the blows, and what it spares of the ones received.
+const ARMED: f64 = 0.03
+const CLAD: f64 = 0.03
+/// What each level of a tool adds to the harvest of its goods.
+const TOOL: f64 = 0.04
+/// Worth on paper of a level of arms or clothing, from thousands of battles.
+const GEAR: f64 = 0.017
+/// Slots of the setup, after the militia: arms and clothing of the attack, and
+/// of the defence.
+const KIT: u64 = 35
+/// Level of the smithy that each level of an improvement asks for.
+const FORGE: [f64; 3] = [1.0,4.0,7.0]
+/// Hours that each level takes.
+const TOIL: [f64; 3] = [4.0,12.0,24.0]
+/// Price of the first level of each, in food, wood, gold, stone and hides.
+const CRAFT: [f64; 25] = [
+    0.0,150.0,200.0,150.0,0.0,
+    100.0,0.0,200.0,0.0,150.0,
+    0.0,200.0,100.0,150.0,0.0,
+    100.0,0.0,150.0,200.0,0.0,
+    150.0,300.0,0.0,200.0,0.0
+]
+const STEEPER: f64 = 4.0
+
+/// The troop that beats each one: riflemen lancers, lancers riders, and riders
+/// riflemen.
+fn bane(k: f64) -> f64 { if k == 2.0 { 3.0 } else if k == 3.0 { 4.0 } else { 2.0 } }
+/// Whoever fights with what the smithy made: neither neighbours nor guns.
+fn regular(w: [f64], i: u64) -> bool { soldier(w,i) && !militia(w,i) && w[i] != 3.5 }
+/// How a blow of i on j changes for what both carry. In a battle nobody gathers,
+/// so the purse of each side, slots 0 and 1, holds its arms and its clothing.
+fn wield(w: [f64], i: u64, j: u64) -> f64 {
+    if !battle(w) || !soldier(w,j) || !soldier(w,i) { return 1.0 }
+    let v: f64 = 1.0
+    if regular(w,i) && bane(w[i]) != w[j] { v += ARMED*w[base(w[i+1])] }
+    if regular(w,j) && bane(w[j]) != w[i] { v *= 1.0-CLAD*w[base(w[j+1])+1] }
+    v
+}
+/// How many times stronger a kind is on paper, by the part of the enemy that is
+/// what beats it.
+fn geared(aux: [f64], s: u64, beaten: f64) -> f64 {
+    let at = IDS+KIT+(if s == IDS+7 { 2u64 } else { 0u64 })
+    1.0+GEAR*(aux[at]+aux[at+1])*(1.0-beaten)
+}
+
+/// 260: price of a level of improvement a in resource c; 261: its seconds; 262:
+/// level of the smithy it asks for; 263: how many levels there are; 264: what the
+/// level of tool b adds to good a at level c; 265: what level b does: 0 arms, 1
+/// clothing, 2 tools, as a part.
+fn craft(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 263 { return GRADES }
+    if op == 264 {
+        let tool: f64 = if a == 0.0 { 2.0 } else if a == 1.0 { 3.0 } else if a == 2.0 || a == 3.0 { 4.0 } else { -1.0 }
+        return if tool == b { TOOL*c } else { 0.0 }
+    }
+    if op == 265 { return if a == 0.0 { ARMED*b } else if a == 1.0 { CLAD*b } else { TOOL*b } }
+    if !(a >= 0.0 && a < CRAFTS.to_f64() && b >= 1.0 && b <= GRADES) { return -1.0 }
+    if op == 260 { return tidy(CRAFT[a.to_u64()*5+c.to_u64()%5]*power(STEEPER,b-1.0),10.0) }
+    if op == 261 { return TOIL[b.to_u64()-1]*3600.0 }
+    if op == 262 { return FORGE[b.to_u64()-1] }
+    0.0
+}
+
+test "Gear is of no use against the troop that beats each one" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for side in 0..2u64 { for k in 0..3u64 { aux[IDS+4+side*6+k] = 1.0 } }
+    deploy(mut w,aux)
+    for side in 0..2u64 { assert w[base(side.to_f64())] == 0.0 && w[base(side.to_f64())+1] == 0.0 }
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        let j: u64 = 32
+        while j < w[0].to_u64() {
+            // Nobody carries anything yet.
+            for n in 0..4u64 { w[(if n < 2 { 4u64 } else { 16u64 })+n%2] = 0.0 }
+            if w[i+1] != w[j+1] {
+                assert wield(w,i,j) == 1.0
+                let mine = base(w[i+1])
+                let theirs = base(w[j+1])
+                w[mine] = GRADES
+                assert wield(w,i,j) == (if bane(w[i]) == w[j] { 1.0 } else { 1.0+ARMED*GRADES })
+                w[mine] = 0.0
+                w[theirs+1] = GRADES
+                assert wield(w,i,j) == (if bane(w[j]) == w[i] { 1.0 } else { 1.0-CLAD*GRADES })
+            }
+            j += 24
+        }
+        i += 24
+    }
+}
+test "On paper gear helps between equals and never turns the triangle around" {
+    let many = [20.0f64,19.0f64,8.0f64]
+    for k in 0..3u64 {
+        // The prey has everything, and whoever beats it has nothing.
+        let foe = (k+2)%3
+        for flip in 0..2u64 {
+            let aux = Vec.filled<f64>(9600,0.0)
+            aux[IDS+(if flip == 0 { 4 } else { 10 })+k] = many[k]
+            aux[IDS+(if flip == 0 { 10 } else { 4 })+foe] = many[foe]
+            for n in 0..2u64 { aux[IDS+KIT+(if flip == 0 { 2 } else { 0 })+n] = GRADES }
+            assert reckon(mut aux,0.5,0.5,0.5) == (if flip == 0 { 1.0 } else { 0.0 })
+        }
+        // The best is worth about a tenth more men, and not a fifth.
+        let aux = Vec.filled<f64>(9600,0.0)
+        aux[IDS+4+k] = 40.0
+        aux[IDS+KIT] = GRADES
+        aux[IDS+KIT+1] = GRADES
+        aux[IDS+10+k] = 41.0
+        let geared = might(aux,IDS+1,IDS+7)
+        assert geared > might(aux,IDS+7,IDS+1)
+        aux[IDS+10+k] = 48.0
+        assert geared < might(aux,IDS+7,IDS+1)
+    }
+}
+test "Every improvement costs more than the last and none is out of reach" {
+    for a in 0..CRAFTS {
+        let what = a.to_f64()
+        for n in 1..4u64 {
+            let level = n.to_f64()
+            let all: f64 = 0.0
+            for r in 0..5u64 {
+                let v = craft(260,what,level,r.to_f64())
+                assert v >= 0.0 && v <= storage(craft(262,what,level,0.0))*4.0
+                all += v
+                if n > 1 { assert v >= craft(260,what,level-1.0,r.to_f64()) }
+            }
+            assert all > 0.0 && craft(261,what,level,0.0) >= 3600.0
+            assert craft(262,what,level,0.0) <= TOP
+        }
+        assert craft(260,what,GRADES+1.0,0.0) == -1.0 && craft(260,what,0.0,0.0) == -1.0
+    }
+    // Tools give less than a crew of hired hands, and nothing for the hides.
+    assert craft(264,0.0,2.0,3.0) == 3.0*TOOL && craft(264,2.0,4.0,1.0) == TOOL && craft(264,3.0,4.0,1.0) == TOOL
+    for a in 0..CRAFTS { assert craft(264,4.0,a.to_f64(),3.0) == 0.0 }
+    for r in 0..5u64 { assert craft(264,r.to_f64(),0.0,3.0) == 0.0 && craft(264,r.to_f64(),1.0,3.0) == 0.0 }
+    assert craft(264,0.0,3.0,3.0) == 0.0 && GRADES*TOOL < HIRED
+}

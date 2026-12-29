@@ -348,6 +348,33 @@ def herreria(P,M):
     lanzas(P,M,-1.0,-1.35,6,1.35,1.42)
     [rod(M['iron'],P,(1.3+.11*i,-.93,1.15),(1.3+.11*i,-.95,1.15-l),.015) for i,l in enumerate((.42,.5,.36))]
 SPR.update({'herreria':(herreria,H,6.6,5.4,1.0)})
+def catre(P,M,x,y,r=0,who=False):
+    # A cot: canvas on crossed legs, a pillow and a blanket, and somebody in it.
+    G=sub(P,(x,y,0),r); [rod(M['beam'],G,(sx*.52,-.2,.02),(sx*.52,.2,.3),.022) for sx in(-1,1)]; [rod(M['beam'],G,(sx*.52,.2,.02),(sx*.52,-.2,.3),.022) for sx in(-1,1)]; [rod(M['beam'],G,(-.62,s*.22,.3),(.62,s*.22,.3),.022) for s in(-1,1)]
+    box(M['cal2'],G,(0,0,.31),(1.18,.42,.05),bevel=.02); body(M['cal2'],G,[((-.46,0,.38),(.12,.17,.05),(0,0,0))],.02,2)
+    surf(mat('manta',(.3,.1,.07),.95,noise=.3,scale=8,bump=.4),G,[[V(-.22+.8*u,-.25+.5*v,.36+(.12 if who else .02)*sin(v*pi)-.02*u) for u in(0,.25,.5,.75,1)] for v in(0,.2,.4,.6,.8,1)],close=False,thick=.03)
+    if who: body(M['leather'],G,[((-.4,0,.46),(.09,.085,.09),(0,0,0))],.018,2)
+def hospital(P,M):
+    # Hospital: a long whitewashed ward with its gallery, the bell gable of the friars, a tent for whoever does not fit and the sheets in the sun.
+    W=1.75; N=mat('sabana',(.86,.83,.76),.95,noise=.12,scale=4,bump=.15); C=mat('blanqueo',(.84,.8,.71),.9,noise=.2,scale=3,bump=.25); box(M['cal'],P,(0,.6,.8),(2*W,1.4,1.6),bevel=.025); prism(M['cal'],P,-W+.01,W-.01,[(-.09,1.58),(1.29,1.58),(.6,2.16)]); gable(P,M,0,.6,W+.14,1.56,.86,1.3,2.24,'tile',zb=1.5); y=-.115
+    box(M['piso'],P,(0,-.5,.04),(2*W+.2,.95,.08),bevel=.01); n=6
+    for i in range(n): x=-W+.08+i*(2*W-.16)/(n-1); box(M['cal2'],P,(x,-.86,.12),(.2,.2,.16)); rod(M['cal2'],P,(x,-.86,.1),(x,-.86,1.28),.075,.065,14); box(M['cal2'],P,(x,-.86,1.25),(.2,.2,.08))
+    rod(M['beam'],P,(-W-.12,-.86,1.32),(W+.12,-.86,1.32),.05); door(P,M,.02,y,.08,.52,1.05,'paint')
+    for x in(-1.35,-.7,.74,1.38): window(P,M,x,y,.86,.34,.46)
+    for v in(.3,.95): window(P,M,W+.01,v,.9,.3,.42,'x',1); window(P,M,-W-.01,v,.9,.3,.42,'x',-1)
+    # the bell gable over the door
+    b=box(C,P,(.02,.02,2.32),(.8,.24,.95)); cut(b,[archtool(P,.02,.02,2.1,.17,.34,.4)]); box(C,P,(.02,.02,2.8),(.94,.34,.08),bevel=.02); prism(C,sub(P,(.02,.02,0),W90),-.12,.12,[(-.4,2.83),(.4,2.83),(0,3.08)]); cruz(P,M,.02,.02,3.04,.9)
+    lathe(M['brass'],P,(.02,.02,2.16),[(.12,0),(.1,.06),(.07,.17),(.01,.21)],seg=14)
+    # beds in the gallery and in the tent
+    catre(P,M,-1.12,-.52,0,True); box(M['plank'],P,(1.1,-.42,.36),(.85,.24,.05)); [box(M['plank'],P,(1.1+s*.34,-.42,.2),(.05,.2,.28)) for s in(-1,1)]; lathe(M['clay'],P,(1.62,-.62,.08),[(.05,0),(.12,.08),(.13,.18),(.07,.26),(.08,.3)],seg=14); props(P,'wooden_bucket_01',(.55,-.64,.08),.5)
+    Q=sub(P,(-2.45,-1.15,0),.28); L=mat('carpa',(.74,.69,.56),.95,noise=.3,scale=5,bump=.4); X=.78
+    [rod(M['beam'],Q,(s*X,0,0),(s*X,0,1.36),.032) for s in(-1,1)]; rod(M['beam'],Q,(-X-.1,0,1.34),(X+.1,0,1.34),.03)
+    for s in(-1,1): surf(L,Q,[[V(-X-.06+(2*X+.12)*u,s*(.95*(1-v)),(.42 if s<0 else .06)+(.96 if s<0 else 1.32)*v-.06*sin(v*pi)*(1+.4*sin(u*12.6))) for u in[i/14 for i in range(15)]] for v in(0,.25,.5,.75,1)],close=False,thick=.02)
+    [rod(M['cane'],Q,(s*X,-.95,0),(s*X,-.95,.46),.02) for s in(-1,1)]; [rod(M['rope'],Q,(s*X,-.95,.44),(s*(X+.18),-1.35,0),.009) for s in(-1,1)]; catre(Q,M,0,-.42,0,True); catre(P,M,-.25,-1.65,.12)
+    # sheets drying
+    G=sub(P,(1.75,-1.75,0),-.12); [rod(M['cane'],G,(s*1.0,0,0),(s*1.04,0,1.12),.026) for s in(-1,1)]; rod(M['rope'],G,(-1.03,0,1.08),(1.03,0,1.08),.008)
+    for i,(w,h) in enumerate([(.52,.66),(.34,.42),(.56,.7),(.3,.36)]): x=-.95+(0,.6,.98,1.6)[i]; surf(N,G,[[V(x+w*u,.05*sin(v*2+i)*v+.03*sin(u*7),1.09-h*v) for u in(0,.25,.5,.75,1)] for v in(0,.33,.66,1)],close=False,thick=.008)
+SPR.update({'hospital':(hospital,H,8.4,6.4,1.1)})
 def rueda(P,M,x,y,r=.42,rot=0,lean=0,n=10):
     # A gun wheel: thick rim with its iron tyre, spokes and hub.
     Q=sub(P,(x,y,0),rot); c=lambda t,rr,o=0:(o+rr*sin(t)*lean+0*t,rr*cos(t),r+rr*sin(t))

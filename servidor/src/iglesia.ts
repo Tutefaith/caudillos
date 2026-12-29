@@ -303,14 +303,6 @@ export class Church {
     return Math.round((hours * HOUR) / this.host.haste);
   }
 
-  /** Of those who fell defending a town, the ones who were nursed back. */
-  nursed(town: number, before: number[], after: number[], now: number) {
-    const share = this.helps(town, now) ? rule(150, 1) : 0;
-    return before.map((n, k) =>
-      Math.round(Math.max(0, n - (after[k] ?? 0)) * share)
-    );
-  }
-
   /** Chapels of each faction around a city. */
   influence(
     city: Place,

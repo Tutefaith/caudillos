@@ -28,6 +28,12 @@ const RANKS = [
   ["canon", "Cañones"],
 ];
 const NONE = RANKS.map(() => 0);
+/** Settlers' carts are not prepared any more, and guns are for a few: only for
+ * whoever has one. */
+const ranks = (...counts) =>
+  RANKS.map((rank, k) => [...rank, k]).filter(
+    ([, , k]) => k < 3 || counts.some((n) => n[k]),
+  );
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const add = (a, b) => a.map((n, r) => n + (b?.[r] ?? 0));
 
@@ -216,9 +222,7 @@ export function stores({
     )}${row(
       "tropa",
       "Ver la tropa de cada pueblo",
-      RANKS.map(([face, name], k) => [face, name, force[k]]).filter(
-        ([, , n], k) => n || k !== GUNS,
-      ),
+      ranks(force).map(([face, name, k]) => [face, name, force[k]]),
     )}</section>`;
   }
   /** What there is of a good in each town. */
@@ -261,14 +265,13 @@ export function stores({
   function army() {
     const { places, road, guard, fight, total: all, training } = roll(state()),
       { hero, marches } = state(),
-      // Whoever has no guns does not need to read about them.
-      span = RANKS.length - (all[GUNS] + training[GUNS] ? 0 : 1);
+      shown = ranks(all, training),
+      span = shown.length;
     const cells = (list, extra = []) =>
-      `<tr>${list
-        .slice(0, span)
+      `<tr>${shown
         .map(
-          (n, k) =>
-            `<td class="${n ? "" : "none"}">${fmt(n)}${extra[k] ? `<small>+${fmt(extra[k])}</small>` : ""}</td>`,
+          ([, , k]) =>
+            `<td class="${list[k] ? "" : "none"}">${fmt(list[k])}${extra[k] ? `<small>+${fmt(extra[k])}</small>` : ""}</td>`,
         )
         .join("")}</tr>`;
     const chief = `Con ${safe(leader())}${hero.healed > now() ? ", herido" : ""}`,
@@ -278,7 +281,7 @@ export function stores({
       ["De guardia en puestos y mangrullos", guard],
       ["En batalla", fight],
     ].filter(([, n, note]) => sum(n) || note);
-    return `<table class="stores">${columns(RANKS.slice(0, span))}
+    return `<table class="stores">${columns(shown)}
       <tbody class="all">${title("En total", span)}${cells(all, training)}</tbody>
       ${elsewhere.map(([text, n, note]) => `<tbody>${title(text, span, note || "")}${cells(n)}</tbody>`).join("")}
       ${places

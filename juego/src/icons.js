@@ -42,6 +42,7 @@ const NAMES = [
   "mision",
   "ruinas",
   "herreria",
+  "hospital",
   "parque",
   "canon",
 ];

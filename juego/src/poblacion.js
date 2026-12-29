@@ -96,7 +96,12 @@ export function ledger(module) {
       share: a[85],
       /** Part of the peons who are paid. */
       honest: a[87],
-      eaten: { people: a[56], troops: a[57] },
+      // What a place without roots needs is told apart.
+      eaten: {
+        people: a[56],
+        troops: a[57] - (t.raiz?.needs ?? 0),
+        camp: t.raiz?.needs ?? 0,
+      },
       paid: { hands: a[58], troops: a[59], peons: a[86] },
       /** What everybody leaves in shops and taxes. */
       duties: a[88],
@@ -130,7 +135,12 @@ export const callable = (t) => (t.folk[MEN] ? 0 : t.folk[LADS]);
 export function draws(rule, t, sums) {
   return [
     ...(t.draw ?? [0, 0, 0, 0]),
-    rule(134, 4, sums.net[FOOD], sums.eaten.people + sums.eaten.troops),
+    rule(
+      134,
+      4,
+      sums.net[FOOD],
+      sums.eaten.people + sums.eaten.troops + sums.eaten.camp,
+    ),
     rule(134, 5, sum(t.troops.slice(0, 3)), t.people),
   ];
 }
@@ -199,7 +209,9 @@ export function household({
   const ending = (t, good, empty) => {
     const then = good
       ? "paran los conchabados, los peones trabajan a media fuerza y la tropa se va yendo"
-      : "la gente empieza a morir de hambre y la tropa se va yendo";
+      : t.raiz?.at
+        ? "la gente se va volviendo al pueblo del que vino"
+        : "la gente empieza a morir de hambre y la tropa se va yendo";
     return calm(t) > now()
       ? `Hasta dentro de ${clockTag(calm(t))} nadie se va ni pasa hambre. Después, si no queda, ${then}.`
       : `${empty ? "Por eso" : "Cuando no quede,"} ${then}.`;
@@ -303,7 +315,8 @@ export function household({
       ${pyramid(t)}
       <section><h3>Comen por hora</h3>
       <button class="line" data-good="${FOOD}">${tile(goods[FOOD])}<span>El pueblo${young ? "<small>Hasta los 13 años, media ración</small>" : ""}</span><b>${each(s.eaten.people)}</b></button>
-      ${s.eaten.troops ? row("La tropa", each(s.eaten.troops)) : ""}</section>
+      ${s.eaten.troops ? row("La tropa", each(s.eaten.troops)) : ""}
+      ${s.eaten.camp ? row("Echar raíces", each(s.eaten.camp), "Hasta que se sostenga solo") : ""}</section>
       <section><h3>Cobran por hora</h3>
       <button class="line" data-good="${GOLD}">${tile(goods[GOLD])}<span>Los peones</span><b>${each(s.paid.peons)}</b></button>
       ${s.paid.hands ? row("Los conchabados", each(s.paid.hands)) : ""}
@@ -321,6 +334,7 @@ export function household({
         ? [
             ["Come el pueblo", s.eaten.people],
             ["Come la tropa", s.eaten.troops],
+            ["Para echar raíces", s.eaten.camp],
           ]
         : []),
       ...(r === GOLD
@@ -443,12 +457,9 @@ export function household({
     ].filter(Boolean);
     const costs = `${each(food)} de alimento${gold ? ` y ${many ? "cobran" : "cobra"} ${each(gold)} de oro` : ""} por hora.`;
     const men = t.folk[MEN] - count;
-    const who =
-      kind === CART
-        ? `${many ? "Se llevan familias" : "Se lleva una familia"}: ${fmt(count * rule()(89, CART))} personas. `
-        : lads
-          ? ""
-          : `${men ? `En el pueblo ${men === 1 ? "queda un hombre" : `quedan ${fmt(men)} hombres`}` : "En el pueblo no quedan hombres"} de 18 a 49 años. `;
+    const who = lads
+      ? ""
+      : `${men ? `En el pueblo ${men === 1 ? "queda un hombre" : `quedan ${fmt(men)} hombres`}` : "En el pueblo no quedan hombres"} de 18 a 49 años. `;
     return `${who}${many ? "Comen" : "Come"} ${costs}${warnings.length ? ` <b>${warnings.join(" ")}</b>` : ""}`;
   }
   /** A town that spends more than it makes, while there is time to do something. */
@@ -457,7 +468,9 @@ export function household({
       stock = [has(t, FOOD), 0, has(t, GOLD)],
       soon = shortages(s, stock).filter(
         ({ good, hours }) =>
-          calm(t) > now() || hours / pace() < (good === FOOD ? 48 : 24),
+          // A place without roots has its own panel for that.
+          !(good === FOOD && t.raiz?.at) &&
+          (calm(t) > now() || hours / pace() < (good === FOOD ? 48 : 24)),
       );
     if (!soon.length) return "";
     const what = soon

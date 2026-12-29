@@ -11,6 +11,9 @@ const IDS = 9001;
  * reckon leaves how many are left. See reglas/milicia.blood. */
 const CALLED = 33;
 const STANDING = 34;
+/** What each side carries: its arms and its clothing. See herreria.blood. */
+const KIT = 35;
+export type Kit = [arms: number, clothes: number];
 /** The same for the guns of each side. See reglas/artilleria.blood. */
 const GUNS = 40;
 const SERVED = 42;
@@ -104,13 +107,20 @@ export interface Outcome {
   won: boolean;
 }
 /** The setup of a battle with whatever came later: the neighbours who defend
- * their town and the guns of each side. */
+ * their town, what each side carries and the guns of both. */
 export function withMore(
   setup: number[],
-  { guns: [ours, theirs], militia }: { guns: number[]; militia: number }
+  {
+    guns: [ours, theirs],
+    kits,
+    militia,
+  }: { guns: number[]; kits: (Kit | undefined)[]; militia: number }
 ) {
   const more = [
     [CALLED, militia],
+    ...kits.flatMap((kit, side) =>
+      (kit ?? []).map((level, n) => [KIT + side * 2 + n, level])
+    ),
     [GUNS, ours],
     [GUNS + 1, theirs],
   ].filter(([, n]) => n);

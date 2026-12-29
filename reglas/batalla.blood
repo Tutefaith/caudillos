@@ -95,6 +95,8 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
         let s = IDS+1+side*6
         w[h+4] = aux[s]
         w[h+5] = 1.0
+        w[h] = aux[IDS+KIT+side*2]
+        w[h+1] = aux[IDS+KIT+side*2+1]
         w[h+9] = if aux[s+2] > 0.0 { aux[s+1] } else { 0.0 }
     }
     if aux[IDS+13] > 0.0 { town(mut w,aux,IDS+14,1.0,true) }

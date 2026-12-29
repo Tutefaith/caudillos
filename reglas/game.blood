@@ -407,7 +407,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 if (k == 4.0 && civ == 0.0) || (k == 3.0 && civ == 1.0) { power *= 1.35 }
                 if w[h+5] == 2.0 { power *= 1.2 }
                 if k == 2.0 && militia(w,i) { power *= FIERCE }
-                power *= edge(k,w[j])*exposure(w,j,k,d)
+                power *= edge(k,w[j])*exposure(w,j,k,d)*wield(w,i,j)
                 // Battles between armies are fought at a pace a person can lead.
                 if battle(w) { power *= 0.6 }
                 if ranged { shoot(mut w,i,j,power*plunge(w,i,j),d) } else { w[j+4] -= power }
