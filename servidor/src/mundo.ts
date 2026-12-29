@@ -110,6 +110,7 @@ import {
 } from "./pueblos";
 import { RENOWN, Renown } from "./respeto";
 import { PACT, Reign } from "./restaurador";
+import { FELL, type Hurt, WARDS, Wards } from "./salud";
 import { tablesOf } from "./tablas";
 
 // The shared world. One object keeps every settlement, march and battle, and
@@ -155,9 +156,12 @@ const YIELDS = [1, 2, 3, 4, 10];
 const POSTA = 16;
 /** And after it the smithy. */
 const FORGE = 17;
-const PLACES = 18;
+/** And then the hospital. */
+const HOSPITAL = 18;
+const PLACES = 19;
 const RELAY = 11;
 const SMITH = 12;
+const SURGEON = 13;
 /** What a chasqui is, for rule 12. */
 const RIDER = 6;
 /** Whatever is seen within this time travels together. */
@@ -222,6 +226,7 @@ const WORK_NAMES = [
   "Vaquería",
   "Posta",
   "Herrería",
+  "Hospital",
 ];
 const GOOD_NAMES = ["alimento", "madera", "oro", "piedra", "cueros"];
 
@@ -498,7 +503,7 @@ const cost = (building: number, level: number) =>
 const bulk = (town: Town) => sum(town.levels.slice(0, 10));
 /** What is built in each place of a settlement. */
 const workOf = (land: number[], place: number) =>
-  ({ [FORGE]: SMITH, [POSTA]: RELAY })[place] ??
+  ({ [FORGE]: SMITH, [HOSPITAL]: SURGEON, [POSTA]: RELAY })[place] ??
   (place < WORKS ? place : YIELDS[land[place - WORKS]]);
 const lots = (kind: (n: number) => number) =>
   Array.from({ length: LOTS }, (_, n) => kind(n));
@@ -630,6 +635,7 @@ ${FAITHFUL}
 ${RENOWN}
 ${SMITHY}
 ${CRAFTED}
+${WARDS}
 ${FORTUNE}
 ${TRADING}
 DROP TABLE IF EXISTS mudanza;
@@ -828,6 +834,7 @@ export class Mundo {
   private readonly renown: Renown;
   private readonly smithy: Smithy;
   private readonly crafts: Crafts;
+  private readonly wards: Wards;
   private readonly fortunes: Fortunes;
   private readonly commerce: Commerce<Town>;
 
@@ -860,6 +867,7 @@ export class Mundo {
     this.renown = new Renown(host);
     this.smithy = new Smithy(host);
     this.crafts = new Crafts(host);
+    this.wards = new Wards(host);
     this.fortunes = new Fortunes(host, CITIES, !env.DOMINIOS_SUERTE);
     this.commerce = this.merchants(host);
     ctx.storage.transactionSync(() => this.modernize());
@@ -1389,6 +1397,7 @@ export class Mundo {
     const [{ next: stored }] = this.rows<{ next: number | null }>(
       `SELECT min(t) AS next FROM (SELECT min(done) AS t FROM job
        UNION ALL SELECT min(arrive) FROM march
+       UNION ALL SELECT min(done) FROM herido
        UNION ALL SELECT min(until) FROM battle
        UNION ALL SELECT min(until) FROM happening
        UNION ALL SELECT min(at) FROM fate)`
@@ -1442,6 +1451,7 @@ export class Mundo {
       const [stored] = this.rows<Due>(
         `SELECT 'job' AS kind, id, done AS t FROM job WHERE done<=?1
          UNION ALL SELECT 'march', id, arrive FROM march WHERE arrive<=?1
+         UNION ALL SELECT 'ward', id, done FROM herido WHERE done<=?1
          UNION ALL SELECT 'battle', id, until FROM battle WHERE until<=?1
          UNION ALL SELECT 'happening', id, until FROM happening WHERE until<=?1
          UNION ALL SELECT 'fate', owner, at FROM fate WHERE at<=?1
@@ -1465,6 +1475,8 @@ export class Mundo {
       this.finishJob(Number(id));
     } else if (kind === "march") {
       this.arrive(Number(id));
+    } else if (kind === "ward") {
+      this.recover(Number(id), t);
     } else if (kind === "post") {
       this.hunger(Number(id), t);
     } else if (kind === "gate") {
@@ -1508,13 +1520,22 @@ export class Mundo {
       (p) => p.town === town.id && p.owner === town.owner
     );
     const training = this.jobs(town.id, "tropa");
+    // The wounded are fed, but nobody pays them.
+    const beds = this.wards.of(town.id);
+    const abed = beds.reduce((n, w) => add(n, w.troops), [0, 0, 0]);
+    const neighbours = sum(beds.map((w) => w.folk));
     return {
       mouths:
         sum(all) +
         sum(town.troops.slice(0, 3)) +
         sum(posted.map(({ troops }) => sum(troops))) +
-        sum(training.map((j) => j.qty)),
-      rations: sum(all.map((n, i) => n * rule(7, i + 2))),
+        sum(training.map((j) => j.qty)) +
+        sum(abed) +
+        neighbours,
+      rations:
+        sum(all.map((n, i) => n * rule(7, i + 2))) +
+        sum(abed.map((n, i) => n * rule(7, i + 2))) +
+        neighbours * rule(88),
       wages: sum(all.map((n, i) => n * rule(WAGE, i + 2))),
       wagons: all[3] + sum(training.map((j) => (j.what === CART ? j.qty : 0))),
     };
@@ -3393,14 +3414,120 @@ export class Mundo {
   private bury(
     { trip }: Battle,
     town: Town | undefined,
-    { militia }: Outcome
+    { militia }: Outcome,
+    now: number
   ): Toll | undefined {
     if (!(town && trip.militia)) {
       return;
     }
-    const toll = this.smithy.bury(town.id, trip.militia, militia);
-    this.gather(town, onlyMen(-Math.min(toll.dead, men(town.folk))));
-    return toll;
+    const fell = this.smithy.bury(town.id, trip.militia, militia);
+    const gone = Math.min(fell, men(town.folk));
+    this.gather(town, onlyMen(-gone));
+    const hurt = this.wards.neighbours(
+      town.id,
+      gone,
+      town.levels[HOSPITAL],
+      now
+    );
+    return { dead: fell - hurt, hurt, out: trip.militia };
+  }
+
+  // The wounded ---------------------------------------------------------------
+
+  /** Of those who fell on each side, the ones who will be well again. */
+  private nurse(
+    battle: Battle,
+    { conquered, post, town }: { conquered: boolean; post?: Post; town?: Town },
+    outcome: Outcome,
+    now: number
+  ) {
+    const missing = (before: number[], after: number[]) =>
+      [0, 1, 2].map((k) => Math.max(0, before[k] - after[k]));
+    const attacker = this.player(battle.owner);
+    const defender = this.player(battle.foeowner);
+    const mine =
+      attacker &&
+      this.carry(
+        attacker,
+        battle,
+        missing(battle.troops, outcome.left),
+        outcome.won,
+        now
+      );
+    const fell = missing(battle.foe, outcome.foe);
+    let theirs: Hurt | undefined;
+    if (defender && post) {
+      const base = this.base(post);
+      const { x, y } = post;
+      theirs =
+        base &&
+        this.carry(
+          defender,
+          { origin: base.id, x, y },
+          fell,
+          !outcome.won,
+          now
+        );
+    } else if (defender && town && !conquered) {
+      theirs = this.wards.soldiers(
+        town.id,
+        fell,
+        {
+          chapel: this.church.helps(town.id, now),
+          level: town.levels[HOSPITAL],
+          road: 0,
+          where: FELL.home,
+        },
+        now
+      );
+    }
+    return [mine, theirs];
+  }
+
+  /** Those who fell far away are taken to the town they came from. */
+  private carry(
+    player: Player,
+    { origin, x, y }: Pick<Battle, "origin" | "x" | "y">,
+    fell: number[],
+    won: boolean,
+    now: number
+  ) {
+    const own = this.town(origin);
+    const home = own?.owner === player.id ? own : this.townsOf(player.id)[0];
+    if (!(home && sum(fell))) {
+      return;
+    }
+    this.tend(home.id, now);
+    const { cost: way } = travel([x, y], [home.x, home.y]);
+    return this.wards.soldiers(
+      home.id,
+      fell,
+      {
+        chapel: false,
+        level: home.levels[HOSPITAL],
+        road: Math.round(
+          (way * this.pace(player, [...fell, 0] as Army, false) * 1000) /
+            this.haste
+        ),
+        where: won ? FELL.away : FELL.beaten,
+      },
+      now
+    );
+  }
+
+  /** They get up, and go back to the troops or to their work. */
+  private recover(id: number, at: number) {
+    const ward = this.wards.find(id);
+    const town = this.town(ward.town);
+    if (town) {
+      this.settle(town, at);
+    }
+    this.wards.leave(id);
+    if (town) {
+      town.troops = add(town.troops, ward.troops);
+      this.gather(town, onlyMen(ward.folk));
+      this.store(town);
+    }
   }
 
   // Chasquis ------------------------------------------------------------------
@@ -5919,11 +6046,17 @@ export class Mundo {
     if (post) {
       this.afterStand(post, outcome, now);
     }
-    const militia = this.bury(battle, town, outcome);
+    const militia = this.bury(battle, town, outcome, now);
     if (town) {
       this.afterDefence(battle, town, outcome, conquered, now);
     }
-    const parish = this.mercy(battle, town, outcome, now);
+    const sacked = this.desecrate(battle, town, outcome, now);
+    const [mine, theirs] = this.nurse(
+      battle,
+      { conquered, post, town },
+      outcome,
+      now
+    );
     this.takeHome(battle, town, outcome, loot, now);
     const common = {
       ...this.tale(battle, outcome),
@@ -5940,7 +6073,7 @@ export class Mundo {
       this.report(battle.foeowner, now, {
         ...common,
         apart: battle.trip.apart,
-        nursed: parish.nursed,
+        hurt: theirs,
         respect: respect[1],
         spoils:
           common.raid && town && !outcome.won
@@ -5953,8 +6086,9 @@ export class Mundo {
     if (attacker) {
       this.report(attacker.id, now, {
         ...common,
-        chapel: parish.sacked,
+        chapel: sacked,
         followers,
+        hurt: mine,
         respect: respect[0],
         side: 0,
         won: outcome.won,
@@ -6151,6 +6285,7 @@ export class Mundo {
       this.witness(town.x, town.y, now);
       town.riders = 0;
       this.smithy.empty(town.id);
+      this.wards.empty(town.id);
       this.sql.exec("DELETE FROM job WHERE town=?", town.id);
       this.withdraw(town);
       this.settleAll(
@@ -6797,30 +6932,24 @@ export class Mundo {
     }
   }
 
-  /** What a chapel does after a battle in its town: some of the fallen come
-   * back, and whoever plundered it is not forgiven. */
-  private mercy(
+  /** The Church does not forget who sacks a town with a chapel. */
+  private desecrate(
     battle: Battle,
     town: Town | undefined,
     outcome: Outcome,
     now: number
-  ): { nursed?: number; sacked?: boolean } {
-    if (!(town && this.church.chapel(town.id))) {
-      return {};
-    }
-    const nursed = this.church.nursed(town.id, battle.foe, outcome.foe, now);
-    if (sum(nursed)) {
-      town.troops = add(town.troops, nursed);
-      this.store(town);
-    }
-    const attacker = this.player(battle.owner);
+  ) {
     const sacked =
-      outcome.won && attacker !== undefined && this.church.stands(town.id, now);
+      town !== undefined &&
+      outcome.won &&
+      this.player(battle.owner) !== undefined &&
+      this.church.chapel(town.id) !== undefined &&
+      this.church.stands(town.id, now);
     if (sacked) {
       this.church.sacked(battle.owner, now);
       this.renown.lose(battle.owner, "chapel", now);
     }
-    return { nursed: sum(nursed) || undefined, sacked: sacked || undefined };
+    return sacked || undefined;
   }
 
   /** Gifts, treaties, barters and calls for help. */
@@ -7581,9 +7710,10 @@ export class Mundo {
         riders: 0,
       });
       this.smithy.empty(town.id);
+      this.wards.empty(town.id);
       this.sql.exec("DELETE FROM job WHERE town=?", town.id);
     }
-    for (const table of ["job", "lanza", "mejora"]) {
+    for (const table of ["herido", "job", "lanza", "mejora"]) {
       this.sql.exec(
         `DELETE FROM ${table} WHERE town IN (SELECT id FROM town WHERE owner=?)`,
         id
@@ -7739,6 +7869,7 @@ export class Mundo {
         // Until when it does not rain, and whether there are wells.
         dry: this.happening("sequia", "province", province(town.x, town.y))
           ?.until,
+        beds: this.wards.view(town.id),
         crafts: this.crafts.of(town.id),
         forge: town.levels[FORGE] ? this.smithy.view(town.id) : undefined,
         room: roomOf(town),

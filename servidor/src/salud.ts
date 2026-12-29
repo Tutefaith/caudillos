@@ -1,0 +1,124 @@
+import { rule, type Troops } from "./motor";
+import type { Host } from "./pueblos";
+
+// Those who fell and did not die. They are in their town from that moment, since
+// nobody can attack them on the way: how long they take to get there is part of
+// how long they take to be well. Meanwhile they eat, and neither fight, work nor
+// get paid. Nothing else says who is saved. The numbers are in salud.blood.
+
+export const WARDS = `CREATE TABLE IF NOT EXISTS herido (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, troops TEXT NOT NULL, folk INTEGER NOT NULL, done INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS herido_town ON herido (town);
+CREATE INDEX IF NOT EXISTS herido_done ON herido (done);`;
+
+/** Where they fell: see saved in salud.blood. */
+export const FELL = { away: 1, beaten: 2, door: 3, home: 0 } as const;
+export interface Ward {
+  done: number;
+  /** Neighbours who go back to work, and not to the troops. */
+  folk: number;
+  id: number;
+  town: number;
+  troops: Troops;
+}
+/** What a report says of the ones who were saved. */
+export interface Hurt {
+  n: number;
+  until: number;
+}
+const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
+
+/** Who is saved of each kind. Together they are never more than the whole army
+ * could save, so that a few of each kind do not lose for being few. */
+export function rescued(fell: number[], saved: number): Troops {
+  const all = Math.max(1, total(fell));
+  const parts = fell.map((n) => (saved * n) / all);
+  const back = parts.map(Math.floor);
+  const order = parts
+    .map((part, k) => [part - back[k], k])
+    .sort(([a], [b]) => b - a);
+  let left = Math.round(saved - total(back));
+  for (const [, k] of order) {
+    if (left > 0 && back[k] < fell[k]) {
+      back[k] += 1;
+      left -= 1;
+    }
+  }
+  return back as Troops;
+}
+
+export class Wards {
+  private readonly host: Host;
+
+  constructor(host: Host) {
+    this.host = host;
+  }
+
+  private stay(level: number, now: number, road: number) {
+    return now + road + Math.round((rule(267, level) * 1000) / this.host.haste);
+  }
+
+  private admit(town: number, troops: Troops, folk: number, done: number) {
+    this.host.write(
+      "INSERT INTO herido (town,troops,folk,done) VALUES (?,?,?,?)",
+      town,
+      JSON.stringify(troops),
+      folk,
+      done
+    );
+  }
+
+  /** Soldiers who fell. `road` is what it takes to bring them home. */
+  soldiers(
+    town: number,
+    fell: number[],
+    care: { chapel: boolean; level: number; road: number; where: number },
+    now: number
+  ): Hurt | undefined {
+    const { chapel, level, road, where } = care;
+    const n = rule(269, total(fell), level, Number(chapel), where);
+    if (!n) {
+      return;
+    }
+    const until = this.stay(level, now, road);
+    this.admit(town, rescued(fell, n), 0, until);
+    return { n, until };
+  }
+
+  /** Neighbours who fell at their own door. */
+  neighbours(town: number, fell: number, level: number, now: number) {
+    const n = rule(269, fell, level, 0, FELL.door);
+    if (n) {
+      this.admit(town, [0, 0, 0], n, this.stay(level, now, 0));
+    }
+    return n;
+  }
+
+  /** Everybody in bed in a town. */
+  of(town: number) {
+    return this.host.rows<Ward>(
+      "SELECT * FROM herido WHERE town=? ORDER BY done",
+      town
+    );
+  }
+
+  /** The same, for its owner. */
+  view(town: number): Hurt[] {
+    return this.of(town).map(({ done, folk, troops }) => ({
+      n: folk + total(troops),
+      until: done,
+    }));
+  }
+
+  /** Those who are up again. */
+  find(id: number) {
+    return this.host.rows<Ward>("SELECT * FROM herido WHERE id=?", id)[0];
+  }
+
+  leave(id: number) {
+    this.host.write("DELETE FROM herido WHERE id=?", id);
+  }
+
+  empty(town: number) {
+    this.host.write("DELETE FROM herido WHERE town=?", town);
+  }
+}
