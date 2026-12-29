@@ -104,6 +104,7 @@ test("The artillery", { concurrency: true }, async (t) => {
     t.test("Those of whoever loses are for whoever wins", captured),
     t.test("Guns that hold a town stay there with some more", held),
     t.test("Raiders do not take guns away", raided),
+    t.test("Guns, wounded and what the smithy made go together", together),
     t.test("Those who were already on the road get there", older),
   ]);
 });
@@ -229,6 +230,24 @@ async function raided(t) {
   const state = await until(play, fought);
   assert.ok(!fought(state).won);
   assert.equal(state.towns[0].troops[GUNS], rule(312, 3));
+}
+
+async function together(t) {
+  const { play } = await begin(t, [
+    change(1, "troops='[50,20,0,0,2]'"),
+    ["INSERT INTO mejora (town,what,level) VALUES (1,0,2),(1,1,3)", []],
+    march("~p1.0", "ataque", 0, [X, Y], [X, Y + 6], [25, 0, 8, 0]),
+  ]);
+  const state = await until(play, fought);
+  const { foe, foeLeft, guns: said, hurt, kits, won } = fought(state);
+  assert.ok(won);
+  assert.equal(said.foe, 2);
+  assert.deepEqual(kits[1], [2, 3]);
+  const [{ troops }] = state.towns;
+  assert.deepEqual(troops.slice(0, 3), foeLeft);
+  assert.equal(troops[GUNS], 2);
+  // Only the soldiers who fell can be saved, and those of a gun go with it.
+  assert.ok((hurt?.n ?? 0) <= sum(foe) - sum(foeLeft));
 }
 
 async function older(t) {
