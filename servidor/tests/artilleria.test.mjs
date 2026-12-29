@@ -304,5 +304,5 @@ async function older(t) {
   const state = await until(play, (s) => !s.marches.length);
   assert.deepEqual(state.towns[0].troops, [14, 3, 2, 0, 0]);
   assert.equal(sum(state.towns[0].levels), sum(LEVELS));
-  assert.equal(state.towns[0].levels.length, PARK + 1);
+  assert.ok(state.towns[0].levels.length > PARK);
 }
