@@ -2718,6 +2718,24 @@ kbd {
 .alarm.event.dry {
   background: #54401c;
 }
+/* What the neighbours ask, with its two answers */
+.council button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  background: #ffffff14;
+  font-size: 14px;
+  text-align: left;
+}
+.council button:hover {
+  background: #ffffff24;
+}
 /* A place that is taking root */
 .alarm.event.roots {
   background: #2f3a26;

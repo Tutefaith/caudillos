@@ -60,6 +60,7 @@ export const ORDERS: ReadonlySet<unknown> = new Set([
   "tratar",
   "parlamentar",
   "partida",
+  "cabildo",
   "pozos",
   "pueblo",
   "iglesia",

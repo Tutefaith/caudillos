@@ -559,6 +559,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 300 { return outskirts(a) }
     if op >= 290 && op < 296 { return supplies(op,a,b,c) }
     // How a new settlement is founded and takes root: see raices.blood.
+    // What the neighbours ask of whoever governs: see cabildo.blood.
+    if op == 289 { return council(a.to_u64()) }
     if op >= 280 && op < 290 { return founding(op,a,b) }
     if op >= 250 && op < 260 { return arms(op,a,b,c) }
     if op >= 260 && op < 266 { return craft(op,a,b,c) }
