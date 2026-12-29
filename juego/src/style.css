@@ -5023,6 +5023,10 @@ button.line b {
   #talk .unread {
     padding-block: 2px;
   }
+  #talk textarea {
+    height: 66px;
+    min-height: 0;
+  }
   #talk form {
     padding-block: 6px 10px;
   }
