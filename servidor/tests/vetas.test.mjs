@@ -328,3 +328,34 @@ test("Places turn up near those who play, and only they hear of them", async (t)
     assert.ok(size <= rule(399, x, y, kind));
   }
 });
+
+test("A world from before looks for places once, and from today", async (t) => {
+  const { alive, write } = await past(t, {
+    factions: [2, 3],
+    rows: [town(1, 0, home), town(2, 1, other)],
+    world: NEW,
+  });
+  // One that never looked, and one that spent a month asleep.
+  for (const before of [
+    "DELETE FROM rastreo",
+    `UPDATE rastreo SET at=${Date.now() - 30 * 24 * HOUR}`,
+  ]) {
+    let world = await alive({ DOMINIOS_SUERTE: "" });
+    await world.play(0, { op: "estado" });
+    await world.close();
+    await write([
+      ["DELETE FROM veta", []],
+      ["DELETE FROM report", []],
+      [`UPDATE fate SET seen=${Date.now()}`, []],
+      [before, []],
+    ]);
+    const opened = Date.now();
+    world = await alive({ DOMINIOS_SUERTE: "" });
+    const { data } = await world.play(0, { mapa: true, op: "estado" });
+    const told = data.reports.filter((r) => r.kind === "veta");
+    assert.equal(told.length, 1);
+    assert.ok(told[0].at >= opened, String(told[0].at));
+    assert.ok(data.mapa.vetas.length > 0);
+    await world.close();
+  }
+});

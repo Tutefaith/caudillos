@@ -161,6 +161,20 @@ export class Veins {
       : 0;
   }
 
+  /** A world without this, or that slept for long, looks once and from now:
+   * every search that it missed would be done one after the other. */
+  begin(now: number) {
+    if (this.drawn && (this.due()?.t ?? 0) < now - this.span(SEARCH)) {
+      this.plan(now);
+    }
+  }
+
+  private plan(at: number) {
+    this.next = at;
+    this.host.write("DELETE FROM rastreo");
+    this.host.write("INSERT INTO rastreo VALUES (?)", at);
+  }
+
   /** When somebody looks again for another one. */
   due() {
     if (!this.drawn) {
@@ -169,7 +183,7 @@ export class Veins {
     this.next ??= this.host.rows<{ at: number }>(
       "SELECT at FROM rastreo"
     )[0]?.at;
-    return { id: 0, t: this.next ?? 0 };
+    return this.next === undefined ? undefined : { id: 0, t: this.next };
   }
 
   /** Forgets those that are for nobody any more, and finds others for whoever
@@ -180,9 +194,7 @@ export class Veins {
     seekers: Prospector[],
     free: (x: number, y: number) => boolean
   ) {
-    this.next = now + this.span(SEARCH);
-    this.host.write("DELETE FROM rastreo");
-    this.host.write("INSERT INTO rastreo VALUES (?)", this.next);
+    this.plan(now + this.span(SEARCH));
     const near = (a: Prospector, spot: Spot, kind = 0) =>
       a.towns.some((t) => apart(t, spot) <= reach(kind));
     const wants = (a: Prospector, size: number) => !fits(size, a.home);

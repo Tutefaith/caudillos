@@ -1085,6 +1085,7 @@ export class Mundo {
     this.seed();
     this.fortunes.begin(Date.now(), this.began);
     this.commerce.begin(Date.now());
+    this.veins.begin(Date.now());
   }
 
   async fetch(request: Request): Promise<Response> {
