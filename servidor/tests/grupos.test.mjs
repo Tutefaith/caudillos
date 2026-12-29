@@ -604,3 +604,17 @@ test("The chat that was already there opens with all it had", async (t) => {
   await bring(rosa, beto, room);
   await say(beto, room, "Llegué", rosa);
 });
+
+test("A call reaches who has not come back since before calls existed", async (t) => {
+  const folder = await kept(t, BEFORE);
+  const { crown, enter } = await plaza(t, { durableObjectsPersist: folder });
+  await crown("Rosa");
+  const rosa = await enter("Rosa", 1, "", { admin: true });
+  assert.deepEqual(rosa.hello.mentions, []);
+  const id = await say(rosa, "mundo", "Hola @todos");
+  const beto = await enter("Beto");
+  assert.deepEqual(
+    beto.hello.mentions.map((m) => m.id),
+    [id]
+  );
+});

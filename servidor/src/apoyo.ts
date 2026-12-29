@@ -32,6 +32,11 @@ interface Request {
   until: number;
   what: number;
 }
+/** The request that some carts were for, and what they set out with. */
+export interface Plea {
+  id: string;
+  n: number;
+}
 interface Person {
   id: string;
   leader: { faction: number };
@@ -54,7 +59,7 @@ interface Host<T extends Place> {
   refuse: (text: string) => never;
   rows: <R>(query: string, ...values: SqlStorageValue[]) => R[];
   /** The carts leave, and what they carry leaves the town. */
-  send: (from: T, to: T, what: number, n: number, now: number) => void;
+  send: (from: T, to: T, what: number, plea: Plea, now: number) => void;
   space: (town: T) => number[];
   town: (id: number) => T | undefined;
   write: (query: string, ...values: SqlStorageValue[]) => void;
@@ -189,7 +194,7 @@ export class Support<T extends Place> {
     if (n > lacks) {
       refuse(`Ya falta menos: ${lacks}.`);
     }
-    this.host.send(from, to, request.what, n, now);
+    this.host.send(from, to, request.what, { id: request.id, n }, now);
     const gave = new Map(request.gave);
     gave.set(player.id, (gave.get(player.id) ?? 0) + n);
     write(
@@ -202,6 +207,27 @@ export class Support<T extends Place> {
       "INSERT INTO apoyo (owner,at,n) VALUES (?,?,?)",
       request.owner,
       now,
+      n
+    );
+  }
+
+  /** The carts turned round before they got there, so it is missing again. */
+  undo(from: string, to: string, { id, n }: Plea, at: number) {
+    const [request] = this.read("id=?", id);
+    if (request) {
+      const gave = new Map(request.gave);
+      gave.set(from, (gave.get(from) ?? 0) - n);
+      this.host.write(
+        "UPDATE pedido SET sent=sent-?, gave=? WHERE id=?",
+        n,
+        JSON.stringify([...gave].filter(([, left]) => left > 0)),
+        id
+      );
+    }
+    this.host.write(
+      "DELETE FROM apoyo WHERE rowid=(SELECT rowid FROM apoyo WHERE owner=? AND at=? AND n=? LIMIT 1)",
+      to,
+      at,
       n
     );
   }

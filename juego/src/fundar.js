@@ -124,7 +124,7 @@ export function founding({
       <p>Si le falta el alimento, la gente se vuelve de a poco a ${safe(t.name)}. Nadie muere, y sigue cuando vuelva a llegar.</p>
       <form data-form="fundar" class="inline"><input name="name" minlength="2" maxlength="24" required placeholder="Nombre del pueblo" value="${safe(name ?? "")}"><button class="go" ${not || poor ? "disabled" : ""}>Fundar</button></form>
       <p class="why">${not ? why[not](t, e) : poor || ""}</p>
-      <p>Llegan en ${span(seconds)}. No se pueden hacer volver. ${unseen ? "No ves si ya vive alguien: si está ocupado, vuelven con todo." : ""}</p></div>`;
+      <p>Llegan en ${span(seconds)}. En el camino los podés hacer volver. ${unseen ? "No ves si ya vive alguien: si está ocupado, vuelven con todo." : ""}</p></div>`;
   }
   /** In the comandancia: that it can be done, and what it is. */
   function brief(t) {

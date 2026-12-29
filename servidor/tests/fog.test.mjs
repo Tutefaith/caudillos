@@ -421,6 +421,19 @@ test("A mangrullo sees while its people eat", async (t) => {
   });
   assert.equal(state.posts[0].refill, 150);
   assert.equal(state.marches[0].kind, "abasto");
+  // They can turn round, and go again.
+  state = await ask(0, { march: state.marches[0].id, op: "volver" });
+  assert.deepEqual(
+    [state.marches[0].kind, state.marches[0].loot[0], state.marches[0].x],
+    ["comercio", 150, a[0]]
+  );
+  await ask(
+    0,
+    { march: state.marches[0].id, op: "volver" },
+    "Ya están volviendo"
+  );
+  assert.equal(state.posts[0].refill, 150);
+  state = await ask(0, { food: 150, op: "abastecer", post: tower.id, town: 1 });
   const { food } = state.posts[0];
   state = await wait(0, (s) => !s.marches.length);
   assert.ok(state.posts[0].food > food + 100);
@@ -665,7 +678,6 @@ test("Only from a mangrullo can an army be counted", async (t) => {
   ];
   const { edit, look, ask } = await open(t, {
     factions: [2, 3],
-    // They must still be on the road at the end, however slow the machine is.
     haste: 10,
     rows: [town(1, 0, a), town(2, 1, b)],
   });

@@ -6,8 +6,9 @@ Una sola ciudad bien llevada tiene que alcanzar para jugar. Fundar otra es una d
 
 1. Desde la comandancia en nivel 5 se arma una expedición en un lugar libre del mapa. Se van familias enteras y se llevan todo lo que el pueblo nuevo tiene al empezar.
 2. Hasta que **echa raíces** rinde muy poco y come más de lo que produce. Cada 12 horas con alimento avanza un paso, y cada 12 sin alimento retrocede uno.
-3. Si no hay comida, la gente se vuelve de a poco al pueblo del que salió. Nadie muere, siempre quedan 20 y el pueblo no se borra. Se avisa una vez, cuando empieza.
-4. Con raíces ya no necesita nada especial, y rinde una parte de lo que rinden las mismas obras en el primer pueblo. Es para siempre: el caudillo no está ahí.
+3. En el camino se los puede hacer volver, con la gente y toda la carga.
+4. Si no hay comida, la gente se vuelve de a poco al pueblo del que salió. Nadie muere, siempre quedan 20 y el pueblo no se borra. Se avisa una vez, cuando empieza.
+5. Con raíces ya no necesita nada especial, y rinde una parte de lo que rinden las mismas obras en el primer pueblo. Es para siempre: el caudillo no está ahí.
 
 | Pueblo        | Se van | Alimento, madera, oro, piedra y cueros | Echa raíces en | Alimento por hora, aparte de su gente | Después rinde | Sin gente nueva en el que dejan |
 | ------------- | ------ | -------------------------------------- | -------------- | ------------------------------------- | ------------- | ------------------------------- |

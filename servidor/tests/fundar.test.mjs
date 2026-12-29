@@ -275,3 +275,25 @@ test("In a fast world it takes half as long and eats twice as fast", async (t) =
   assert.ok(raiz.at - state.now <= SEASON / 2);
   assert.equal(raiz.steps, rule(282, 1));
 });
+
+test("On the way they can turn round, and nothing is lost", async (t) => {
+  const { ask, edit } = await open(t);
+  const before = (await ask({ op: "estado" })).towns[0];
+  let state = await ask(found());
+  await ask({ march: state.marches[0].id, op: "volver" });
+  state = await ask({ op: "estado" });
+  const [back] = state.marches;
+  assert.deepEqual(
+    [back.kind, back.gente, back.loot],
+    ["vuelta", sum(FAMILIES), LOAD]
+  );
+  await ask({ march: back.id, op: "volver" }, "Ya están volviendo");
+  state = await edit(ARRIVED);
+  assert.equal(state.towns.length, 1);
+  const [home] = state.towns;
+  assert.deepEqual(home.folk.slice(0, 10), before.folk.slice(0, 10));
+  for (const r of [1, 2, 3, 4]) {
+    near(home.res[r], before.res[r], 20);
+  }
+  assert.deepEqual(state.reach, { limit: 2, planned: 1, towns: 1 });
+});

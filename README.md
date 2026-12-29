@@ -63,7 +63,7 @@ El cálculo de las batallas sin nadie tiene en cuenta lo mismo.
 
 Al tocar un lugar en el mapa ves cuánto se tarda en llegar. Un ataque se puede cancelar mientras va en camino: la tropa vuelve sin pelear y tarda lo que llevaba de viaje.
 
-Entre tus pueblos y ciudades la tropa se mueve desde el panel del pueblo, con **Mandar tropa** y **Traer tropa**. Puede ir tu caudillo. Queda ahí, come de ese pueblo y sale a pelear desde ahí. Mientras va en camino también la podés hacer volver.
+Entre tus pueblos y ciudades la tropa se mueve desde el panel del pueblo, con **Mandar tropa** y **Traer tropa**. Puede ir tu caudillo. Queda ahí, come de ese pueblo y sale a pelear desde ahí. Mientras va en camino también la podés hacer volver. Lo mismo con las carretas entre tus pueblos: vuelven con toda la carga y tardan lo que llevaban de viaje. Lo que ya acordaste con otro caudillo llega igual.
 
 Desde que el ejército llega hay dos horas para entrar. Si te vas en el medio, la IA sigue por vos. Los que caen, caen de verdad: el parte cuenta quiénes quedaron y qué se llevaron. Si cae tu caudillo, se repone en seis horas.
 
@@ -359,7 +359,9 @@ Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudfla
 
 Quien administra y las cuentas de prueba no suman en ningún número; una cuenta se aparta desde su ficha. Cada comparación espera a que el período anterior se haya contado entero. El panel pregunta quién está en línea cada 20 segundos y el resto cada 5 minutos, y nada mientras está escondido. Los nombres de los bienes, las obras y las órdenes están en [admin/src/nombres.js](admin/src/nombres.js); el contorno del mapa se rehace con `node admin/tools/pais.mjs`.
 
-Para sumar a alguien: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
+Quien lleva la charla es **admin**, un rol aparte que se da y se quita desde la ficha de cada jugador en el panel. Un admin puede escribir `@todos` o `@all` en Mundo, en su facción y en sus grupos para que el mensaje le llegue como mención a cada uno. No abre el panel ni saca a nadie de los números.
+
+Para sumar a alguien al panel: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
 
 ## Desarrollo
 
@@ -430,7 +432,20 @@ node discord/armar.js --aplicar
 node discord/foro.js                       # quién espera respuesta en #ideas y #errores
 node discord/foro.js responder HILO texto.md  # contesta en ese hilo
 node discord/foro.js marcar HILO Hecha     # le pone la etiqueta de cómo va
-node discord/escucha.js                    # contesta al momento a quien nombra al bot
+node discord/ensayo.js                     # prueba qué contestaría el bot, sin tocar Discord
+```
+
+**El bot que contesta:** es un Worker aparte, `caudi-bot`, en [discord/bot](discord/bot/wrangler.jsonc). No tiene dirección pública ni llega a los datos del juego.
+
+- **Cómo escucha.** Una vez por minuto mira qué canales e hilos cambiaron, lee solo esos y contesta a quien lo nombró. Lo que tiene que recordar está en un Durable Object: hasta dónde leyó, a quién le contestó en el último día y cuánto gastó. El texto de un mensaje no se guarda, y el de una respuesta se borra al publicarla. Está en [ronda.js](discord/bot/ronda.js).
+- **Qué sabe.** Solo [guia.md](discord/bot/guia.md), que va entera en cada pregunta. Con cada novedad hay que actualizarla: una prueba falla si la última no está. Lo que no sabe, lo dice, y deja la pregunta en #moderación.
+- **Con qué piensa.** Un modelo de Workers AI, sin nombres ni números de nadie. Las reglas y la lectura de lo que contesta están en [pensar.js](discord/bot/pensar.js).
+- **Cuánto gasta.** Cloudflare regala 10.000 neuronas por día a toda la cuenta. El bot para en 8.000, avisa una vez a cada persona y sigue al otro día. Contesta hasta 6 veces por hora a cada una.
+- **Prenderlo.** Se publica apagado. Contesta solo con `CAUDI_PRENDIDO` en `si`, y arranca desde ese momento: lo que se dijo antes no lo contesta. El token va en el secret `DISCORD_BOT_TOKEN`.
+
+```sh
+cd discord
+bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
 ```
 
 ## Cómo está hecho
@@ -446,6 +461,7 @@ node discord/escucha.js                    # contesta al momento a quien nombra 
   - [reglas/caminos.blood](reglas/caminos.blood): caminos, postas, vados y pasos, cuánto cuesta cada terreno, el mejor camino entre dos lugares y los números de la niebla, los mangrullos, los chasquis y los puestos. La traza sale de [juego/tools/caminos.mjs](juego/tools/caminos.mjs).
   - [reglas/pueblos.blood](reglas/pueblos.blood): las naciones originarias, su territorio, por dónde se mueve cada toldería según la fecha, quién es aliado de quién y lo que cambia cada trato.
   - [reglas/iglesia.blood](reglas/iglesia.blood): dónde está cada misión, qué mejora o empeora el trato y qué da una capilla.
+  - [reglas/respeto.blood](reglas/respeto.blood): cuánto respeto da o quita cada cosa, cuánto se puede ganar por día, qué batalla cuenta como pareja y cuántos siguen al caudillo.
   - [reglas/ciudades.blood](reglas/ciudades.blood): qué les pasa a las ciudades históricas, cuánto dura, cuánta tropa falta y cuánto hace falta para cortarlo.
   - [reglas/comercio.blood](reglas/comercio.blood): qué vende y qué compra cada ciudad, cómo sube y baja la reputación, a cuánto cambian y qué cuesta y rinde una casa de comercio.
   - [reglas/country.blood](reglas/country.blood): la tabla del mapa, generada por [juego/tools/mapa.mjs](juego/tools/mapa.mjs) a partir de Natural Earth.
@@ -457,6 +473,7 @@ node discord/escucha.js                    # contesta al momento a quien nombra 
 - [poblacion.ts](servidor/src/poblacion.ts) les pone nombre a los números de la población para el servidor. [juego/src/poblacion.js](juego/src/poblacion.js) hace las mismas cuentas en el navegador, para avisar qué va a pasar antes de reclutar o conchabar, y dibuja esos paneles. Desde qué edad se puede llamar a alguien a la guerra lo dice solo [mundos.ts](servidor/src/mundos.ts).
 - [pueblos.ts](servidor/src/pueblos.ts) lleva el trato de cada jugador con cada nación y los malones. Los textos están en [juego/src/naciones.js](juego/src/naciones.js) y las pantallas en [juego/src/pueblos.js](juego/src/pueblos.js), y lo que se dibuja en el mapa en [juego/src/territorios.js](juego/src/territorios.js). Las tolderías no gastan alarmas: su lugar se calcula con el reloj.
 - [iglesia.ts](servidor/src/iglesia.ts) ubica las misiones y lleva el trato y las capillas. Los textos están en [juego/src/misiones.js](juego/src/misiones.js), las pantallas y el dibujo del mapa en [juego/src/iglesia.js](juego/src/iglesia.js). Los dibujos los arma `node tools/iglesia.mjs` con figuras que ya estaban.
+- [respeto.ts](servidor/src/respeto.ts) lleva el respeto de cada caudillo y su partida. La gente de la partida ya está contada en la tropa del pueblo donde para, y ahí solo se anota cuántos son, de dónde salieron y dónde están. Las pantallas están en [juego/src/respeto.js](juego/src/respeto.js).
 - [ciudades.ts](servidor/src/ciudades.ts) sortea lo que les pasa a las ciudades y anota quién ayudó a cada una. Los textos están en [juego/src/crisis.js](juego/src/crisis.js), y la ficha, los partes y la marca del mapa en [juego/src/ciudades.js](juego/src/ciudades.js).
 - [comercio.ts](servidor/src/comercio.ts) lleva la reputación en cada ciudad, las casas de comercio y los impuestos. Lo guardado en una casa se calcula recién cuando alguien lo mira. Los textos están en [juego/src/trato.js](juego/src/trato.js) y las pantallas en [juego/src/comercio.js](juego/src/comercio.js).
 - [juego/src/mundo.js](juego/src/mundo.js) es la interfaz del mundo y [juego/src/mapa.js](juego/src/mapa.js) dibuja el mapa: el relieve lo pone [juego/src/terreno.js](juego/src/terreno.js) y los nombres, [juego/src/rotulos.js](juego/src/rotulos.js). De qué datos sale el relieve, sus licencias y cómo volver a pintarlo está en [docs/mapa.md](docs/mapa.md).
