@@ -592,7 +592,7 @@ test("Settlers find out on arrival, and threats do not tell where they come from
 
 test("A chasqui takes new orders to an army", async (t) => {
   const [a, b, c] = row(0, 24, 25);
-  const other = [c[0], c[1] + 12];
+  const other = [c[0], c[1] + 5];
   const { ask, edit, look, wait } = await open(t, {
     factions: [2, 3, 4],
     haste: 1500,
@@ -622,6 +622,8 @@ test("A chasqui takes new orders to an army", async (t) => {
     ],
   ]);
   let state = await ask(0, {
+    // With only what they need to get there they could not turn.
+    demas: true,
     hero: false,
     kind: "ataque",
     op: "marchar",

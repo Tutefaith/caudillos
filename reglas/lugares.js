@@ -20,7 +20,7 @@ export const PLACES = [
   ...[0, 1, 2, 3, 4, 5].map(lot),
   work(11), // 16: posta
   work(12), // 17: smithy
-  null, // 18: health
+  work(13), // 18: hospital
   null, // 19: artillery
   // 20 to 27: the outskirts, to the east. Three zones: a wood, a plain and a hill.
   ...[6, 7, 8, 9, 10, 11, 12, 13].map(lot),

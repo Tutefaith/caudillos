@@ -152,8 +152,9 @@ export async function invitations(env: Bindings, user: string, act?: string) {
   };
 }
 
-/** Every night: who came by a link, is still here a week later and already has
- * a second town in some world. Once it counts, it always does. */
+/** Every night: who came by a link, is still here a week later and has a
+ * comandancia of level 5 in some world, however many towns they have. Once it
+ * counts, it always does. */
 export async function countGuests(env: Bindings) {
   const db = env.DOMINIOS_DB;
   const { results } = await db

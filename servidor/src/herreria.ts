@@ -74,16 +74,14 @@ export class Smithy {
     return home ? 0 : rule(253, many, men, troops[0] + troops[1] + troops[2]);
   }
 
-  /** After a battle. The lance of whoever falls is lost. This is the only place
-   * that says who dies and who only comes back hurt. */
-  bury(town: number, out: number, left: number): Toll {
+  /** After a battle: how many fell, each with their lance, which is lost. */
+  bury(town: number, out: number, left: number) {
     const fell = Math.max(0, out - left);
-    const dead = rule(254, fell);
-    const rack = this.rack(town);
     if (fell) {
+      const rack = this.rack(town);
       this.keep(town, { ...rack, many: Math.max(0, rack.many - fell) });
     }
-    return { dead, hurt: fell - dead, out };
+    return fell;
   }
 
   /** Whoever takes a town finds its rack empty. */

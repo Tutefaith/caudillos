@@ -1,0 +1,76 @@
+/// A settlement founded by an expedition: who goes, what they take, and how it
+/// takes root. Until then it gives little and eats more than it has, so somebody
+/// has to send food. The first one of a caudillo and those from before 2027 know
+/// nothing of this. `k` is how many settlements they already have.
+/// Why these numbers is told in docs/fundar.md.
+namespace dominios
+
+/// Food, wood, gold, stone and hides that the second settlement takes, and how
+/// many times more each one after it.
+const LOAD: [f64; 5] = [5000.0,5000.0,3000.0,4000.0,500.0]
+const PILING: f64 = 1.8
+/// More than this does not fit in the largest storehouse.
+const HEAVIEST: f64 = 36000.0
+/// Hours between two times that somebody looks at how it is doing.
+const SEASONING: f64 = 12.0
+/// What the works give on the first day, for what they would.
+const RAW: f64 = 0.15
+/// The same once it has roots, and food an hour that it needs until then.
+const AFAR: [f64; 4] = [0.4,0.3,0.25,0.2]
+const NEEDY: [f64; 4] = [80.0,140.0,220.0,320.0]
+
+fn turn_of(k: f64) -> u64 { std.num.max(1.0,std.num.min(4.0,std.f64.floor(k))).to_u64()-1 }
+fn baggage(k: f64, r: u64) -> f64 { std.num.min(HEAVIEST,tidy(LOAD[r]*power(PILING,std.num.max(1.0,k)-1.0),100.0)) }
+/// Groups of families, as many as there are people in each of them: see FAMILY.
+fn parties(k: f64) -> f64 { 3.0+2.0*std.num.max(1.0,std.num.min(4.0,k)) }
+/// Times that it has to be seen well before it stands on its own.
+fn seasons(k: f64) -> f64 { 6.0*(turn_of(k).to_f64()+2.0) }
+/// Share of the harvest after so many of them.
+fn rooted(k: f64, step: f64) -> f64 {
+    let whole = AFAR[turn_of(k)]
+    let part = std.num.max(0.0,std.num.min(1.0,step/seasons(k)))
+    RAW+(whole-RAW)*part
+}
+/// Hours in which nobody comes to the place they left.
+fn drained(k: f64) -> f64 { 24.0*(turn_of(k).to_f64()+2.0) }
+
+fn founding(op: u32, a: f64, b: f64) -> f64 {
+    if op == 280 { return baggage(a,b.to_u64()%5) }
+    if op == 281 { return parties(a) }
+    if op == 282 { return seasons(a) }
+    if op == 283 { return SEASONING }
+    if op == 284 { return NEEDY[turn_of(a)] }
+    if op == 285 { return rooted(a,b) }
+    if op == 286 { return drained(a) }
+    // Levels of houses that they put up on the first day.
+    if op == 287 { return turn_of(a).to_f64()+1.0 }
+    0.0
+}
+
+test "Each settlement asks for more than the one before, and gives less" {
+    for n in 1..4u64 {
+        let k = n.to_f64()
+        for r in 0..5u64 { assert baggage(k+1.0,r) > 1.5*baggage(k,r) }
+        assert parties(k+1.0) > parties(k) && seasons(k+1.0) > seasons(k)
+        assert NEEDY[n]*seasons(k+1.0) > 1.5*NEEDY[n-1]*seasons(k)
+        assert rooted(k+1.0,99.0) < rooted(k,99.0)
+        assert baggage(k,0) <= storage(TOP)
+        // They all have where to sleep.
+        assert quarters(k,1.0,1.0) > levy(5.0)*parties(k)
+    }
+    assert baggage(60.0,0) == HEAVIEST && parties(60.0) == parties(4.0)
+    assert seasons(1.0)*SEASONING == 6.0*24.0
+}
+test "It gives a little more every time, and never more than its share" {
+    for n in 1..5u64 {
+        let k = n.to_f64()
+        let last: f64 = 0.0
+        for s in 0..seasons(k).to_u64()+1 {
+            let part = rooted(k,s.to_f64())
+            assert part > last && part <= AFAR[n-1]+DUST
+            last = part
+        }
+        assert rooted(k,0.0) == RAW && std.f64.abs(last-AFAR[n-1]) < DUST
+        assert rooted(k,-3.0) == RAW && rooted(k,99.0) == last
+    }
+}

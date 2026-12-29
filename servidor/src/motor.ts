@@ -11,6 +11,8 @@ const IDS = 9001;
  * reckon leaves how many are left. See reglas/milicia.blood. */
 const CALLED = 33;
 const STANDING = 34;
+/** Slots of a setup, up to what each side carries: herreria.blood. */
+const SLOTS = 39;
 
 type Call = (...values: number[]) => number;
 const engine = () =>
@@ -107,8 +109,8 @@ export function reckon(setup: number[]): Outcome {
   shared ??= engine();
   page ||= shared.memory.grow(Math.ceil((AUX * 8) / 65_536)) * 65_536;
   const aux = new Float64Array(shared.memory.buffer, page, AUX);
-  // A setup from before the militia is shorter, and must not find the last one.
-  aux.fill(0, IDS, IDS + STANDING + 1);
+  // Most setups are shorter, and must not find what the last one left.
+  aux.fill(0, IDS, IDS + SLOTS);
   aux.set(setup, IDS);
   shared.reckon(page, AUX, Math.random(), Math.random(), Math.random());
   const [won, l, f, j, hero, fl, ff, fj, foeHero] = aux.subarray(IDS + 24);

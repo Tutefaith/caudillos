@@ -7,14 +7,14 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-20",
+    id: "2026-12-29-24",
     title: "Las afueras",
     items: [
       {
         title: "Ocho lugares nuevos al otro lado del pueblo",
         text: "Hacia el este ahora hay un monte, un llano y una sierra donde levantar más obras. Antes de tocar ya ves qué se puede hacer en cada lugar: aserraderos en el monte, chacras y vaquerías en el llano, minas y canteras en la sierra. En tu primer pueblo están todas esas; en los demás, depende de la tierra.",
-        video: AT + "2026-12-29-20-afueras.mp4",
-        poster: AT + "2026-12-29-20-afueras.jpg",
+        video: AT + "2026-12-29-24-afueras.mp4",
+        poster: AT + "2026-12-29-24-afueras.jpg",
         alt: "La vista pasa del campo a las afueras del pueblo, con un monte, un llano con vacas y una sierra. Hay carteles con lo que se puede construir en cada lugar, y se abre el de un aserradero nuevo.",
       },
       {
@@ -28,14 +28,27 @@ export const UPDATES = [
     ],
   },
   {
-    id: "2026-12-29-19",
+    id: "2026-12-29-23",
+    title: "La tropa sale con comida",
+    items: [
+      {
+        title: "Lejos se va con mulas",
+        text: "Cerca, tus soldados van con lo puesto, como siempre. Para atacar lejos, ahora cargan comida para la ida y la vuelta, y la llevan en mulas. La ventana de salida te dice cuánta comida y cuántas mulas hacen falta, y cuántas tenés. La gastan en el camino, y lo que sobra vuelve al galpón. Si llevan de más y ganan, algunos de los vencidos se vienen a vivir a tu pueblo. Las mulas se crían en el Establo. Los ejércitos que ya estaban en camino siguen como salieron.",
+        video: AT + "2026-12-29-23-provisiones.mp4",
+        poster: AT + "2026-12-29-23-provisiones.jpg",
+        alt: "En la ventana de salida se ve la comida y las mulas que hacen falta, y se marca llevar de más. En el camino se ve cuánta comida queda. El parte cuenta cuántos vencidos se sumaron y cuánto alimento vuelve.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-22",
     title: "El Establo",
     items: [
       {
         title: "Ahora los caballos se crían",
         text: "Cada pueblo tiene su tropilla de yeguas, caballos y mulas. El Establo se abre con la comandancia en nivel 2, y con el primer nivel llegan seis yeguas. Las yeguas crían solas, y vos elegís para qué son las crías: más yeguas, caballos o mulas. Los animales comen el pasto de tu tierra. Cuando no alcanza, comen del galpón, y si falta comida se pierden de a poco.",
-        video: AT + "2026-12-29-19-establo.mp4",
-        poster: AT + "2026-12-29-19-establo.jpg",
+        video: AT + "2026-12-29-22-establo.mp4",
+        poster: AT + "2026-12-29-22-establo.jpg",
         alt: "En el corral del pueblo pastan yeguas, caballos y una cría. Se abre el Establo y se elige que nazcan más caballos.",
       },
       {
@@ -45,6 +58,45 @@ export const UPDATES = [
       {
         title: "Tus pueblos ya tienen animales",
         text: "A los pueblos que ya estaban les dimos una tropilla de regalo, según los jinetes y la gente que tienen. Los jinetes que ya entrenaste siguen igual, con su caballo. Fijate cuántos te tocaron: tocá el lugar del Establo, en la entrada del pueblo.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-21",
+    title: "Heridos y hospital",
+    items: [
+      {
+        title: "No todos los que caen se pierden",
+        text: "Desde ahora, una parte de los que caen queda herida, se repone en su pueblo y vuelve sola a la tropa. Mientras tanto come, pero no cobra ni pelea. Con un hospital se salvan más y tardan menos: se abre con la comandancia en nivel 3. Una capilla suma cuando te atacan ahí, y si perdés lejos de casa se salva menos gente. Nunca vuelve más de la mitad.",
+        video: AT + "2026-12-29-21-hospital.mp4",
+        poster: AT + "2026-12-29-21-hospital.jpg",
+        alt: "El hospital del pueblo, con su carpa, un catre y sábanas al sol. Se abre su ventana y muestra cuántos se salvan y los siete heridos que se reponen, con su reloj.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-20",
+    title: "La herrería mejora tu pueblo",
+    items: [
+      {
+        title: "Armas, ropa y herramientas: elegí qué va primero",
+        text: "En la herrería ahora podés mejorar lo que lleva tu tropa, para que pegue más o reciba menos, y las herramientas del pueblo, para sacar más alimento, madera, oro o piedra. Son tres niveles de cada cosa y se hace una a la vez. Las mejoras son de todo el pueblo, y tus soldados pelean con lo que había cuando salieron. Quién le gana a quién no cambia: contra el fusil, un lancero bien armado cae igual. La idea salió del Discord.",
+        video: AT + "2026-12-29-20-mejoras.mp4",
+        poster: AT + "2026-12-29-20-mejoras.jpg",
+        alt: "En la herrería se toca Armas y después Arados: cada una muestra qué da, cuánto cuesta y cuánto tarda. Se elige Arados y queda en obra con su reloj.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-19",
+    title: "Fundar otro pueblo es una expedición",
+    items: [
+      {
+        title: "Se van familias enteras, y hay que mantenerlas",
+        text: "Con un solo pueblo bien cuidado alcanza para jugar. Si querés otro, con la comandancia en nivel 5 mandás una expedición desde el mapa: se van 60 personas con alimento, madera, oro, piedra y cueros. Antes de que salgan ves qué pierde tu pueblo y cuánto alimento vas a tener que mandarles. El pueblo nuevo tarda 6 días en echar raíces. Si le falta comida, las familias se vuelven de a poco y nadie muere. Después rinde el 40 % de lo que rinde el primero, y cada pueblo más pide más y rinde menos. Los pueblos que ya tenés y las carretas de colonos ya preparadas o en camino siguen como antes.",
+        video: AT + "2026-12-29-19-expedicion.mp4",
+        poster: AT + "2026-12-29-19-expedicion.jpg",
+        alt: "En el mapa se elige un lugar libre y el panel cuenta cuántos se van, qué se llevan y qué va a necesitar el pueblo nuevo. La expedición sale, y después se ve cuánto le falta a La Nueva para echar raíces.",
       },
     ],
   },
