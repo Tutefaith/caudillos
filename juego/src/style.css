@@ -5122,6 +5122,35 @@ details.pass summary {
   cursor: pointer;
 }
 
+/* What the smithy improves */
+.crafts h4 {
+  margin: 14px 0 4px;
+  color: var(--apagado);
+  font-size: 13px;
+  font-weight: 500;
+}
+.craft {
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  text-align: left;
+}
+.craft span {
+  max-width: none;
+  color: var(--hueso);
+}
+.craft small {
+  display: block;
+  color: var(--apagado);
+}
+.craft b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.crafts .offer {
+  padding: 2px 0 12px;
+}
+
 /* What happens to a historic city */
 .turmoil {
   margin: 4px 0 16px;

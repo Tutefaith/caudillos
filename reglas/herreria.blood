@@ -60,7 +60,7 @@ fn geared(aux: [f64], s: u64, beaten: f64) -> f64 {
 fn craft(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 263 { return GRADES }
     if op == 264 {
-        let tool: f64 = if a == 0.0 { 2.0 } else if a == 1.0 { 3.0 } else if a == 2.0 || a == 3.0 { 4.0 } else { 0.0 }
+        let tool: f64 = if a == 0.0 { 2.0 } else if a == 1.0 { 3.0 } else if a == 2.0 || a == 3.0 { 4.0 } else { -1.0 }
         return if tool == b { TOOL*c } else { 0.0 }
     }
     if op == 265 { return if a == 0.0 { ARMED*b } else if a == 1.0 { CLAD*b } else { TOOL*b } }
@@ -141,5 +141,7 @@ test "Every improvement costs more than the last and none is out of reach" {
     }
     // Tools give less than a crew of hired hands, and nothing for the hides.
     assert craft(264,0.0,2.0,3.0) == 3.0*TOOL && craft(264,2.0,4.0,1.0) == TOOL && craft(264,3.0,4.0,1.0) == TOOL
-    assert craft(264,4.0,4.0,3.0) == 0.0 && craft(264,0.0,3.0,3.0) == 0.0 && GRADES*TOOL < HIRED
+    for a in 0..CRAFTS { assert craft(264,4.0,a.to_f64(),3.0) == 0.0 }
+    for r in 0..5u64 { assert craft(264,r.to_f64(),0.0,3.0) == 0.0 && craft(264,r.to_f64(),1.0,3.0) == 0.0 }
+    assert craft(264,0.0,3.0,3.0) == 0.0 && GRADES*TOOL < HIRED
 }

@@ -9,24 +9,25 @@ export const CRAFTED =
 
 const ARMS = 0;
 const CLOTHES = 1;
-/** Each improvement, and how they are called in the middle of a sentence. */
-export const CRAFTS = ["armas", "ropa", "arados", "hachas y sierras", "picos"];
+/** Each improvement, in the middle of a sentence. */
+export const CRAFTS = [
+  "las armas",
+  "la ropa",
+  "los arados",
+  "las hachas y sierras",
+  "los picos",
+];
 const MANY = 2000;
 
 /** Levels of the arms and of the clothing that an army set out with. */
 export type Kit = [arms: number, clothes: number];
 /** Where the two kits go in the setup of a battle. */
 const KIT = 35;
-const BARE: Kit = [0, 0];
+export const BARE: Kit = [0, 0];
 /** The setup of a battle with what each side carries. */
 export const withKits = (setup: number[], mine = BARE, theirs = BARE) =>
   mine.some(Boolean) || theirs.some(Boolean)
-    ? [
-        ...setup,
-        ...new Array(KIT - setup.length).fill(0),
-        ...mine,
-        ...theirs,
-      ]
+    ? [...setup, ...new Array(KIT - setup.length).fill(0), ...mine, ...theirs]
     : setup;
 
 /** What the next level of something costs, takes and asks for, if there is one. */
@@ -94,7 +95,10 @@ export class Crafts {
 
   /** What the tools of a town add to the harvest of a good, as a part of it. */
   tools(town: number, good: number) {
-    return this.of(town).reduce((n, level, i) => n + rule(264, good, i, level), 0);
+    return this.of(town).reduce(
+      (n, level, i) => n + rule(264, good, i, level),
+      0
+    );
   }
 
   empty(town: number) {

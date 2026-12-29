@@ -89,6 +89,7 @@ import {
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { church, SAID } from "./iglesia.js";
 import { defence, smithy } from "./herreria.js";
+import { craftName, crafts, gear, tools } from "./mejoras.js";
 import { respect } from "./respeto.js";
 import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
@@ -149,7 +150,7 @@ const WORKS = [
   ["Mercado", "pulperia", "Cambia, manda y negocia recursos."],
   ["Vaquería", "vaqueria", "Caza ganado cimarrón: da cueros y algo de carne."],
   ["Posta", "posta", "Mantiene chasquis: van a mirar y traen noticias."],
-  ["Herrería", "herreria", "Forja lanzas para que los vecinos defiendan."],
+  ["Herrería", "herreria", "Forja lanzas y mejora armas y herramientas."],
 ];
 /** The works that give each of the goods, in the middle of a sentence. */
 const PLACES = [
@@ -377,7 +378,9 @@ export function realm({
       level,
       me().faction,
       me().skill,
-      (r === HIDES ? 0 : state.boosts[r]) + (rules ? rule(30) : 0),
+      (r === HIDES ? 0 : state.boosts[r]) +
+        (rules ? rule(30) : 0) +
+        tools(rule, t, r),
     );
     return Math.floor(full * turmoil.works(t) * (r === FOOD ? harvest(t) : 1));
   };
@@ -769,14 +772,14 @@ export function realm({
   });
 
   // The caudillo, their respect and whoever follows them.
-  const forge = smithy({
-    clockTag,
+  const bench = {
     get draft() {
       return draft;
     },
     get rule() {
       return rule;
     },
+    clockTag,
     each,
     has: (t, r) => has(t, r),
     pace,
@@ -785,7 +788,9 @@ export function realm({
     short,
     span,
     tile,
-  });
+  };
+  const forge = smithy(bench);
+  const craft = crafts(bench);
   const fame = respect({
     get draft() {
       return draft;
@@ -1321,7 +1326,7 @@ export function realm({
       ${(kind === FOOD || kind === HIDES) && t.dry ? `<p>Hay sequía: ${kind ? "la carne" : ""} rinde ${t.wells ? "un poco menos, gracias a los pozos" : "la mitad"}.</p>` : ""}
       ${n === SHOP && level ? market(t) : ""}
       ${n === POSTA && level ? camp.stable(t) + reason(MAIL, t) : ""}
-      ${n === FORGE && level ? forge.panel(t) : ""}
+      ${n === FORGE && level ? forge.panel(t) + craft.panel(t) : ""}
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${clockTag(job.done)}</div>` : ""}
       ${action}
       ${recruits.length ? reason(TRAINING, t) : ""}
@@ -2194,6 +2199,8 @@ export function realm({
     if (j.kind === "chasqui") return [tile("chasqui"), "Chasqui"];
     if (j.kind === "lanza")
       return [tile("herreria"), plural(j.qty, "lanza", "lanzas")];
+    if (j.kind === "mejora")
+      return [tile("herreria"), `Mejora: ${craftName(j.what).toLowerCase()}`];
     return [
       tile(FACES[j.what] || "jinete"),
       plural(
@@ -2828,8 +2835,12 @@ export function realm({
         what: Number(d.k),
         count: clamp(draft["n" + d.k] ?? 1, 1, 50),
       });
-    else if (d.do === "lanzas") {
-      const [what, said] = forge.order(t);
+    else if (d.craft) {
+      draft.craft =
+        draft.craft === Number(d.craft) ? undefined : Number(d.craft);
+      show();
+    } else if (d.do === "lanzas" || d.do === "mejorar") {
+      const [what, said] = (d.do === "lanzas" ? forge : craft).order(t);
       send(what, () => notice(said));
     } else if (d.do === "llamar" || d.do === "noleva") {
       draft.sure = d.do === "llamar" ? t.id : undefined;
@@ -3040,7 +3051,7 @@ export function realm({
     const row = (name, before, after, hero, fell) =>
       `<tr><th>${name}</th>${before.map((n, i) => `<td>${n ? `${after[i]} <small>de ${n}</small>` : "–"}</td>`).join("")}<td>${hero ? (fell ? "Herido" : "En pie") : "–"}</td></tr>`;
     return `<table><thead><tr><th>Quedaron</th><th>Lanceros</th><th>Fusileros</th><th>Jinetes</th><th>Caudillo</th></tr></thead><tbody>
-      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${defence(r, plural)}${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}${fame.detail(r)}`;
+      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${defence(r, plural)}${gear(r)}${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}${fame.detail(r)}`;
   }
   function paper() {
     news.innerHTML = `<h1>Partes</h1>${
