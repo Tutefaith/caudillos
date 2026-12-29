@@ -24,12 +24,12 @@ fn mules(food: f64, each: f64, hours: f64) -> f64 {
 }
 
 fn supplies(op: u32, a: f64, b: f64, c: f64) -> f64 {
-    if op == 260 { return victuals(a,b) }
-    if op == 261 { return mules(a,b,c) }
-    if op == 262 { return OUTING }
-    if op == 263 { return std.f64.floor(a*QUARTER+0.5) }
-    if op == 264 { return std.f64.ceil(a*ROOMY) }
-    if op == 265 { return PACK }
+    if op == 290 { return victuals(a,b) }
+    if op == 291 { return mules(a,b,c) }
+    if op == 292 { return OUTING }
+    if op == 293 { return std.f64.floor(a*QUARTER+0.5) }
+    if op == 294 { return std.f64.ceil(a*ROOMY) }
+    if op == 295 { return PACK }
     0.0
 }
 
@@ -53,6 +53,6 @@ test "Whoever leaves with food for the way there and back has enough to return" 
     }
 }
 test "Some of the beaten come along, and not an army of them" {
-    assert supplies(263,0.0,0.0,0.0) == 0.0 && supplies(263,3.0,0.0,0.0) == 1.0 && supplies(263,110.0,0.0,0.0) == 22.0
-    assert supplies(264,1.0,0.0,0.0) == 1.0 && supplies(264,90.0,0.0,0.0) == 23.0
+    assert supplies(293,0.0,0.0,0.0) == 0.0 && supplies(293,3.0,0.0,0.0) == 1.0 && supplies(293,110.0,0.0,0.0) == 22.0
+    assert supplies(294,1.0,0.0,0.0) == 1.0 && supplies(294,90.0,0.0,0.0) == 23.0
 }
