@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-14",
+    title: "Los duelos tienen árbitro",
+    items: [
+      {
+        title: "El resultado lo confirma el juego",
+        text: "En los duelos, el juego sigue la pelea junto con los dos jugadores y decide quién ganó. Si a uno se le desacomoda la partida, se vuelve a poner al día y sigue peleando. Antes, en ese caso el duelo se anulaba para los dos. Se juega igual que siempre: en el menú, Practicar una batalla y después Jugar contra otra persona.",
+        video: AT + "2026-12-29-14-duelos.mp4",
+        poster: AT + "2026-12-29-14-duelos.jpg",
+        alt: "Dos tropas pelean junto al río en un duelo. El rival se rinde y aparece el cartel de Victoria.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-13",
     title: "Que vuelvan las carretas",
     items: [

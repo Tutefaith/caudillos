@@ -1,6 +1,7 @@
 import type { DurableObjectState, WebSocket } from "@cloudflare/workers-types";
 import {
   beforeSaving,
+  Field,
   version as ours,
   readOrder,
   SAVE_EVERY,
@@ -10,8 +11,9 @@ import {
 
 declare const WebSocketPair: new () => { 0: WebSocket; 1: WebSocket };
 
-// One room per match. The browsers simulate, the room only orders their
-// commands in turns, keeps the log and watches who is still there.
+// One room per match. It orders the commands in turns, keeps the log, watches
+// who is still there and runs the engine itself: the browsers follow, but only
+// what happens here counts.
 const TURN = 100;
 const AWAY = 90_000;
 const SILENCE = 25_000;
@@ -35,6 +37,11 @@ interface Room {
   turn: number;
   version: string;
 }
+/** How the field was at some turn, to go on from there after a restart. */
+interface Photo {
+  turn: number;
+  w: Float64Array;
+}
 interface Badge {
   ready: boolean;
   team: number;
@@ -45,6 +52,7 @@ const key = (turn: number) => `t${String(turn).padStart(7, "0")}`;
 export class Sala {
   private readonly ctx: DurableObjectState;
   private room: Room | undefined;
+  private field: Field | undefined;
   private log: [number, Turn][] = [];
   private pending: Turn = [];
   private engine = "";
@@ -52,7 +60,6 @@ export class Sala {
   private forgotten = 0;
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly heard = new Map<WebSocket, number>();
-  private readonly hashes = new Map<number, [number, number]>();
 
   constructor(ctx: DurableObjectState) {
     this.ctx = ctx;
@@ -64,6 +71,7 @@ export class Sala {
       if (this.room) {
         this.forgotten = beforeSaving(this.room.turn);
         this.room.turn = Math.max(this.room.turn, this.log.at(-1)?.[0] ?? 0);
+        this.replay(this.room, await ctx.storage.get<Photo>("photo"));
       }
     });
   }
@@ -76,6 +84,31 @@ export class Sala {
       status: 101,
       webSocket: pair[0],
     } as unknown as ResponseInit);
+  }
+
+  private deploy(room: Room) {
+    const [one, two] = room.players.map(({ caudillo }) => caudillo);
+    this.field = new Field({
+      factions: [Number(one.faction), Number(two.faction)],
+      map: room.map,
+      skills: [Number(one.skill), Number(two.skill)],
+    });
+  }
+
+  /** After a restart, the last photo and the log bring the field back. If it
+   * came with other rules, those two finish with theirs and without a referee. */
+  private replay(room: Room, photo?: Photo) {
+    if (!room.started || room.over || room.version !== this.engine) {
+      return;
+    }
+    this.deploy(room);
+    if (photo) {
+      this.field?.w.set(photo.w);
+    }
+    const orders = new Map(this.log);
+    for (let turn = (photo?.turn ?? 0) + 1; turn <= room.turn; turn++) {
+      this.field?.turn(orders.get(turn) ?? []);
+    }
   }
 
   private enter(socket: WebSocket, request: Request) {
@@ -138,11 +171,15 @@ export class Sala {
 
   private join(room: Room, socket: WebSocket, seen: number) {
     // After a restart the players may remember empty turns the room lost.
-    if (seen > room.turn && seen <= this.forgotten) {
-      room.turn = seen;
+    while (room.turn < seen && seen <= this.forgotten) {
+      room.turn += 1;
+      this.field?.turn([]);
     }
     const first = !room.started;
     room.started = true;
+    if (first) {
+      this.deploy(room);
+    }
     this.ctx.storage.setAlarm(Date.now() + LONGEST);
     for (const s of first ? this.sockets() : [socket]) {
       this.begin(s, s === socket ? seen : 0);
@@ -159,7 +196,7 @@ export class Sala {
       return;
     }
     this.heard.set(socket, Date.now());
-    let message: { c?: unknown; h?: unknown; n?: unknown; t?: unknown };
+    let message: { c?: unknown; t?: unknown };
     try {
       message = JSON.parse(data) ?? {};
     } catch {
@@ -179,8 +216,6 @@ export class Sala {
       } else if (order && queued < PER_TURN) {
         this.pending.push([team, order]);
       }
-    } else if (message.t === "h") {
-      this.compare(team, Number(message.n), Number(message.h));
     } else if (message.t === "adios") {
       this.surrender(team);
     }
@@ -249,7 +284,9 @@ export class Sala {
     }
     const here = [this.here(0), this.here(1)];
     if (here[0] && here[1]) {
-      return this.advance();
+      this.advance();
+      // Browsers keep a turn in reserve: another one brings them the last.
+      return room.over ? this.advance() : undefined;
     }
     if (!(here[0] || here[1])) {
       return this.stop();
@@ -266,24 +303,34 @@ export class Sala {
   }
 
   private advance() {
-    const { room, pending } = this;
+    const { field, room } = this;
     if (!room) {
       return;
     }
+    // What arrives after the last blow does nothing.
+    const pending = room.over ? [] : this.pending;
     room.turn += 1;
     this.pending = [];
     if (pending.length > 0) {
       // Outgoing messages wait until this write is safe.
       this.ctx.storage.put(key(room.turn), pending);
       this.log.push([room.turn, pending]);
-      if (pending.some(([, [op]]) => op === SURRENDER)) {
-        room.over = true;
+    }
+    if (!room.over) {
+      field?.turn(pending);
+      room.over =
+        Boolean(field?.over) || pending.some(([, [op]]) => op === SURRENDER);
+      const { over, turn } = room;
+      if (over || turn % SAVE_EVERY === 0) {
         this.save();
+        if (field) {
+          this.ctx.storage.put("photo", { turn, w: field.w.slice() });
+          this.broadcast({ t: "h", h: field.hash(), n: turn });
+        }
+      }
+      if (over) {
         this.stop();
       }
-    }
-    if (room.turn % SAVE_EVERY === 0) {
-      this.save();
     }
     this.broadcast(pending.length > 0 ? [room.turn, pending] : [room.turn]);
   }
@@ -295,30 +342,6 @@ export class Sala {
       this.advance();
       this.pending = [];
       this.advance();
-    }
-  }
-
-  private compare(team: number, turn: number, hash: number) {
-    if (!(Number.isInteger(turn) && Number.isInteger(hash))) {
-      return;
-    }
-    const pair = this.hashes.get(turn) ?? [-1, -1];
-    pair[team] = hash;
-    this.hashes.set(turn, pair);
-    if (this.hashes.size > 20) {
-      this.hashes.delete(this.hashes.keys().next().value ?? 0);
-    }
-    if (pair[0] >= 0 && pair[1] >= 0) {
-      this.hashes.delete(turn);
-      if (pair[0] !== pair[1]) {
-        for (const socket of this.sockets()) {
-          this.refuse(
-            socket,
-            "Los dos juegos dejaron de coincidir. La partida quedó anulada."
-          );
-        }
-        this.erase();
-      }
     }
   }
 
@@ -381,7 +404,7 @@ export class Sala {
     this.room = undefined;
     this.log = [];
     this.pending = [];
-    this.hashes.clear();
+    this.field = undefined;
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
   }

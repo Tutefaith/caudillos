@@ -1,8 +1,9 @@
 // A match between two people. Both browsers run the same Blood engine and apply
 // the same orders on the same turn, so only the orders travel. The server puts
-// them in turns, stores them and hands them back to whoever reconnects.
+// them in turns, stores them and hands them back to whoever reconnects. It runs
+// the match too, and its word is final: whoever drifts away starts over.
 const STEPS = 2; // engine steps per turn, 100 ms
-const CHECK = 50; // turns between comparisons of both engines
+const ALIVE = 50; // turns between signs of life
 
 export class Duel {
   constructor({ code, map, version, on }) {
@@ -13,6 +14,7 @@ export class Duel {
     this.step = 0;
     this.tries = 0;
     this.buffering = true;
+    this.marks = new Map(); // how the server had it at some turns
     this.connect();
   }
   door() {
@@ -70,7 +72,8 @@ export class Duel {
     } else if (m.t === "sigue") {
       this.tries = 0;
       this.on.wait("");
-    } else if (m.t === "fin") this.fail(m.text);
+    } else if (m.t === "h") this.marks.set(m.n, m.h);
+    else if (m.t === "fin") this.fail(m.text);
   }
   turn(n, orders = []) {
     if (n <= this.have) return;
@@ -78,7 +81,7 @@ export class Duel {
     if (n !== this.have + 1) return this.socket.close();
     this.have = n;
     this.queue.push(orders);
-    if (n % CHECK === 0) this.send({ t: "a" });
+    if (n % ALIVE === 0) this.send({ t: "a" });
   }
   ready() {
     this.send({ t: "listo" });
@@ -98,11 +101,16 @@ export class Duel {
     }
     game.step();
     this.step = (this.step + 1) % STEPS;
-    if (this.step === 0 && ++this.played % CHECK === 0) this.check(game);
+    if (this.step === 0) {
+      this.played++;
+      this.check(game);
+    }
     return true;
   }
   check(game) {
-    this.send({ t: "h", n: this.played, h: game.fingerprint() });
+    const mark = this.marks.get(this.played);
+    this.marks.delete(this.played);
+    if (mark !== undefined && mark !== game.fingerprint()) this.lost = true;
   }
   // Consume slightly faster while turns pile up, after a hiccup.
   get rate() {
@@ -125,14 +133,12 @@ export class Duel {
   }
 }
 
-/** A battle of the persistent world. The server runs it too, and its word is
- * final: a browser that drifts away starts over from the log. */
+/** A battle of the persistent world. */
 export class Siege extends Duel {
   // `world` goes in `map`, that these battles do not use: the first connection
   // leaves from the constructor of the class above.
   constructor({ id, world, ...rest }) {
     super({ ...rest, code: id, map: world });
-    this.marks = new Map();
   }
   door() {
     return ["batalla", { id: this.code, mundo: this.map }];
@@ -153,11 +159,6 @@ export class Siege extends Duel {
     } else if (m.t === "h") this.marks.set(m.n, m.h);
     else if (m.t === "parte") this.finished = true;
     else if (m.t === "fin") this.fail(m.text);
-  }
-  check(game) {
-    const mark = this.marks.get(this.played);
-    this.marks.delete(this.played);
-    if (mark !== undefined && mark !== game.fingerprint()) this.lost = true;
   }
   leave() {
     this.close();
