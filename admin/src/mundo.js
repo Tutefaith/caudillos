@@ -237,6 +237,8 @@ const EVENTS = {
   partida: "Pueblos que perdieron gente por no pagarle",
   oferta: "Ofertas en el mercado",
   "trato:cerrado": "Tratos cerrados",
+  pedido: "Pedidos de ayuda",
+  apoyo: "Ayudas mandadas",
   "trato:ciudad": "Cambios en ciudades",
   "casa:abierta": "Casas de comercio abiertas",
   "casa:acopio": "Carretas que salieron solas a una casa",
