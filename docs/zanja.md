@@ -62,7 +62,8 @@ Unas 17.700 batallas jugadas enteras por el motor, en los cuatro campos y con la
 | Lanceros                      | +2 %    | +3 %    | +2 %           | +4 %  | +4 %  | +6 %                |
 
 - **Con fusileros adentro es donde rinde:** hasta un cuarto más caro de atacar, y en el peor cruce un 36 %.
-- **Sola no salva a nadie.** El que ataca con un 60 % más de plata gana más de la mitad de las veces en todos los cruces.
+- **Sola no salva a nadie.** El que ataca con un 60 % más de plata gana más de la mitad de las veces en todos los cruces de las tablas.
+- **Ir solo con jinetes es lo que más se paga.** Contra tercios cuesta 140 sin zanja, 160 con zanja 3 y 172 con palo a pique 7. Contra lanceros y fusileros, 160, 182 y 192. Con monte alrededor da casi lo mismo: 175 y 192. Los dos frenos no se acumulan.
 - **Dos cañones la anulan casi del todo.** Las diferencias que quedan son del tamaño del azar.
 - Una defensa de puros lanceros casi no la aprovecha, y contra lanceros con fusileros le va algo peor que a campo abierto: le tiran desde afuera sin que pueda contestar.
 - Con estacas la batalla dura hasta 20 segundos más.
