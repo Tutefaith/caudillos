@@ -34,7 +34,9 @@ export const inbound = (marches, incoming, t) => [
   ),
   ...incoming.filter((m) => m.town === t.id && sum(m.loot ?? [])),
 ];
-export const isCart = (m) => m.kind === "abasto" || m.kind === "comercio";
+/** Carts with goods that are nobody else's yet: help for a friend is a gift. */
+export const isCart = (m) =>
+  m.kind === "abasto" || m.kind === "comercio" || !!m.ayuda;
 /** Carts on the way back are heading to the town they left. */
 export const homebound = (m, towns) =>
   isCart(m) &&

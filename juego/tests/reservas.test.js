@@ -232,6 +232,7 @@ test("Vuelve lo propio que va, no lo vendido ni lo que ya viene", () => {
   for (const m of [
     cart(),
     cart({ kind: "abasto", x: 50 }),
+    cart({ kind: "venta", x: 50, ayuda: true }),
     ...[
       "ataque",
       "refuerzo",

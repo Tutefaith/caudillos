@@ -3,7 +3,7 @@ import type {
   SqlStorage,
   SqlStorageValue,
 } from "@cloudflare/workers-types";
-import { SUPPORT, Support } from "./apoyo";
+import { type Plea, SUPPORT, Support } from "./apoyo";
 import { type Notice, notify } from "./avisos";
 import type { Fight, Side } from "./batalla";
 import {
@@ -315,6 +315,8 @@ interface March {
     fair?: { event: number; take: number };
     /** Help for this person, and for nobody else who takes their town. */
     gift?: string;
+    /** The request it answers. */
+    plea?: Plea;
     /** Somebody who goes back as soon as they rest. */
     mail?: boolean;
     /** Milliseconds that each cell of open ground takes. */
@@ -2665,7 +2667,7 @@ export class Mundo {
     back?: { lasts: number; mail?: boolean; route: Route }
   ) {
     const side = this.player(march.owner)?.leader.faction;
-    const { auto, gift, paid, party, pass, prey } = march.trip ?? {};
+    const { auto, gift, paid, party, pass, plea, prey } = march.trip ?? {};
     // On the way back the carts are not for anybody else.
     const { aid, fair, trade } =
       (march.kind === "abasto" ? march.trip : undefined) ?? {};
@@ -2710,6 +2712,7 @@ export class Mundo {
         paid,
         party,
         pass,
+        plea,
         prey,
         route,
         side,
@@ -5023,7 +5026,8 @@ export class Mundo {
       refuse,
       rows: (query, ...values) => this.rows(query, ...values),
       // They go as what was sold does, so no outpost turns them back.
-      send: (from, to, what, n, now) => {
+      send: (from, to, what, plea, now) => {
+        const { n } = plea;
         this.haul(from, n);
         this.pay(from, only(what, n));
         this.depart(
@@ -5037,7 +5041,7 @@ export class Mundo {
             origin: from.id,
             owner: from.owner ?? "",
             play: 0,
-            trip: { gift: to.owner ?? "" },
+            trip: { gift: to.owner ?? "", plea },
             troops: [0, 0, 0, 0],
             x: to.x,
             y: to.y,
@@ -5460,11 +5464,12 @@ export class Mundo {
       this.whistle(march, now);
       return;
     }
-    if (march.kind === "venta") {
+    const { gift, plea } = march.trip;
+    if (march.kind === "venta" && !(gift && plea)) {
       refuse("Eso ya está acordado con otro: tiene que llegar.");
     }
     const origin = this.town(march.origin);
-    const isCart = CARGO.has(march.kind);
+    const isCart = CARGO.has(march.kind) || march.kind === "venta";
     // Carts that go back are heading to the town they left.
     if (
       march.kind === "vuelta" ||
@@ -5478,6 +5483,10 @@ export class Mundo {
       }
       if (origin?.owner !== player.id) {
         refuse("El pueblo de donde salieron ya no es tuyo.");
+      }
+      if (gift && plea) {
+        this.support.undo(player.id, gift, plea, march.depart);
+        march.trip = { ...march.trip, gift: undefined, plea: undefined };
       }
       this.recount(march, now);
       this.untrack(march.id);
@@ -7682,7 +7691,7 @@ export class Mundo {
       .sort(soon)
       .map(({ foeplay: _, owner: __, trip, ...m }) => ({
         ...m,
-        ayuda: trip.gift ? true : undefined,
+        ayuda: trip.plea ? true : undefined,
         from: label(m.fx, m.fy),
         mail: trip.mail,
         // Carts with something for a city.

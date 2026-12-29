@@ -2278,6 +2278,7 @@ export function realm({
       m.kind === "abasto" &&
         !carting(m) &&
         "La guardia se queda sin esos víveres.",
+      m.ayuda && "El pedido vuelve a contar lo que falta.",
       convoysOf(home).some((c) =>
         state.towns.some(
           (o) => o.id === c.target && o.x === m.x && o.y === m.y,
