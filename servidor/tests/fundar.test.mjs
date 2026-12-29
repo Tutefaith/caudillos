@@ -111,7 +111,7 @@ test("An expedition leaves with families and goods, and they are what the place 
   const place = state.towns[1];
   assert.equal(place.name, "La Nueva");
   assert.deepEqual(place.folk.slice(0, 10), FAMILIES);
-  assert.deepEqual(place.troops, [0, 0, 0, 0]);
+  assert.deepEqual(place.troops, [0, 0, 0, 0, 0]);
   near(place.res[1], LOAD[1]);
   assert.equal(place.levels[6], rule(287, 1));
   const { raiz } = place;

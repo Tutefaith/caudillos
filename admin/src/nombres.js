@@ -16,6 +16,7 @@ export const WORKS = [
   "Posta",
   "Herrería",
   "Hospital",
+  "Parque de artillería",
 ];
 WORKS[20] = "Establo";
 export const ORDERS = {
@@ -47,6 +48,7 @@ export const ORDERS = {
   ofrecer: "Ofrecer en el mercado",
   parlamentar: "Parlamentar",
   partida: "Manejar la partida del caudillo",
+  piezas: "Encargar cañones",
   postura: "Elegir si dirige",
   pozos: "Cavar pozos",
   programar: "Programar un envío",

@@ -82,6 +82,8 @@ export const names = [
   "Galpón",
   "Pulpería",
 ];
+// The rules number it between a rifleman and a rider.
+names[3.5] = "Cañón";
 export function unitName(kind, faction) {
   const c = civs[faction];
   if (c && kind === c[4]) return c[5];

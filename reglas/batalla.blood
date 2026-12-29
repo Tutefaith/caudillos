@@ -112,7 +112,8 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
         let next = muster(mut w,team,2.0,aux[s+3],0,front)
         if side == 1 { next = neighbours(mut w,team,aux[IDS+CALLED],next,front) }
         next = muster(mut w,team,3.0,aux[s+4],((next+13)/14)*14,front)
-        muster(mut w,team,4.0,aux[s+5],((next+13)/14)*14,front)
+        next = muster(mut w,team,4.0,aux[s+5],((next+13)/14)*14,front)
+        batteries(mut w,team,aux[IDS+GUNS+side],((next+13)/14)*14,front)
     }
     census(mut w)
     unveil(mut w)
@@ -163,7 +164,7 @@ fn prey(w: [f64], i: u64) -> (u64, f64) {
             let dz = w[j+3]-w[i+3]
             if dx < reach && -dx < reach && dz < reach && -dz < reach {
                 // Buildings can wait while there are men to fight.
-                let d = distance(w,i,j)+(if w[j] == 5.0 { 14.0 } else if w[j] == 8.0 { 3.0 } else { 0.0 })
+                let d = distance(w,i,j)+(if w[j] == 5.0 { 14.0 } else if w[j] == 8.0 { 3.0 } else if gun(w,j) && w[i] == 4.0 { -CHARGE } else { 0.0 })
                 if d < reach { reach = d; best = j }
             }
         }
@@ -187,6 +188,7 @@ fn lieutenant(mut w: [f64], team: f64) {
     }
     let near: f64 = 1000000.0
     let foot: f64 = 0.0
+    let struck = team == 1.0 && battered(w)
     let i: u64 = 32
     while i < w[0].to_u64() {
         if w[i+1] == team && w[i] > 1.0 && w[i] <= 4.0 {
@@ -198,11 +200,20 @@ fn lieutenant(mut w: [f64], team: f64) {
     }
     i = 32
     let place: u64 = 0
+    let (siege,gx,gz) = if team == 0.0 { bombarding(w) } else { (false,0.0f64,0.0f64) }
     while i < w[0].to_u64() {
         if w[i+1] == team && w[i] > 1.0 && w[i] <= 4.0 {
             let (j,d) = prey(w,i)
+            if siege && !gun(w,i) && (j == 0 || d > ESCORT) {
+                // The rest walk with the guns, a little ahead of them.
+                let (x,z) = guard(gx,gz,place)
+                place += 1
+                if hypot(w[i+2]-x,w[i+3]-z) > 3.0 { if clear(w,x,z) { assail(mut w,i,x,z) } else { assail(mut w,i,gx,gz) } }
+                i += 24
+                continue
+            }
             let hurt = w[i+4] < w[i+5]
-            let go = if team == 0.0 { w[i] != 4.0 || foot == 0.0 || near < 9.0 || d < 8.0 } else { near < 12.0 || hurt || d < 13.0 }
+            let go = if team == 0.0 { w[i] != 4.0 || foot == 0.0 || near < 9.0 || d < 8.0 } else { near < 12.0 || hurt || d < 13.0 || struck }
             let busy = w[i+7] != 0.0 && w[w[i+7].to_u64()] <= 4.0 && w[w[i+7].to_u64()] > 0.0 && distance(w,i,w[i+7].to_u64()) < 7.0
             let close = j != 0 && (team == 0.0 || hypot(w[j+2]-LINE_X,w[j+3]-LINE_Z) < 20.0)
             if close && go && !busy { assail(mut w,i,w[j+2],w[j+3]) }

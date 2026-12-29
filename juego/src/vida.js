@@ -1219,7 +1219,7 @@ export class Life {
       } else {
         const cloth = (n) =>
           CLOTH[Math.floor(luck(p.x, p.z, n) * CLOTH.length)];
-        p.team ??= /^(posta|herreria)/.test(p.name)
+        p.team ??= /^(posta|herreria|parque)/.test(p.name)
           ? this.tint
           : p.name === "parral"
             ? SKIN // leaves have no cloth to dye

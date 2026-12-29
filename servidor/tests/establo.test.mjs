@@ -94,7 +94,7 @@ test("Whoever was playing gets a herd by the size of the army", async (t) => {
     gift(20, 30 * rule(7, 2) + 20 * rule(7, 4))
   );
   assert.deepEqual(count(towns[2]), [16, 20, 30]);
-  assert.deepEqual(towns[1].troops, [30, 0, 20, 0]);
+  assert.deepEqual(towns[1].troops, [30, 0, 20, 0, 0]);
   assert.equal(towns[0].levels.length, STABLE + 1);
 
   // And it is given only once.

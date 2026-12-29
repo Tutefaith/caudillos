@@ -1,3 +1,4 @@
+import { kindOf, teams } from "./artilleria";
 import { rule } from "./motor";
 
 // What an expedition carries to eat. Only those who go far to attack somebody
@@ -25,7 +26,7 @@ const fodder = (troops: number[]) =>
   (troops[RIDER - 2] ?? 0) * (rule(7, RIDER) - rule(7, FOOT));
 /** And its people, those on horseback too. */
 const rations = (troops: number[], guests: number) =>
-  total(troops.map((n, i) => n * rule(7, i + 2))) -
+  total(troops.map((n, i) => n * rule(7, kindOf(i)))) -
   fodder(troops) +
   guests * rule(7, FOOT);
 /** Food that an army goes through in an hour. Whoever else has to be fed on the
@@ -34,17 +35,18 @@ export const appetite = (troops: number[], guests = 0) =>
   rations(troops, guests) + fodder(troops);
 
 /** What some soldiers need for a way there and back of so many hours. With
- * `more`, also for some people to come back with them. */
+ * `more`, also for some people to come back with them. Guns have their own
+ * mules, however near they go. */
 export function outfit(troops: number[], hours: number, more: boolean): Load {
   const each = appetite(troops);
   const extra = more
     ? rule(290, appetite([], rule(294, total(troops))), hours / 2)
     : 0;
   if (!each || (hours <= rule(292) && !extra)) {
-    return { light: true };
+    return { light: true, mules: teams(troops) || undefined };
   }
   const food = rule(290, each, hours) + extra;
-  return { food, mules: rule(291, food, each, hours) };
+  return { food, mules: rule(291, food, each, hours) + teams(troops) };
 }
 
 /** What is left of it at a moment, if they had any. */

@@ -116,7 +116,7 @@ test("Soldiers sent to another town can turn round halfway", async (t) => {
   const [out] = state.marches;
   assert.deepEqual([out.kind, out.hero], ["refuerzo", 1]);
   assert.equal(state.hero.home, 0);
-  assert.deepEqual(all(state), [22, 10, 5, 1]);
+  assert.deepEqual(all(state), [22, 10, 5, 1, 0]);
   const { mouths } = state.towns[0];
   await ask(1, recall(out.id), "no es tuya");
   state = await ask(0, recall(out.id));
@@ -128,14 +128,14 @@ test("Soldiers sent to another town can turn round halfway", async (t) => {
   // As long as they had been walking, and over the same way.
   assert.equal(back.arrive - back.depart, back.depart - out.depart);
   assert.deepEqual(back.route.slice(-3), [...here, 10_000]);
-  assert.deepEqual(all(state), [22, 10, 5, 1]);
+  assert.deepEqual(all(state), [22, 10, 5, 1, 0]);
   assert.equal(state.towns[0].mouths, mouths);
   // Neither the one that is gone nor the one that is back turn round again.
   await ask(0, recall(out.id), "ya llegó");
   await ask(0, recall(back.id), "Ya están volviendo");
   state = await still();
-  assert.deepEqual(troopsOf(state, 1), [20, 10, 5, 1]);
-  assert.deepEqual(troopsOf(state, 2), [2, 0, 0, 0]);
+  assert.deepEqual(troopsOf(state, 1), [20, 10, 5, 1, 0]);
+  assert.deepEqual(troopsOf(state, 2), [2, 0, 0, 0, 0]);
   assert.equal(state.hero.home, 1);
   assert.deepEqual(state.reports, []);
   await ask(0, recall(back.id), "ya llegó");
@@ -144,14 +144,14 @@ test("Soldiers sent to another town can turn round halfway", async (t) => {
   state = await ask(0, send());
   const [again] = state.marches;
   state = await still();
-  assert.deepEqual(troopsOf(state, 1), [10, 6, 0, 1]);
-  assert.deepEqual(troopsOf(state, 2), [12, 4, 5, 0]);
+  assert.deepEqual(troopsOf(state, 1), [10, 6, 0, 1, 0]);
+  assert.deepEqual(troopsOf(state, 2), [12, 4, 5, 0, 0]);
   assert.equal(state.hero.home, 2);
   assert.equal(state.reports[0].kind, "refuerzo");
   await ask(0, recall(again.id), "ya llegó");
   await ask(0, send({ town: 2, x: here[0], y: here[1] }));
   state = await still();
-  assert.deepEqual(troopsOf(state, 1), [20, 10, 5, 1]);
+  assert.deepEqual(troopsOf(state, 1), [20, 10, 5, 1, 0]);
   assert.equal(state.hero.home, 1);
 });
 
@@ -165,8 +165,8 @@ test("Two orders at once turn them round only once", async (t) => {
   );
   assert.equal(tries.filter((x) => x.status === "fulfilled").length, 1);
   state = await still();
-  assert.deepEqual(all(state), [22, 10, 5, 1]);
-  assert.deepEqual(troopsOf(state, 1), [20, 10, 5, 1]);
+  assert.deepEqual(all(state), [22, 10, 5, 1, 0]);
+  assert.deepEqual(troopsOf(state, 1), [20, 10, 5, 1, 0]);
 });
 
 test("Settlers and builders turn round with everything", async (t) => {
@@ -223,7 +223,7 @@ test("Those who were on their way before this arrive, or turn round", async (t) 
   let now = Date.now();
   await edit(march({}, here, now, now + 2500));
   let state = await still();
-  assert.deepEqual(troopsOf(state, 2), [5, 0, 0, 0]);
+  assert.deepEqual(troopsOf(state, 2), [5, 0, 0, 0, 0]);
   assert.deepEqual(state.reports[0].loot, [7, 0, 0, 0, 0]);
 
   now = Date.now();

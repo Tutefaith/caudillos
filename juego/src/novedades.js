@@ -7,14 +7,14 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-25",
+    id: "2026-12-29-26",
     title: "Las afueras",
     items: [
       {
         title: "Ocho lugares nuevos al otro lado del pueblo",
         text: "Hacia el este ahora hay un monte, un llano y una sierra donde levantar más obras. Antes de tocar ya ves qué se puede hacer en cada lugar: aserraderos en el monte, chacras y vaquerías en el llano, minas y canteras en la sierra. En tu primer pueblo están todas esas; en los demás, depende de la tierra.",
-        video: AT + "2026-12-29-25-afueras.mp4",
-        poster: AT + "2026-12-29-25-afueras.jpg",
+        video: AT + "2026-12-29-26-afueras.mp4",
+        poster: AT + "2026-12-29-26-afueras.jpg",
         alt: "La vista pasa del campo a las afueras del pueblo, con un monte, un llano con vacas y una sierra. Hay carteles con lo que se puede construir en cada lugar, y se abre el de un aserradero nuevo.",
       },
       {
@@ -24,6 +24,19 @@ export const UPDATES = [
       {
         title: "Lo que tenías sigue igual",
         text: "Tus obras y tu tierra quedaron donde estaban. Los lugares nuevos aparecen vacíos en todos los pueblos. Arriba podés pasar de Centro a Campo y a Afueras.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-25",
+    title: "Los cañones",
+    items: [
+      {
+        title: "Para abrir una defensa",
+        text: "Con la comandancia en nivel 5 podés levantar el parque de artillería, que mantiene un cañón por nivel. El cañón rompe mangrullos y edificios desde más lejos de lo que ellos tiran, y lastima a la tropa que está apretada. A cambio es caro, para salir lo tiran cuatro mulas del Establo, todo el ejército marcha a su paso, tarda en acomodarse y de cerca no se defiende: llevalo con quien lo cuide. En la batalla tocá Cañones y después el blanco. Si perdés, la mitad queda para el que gana. Contra los pueblos que recién empiezan no se pueden llevar. La idea salió del Discord.",
+        video: AT + "2026-12-29-25-canones.mp4",
+        poster: AT + "2026-12-29-25-canones.jpg",
+        alt: "Cuatro cañones, con sus artilleros y sus mulas, tiran dos veces contra un mangrullo entre el humo. La segunda lo voltea.",
       },
     ],
   },

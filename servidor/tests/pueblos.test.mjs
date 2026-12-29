@@ -280,7 +280,7 @@ async function raid(t) {
     .data;
   assert.deepEqual(
     data.marches.map((m) => [m.kind, m.troops]),
-    [["vuelta", [0, 0, 80, 0]]]
+    [["vuelta", [0, 0, 80, 0, 0]]]
   );
   assert.equal(data.robos.length, 1);
   await until(world.play, (s) => !s.marches.length);

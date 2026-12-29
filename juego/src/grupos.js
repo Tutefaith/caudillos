@@ -43,9 +43,10 @@ export class Groups {
     for (let n = 1; n <= MOST; n++) {
       const ids = this.call(n, w);
       if (!ids.length) continue;
-      const count = [0, 0, 0, 0, 0];
-      for (const i of ids) count[w[i]]++;
-      list.push({ n, ids, kind: count.indexOf(Math.max(...count)) });
+      const count = new Map();
+      for (const i of ids) count.set(w[i], (count.get(w[i]) ?? 0) + 1);
+      const [[kind]] = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+      list.push({ n, ids, kind });
     }
     return list;
   }

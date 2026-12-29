@@ -93,10 +93,12 @@ fn tended(covered: f64, needed: f64) -> f64 {
     ALONE+(1.0-ALONE)*std.num.max(0.0,std.num.min(1.0,covered/needed))
 }
 fn extra(hired: f64, crew: f64) -> f64 { if crew > 0.0 { HIRED*hired/crew } else { 0.0 } }
-/// Gold an hour: 0 a peon, 1 a hired hand, 2 lancer, 3 rifleman, 4 rider, 5 cart.
-fn wage(k: f64) -> f64 { if k == 0.0 { DAILY } else if k == 1.0 { PAY } else if k == 4.0 { 2.0 } else if k == 2.0 || k == 3.0 { 1.0 } else { 0.0 } }
+/// Gold an hour: 0 a peon, 1 a hired hand, 2 lancer, 3 rifleman, 4 rider, 5 cart
+/// and 3.5 a gun, for its whole crew.
+fn wage(k: f64) -> f64 { if k == CANNON { GUNNERS } else if k == 0.0 { DAILY } else if k == 1.0 { PAY } else if k == 4.0 { 2.0 } else if k == 2.0 || k == 3.0 { 1.0 } else { 0.0 } }
 /// People that become a troop. A cart takes a few families.
 fn levy(k: f64) -> f64 {
+    if k == CANNON { return GUNNERS }
     if k != 5.0 { return 1.0 }
     let all: f64 = 0.0
     for g in 0..GROUPS { all += FAMILY[g] }
