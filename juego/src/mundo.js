@@ -49,7 +49,7 @@ import {
 import { LOTS } from "../../reglas/lugares.js";
 import { honour } from "./invitaciones.js";
 import { elective, MAIN, nextSeason } from "./mundos.js";
-import { around, beside, later, news as unlike } from "./vista.js";
+import { around, risen, later, news as unlike } from "./vista.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { clear } from "./niebla.js";
 import { census } from "./barrio.js";
@@ -1376,7 +1376,7 @@ export function realm({
     glass.querySelector("b").textContent =
       `Vista previa: ${name}, nivel ${level}`;
     glass.querySelector("span").textContent = seen.grown
-      ? `Con esta obra el pueblo llega a ${stages[seen.grown].toLowerCase()}. Todavía no gastaste nada.`
+      ? `Con esta obra pasa a ser ${seen.grown > 1 ? "una" : "un"} ${stages[seen.grown].toLowerCase()}. Todavía no gastaste nada.`
       : "Todavía no construiste ni gastaste nada.";
     glass.hidden = false;
     root.classList.add("peeking");
@@ -1391,7 +1391,7 @@ export function realm({
       for (const wait of [700, 2000])
         setTimeout(() => {
           if (peek === mine)
-            for (const [x, z] of beside(seen, site)) world.target(x, z, [2.4]);
+            for (const [x, z] of risen(seen, site)) world.target(x, z, [2.4]);
         }, wait);
     }, 40);
     linger();

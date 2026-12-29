@@ -86,7 +86,7 @@ export function news(before, after, where) {
   return { spots, grown: rank === was ? null : rank };
 }
 /** Those things that show up by the place itself. The ditch is everywhere. */
-export const beside = ({ spots }, site) =>
+export const risen = ({ spots }, site) =>
   site === MOAT
     ? []
     : spots.filter(
@@ -94,7 +94,7 @@ export const beside = ({ spots }, site) =>
       );
 /** What the camera has to fit to see it: x, z, x, z. */
 export function around(seen, site) {
-  const near = beside(seen, site),
+  const near = risen(seen, site),
     // A town that becomes a villa changes from side to side.
     all = near.length ? near : seen.spots;
   if (!all.length) return [-30, 0, -2, 28];
