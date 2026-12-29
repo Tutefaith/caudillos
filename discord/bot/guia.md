@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-34.
+Novedades incluidas hasta: 2026-12-29-35.
 
 # Qué es Caudillos
 
@@ -25,7 +25,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 # Obras
 
 - En el pueblo: comandancia, galpón, casas, cuartel, mangrullo, mercado, posta, herrería, hospital, establo y parque de artillería. En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más. En el primer pueblo esos 6 son otra chacra, aserradero, mina y cantera, y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances antes de fundar. El nivel máximo es 10.
-- Las afueras, al este del pueblo, suman 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y vos elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra. Los pueblos que ya estaban los recibieron vacíos y no perdieron nada.
+- Las afueras, al este del pueblo, suman 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y vos elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 2 vecinos y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran el alimento y los cueros que sobran de la cosecha, nunca lo guardado. El panel dice cuánto dejaría cada uno.
 - Un negocio se puede cerrar un tiempo y volver a abrir, o dejar para poner otro, y ahí se pierde lo gastado. Con cada nivel de negocio el galpón esconde un poco menos de oro.
 - Dos obras a la vez por pueblo, y avanzan juntas, salvo dos niveles del mismo edificio, que van uno después del otro. Para una tercera hay que esperar.
@@ -170,7 +170,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Temporada y mundos
 
-- El Mundo 1 empezó el 27 de diciembre de 2026 y la temporada dura 90 días, de 1810 a 1852. Cada dos o tres días se abre un capítulo de la Crónica, que cambia alguna regla mientras dura.
+- El Mundo 1 empezó el 27 de diciembre de 2026 y la temporada dura 90 días, de 1810 a 1852. Cada dos o tres días se abre un capítulo de la Crónica, y casi todos cambian alguna regla mientras duran. Su línea de tiempo (tocando la fecha) dice qué rige, hasta cuándo y cuánto falta. Lo que viene es sorpresa.
 - Gana la facción que más puntos junta gobernando ciudades. Está en Marcador. Desde el día 63 y medio, la que va primera es el Restaurador, y las demás pueden sumarse a la Coalición.
 - Pasado el día 90 no se ataca más. Una semana después empieza otra temporada con el mapa vacío. Se conservan la cuenta, el caudillo y los mensajes privados; no se conservan pueblos, tropa ni recursos.
 - El Mundo 2 va al doble de velocidad y dura 45 días. Todavía no abrió y no hay fecha anunciada.

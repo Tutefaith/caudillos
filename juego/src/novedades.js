@@ -8,6 +8,19 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-35",
+    title: "De 1810 a 1852, de un vistazo",
+    items: [
+      {
+        title: "La Crónica ahora tiene su línea de tiempo",
+        text: "Tocá la fecha, arriba, o Crónica en el menú. La línea muestra por dónde va la partida, qué rige ahora y por cuánto tiempo. Más abajo, cada capítulo que ya se abrió dice qué cambia en el juego. De los que faltan se sabe cuándo llegan, pero no qué traen: eso sigue siendo sorpresa. La idea salió del Discord.",
+        video: AT + "2026-12-29-35-linea.mp4",
+        poster: AT + "2026-12-29-35-linea.jpg",
+        alt: "Se toca la fecha en el pueblo y se abre un libro viejo en la Crónica. La vista se acerca a una línea que va de 1810 a 1852, con una marca en el momento de hoy y un círculo vacío por cada capítulo que falta.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-34",
     title: "Emboscadas en el monte",
     items: [
