@@ -3554,7 +3554,7 @@ export class Mundo {
     if (town) {
       this.settle(town, at);
     }
-    this.wards.leave(id);
+    this.wards.leave(ward);
     if (town) {
       town.troops = add(town.troops, ward.troops);
       this.gather(town, onlyMen(ward.folk));

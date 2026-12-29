@@ -25,6 +25,8 @@ export interface Hurt {
   n: number;
   until: number;
 }
+/** Towns whose beds are remembered. */
+const MANY = 2000;
 const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
 /** Who is saved of each kind. Together they are never more than the whole army
@@ -50,6 +52,8 @@ export class Wards {
   private readonly host: Host;
   /** Who gets up first. */
   private first?: { id: number; t: number } | null;
+  /** Towns are asked about all the time, and few of them have anybody in bed. */
+  private readonly known = new Map<number, Ward[]>();
 
   constructor(host: Host) {
     this.host = host;
@@ -58,10 +62,12 @@ export class Wards {
   /** Forgets what is known, to read it again. */
   drop() {
     this.first = undefined;
+    this.known.clear();
   }
 
-  private write(query: string, ...values: (number | string)[]) {
-    this.drop();
+  private write(town: number, query: string, ...values: (number | string)[]) {
+    this.first = undefined;
+    this.known.delete(town);
     this.host.write(query, ...values);
   }
 
@@ -79,6 +85,7 @@ export class Wards {
 
   private admit(town: number, troops: Troops, folk: number, done: number) {
     this.write(
+      town,
       "INSERT INTO herido (town,troops,folk,done) VALUES (?,?,?,?)",
       town,
       JSON.stringify(troops),
@@ -114,11 +121,19 @@ export class Wards {
   }
 
   /** Everybody in bed in a town. */
-  of(town: number) {
-    return this.host.rows<Ward>(
-      "SELECT * FROM herido WHERE town=? ORDER BY done",
-      town
-    );
+  of(town: number): readonly Ward[] {
+    let list = this.known.get(town);
+    if (!list) {
+      list = this.host.rows<Ward>(
+        "SELECT * FROM herido WHERE town=? ORDER BY done",
+        town
+      );
+      if (this.known.size > MANY) {
+        this.known.clear();
+      }
+      this.known.set(town, list);
+    }
+    return list;
   }
 
   /** The same, for its owner. */
@@ -134,11 +149,11 @@ export class Wards {
     return this.host.rows<Ward>("SELECT * FROM herido WHERE id=?", id)[0];
   }
 
-  leave(id: number) {
-    this.write("DELETE FROM herido WHERE id=?", id);
+  leave({ id, town }: Ward) {
+    this.write(town, "DELETE FROM herido WHERE id=?", id);
   }
 
   empty(town: number) {
-    this.write("DELETE FROM herido WHERE town=?", town);
+    this.write(town, "DELETE FROM herido WHERE town=?", town);
   }
 }
