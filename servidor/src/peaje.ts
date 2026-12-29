@@ -1,6 +1,8 @@
 import type { Route } from "./camino";
 import { rule } from "./motor";
 
+type Goods = [number, number, number, number, number];
+
 // Outposts on the roads: what each one asks from whom, and when somebody on
 // the way gets to one. Whoever is told to wait never waits for long: they pay,
 // go around, fight or go home.
@@ -24,6 +26,40 @@ export type Manner = (typeof WAYS)[number];
 export const CLOSED = -1;
 /** People with a deal of their own that an outpost can remember. */
 export const DEALS = 20;
+
+/** How many of those who went by an outpost remembers. */
+export const PASSERS = 10;
+/** Why somebody left nothing: they were on their way back or carried news, they
+ * are not from here, they had already paid here, the rules let them through,
+ * the carts were empty, two others charged them, or they are new. */
+export type Excuse =
+  | "vuelve"
+  | "fuera"
+  | "pagado"
+  | "reglas"
+  | "vacia"
+  | "dos"
+  | "nuevo";
+/** Somebody who went by. How many they were and where they were going is never
+ * written down, nor when it was. */
+export interface Passer {
+  /** Their id. Those who go back and the chasquis are one same thing here, and
+   * have no name: otherwise the list would give away whoever sends spies. */
+  by?: string;
+  cart?: boolean;
+  /** What a load left. Of soldiers, it would tell how many they were. */
+  loot?: Goods;
+  why?: Excuse;
+}
+/** Newest first. Several without a name in a row are only one line, so that
+ * they do not push the others out nor can be counted. */
+export const noted = (list: Passer[], one: Passer) =>
+  one.why === "vuelve" && list[0]?.why === "vuelve"
+    ? list
+    : [one.why === "vuelve" ? { why: one.why } : one, ...list].slice(
+        0,
+        PASSERS
+      );
 
 export const plainRules = (faction: number, since: number): Rules => ({
   faction,
