@@ -27,7 +27,7 @@ export const UPDATES = [
       },
       {
         title: "La sierra tiene los minerales",
-        text: "La plata y la piedra se acaban para siempre, y aparece otra veta en otro lado. Las más grandes están en las sierras. El monte, la hacienda y los campos se gastan, pero vuelven a crecer en el mismo lugar. Las minas de tu pueblo siguen como siempre.",
+        text: "La plata y la piedra se acaban para siempre, y aparece otra veta en otro lado. Las más grandes están en las sierras. El monte, la hacienda y los campos se gastan, pero vuelven a crecer en el mismo lugar.",
       },
       {
         title: "Se puede pelear por ellos",

@@ -101,4 +101,4 @@ Hoy no se agotan. Se midió qué pasaría si cada mina y cada cantera tuviera 30
 
 Con 600.000 por mina, al día 90 baja a −36 % de oro y piedra en las dos. La producción total cae 9 % en la pampa y 24 % en la sierra.
 
-**Nuestra recomendación es no hacerlo.** Castiga más al pueblo de sierra, que es el que se quería volver valioso, y le saca algo a quien ya invirtió, sin darle nada para decidir. Las vetas del mapa ya hacen que la sierra importe. Es una propuesta: lo decide Ata.
+Con esas cuentas habíamos recomendado no hacerlo. Ata decidió que se agoten, y sale en la entrega siguiente con otras cuentas.
