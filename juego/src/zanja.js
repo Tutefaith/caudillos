@@ -1,5 +1,4 @@
 import { luck } from "./barrio.js";
-import { spot } from "./plano.js";
 import { land } from "./shore.js";
 // The ditch and the palisade of a settlement, as they are seen: in the town, in
 // peace, and in the battle, where they are rules. Those are in
@@ -60,23 +59,21 @@ export const inBattle = (rule) => {
 };
 // In peace there are more houses than in a battle, which is fought for the
 // heart of the town, so the works go around the whole old part of it. Those who
-// came later live outside. It goes with the streets, askew like every house:
-// square to the screen, its sides were seen on edge. From the front, on the
-// left, and back to it.
+// came later live outside. From the front, on the left, and back to it.
 const AROUND = [
-  [-3, 19.5],
-  [-15, 19.5],
-  [-21.5, 13.5],
-  [-21.5, -8],
-  [-12, -18.9],
-  [-2.4, -18.9],
-  [0.2, -15.5],
-  [4.4, -15.5],
-  [8.7, -12.3],
-  [8.7, 17],
-  [6.4, 19.5],
-  [-3, 19.5],
-].map(([u, v]) => spot(u, v));
+  [-20, 33.2],
+  [-33.2, 33.2],
+  [-35, 31],
+  [-35, 8.6],
+  [-33.9, 3.4],
+  [-31.2, -0.6],
+  [-27.6, -1.95],
+  [-5.6, -1.95],
+  [-3.4, 0.4],
+  [-3.4, 31],
+  [-5.2, 33.2],
+  [-20, 33.2],
+];
 const AT_HOME = AROUND.slice(1).map((b, n) => ({ a: AROUND[n], b }));
 /** How far something is from the ground that the works of a town take: below
  * zero, in the way. It goes from inside of the stakes to the end of the ditch. */
@@ -333,7 +330,11 @@ export function works({ rule, level, map, path, solid }) {
     line = AT_HOME.flatMap(({ a, b }, side) => {
       const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
         out = [(b[1] - a[1]) / long, (a[0] - b[0]) / long];
-      return stakes(a, b, look).map((p) => {
+      // The sides that go away from the camera are seen on edge. There the
+      // stakes stand in two rows, so that they look like a wall.
+      const apart = Math.abs(out[0]) > 0.9 ? 0.17 : 0;
+      return stakes(a, b, look).map((o, k) => {
+        const p = { ...o, x: o.x + (k % 2 ? apart : -apart), line: o.x };
         const street = across(p.x, p.z, out, 0.8);
         const open = !street && free(p.x, p.z, 0.25);
         return { ...p, side, street, open, y: up(p.x, p.z) };
@@ -359,14 +360,14 @@ export function works({ rule, level, map, path, solid }) {
       for (j = i + 1; j < row.length && row[j].side === row[i].side; j++);
       const part = row.slice(i, j),
         [first, end] = [part[0], part.at(-1)],
-        ends = [first, end].map((o) => [o.x, o.z]),
+        ends = [first, end].map((o) => [o.line, o.z]),
         { a, b } = AT_HOME[first.side],
         // Half a step more, to where the next row begins.
         k = STEP / 2 / Math.hypot(b[0] - a[0], b[1] - a[1]),
         [dx, dz] = [(b[0] - a[0]) * k, (b[1] - a[1]) * k];
       first.shade = [
-        [first.x - dx, first.z - dz],
-        [end.x + dx, end.z + dz],
+        [first.line - dx, first.z - dz],
+        [end.line + dx, end.z + dz],
         part.reduce((sum, o) => sum + o.y, 0) / part.length,
       ];
       if (i < j - 1) held.push(...rails(...ends, look, up));

@@ -57,7 +57,7 @@ test("La fila de caballos explica qué pasa con los que eligió", () => {
   const all = [100, 0, 0];
   assert.match(
     plain(row(town(40), { all, mounts: 40 }, true)),
-    /40 a caballo y 60 a pie: van al paso de los de a pie\. .*mejor contra fusileros, peor contra lanceros/,
+    /A caballo: 40 lanceros\. A pie: 60 lanceros\. Van al paso de los de a pie\. .*mejor contra fusileros, peor contra lanceros/,
   );
   assert.match(
     plain(row(town(40), { all: [10, 5, 0], mounts: 15 }, true)),
@@ -67,6 +67,49 @@ test("La fila de caballos explica qué pasa con los que eligió", () => {
   assert.doesNotMatch(plain(row(town(40), { all, mounts: 40 })), /pelean/);
   assert.equal(row(town(0), { all, mounts: 0 }), "");
   assert.equal(row(town(9, [0, 0, 5]), { all: [0, 0, 5], mounts: 0 }), "");
+});
+
+test("Se dice quién monta, quién camina y que el jinete ya tiene caballo", () => {
+  const { line, row } = panels();
+  const said = (all, mounts) =>
+    plain(row(town(40), { all, mounts })).replace(/.*de 40 /, "");
+  assert.equal(
+    said([10, 5, 6], 5),
+    "A caballo: 5 lanceros, más 6 jinetes con caballo propio. A pie: 5 lanceros y 5 fusileros. Van al paso de los de a pie.",
+  );
+  assert.equal(
+    said([4, 9, 1], 7),
+    "A caballo: 4 lanceros y 3 fusileros, más 1 jinete con caballo propio. A pie: 6 fusileros. Van al paso de los de a pie.",
+  );
+  assert.equal(
+    said([1, 1, 0], 1),
+    "A caballo: 1 lancero. A pie: 1 fusilero. Van al paso de los de a pie.",
+  );
+  // The guns are slower than anybody.
+  assert.match(said([4, 0, 2, 0, 1], 2), /A pie: 2 .*paso de los cañones\.$/);
+  assert.equal(
+    said([4, 0, 2], 4),
+    "Van todos a caballo, al paso de los jinetes.",
+  );
+  assert.match(
+    said([4, 0, 2], 0),
+    /^Los jinetes tienen caballo propio\. Con un/,
+  );
+  assert.match(said([4, 0, 0], 0), /^Con un caballo para cada uno/);
+  // The same words for those who are on their way.
+  assert.equal(line({ troops: [4, 0, 2] }), "");
+  assert.equal(
+    plain(line({ montados: 5, troops: [4, 9, 6] })),
+    "A caballo: 4 lanceros y 1 fusilero, más 6 jinetes con caballo propio",
+  );
+  assert.equal(
+    plain(line({ montados: 5, troops: [2, 1, 0] })),
+    "A caballo: 2 lanceros y 1 fusilero. 2 caballos sueltos",
+  );
+  assert.equal(
+    plain(line({ montados: 2, troops: [0, 0, 6] })),
+    "2 caballos sueltos",
+  );
 });
 
 test("Los caballos que llevan también comen", () => {

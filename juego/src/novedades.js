@@ -8,14 +8,24 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-57",
+    id: "2026-12-29-58",
     title: "Cada edificio pide lo suyo",
     items: [
       {
         title: "Dos o tres recursos, y no cinco",
         text: "Los edificios del pueblo y los negocios ahora piden solo dos o tres recursos, en todos los niveles. En total cuestan lo mismo que antes: por ejemplo, las casas en nivel 1 llevan 110 de alimento y 110 de madera. La comandancia sigue pidiendo de casi todo, y las obras del campo no cambian. Lo que ya construiste y lo que está en obra queda como estaba. La idea salió del Discord.",
-        poster: AT + "2026-12-29-57-edificios.jpg",
+        poster: AT + "2026-12-29-58-edificios.jpg",
         alt: "Lo que pide cada edificio. Galpón y mangrullo: madera y piedra. Casas: alimento y madera. Cuartel y hospital: alimento, oro y piedra. Mercado y negocios: alimento, madera y oro. Posta, establo y zanja: alimento, madera y cueros. Herrería y artillería: madera, oro y piedra.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-57",
+    title: "Quién va a caballo",
+    items: [
+      {
+        title: "Los jinetes también cuentan",
+        text: "Al sumar caballos a la tropa, el texto dejaba afuera a los jinetes y parecía que iban a pie. Ahora dice cuántos lanceros y fusileros montan, cuántos caminan y que los jinetes ya tienen caballo propio. En camino dice lo mismo. Solo cambió el texto: la marcha es la de siempre. Lo avisó un jugador en la charla.",
       },
     ],
   },
@@ -76,10 +86,10 @@ export const UPDATES = [
         alt: "En el panel de la zanja se toca Ver cómo queda. El pueblo aparece rodeado de estacas, con un cartel que dice Vista previa, y después vuelve a estar como antes.",
       },
       {
-        title: "La zanja sigue tus calles",
-        text: "En el pueblo, la zanja y el palo a pique iban derechos y las casas, giradas: los costados se veían de canto. Ahora giran con las calles. Alguna casa del borde se corrió de lugar. Defienden igual que antes, y en la batalla no cambió nada. Lo señaló un jugador en la charla.",
+        title: "La zanja, derecha como antes",
+        text: "Por unas horas, la zanja y el palo a pique del pueblo estuvieron girados y parecía que se había torcido todo. Volvieron a su forma de siempre, y las casas del borde, a su lugar. Ahora los costados tienen dos hileras de palos, para que se vean como una pared. Defienden igual, y en la batalla no cambió nada. Lo pidió un jugador en el Discord.",
         poster: AT + "2026-12-29-52-zanja.jpg",
-        alt: "El mismo pueblo antes y ahora. Antes la zanja y las estacas formaban un rectángulo derecho; ahora acompañan la inclinación de las calles y las casas.",
+        alt: "El mismo pueblo dos veces. A la izquierda, el cerco de estacas girado; a la derecha, como está ahora, derecho y con los costados más gruesos.",
       },
     ],
   },

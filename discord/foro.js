@@ -2,6 +2,8 @@
 //   node discord/foro.js                        what is waiting for an answer
 //   node discord/foro.js --todo                 every open thread
 //   node discord/foro.js responder ID texto.md  publishes that text in a thread
+//   node discord/foro.js contestar ID           shows a message of #general
+//   node discord/foro.js contestar ID texto.md  and answers it, as a reply
 //   node discord/foro.js marcar ID Hecha        says how it is going, with a tag
 //   node discord/foro.js visto ID               it needs no other answer
 // FORO_ANOTADOS       file with what was already seen, for "visto"
@@ -10,7 +12,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { client } from "./cliente.js";
-import { FORUMS, GUILD } from "./plan.js";
+import { FORUMS, GUILD, KNOWN } from "./plan.js";
 
 /** The tags that say how something is going: a thread has just one. */
 export const STAGES = [
@@ -115,6 +117,35 @@ export async function reply(ask, id, text) {
   return true;
 }
 
+/** A message of #general and what was said after it, with the last one first. */
+export async function talk(ask, id) {
+  if (!/^\d+$/.test(id ?? "")) throw new Error("Falta el número del mensaje.");
+  const at = `/channels/${KNOWN.general}/messages`;
+  const [message, after] = await Promise.all([
+    ask("GET", `${at}/${id}`),
+    ask("GET", `${at}?after=${id}&limit=50`),
+  ]);
+  return { message, after };
+}
+
+/** Answers one message of #general that somebody wrote, once, and calls nobody
+ * but them. The rest of the channels are out of reach. */
+export async function answer(ask, id, text) {
+  const content = text.trim();
+  if (!content || content.length > LONGEST)
+    throw new Error(`El texto va de 1 a ${LONGEST} letras.`);
+  const { message, after } = await talk(ask, id);
+  if (message.author.bot) throw new Error("Ese mensaje es de un bot.");
+  if (after.some((m) => m.author.bot && m.message_reference?.message_id === id))
+    return false;
+  await ask("POST", `/channels/${KNOWN.general}/messages`, {
+    content,
+    allowed_mentions: { parse: [], replied_user: true },
+    message_reference: { message_id: id },
+  });
+  return true;
+}
+
 export const print = (threads) =>
   threads
     .map(
@@ -152,6 +183,15 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     if (what === "responder") {
       const sent = await reply(ask, id, await readFile(more, "utf8"));
       console.log(sent ? "Publicado." : "Ya estaba publicado.");
+    } else if (what === "contestar" && more) {
+      const sent = await answer(ask, id, await readFile(more, "utf8"));
+      console.log(sent ? "Publicado." : "Ya estaba contestado.");
+    } else if (what === "contestar") {
+      const { message, after } = await talk(ask, id);
+      for (const m of [message, ...after.reverse()])
+        console.log(
+          `${m.id} ${m.author.global_name ?? m.author.username}${m.author.bot ? " (bot)" : ""}: ${m.content}`,
+        );
     } else if (what === "marcar") {
       await mark(ask, id, more);
       console.log(`Marcado: ${more}.`);
