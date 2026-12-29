@@ -217,7 +217,7 @@ export const worksPanel = (rule, level) =>
       : "Para entrar por otro lado hay que abrir una brecha. El cañón la abre rápido y a mano lleva su tiempo."
   }${
     level
-      ? ` Si nadie dirige la batalla, tu defensa rinde un ${Math.round(100 * rule(377, level))} % más.`
+      ? ` Sirve con fusileros detrás: si nadie dirige la batalla y son la mitad de tu tropa, la defensa rinde cerca de un ${Math.round(100 * rule(377, level))} % más.`
       : ""
   }</p>`;
 

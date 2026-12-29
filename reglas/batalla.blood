@@ -231,7 +231,7 @@ fn lieutenant(mut w: [f64], team: f64) {
     i = 32
     let place: u64 = 0
     let (siege,gx,gz) = if team == 0.0 { bombarding(w) } else { (false,0.0f64,0.0f64) }
-    let (out,ride) = if dug { sallies(w) } else { (false,false) }
+    let (out,ride,deep) = if dug { sallies(w) } else { (false,false,0.0f64) }
     // Without guns, some lancers open the stakes while the rifles cover them.
     // With no rifles, everybody goes in by the gates.
     let goal: u64 = if team == 0.0 && standing(w) == STRETCHES && (siege || (pikes > 0.0 && rifles*3.0 >= pikes+rifles)) { weak(w) } else { 0 }
@@ -272,7 +272,7 @@ fn lieutenant(mut w: [f64], team: f64) {
                 if team == 1.0 && !struck && !hurt && clash > SPRING && d > SCREEN+0.5 && lurking(w,i) { go = false }
             }
             let busy = w[i+7] != 0.0 && w[w[i+7].to_u64()] <= 4.0 && w[w[i+7].to_u64()] > 0.0 && distance(w,i,w[i+7].to_u64()) < 7.0
-            if dug && !busy && man(mut w,i,j,d,place,struck || (if w[i] == 4.0 { ride } else { out })) { place += 1; i += 24; continue }
+            if dug && !busy && man(mut w,i,j,d,place,struck || (if w[i] == 4.0 { ride } else { out }),deep) { place += 1; i += 24; continue }
             let close = j != 0 && (team == 0.0 || hypot(w[j+2]-LINE_X,w[j+3]-LINE_Z) < 20.0)
             if close && go && !busy { assail(mut w,i,w[j+2],w[j+3]) }
             else if team == 0.0 && j == 0 && go && w[i+7] == 0.0 && w[i+22] == 0.0 {
