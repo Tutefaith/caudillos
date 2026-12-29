@@ -1,6 +1,6 @@
 /// Paths. A reverse breadth-first field per destination, shared by a squad.
 /// The grid has half-unit cells, 160 by 128. Buffer g holds, in blocks of CELLS:
-/// 0 terrain, 1 terrain plus buildings, 2 search queue, 3.. one field per slot,
+/// 0 terrain (1 a wood, 2 closed), 1 terrain plus buildings, 2 search queue, 3.. one field per slot,
 /// and a last block with the next slot, the map and the goal of each slot.
 namespace dominios
 
@@ -28,10 +28,16 @@ fn beside(n: u64, d: u64) -> u64 {
 /// Rebuilds the grid only when the map or the set of structures changes.
 fn survey(w: [f64], mut aux: [f64], mut g: [u16]) {
     let map = map_of(w)
-    let fresh = g[META+1].to_f64() != map+1.0
+    let trees = wooded(w)
+    let mark = if trees { map+101.0 } else { map+1.0 }
+    let fresh = g[META+1].to_f64() != mark
     if fresh {
-        for n in 0..CELLS { g[n] = if land(map,cell_x(n),cell_z(n),0.22) { 0 } else { 1 } }
-        g[META+1] = (map+1.0).to_u16()
+        for n in 0..CELLS {
+            let x = cell_x(n)
+            let z = cell_z(n)
+            g[n] = if !land(map,x,z,0.22) { 2 } else if trees && covert(map,x,z) { 1 } else { 0 }
+        }
+        g[META+1] = mark.to_u16()
     }
     let count: u64 = 0
     let i: u64 = 32
@@ -57,21 +63,25 @@ fn survey(w: [f64], mut aux: [f64], mut g: [u16]) {
             let z = w[i+3]
             for a in 0..15u64 { for b in 0..15u64 {
                 let n = cell(x+(a.to_f64()-7.0)*0.5,z+(b.to_f64()-7.0)*0.5)
-                if hypot(cell_x(n)-x,cell_z(n)-z) < w[i+6]+0.3 { g[CELLS+n] = 1 }
+                if hypot(cell_x(n)-x,cell_z(n)-z) < w[i+6]+0.3 { g[CELLS+n] = 2 }
             } }
         }
         i += 24
     }
 }
 
+/// From which mark on a cell is closed: for whoever goes around the woods, too.
+fn bar(around: bool) -> u16 { if around { 1 } else { 2 } }
 /// Start of the distance field towards a cell. 0 means unreachable, 1 the goal.
-fn field(mut g: [u16], goal: u64) -> u64 {
+fn field(mut g: [u16], goal: u64, around: bool) -> u64 {
+    let shut = bar(around)
+    let name = if around { goal+1+CELLS } else { goal+1 }
     for n in 0..SLOTS {
-        if g[META+2+n].to_u64() == goal+1 { return (3+n)*CELLS }
+        if g[META+2+n].to_u64() == name { return (3+n)*CELLS }
     }
     let slot = g[META].to_u64()
     g[META] = ((slot+1)%SLOTS).to_u16()
-    g[META+2+slot] = (goal+1).to_u16()
+    g[META+2+slot] = name.to_u16()
     let f = (3+slot)*CELLS
     for n in 0..CELLS { g[f+n] = 0 }
     let queue = 2*CELLS
@@ -80,18 +90,18 @@ fn field(mut g: [u16], goal: u64) -> u64 {
     g[queue] = goal.to_u16()
     g[f+goal] = 1
     // A goal inside a building floods outwards through it until open ground.
-    let open = g[CELLS+goal] == 0
+    let open = g[CELLS+goal] < shut
     let depth: u16 = 0
     while head < tail {
         let n = g[queue+head].to_u64()
         head += 1
-        if !open && g[CELLS+n] == 0 {
+        if !open && g[CELLS+n] < shut {
             open = true
             depth = g[f+n]
         }
         for d in 0..8u64 {
             let j = beside(n,d)
-            if j < CELLS && g[f+j] == 0 && (g[CELLS+j] == 0 || !open || g[f+n] < depth) {
+            if j < CELLS && g[f+j] == 0 && (g[CELLS+j] < shut || !open || g[f+n] < depth) {
                 g[f+j] = g[f+n]+1
                 g[queue+tail] = j.to_u16()
                 tail += 1
@@ -101,34 +111,51 @@ fn field(mut g: [u16], goal: u64) -> u64 {
     f
 }
 
+/// The same corner for all who go to that part of the field, so that a squad
+/// shares one path. Without woods, battles go on as they began.
+fn milestone(n: u64) -> u64 { n%160/4*4+2+160*(n/160/4*4+2) }
+/// Horses and guns go around the woods, unless they have to enter one or are upon
+/// whom they pursue.
+fn shy(w: [f64], g: [u16], i: u64, j: u64, tx: f64, tz: f64) -> bool {
+    wooded(w) && heavy(w,i) && g[CELLS+cell(tx,tz)] != 1 && (j == 0 || distance(w,i,j) > 8.0)
+}
 /// Sets the next waypoint of a unit, straight ahead whenever nothing is in the way.
 fn steer(mut w: [f64], mut g: [u16], i: u64) {
     let j = w[i+7].to_u64()
     if j == 0 && w[i+22] == 0.0 { return }
-    let x = w[i+2]
-    let z = w[i+3]
     let tx = if j > 0 { w[j+2] } else { w[i+8] }
     let tz = if j > 0 { w[j+3] } else { w[i+9] }
+    if shy(w,g,i,j,tx,tz) && head(mut w,mut g,i,j,tx,tz,true) { return }
+    // There is no way: this will do as a post.
+    if !head(mut w,mut g,i,j,tx,tz,false) && j == 0 { w[i+22] = 0.0; post(mut w,i) }
+}
+/// Sets it, and says whether there is a way.
+fn head(mut w: [f64], mut g: [u16], i: u64, j: u64, tx: f64, tz: f64, around: bool) -> bool {
+    let x = w[i+2]
+    let z = w[i+3]
+    let shut = bar(around)
     let clear = true
     let steps = std.f64.ceil(hypot(x-tx,z-tz)*3.0)
     let t: f64 = 1.0
     while clear && t <= steps {
         let k = cell(x+(tx-x)*t/steps,z+(tz-z)*t/steps)
-        if g[CELLS+k] != 0 && (j == 0 || hypot(cell_x(k)-tx,cell_z(k)-tz) > w[j+6]+0.45) { clear = false }
+        if g[CELLS+k] >= shut && (j == 0 || hypot(cell_x(k)-tx,cell_z(k)-tz) > w[j+6]+0.45) { clear = false }
         t += 1.0
     }
     if clear {
         w[i+20] = tx
         w[i+21] = tz
-        return
+        return true
     }
     let here = cell(x,z)
-    let f = field(mut g,cell(tx,tz))
+    let goal = cell(tx,tz)
+    if wooded(w) && steps > 18.0 { goal = milestone(goal) }
+    let f = field(mut g,goal,around)
     let best = here
     let score: f64 = 1000000.0
     for d in 0..8u64 {
         let k = beside(here,d)
-        if k < CELLS && g[CELLS+k] == 0 && g[f+k] != 0 {
+        if k < CELLS && g[CELLS+k] < shut && g[f+k] != 0 {
             let value = g[f+k].to_f64()+0.22*hypot(cell_x(k)-tx,cell_z(k)-tz)+0.15*hypot(cell_x(k)-x,cell_z(k)-z)
             if value < score {
                 score = value
@@ -136,8 +163,7 @@ fn steer(mut w: [f64], mut g: [u16], i: u64) {
             }
         }
     }
-    // There is no way: this will do as a post.
-    if best == here && j == 0 { w[i+22] = 0.0; post(mut w,i) }
     w[i+20] = cell_x(best)
     w[i+21] = cell_z(best)
+    best != here
 }

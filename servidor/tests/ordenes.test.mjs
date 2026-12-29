@@ -98,6 +98,13 @@ test("También con niebla, en los cuatro campos", () => {
     same([rule(220, map), ...setup.slice(1)]);
   }
 });
+test("También con monte, y las de antes siguen con el campo que tenían", () => {
+  for (let map = 0; map < 4; map++) {
+    for (const ground of [0, 10, 30, 70]) {
+      same([ground + map, ...setup.slice(1)]);
+    }
+  }
+});
 
 /** A room kept in a map, that a restart finds again. */
 const room = (kept) => {

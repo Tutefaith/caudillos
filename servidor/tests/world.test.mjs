@@ -276,6 +276,8 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   const start = await seat.next((m) => m.t === "inicio");
   assert.equal(start.team, 0);
   assert.deepEqual(start.setup.slice(4, 7), [24, 0, 0]);
+  // The ground is that of the land where it is fought, with its woods.
+  assert.equal(start.setup[0], rule(361, cx, cy));
   assert.equal(start.setup[13], 1);
   seat.send({ t: "listo" });
   const first = await seat.next((m) => Array.isArray(m) && m[1]);

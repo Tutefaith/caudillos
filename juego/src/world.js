@@ -24,6 +24,7 @@ import { Figures, SHADE, UNITS } from "./figuras.js";
 import { sway, swayVS, swayFS } from "./viento.js";
 import { GRAIN, net, grain, groundVS, groundFS } from "./suelo.js";
 import { Relief, SIZE } from "./lomas.js";
+import { chartWoods, Glade, plantWoods } from "./monte.js";
 import { lightVS, lightFS, LIGHT, toneGLSL } from "./luz.js";
 import { Sharpness } from "./nitidez.js";
 import { Air, carry, DUST } from "./aire.js";
@@ -104,6 +105,7 @@ const coats = [
 ];
 const GREY = [1.22, 1.2, 1.16],
   LEAF = [1, 0.99, 0.95];
+const FLOOR = [0.13, 0.13, 0.07]; // of a wood
 const SHADOW = 0.59; // how dark, as in the sprites
 const MIST = 8, // the units of their textures
   HILLS = 9;
@@ -598,8 +600,13 @@ export class World {
     }
     this.soil.splat = this.splat;
     (this.air ??= new Air(this)).load();
-    this.chart = chartCanvas(game.map, this.splat, this.relief);
-    this.props = scenery(game);
+    this.woods = game.woods;
+    this.chart = chartWoods(
+      chartCanvas(game.map, this.splat, this.relief),
+      this.woods,
+    );
+    this.props = plantWoods(scenery(game), game);
+    this.glade = new Glade(this.props);
     for (const p of this.props) {
       const f = record(p.name);
       p.move = sway(p.name, f);
@@ -608,8 +615,9 @@ export class World {
       const k = hash(p.x * 3.1 + p.z * 7.7),
         l = 0.9 + 0.2 * hash(p.x * 5.3 + p.z);
       const dull = /^junco/.test(p.name) ? 0.82 : 1;
+      const shade = p.wood ? 0.74 : dull;
       p.tint = [l * (0.95 + k * 0.1), l * (1.01 - k * 0.02), l * 0.96].map(
-        (v) => v * dull,
+        (v) => v * shade,
       );
     }
     this.upload();
@@ -1109,7 +1117,7 @@ export class World {
       p.z,
       p.scale,
       p.tint,
-      1,
+      p.wood ?? 1,
       GREY,
       1,
       0,
@@ -1189,6 +1197,17 @@ export class World {
     for (const p of this.props)
       if (p.flat)
         this.sprite(atlas.campo[p.name], p.x, p.y, p.z, p.scale, GREY);
+    // The floor of a wood, in shadow.
+    for (const [x, z, r] of this.woods) {
+      const y = this.floor(x, z);
+      for (const wide of [1.3, 1.12])
+        this.disc(x, y, z, r * wide, r * wide * FLAT, FLOOR, 0.72, 2, [
+          0,
+          x,
+          z,
+        ]);
+    }
+    this.glade.step(this.objects.values(), dt);
     if (!this.still) this.air.step(dt);
     // Low grass and flowers never hide anybody, so they need no sorting.
     for (const p of this.props) if (p.low && !p.hidden) this.plant(p);
