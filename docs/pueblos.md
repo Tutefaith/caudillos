@@ -140,6 +140,25 @@ De −100 a 100, y sólo donde hay de qué agarrarse. Lo que un jugador le hace 
 | Qom – Wichí | −15 | fuentes contradictorias [30, 31] |
 | Qom – Ava guaraní | −10 | cambia después de 1850 [35] |
 
+## Quién acompañó a quién
+
+Para que una nación pueda mandar auxiliares en el juego tiene que haber una fuente que cuente que peleó junto a un gobierno, una provincia o un ejército. Si no la encontramos, no manda a nadie: el juego no les inventa guerras. Las reglas están en [auxiliares.md](auxiliares.md).
+
+| Nación | ¿Manda? | Qué se sabe |
+|---|---|---|
+| Ranqueles | Sí | Aliados de la Confederación contra Buenos Aires desde 1852 [3, 11]. Todos los bandos armaron gente indígena en Caseros, Cepeda y Pavón [3] |
+| Salinas Grandes | Sí | Aliados de Urquiza [3, 11]. En Cepeda, en 1859, los jefes que fueron con la Confederación fueron por decisión propia [45] |
+| Pampas de Catriel y Cachul | Sí | Auxiliares y guías en la campaña de Rosas [46]. El trato de los "indios amigos" incluía ir a pelear, y el gobierno les debía raciones y ayuda contra sus enemigos [47] |
+| Pehuenches | Sí | Expediciones junto con Mendoza en 1780, 1787, 1788 y 1792 [48]. **Duda:** no encontramos otra dentro de los años del juego |
+| Mapuche de la Araucanía | Sí | Jefes con los patriotas y jefes con los realistas en la Guerra a Muerte [18] |
+| Moqoit | Sí | En 1814 el corregidor de San Javier, que era una reducción mocoví, se pasó a Artigas con 400 hombres. Estanislao López también llevó auxiliares de esas reducciones [49] |
+| Abipones | Sí | Los lanceros del Sauce acompañaron a las fuerzas de la provincia sin aceptar órdenes de oficiales criollos [5, 27] |
+| Charrúas | Sí | Con Artigas, y contra la primera invasión portuguesa en 1811 y 1812 [7] |
+| Ava guaraní | Todavía no | Flecheros con Padilla [33, 34]. Iban a pie, y hoy los auxiliares son jinetes |
+| Manzaneros, tehuelches, qom, wichí, pilagá, kaingang | No | No encontramos una fuente que lo diga para estos años |
+
+Ninguna de estas alianzas era obediencia. Green lo dice de los abipones: acompañar no era someterse [5]. De ahí salen las reglas: van con vos mientras se cumple lo pactado, y cuidan a su gente antes que tu batalla.
+
 ## De la fuente a la regla
 
 - **Rastrilladas.** Cada toldería nómada tiene dos paradas, verano e invierno, y viaja entre ellas. El sentido (agua en verano, reparo y leña en invierno; costa y cordillera en el sur) sale de [16, 23]; **los puntos exactos de las tolderías del Chaco son aproximados**.
@@ -196,3 +215,8 @@ De −100 a 100, y sólo donde hay de qué agarrarse. Lo que un jugador le hace 
 44. [T] M. Mayorga, *Loberos yankees: encuentros y desencuentros*, 2018. https://dialnet.unirioja.es/descarga/articulo/7716674.pdf
 
 **Lo que falta.** Ninguna organización de estos pueblos revisó este texto: conviene pedírselo antes de presentar esto como historia. Sin segunda fuente firme quedaron las casas del Chaco y las ava, los puntos de invernada fuera de la Patagonia austral y casi todo lo pilagá.
+45. [T] G. Passetti, *Confederações indígenas em luta por participação política, comercial e territorial: Argentina, 1852-1859*, História (São Paulo) 28-2, 2009. https://www.redalyc.org/pdf/2210/221014800006.pdf
+46. [T] M. Irianni, *Medio siglo de dinastía Catriel (1825-1875)*, 2005. https://www.aacademica.org/000-006/71.pdf
+47. [T] M. L. Cutrera, *Que todavía no se ha acabado esto. Sobre el fin del Negocio Pacífico de Indios después de Caseros*, Anuario del Instituto de Historia Argentina 13, 2013. https://anuarioiha.fahce.unlp.edu.ar/article/download/IHAn13a05/pdf_21/8016
+48. [T] L. Fernández y Y. García, *Conflictividad intraétnica en la frontera de Mendoza hacia fines del siglo XVIII*, TEFROS 16-2, 2018. https://dialnet.unirioja.es/descarga/articulo/6560133.pdf
+49. [T] R. Fradkin y S. Ratto, *Reducciones, blandengues y "el enjambre de indios del Chaco"*, Folia Histórica del Nordeste 20, 2012. https://revistas.unne.edu.ar/index.php/fhn/article/download/3373/3022
