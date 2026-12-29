@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-12",
+    title: "El mangrullo cuenta a los que vienen",
+    items: [
+      {
+        title: "Para saber cuántos son, mirá desde arriba",
+        text: "Cuando viene un ejército, el aviso dice cuántos hombres trae solo si lo ves desde un mangrullo tuyo o de un aliado. Si no, sabés que vienen y cuándo llegan, pero no cuántos. Además, hay tres reglas más parejas para todos. Con un pueblo fundado, la habilidad del caudillo se cambia una vez cada 7 días, y el primer cambio es libre. La charla de tu facción es solo para quienes ya fundaron un pueblo. Y las denuncias de cuentas recién creadas no alcanzan para ocultar un mensaje.",
+        video: AT + "2026-12-29-12-mangrullo.mp4",
+        poster: AT + "2026-12-29-12-mangrullo.jpg",
+        alt: "Un ejército marcha hacia el pueblo y el aviso dice que con un mangrullo sabrías cuántos son. Termina la obra del mangrullo y el aviso pasa a decir 42 hombres.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-11",
     title: "La madera ya no traba todo",
     items: [

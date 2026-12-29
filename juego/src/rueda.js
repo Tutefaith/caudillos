@@ -4,7 +4,6 @@ import {
   AtSign,
   ChevronLeft,
   createElement,
-  Lock,
   MessageSquareReply,
   Settings,
   SmilePlus,
@@ -20,8 +19,6 @@ const WHY = [
   ["spam", "Spam"],
   ["otro", "Otra cosa"],
 ];
-const LOCKED =
-  "La charla de tu facción se abre cuando fundás tu primer pueblo.";
 const LETTERS = [
   ["todos", "Todos", ""],
   [
@@ -385,23 +382,18 @@ export function talkPage({ root, talk, day, notice, faction }) {
 
   // Drawing -----------------------------------------------------------------
   function rooms() {
-    const mine = talk.yours,
-      // It opens with the first town. Until then it says so.
-      locked = talk.on && !talk.rooms.has("faccion");
-    const tabs = [...talk.rooms.values()].map((r) => {
-      const now = r.room === room && (!view || view === "thread"),
-        n = now && !view ? 0 : talk.unread(r.room);
-      return [
-        r.room,
-        `<button data-room="${safe(r.room)}" aria-current="${now}">${r.group ? icon(Users, 15) : r.other ? flag(r.other.faction) : ""}<span>${roomName(r)}</span>${n ? `<b>${count(n)}</b>` : ""}</button>`,
-      ];
-    });
-    if (locked)
-      tabs.splice(talk.rooms.has("mundo") ? 1 : 0, 0, [
-        "faccion",
-        `<button data-locked aria-disabled="true">${icon(Lock, 15)}<span>Facción</span></button>`,
-      ]);
-    fill(nav, tabs);
+    const mine = talk.yours;
+    fill(
+      nav,
+      [...talk.rooms.values()].map((r) => {
+        const now = r.room === room && (!view || view === "thread"),
+          n = now && !view ? 0 : talk.unread(r.room);
+        return [
+          r.room,
+          `<button data-room="${safe(r.room)}" aria-current="${now}">${r.group ? icon(Users, 15) : r.other ? flag(r.other.faction) : ""}<span>${roomName(r)}</span>${n ? `<b>${count(n)}</b>` : ""}</button>`,
+        ];
+      }),
+    );
     for (const b of top.querySelectorAll(":scope > [data-view]"))
       b.setAttribute("aria-pressed", b.dataset.view === view);
     for (const [what, name, on, n] of [
@@ -440,13 +432,8 @@ export function talkPage({ root, talk, day, notice, faction }) {
       page = Boolean(view) && view !== "thread",
       thread = view === "thread" && talk.thread,
       shut = !page && letter() && talk.settings?.letters === "nadie";
-    // Without a town and out of the world there is no room to show.
-    state.hidden = talk.on && (page || Boolean(r));
-    state.textContent = r
-      ? "Reconectando…"
-      : talk.on
-        ? LOCKED
-        : "Entrando a la charla…";
+    state.hidden = talk.on;
+    state.textContent = r ? "Reconectando…" : "Entrando a la charla…";
     form.hidden = !r || page || shut;
     closed.hidden = !r || !shut;
     bar.hidden = !view;
@@ -459,7 +446,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
     about.hidden = Boolean(view) || !r?.group;
     if (!about.hidden)
       about.innerHTML = `<span>${people(r.group.people.length)}</span><b>${r.group.asked ? "Invitar y administrar" : "Ver el grupo"}</b>`;
-    if (!r && !page) {
+    if (!r) {
       rooms();
       return void lines.replaceChildren();
     }
@@ -644,9 +631,8 @@ export function talkPage({ root, talk, day, notice, faction }) {
   });
   bar.firstElementChild.onclick = close;
   nav.onclick = (e) => {
-    const b = e.target.closest("button");
-    if (b?.dataset.room) enter(b.dataset.room);
-    else if (b) notice(LOCKED, 4000);
+    const b = e.target.closest("[data-room]");
+    if (b) enter(b.dataset.room);
   };
   // A mouse has no other way to reach the last ones.
   nav.addEventListener(
