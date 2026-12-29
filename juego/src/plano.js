@@ -309,15 +309,19 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
 // size and, for what something better replaces, the last level. Ten of them share the country, so none goes beyond some four paces.
 const WORKSHOPS = {
   1: [
+    // A rancho and its crops, then water for them, then a farmhouse with tiles.
     ["granja", -1.9, -0.7, 1, 0.85],
-    ["casa", 2.6, -2.3, 1, 0.85],
+    ["casa", 2.6, -2.3, 1, 0.85, 6],
     ["huerta", 3, 1, 2, 0.75],
     ["surcos", -1.4, 2.6, 3, 0.7],
     ["parva", 0.3, -2.6, 4, 0.7],
     ["maiz", 1.1, -4.5, 5, 0.7],
-    ["frutales", 1.2, 4.2, 7, 0.65],
-    ["cobertizo", -1.7, -3.6, 8, 0.65],
-    ["parva", -4.2, 2, 10, 0.6],
+    ["noria", -4.6, 0.7, 6, 0.75],
+    ["casco", 2.6, -2.3, 7, 0.72],
+    ["frutales", 1.4, 4.2, 7, 0.65],
+    ["granero", -2.1, -3.7, 8, 0.75],
+    ["cosecha", -2.6, 5, 9, 0.7],
+    ["molino", -4.6, -2.2, 10, 0.9],
   ],
   2: [
     ["arbol2", -3.6, -3, 1, 0.8],
@@ -351,24 +355,32 @@ const WORKSHOPS = {
     ["castillete", 2.9, 1.5, 10, 0.83],
   ],
   4: [
-    ["frente", 0, -1.3, 1, 0.85],
+    // An outcrop, then a face with its ladder, then the great cut in benches.
+    ["aflora", 0, -1.3, 1, 0.85, 3],
     ["bloques", -2.1, 1.4, 2, 0.8],
-    ["cabria", 2, 1.8, 3, 0.8],
-    ["bloques", 0.2, 3.1, 5, 0.8],
-    ["cobertizo", 3.9, -1.2, 6, 0.65],
-    ["frente", -3.4, -2.7, 7, 0.55],
-    ["bloques", -3.7, 2.4, 9, 0.8],
+    ["cabria", 2, 1.8, 3, 0.8, 8],
+    ["frente", 0, -1.3, 4, 0.85, 6],
+    ["rastra", 0.2, 3.5, 5, 0.75],
+    ["cobertizo", 4.2, -0.4, 6, 0.65],
+    ["tajo", 0, -1.15, 7, 0.95],
+    ["calera", -4.4, 0, 8, 0.75],
+    ["grua", 2.5, 2, 9, 0.8],
+    ["talladas", -3.2, 3.5, 10, 0.75],
   ],
-  // The ranch: a pen, hides drying in the sun and cattle all around.
+  // The ranch: a pen, hides drying in the sun and cattle all around. Later, the
+  // house of an estancia, a store for the hides and pots to boil the tallow.
   10: [
     ["corral", -1.8, -1.2, 1, 0.8],
     ["cueros", 2.4, 1.2, 1, 0.8],
-    ["casa", 2.7, -2.5, 2, 0.8],
+    ["casa", 2.7, -2.5, 2, 0.8, 6],
+    ["bebedero", 4.5, 3, 3, 0.75],
     ["varal", -1.7, 2.2, 4, 0.8],
-    ["palenque", 0.9, -3.9, 5, 0.75],
-    ["cueros", 1.5, 3.6, 6, 0.65],
-    ["cobertizo", -1.6, -4.2, 8, 0.65],
-    ["varal", -1.4, 3.9, 10, 0.7],
+    ["palenque", 0.5, -4.3, 5, 0.75],
+    ["yerra", 1.3, 3.9, 6, 0.8],
+    ["estancia", 2.7, -2.5, 7, 0.75],
+    ["barraca", -1.7, -4.5, 8, 0.75],
+    ["graseria", 5, 0.3, 9, 0.75],
+    ["carretacueros", -3.4, 4.7, 10, 0.75],
   ],
 };
 // And what the land offers before anybody works it: good soil, a thick grove,
@@ -428,6 +440,23 @@ const GIRTH = {
   barras: 0.8,
   castillete: 1,
   frente: 2,
+  aflora: 1.9,
+  tajo: 1.7,
+  rastra: 1.1,
+  calera: 1,
+  talladas: 1.1,
+  grua: 1,
+  casco: 1.5,
+  estancia: 1.3,
+  noria: 1,
+  granero: 1.5,
+  molino: 1.1,
+  cosecha: 1.1,
+  bebedero: 1,
+  yerra: 1,
+  barraca: 1.6,
+  graseria: 1.2,
+  carretacueros: 1.1,
   huerta: 1.9,
   surcos: 0,
   granja: 1.7,
@@ -501,8 +530,11 @@ export function pieces(
       wild === undefined
         ? land(map, x, z, girth * 0.8)
         : shore(map, x, z) > girth * scale * 0.8 && Math.abs(x) < 38.6
-    )
-      list.push({ name, x, z, scale, r: girth * scale, wild: wild ?? null });
+    ) {
+      // The loose ones stand close together: people brush past them.
+      const r = girth * scale * (LOOSE.has(name) ? 0.85 : 1);
+      list.push({ name, x, z, scale, r, wild: wild ?? null });
+    }
   };
   const at = (u, v) => spot(u, v);
   if (s === 0) {
@@ -577,6 +609,7 @@ export function pieces(
       [-2.8, -6.3],
     ])
       add("farol", at(u, v), 0.95);
+  const spots = settle(map, lots);
   for (const n of FIELDS) {
     const kind = workOf(n, lots),
       wild = !levels[n],
@@ -588,9 +621,10 @@ export function pieces(
       : grown.map(([name, u, v, , scale]) => [name, u, v, scale]))
       add(
         name,
-        (kind === 2 || kind === 3) && !wild
-          ? within(map, n, u, v, (GIRTH[name] ?? 1.3) * scale * 0.8)
-          : beside(n, u, v),
+        wild
+          ? beside(n, u, v)
+          : (spots.get(n + name) ??
+              within(map, n, u, v, (GIRTH[name] ?? 1.3) * scale * 0.8)),
         scale,
         slim(name) ? 0.8 : undefined,
         wild ? n : null,
@@ -614,13 +648,155 @@ export const sawsOf = (n, level) =>
 /** What a sawmill or a mine gains does not get lost at the edge of the map or in
  * the water: it goes a little closer. */
 const within = (map, n, u, v, room) => {
-  for (const near of [1, 0.9, 0.8, 0.7]) {
-    const [x, z] = beside(n, u * near, v),
+  const steps = [1, 0.9, 0.8, 0.7];
+  for (const [a, b] of [
+    ...steps.map((near) => [near, 1]),
+    ...steps.map((near) => [near, near]),
+  ]) {
+    const [x, z] = beside(n, u * a, v * b),
       at = [Math.max(-38.3, Math.min(38.3, x)), z];
     if (shore(map, ...at) > room) return at;
   }
   return beside(n, u, v);
 };
+// Where the men of a farm, a quarry and a ranch work, which stays clear.
+const POSTS = {
+  1: [
+    [1.5, 1.5],
+    [-3.2, 2.9],
+    [-0.2, 0.9],
+    [1.4, -0.4],
+    [2.3, -0.5],
+  ],
+  4: [
+    [-0.75, -0.95],
+    [0.1, -0.9],
+    [2.2, 0.05],
+    [-0.4, 0.6],
+    [0.2, 2.3],
+  ],
+  10: [
+    [1.5, 2.4],
+    [0.6, -0.3],
+    [1.1, 1.2],
+    [-1.4, 4.5, 1.3], // the cattle outside
+  ],
+};
+// These have nobody tied to them, so each one looks for room.
+const LOOSE = new Set(
+  (
+    "noria frutales granero cosecha molino rastra calera grua talladas " +
+    "bebedero yerra barraca graseria carretacueros"
+  ).split(" "),
+);
+// How far behind them the tall ones hide the others.
+const TALL = {
+  tajo: 3,
+  cerro: 3.4,
+  molino: 2.8,
+  grua: 2.2,
+  estancia: 2.4,
+  casco: 1.8,
+  granero: 1.8,
+  barraca: 1.8,
+  aserradero: 1.8,
+  calera: 1.6,
+  graseria: 1.4,
+};
+/** How much of what stands at `b` cannot be seen because of `a`. */
+const hides = (a, ax, az, b, bx, bz) => {
+  const tall = TALL[a.name] ?? 0,
+    behind = az - bz;
+  if (behind <= 0 || behind >= tall) return 0;
+  return (
+    Math.max(0, (a.r + b.r) * 0.8 - Math.abs(ax - bx)) * (1 - behind / tall)
+  );
+};
+// The places to try: where the piece belongs and, from there, further and further.
+const AROUND = [[0, 0]];
+for (let r = 0.5; r < 8; r += 0.5)
+  for (let k = 0; k < 16; k++)
+    AROUND.push([
+      r * Math.cos((k * Math.PI) / 8),
+      r * Math.sin((k * Math.PI) / 8),
+    ]);
+const ROADSIDE = 3,
+  HIDDEN = 0.3;
+const settled = new Map();
+/** Where the loose pieces of all the works go: off the roads, the water, the men
+ * and whatever the neighbours have or will have. It depends on the land and not
+ * on the levels, so that nothing moves when a work grows. */
+function settle(map, lots) {
+  const key = `${map}:${lots}`;
+  if (settled.has(key)) return settled.get(key);
+  const spots = new Map(),
+    placed = [],
+    loose = [],
+    roads = roadway(map);
+  for (const n of FIELDS) {
+    const kind = workOf(n, lots);
+    for (const [u, v, r = 0.4] of [[0, 0.3, 0.8], ...(POSTS[kind] ?? [])]) {
+      const [x, z] = beside(n, u, v);
+      placed.push({ x, z, r, first: 0, last: 99, n });
+    }
+    for (const row of WORKSHOPS[kind]) {
+      const [name, u, v, first, scale, last = 99] = row,
+        r = (GIRTH[name] || 1.7) * scale,
+        [x, z] = within(map, n, u, v, r * 0.8);
+      (LOOSE.has(name) ? loose : placed).push({
+        name,
+        u,
+        v,
+        x,
+        z,
+        r,
+        first,
+        last,
+        n,
+      });
+    }
+  }
+  loose.sort((a, b) => b.r - a.r);
+  // Whoever comes last takes what is left, so all of them choose again.
+  for (const p of [...loose, ...loose]) {
+    const home = beside(p.n, p.u, p.v),
+      near = placed.filter(
+        (o) =>
+          o !== p &&
+          Math.hypot(o.x - home[0], o.z - home[1]) < 14 &&
+          (o.n !== p.n || (o.first <= p.last && p.first <= o.last)),
+      );
+    let best = Infinity;
+    for (const [du, dv] of AROUND) {
+      const [u, v] = [p.u + du, p.v + dv];
+      if ((du || dv) && Math.max(Math.abs(u), Math.abs(v)) > 5.7) continue;
+      const [x, z] = beside(p.n, u, v);
+      // Never in the water, out of the map or in the middle of a road.
+      if (Math.abs(x) > 38.3 || shore(map, x, z) < p.r * 0.8 + 0.1) continue;
+      // The further from home, the more it takes to move there.
+      let over = 0.02 * Math.hypot(du, dv);
+      if (over > best) break;
+      // A corner over another one is not seen; more than that costs dearly.
+      for (const road of roads)
+        over += ROADSIDE * Math.max(0, p.r + 1.3 - segment(x, z, ...road)) ** 2;
+      for (const o of near)
+        if (over < best)
+          over +=
+            Math.max(0, p.r + o.r - 0.35 - Math.hypot(o.x - x, o.z - z)) ** 2 +
+            HIDDEN *
+              (hides(p, x, z, o, o.x, o.z) + hides(o, o.x, o.z, p, x, z));
+      if (over < best) {
+        best = over;
+        [p.x, p.z] = [x, z];
+      }
+    }
+    if (!spots.has(p.n + p.name)) placed.push(p);
+    spots.set(p.n + p.name, [p.x, p.z]);
+  }
+  if (settled.size > 40) settled.clear();
+  settled.set(key, spots);
+  return spots;
+}
 /** How a building looks at a given level. */
 export function face(k, level, s) {
   if (k === 6)
