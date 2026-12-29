@@ -30,6 +30,7 @@ const GROUPS = 10,
   MEN = 7;
 const AGES = ["0 a 9", "10 a 13", "14 a 17", "18 a 49", "50 y más"];
 const sum = (list) => list.reduce((a, b) => a + b, 0);
+const NOBODY = [0, 0, 0, 0, 0];
 /** Levels of the works that give each of the goods. */
 const crops = (t, levels = t.levels) =>
   FIVE.map((r) => sum(placesOf(r, t.land).map((n) => levels[n])));
@@ -142,7 +143,38 @@ export function roomAt(rule, t, site, level) {
 /** Part of the harvest that reaches the store, with the works as they are or
  * with others: whatever a work gives, the peons who are missing take from it. */
 export const reaped = (sums, t, levels = t.levels) =>
-  sums({ ...t, levels }, { hands: [0, 0, 0, 0, 0] }).share;
+  sums({ ...t, levels }, { hands: NOBODY }).share;
+/** The peons that the works need, with their levels as they are or with others:
+ * how many are missing, or how many villagers are left once they are all there. */
+export function brigade(sums, t, levels = t.levels) {
+  const s = sums({ ...t, levels }, { hands: NOBODY }),
+    left = s.able - s.clerks - s.needed;
+  return {
+    left: Math.max(0, Math.floor(left + 1e-6)),
+    missing: Math.max(0, Math.ceil(-left - 1e-6)),
+    needed: s.needed,
+    share: s.share,
+  };
+}
+/** When the peons who are missing will be there: the hours it takes with those
+ * who come now, which are endless if nobody comes. It is `cramped` if the town
+ * would not have them even when full. */
+export function relief(rule, t, sums) {
+  const s = sums(t),
+    missing = s.needed - s.able + s.clerks;
+  if (missing <= 0) return { cramped: false, hours: 0 };
+  const adults = (g) => rule(125, g, t.room);
+  const full =
+    adults(YOUNG) +
+    adults(LADS) +
+    adults(WOMEN) +
+    Math.max(0, adults(MEN) - soldiers(t));
+  const more = full - s.able,
+    { come } = arriving(rule, t, s);
+  if (more < missing) return { cramped: true, hours: Infinity };
+  const hours = ((missing / more) * (t.room - t.people - t.mouths)) / come;
+  return { cramped: false, hours };
+}
 /** Peons that the works of a good need. */
 export const peonsFor = (rule, t, good) => rule(124, crops(t, manned(t))[good]);
 /** Hired hands that fit in the works of a good. */
@@ -243,7 +275,23 @@ export function household({
   const signed = (n) => `${n * pace() < -0.5 ? "−" : "+"}${each(n)}`;
   const row = (name, value, note = "") =>
     `<div class="step"><span>${name}${note ? `<small>${note}</small>` : ""}</span><b>${value}</b></div>`;
-  const lacking = (s) => {
+  /** Whether nothing but another level of the houses would bring the peons. */
+  const cramped = (t) =>
+    t.levels[HOUSES] < 10 &&
+    !t.jobs.some((j) => j.kind === "obra" && j.what === HOUSES) &&
+    relief(rule(), t, sums()).cramped;
+  /** When there will be enough peons, or what it takes. */
+  const until = (t) => {
+    if (cramped(t))
+      return "<p>Aunque se llene el pueblo, no alcanzan: hacen falta más casas.</p>";
+    // While nobody can come, the panel tells why by itself.
+    if (t.barred > now()) return "";
+    const hours = Math.ceil(relief(rule(), t, sums()).hours / pace());
+    return hours && hours < 1000
+      ? `<p>Con la gente que llega, se completan en ${hours === 1 ? "una hora" : hours < 48 ? `unas ${hours} horas` : `unos ${Math.round(hours / 24)} días`}.</p>`
+      : "";
+  };
+  const lacking = (t, s) => {
     const n = Math.ceil(s.needed - s.covered),
       why = [
         n > 0 && (n === 1 ? "Falta un peón" : `Faltan ${fmt(n)} peones`),
@@ -251,9 +299,45 @@ export function household({
           "No hay oro para todos los peones, y el que no cobra trabaja a media fuerza",
       ].filter(Boolean);
     return why.length
-      ? `<p class="why">${why.join(". ")}: todo el pueblo rinde un ${Math.round((1 - s.share) * 100)} % menos.</p>`
+      ? `<p class="why">${why.join(". ")}: todo el pueblo rinde un ${Math.round((1 - s.share) * 100)} % menos.</p>${n > 0 ? until(t) : ""}`
       : "";
   };
+  const missing = (t) => brigade(sums(), t).missing;
+  /** What to do first when peons are missing: a place to go and why. Nothing if
+   * they are on their way. */
+  function counsel(t) {
+    const n = missing(t),
+      many = n === 1 ? "Falta un peón" : `Faltan ${fmt(n)} peones`;
+    return n && cramped(t)
+      ? [
+          HOUSES,
+          `${many} y todo el pueblo rinde menos. ${t.levels[HOUSES] ? "Ampliá las casas" : "Hacé casas"} para que venga más gente.`,
+        ]
+      : undefined;
+  }
+  /** Before another level of a work: the peons it asks for, and who is there.
+   * Both are the levels once everything that was ordered is done. */
+  function asks(t, before, after) {
+    const a = brigade(sums(), t, before),
+      b = brigade(sums(), t, after),
+      more = b.needed - a.needed;
+    if (more <= 0) return "";
+    const what = `Pide ${plural(more, "peón", "peones")} más`,
+      idle = Math.max(0, a.left - sum(t.hands));
+    if (b.missing)
+      return `<p class="why">${what} y ${
+        a.missing
+          ? `ya ${a.missing === 1 ? "falta uno" : `faltan ${fmt(a.missing)}`}`
+          : a.left
+            ? `solo te ${a.left === 1 ? "sobra uno" : `sobran ${fmt(a.left)}`}`
+            : "no te sobra nadie"
+      }: todo el pueblo va a rendir un ${Math.max(1, Math.round((1 - b.share) * 100))} % menos.</p>`;
+    return `<p>${what}: ${
+      idle >= more
+        ? `te sobran ${fmt(idle)}`
+        : `${plural(Math.ceil(more - idle), "conchabado deja", "conchabados dejan")} su trabajo`
+    }.</p>`;
+  }
   /** Until when nobody leaves for lack of pay, or dies of hunger. */
   const calm = (t) => Math.max(t.calm, state().shield);
   const ending = (t, good, empty) => {
@@ -361,7 +445,7 @@ export function household({
       ${row("Conchabados", fmt(sum(s.hands)), "A sueldo, para que una obra rinda más.")}
       ${s.clerks >= 1 ? row("Dependientes", fmt(s.clerks), "Atienden los negocios.") : ""}
       ${row("Sin tarea", fmt(s.idle))}
-      ${lacking(s)}
+      ${lacking(t, s)}
       <p>${able(t)}</p></section>
       <section><h3>Crece</h3><p>${growth(t, s)}</p>${calling(t, s)}${roomier(t)}</section>
       ${pyramid(t)}
@@ -414,7 +498,7 @@ export function household({
       ${r === GOLD && s.shops.gold * pace() >= 0.5 ? row("Los negocios", signed(s.shops.gold), "Lo que dejan, ya pagados sus dependientes.") : ""}
       ${out.map(([name, n]) => row(name, signed(-n))).join("")}
       <div class="step total"><span>Queda por hora<small>${signed(net * 24)} por día</small></span><b>${signed(net)}</b></div>
-      ${lacking(s)}
+      ${lacking(t, s)}
       <p>${
         net < -0.01
           ? `${kept < 1 ? "Ya no queda nada." : `Se termina en ${span((kept / -net / pace()) * 3600)}.`} ${r === FOOD || r === GOLD ? ending(t, r, kept < 1) : ""}`
@@ -470,7 +554,8 @@ export function household({
   function roomier(t) {
     const level = t.levels[HOUSES],
       more = roomAt(rule(), t, HOUSES, level + 1) - t.room;
-    if (level >= 10 || t.room - t.people - t.mouths >= more) return "";
+    if (level >= 10 || (t.room - t.people - t.mouths >= more && !cramped(t)))
+      return "";
     const fit = [4, 5, 6, 7].reduce((n, g) => n + rule()(125, g, more), 0);
     return `<button class="houses" data-site="${HOUSES}"><b>Ir a las casas</b><small>Un nivel más da lugar a ${fmt(more)} personas: unas ${fmt(fit)} pueden trabajar.</small></button>`;
   }
@@ -484,7 +569,7 @@ export function household({
       { left, reach, sums: tally } = spare(t, s, good),
       short = reach < most;
     return `<section class="crew">${row(`Peones ${works[good].at}`, `${fmt(peons)} de ${fmt(all)}`, `Cada uno cobra ${fmt(rule()(87, 0) * pace())} de oro por hora.`)}
-      ${lacking(s)}
+      ${lacking(t, s)}
       <h3>Conchabados</h3><p>Cobran más que un peón. Trabajan a la par de los peones y ${works[good].the} ${works[good].many ? "rinden" : "rinde"} hasta la mitad más.</p>
       <p class="tally">${tally}</p>
       <div class="hire"><button data-hire="-1" aria-label="Sacar un conchabado">−</button><span class="${left ? "" : "off"}" style="--reach:${Math.min(1, reach / most)}"><input type="range" name="hire" data-good="${good}" min="0" max="${most}" value="${count}" ${left ? "" : "disabled"} aria-label="Conchabados ${works[good].at}">${left && short ? "<i></i>" : ""}</span><button data-hire="1" ${left ? "" : "disabled"} aria-label="Sumar un conchabado">+</button></div>
@@ -570,12 +655,15 @@ export function household({
   return {
     account,
     alarm,
+    asks,
     census,
+    counsel,
     crew,
     deal,
     detail: fire.detail,
     headline: fire.headline,
     lastResort,
+    missing,
     toll,
   };
 }
