@@ -830,8 +830,8 @@ export class Life {
         b: beside(n, ...b),
       });
     if (!this.few || n % 2) carry([0.5, level > 6 ? 1.6 : 0.4], [-1.4, 1.4]);
-    if (level > 5 && !this.few) carry([1.3, 0.8], [0.9, 2.7]);
-    if (level > 7 && !this.few) carry([1.9, 0.3], [4.1, 0.1]);
+    if (level > 5 && !this.few) carry([-0.3, 1.7], [-0.1, 2.9]);
+    if (level > 7 && !this.few) carry([1.8, 0], [1.6, 1.4]);
   }
   quarry(n, level) {
     this.crew(n, -0.75, -0.95, -1.5, -1.6, false, STONE);
