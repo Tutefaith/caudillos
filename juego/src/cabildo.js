@@ -73,7 +73,7 @@ export function council({
     const place = state().towns.find((o) => o.id === now.town);
     return `<section class="alarm event council">${icon}<div><h3>${matter.title}</h3>
       <small>${place && place !== t ? `En ${safe(place.name)}. ` : ""}${matter.text}${now.waiting > 1 ? ` ${now.waiting === 2 ? "Espera otro asunto más." : `Esperan ${now.waiting - 1} asuntos más.`}` : ""}</small>
-      ${matter.say.map((words, n) => `<button class="quiet" data-verdict="${n}" data-matter="${now.kind}"><b>${words}</b><span class="party">${favour(now.answers[n])}</span></button>`).join("")}</div></section>`;
+      ${matter.say.map((words, n) => `<button data-verdict="${n}" data-matter="${now.kind}"><b>${words}</b><span class="party">${favour(now.answers[n])}</span></button>`).join("")}</div></section>`;
   }
   return { hearing };
 }
