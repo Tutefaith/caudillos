@@ -1,0 +1,188 @@
+/// The shops of a town: a few places among the houses, each one with a trade of
+/// its own. They give work to the neighbours and leave gold by themselves, as
+/// much as there are people to buy, carts that go by or goods to spare. Where
+/// each trade comes from is told in docs/negocios.md, with its sources.
+///
+/// Nothing here makes gold out of what arrives from outside. The salting house
+/// and the tannery only buy what is left of the harvest of that very hour, once
+/// everybody has eaten, and never touch what is stored.
+namespace dominios
+
+/// 1 pulpería, 2 inn, 3 mill and bakery, 4 salting house, 5 tannery, 6 silver-
+/// smith, 7 general store. No trade is twice in the same town.
+const TRADES: f64 = 7.0
+/// Levels of the mercado for each place, and how many there are.
+const STALLS: f64 = 4.0
+const STEP: f64 = 2.0
+fn stalls(market: f64) -> f64 { std.num.min(STALLS,std.f64.floor(std.num.max(0.0,market)/STEP)) }
+/// What the first level costs, whatever the trade, and its seconds.
+const PREMISES: [f64; 5] = [60.0,100.0,90.0,80.0,30.0]
+const FITTING: f64 = 80.0
+/// The silversmith comes only to a place that has grown.
+const GENTRY: f64 = 5.0
+fn seat_of(trade: f64) -> f64 { if trade == 6.0 { GENTRY } else { 1.0 } }
+
+/// Neighbours who work in each level, paid like the peons. When there are not
+/// enough people for everything, they are missed in the country.
+const CLERKS: f64 = 2.0
+/// Gold an hour for each level: what every neighbour spends in the pulpería,
+/// the inn on the best of roads, bread for each neighbour, what each of those
+/// over a number spends on silver, and the store.
+const DRINK: f64 = 0.15
+const LODGE: f64 = 130.0
+const LOAF: f64 = 0.1
+const SILVER: f64 = 0.35
+const FEW: f64 = 250.0
+const GOODS: f64 = 30.0
+/// Part of the bread that each level of the mill saves.
+const MILLED: f64 = 0.04
+/// Units an hour that each level buys, and gold for each of them.
+const SALTED: f64 = 90.0
+const TASAJO: f64 = 1.8
+const TANNED: f64 = 70.0
+const SOLES: f64 = 2.0
+
+/// How many go by, from 0.2 in the middle of nowhere to 1 on a road by a city.
+const LONELY: f64 = 0.2
+const BY_ROAD: f64 = 0.35
+const BY_CITY: f64 = 0.45
+const DAYS_AWAY: f64 = 24.0
+fn traffic(x: f64, y: f64) -> f64 {
+    let v = LONELY
+    let near = false
+    for j in 0..3u64 { for i in 0..3u64 { if road(x+i.to_f64()-1.0,y+j.to_f64()-1.0) { near = true } } }
+    if near { v += BY_ROAD }
+    let close: f64 = 0.0
+    for n in 0..CITIES {
+        let dx = CITY_X[n].to_f64()-x
+        let dy = CITY_Y[n].to_f64()-y
+        close = std.num.max(close,1.0-std.f64.sqrt(dx*dx+dy*dy)/DAYS_AWAY)
+    }
+    v+BY_CITY*close
+}
+/// Gold that a storehouse can no longer hide, because it is on every counter:
+/// what is left of what it hid, for all the levels of the shops.
+fn on_sight(levels: f64) -> f64 { std.num.max(0.4,1.0-0.015*levels) }
+/// What the general store does for the mercado: a better change and more reach.
+fn assorted(level: f64) -> f64 { 0.01*level }
+fn known_far(level: f64) -> f64 { std.f64.floor(level) }
+
+/// The shops as `live` reads them: all their levels, those of each trade in
+/// order, and for the inn how many go by.
+const SHOPS: u64 = 128
+const TRAFFIC: u64 = 136
+/// And what it writes: gold that they leave after paying the clerks, food and
+/// hides that they bought, the clerks they have from 0 to 1, and bread saved.
+const TAKINGS: u64 = 137
+const BOUGHT: u64 = 138
+const STAFF: u64 = 140
+const SAVED: u64 = 141
+
+/// Opens the shops, and tells how many are left for the works. What they sell to people is known at once.
+fn open_shops(mut a: [f64], able: f64) -> f64 {
+    for n in TAKINGS..SAVED+1 { a[n] = 0.0 }
+    let jobs = CLERKS*a[SHOPS]
+    if jobs <= 0.0 { return able }
+    let staff = std.num.min(1.0,able/jobs)
+    let people = a[PEOPLE]
+    let sold = DRINK*people*a[SHOPS+1]+LODGE*a[TRAFFIC]*a[SHOPS+2]+LOAF*people*a[SHOPS+3]
+        +SILVER*std.num.max(0.0,people-FEW)*a[SHOPS+6]+GOODS*a[SHOPS+7]
+    a[STAFF] = staff
+    // Nobody opens to lose money.
+    a[TAKINGS] = std.num.max(0.0,(sold-DAILY*jobs)*staff)
+    able-jobs*staff
+}
+/// Buys what is left over, once everybody has eaten.
+fn buy_spare(mut a: [f64], short: bool) {
+    if a[SHOPS] <= 0.0 { return }
+    let staff = a[STAFF]
+    let meat = std.num.max(0.0,std.num.min(a[NET],SALTED*a[SHOPS+4]*staff))
+    let skins = std.num.max(0.0,std.num.min(a[NET+4],TANNED*a[SHOPS+5]*staff))
+    a[BOUGHT] = meat
+    a[BOUGHT+1] = skins
+    a[NET] -= meat
+    a[NET+4] -= skins
+    let gold = meat*TASAJO+skins*SOLES
+    a[TAKINGS] += gold
+    a[NET+2] += gold
+    // While something is left unpaid, this pays for it and nothing is saved.
+    if short && a[NET+2] > 0.0 { a[NET+2] = 0.0 }
+}
+
+fn shops(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 301 { return if b >= 1.0 && b <= TOP && c >= 0.0 && c < 5.0 { tidy(PREMISES[c.to_u64()]*power(1.58,b-1.0),5.0) } else { -1.0 } }
+    if op == 302 { return if b >= 1.0 && b <= TOP { std.f64.floor(FITTING*power(1.86,b-1.0)*(1.0-0.04*std.num.max(0.0,c-1.0))) } else { -1.0 } }
+    if op == 303 { return stalls(a) }
+    if op == 304 { return if a >= 1.0 && a <= TRADES { seat_of(a) } else { 99.0 } }
+    if op == 305 { return traffic(a,b) }
+    if op == 306 { return on_sight(a) }
+    if op == 307 { return CLERKS }
+    if op == 308 { return assorted(a) }
+    if op == 309 { return known_far(a) }
+    0.0
+}
+
+/// A town with so many people, shops of a trade and nothing else to say.
+priv fn high_street(people: f64, trade: u64, level: f64) -> Vec<f64> {
+    let a = Vec.filled<f64>(LIFE,0.0)
+    for r in 0..5u64 { a[GIVES+r] = 700.0; a[LEVELS+r] = 8.0; a[STOCK+r] = 500.0 }
+    a[SKY] = 1.0
+    a[ROOM] = people
+    a[LIMIT] = 20000.0
+    a[PEOPLE] = people
+    a[CLOCK] = 1.0
+    a[TRAFFIC] = 1.0
+    if trade > 0 { a[SHOPS] = level; a[SHOPS+trade] = level }
+    a
+}
+test "Every trade leaves something, and never out of what is stored" {
+    for t in 1..8u64 {
+        let without = high_street(600.0,0,0.0)
+        let with = high_street(600.0,t,5.0)
+        live(mut without)
+        live(mut with)
+        assert with[TAKINGS] > 0.0
+        assert with[NET+2] > without[NET+2]
+        assert with[NET] >= 0.0 && with[NET+4] >= 0.0
+        assert with[STAFF] == 1.0
+    }
+}
+test "Shops with nothing to spare buy nothing, and nobody goes hungry for them" {
+    let a = high_street(600.0,4,10.0)
+    a[GIVES] = 60.0
+    live(mut a)
+    assert a[NET] < 0.0 && a[BOUGHT] == 0.0
+    let b = high_street(600.0,5,10.0)
+    b[GIVES+4] = 0.0
+    live(mut b)
+    assert b[BOUGHT+1] == 0.0
+}
+test "Looking often changes nothing in a town with shops" {
+    for gold in 0..2u64 {
+        let once = high_street(500.0,0,0.0)
+        for t in 1..8u64 { once[SHOPS+t] = 4.0 }
+        once[SHOPS] = 28.0
+        once[ROOM] = 700.0
+        once[STOCK+2] = 300.0*gold.to_f64()
+        once[GIVES+2] = 40.0
+        once[WAGES] = 900.0
+        once[PATIENCE] = 100.0
+        let often = Vec.filled<f64>(LIFE,0.0)
+        for n in 0..LIFE { often[n] = once[n] }
+        once[HOURS] = 12.0
+        live(mut once)
+        for i in 0..48u64 { often[HOURS] = 0.25; live(mut often) }
+        for r in 0..5u64 { assert std.f64.abs(once[STOCK+r]-often[STOCK+r]) < 0.01 }
+        assert once[PEOPLE] == often[PEOPLE]
+    }
+}
+test "The places open with the mercado, and a rich street hides less" {
+    assert stalls(0.0) == 0.0 && stalls(1.0) == 0.0 && stalls(2.0) == 1.0
+    assert stalls(8.0) == STALLS && stalls(10.0) == STALLS && STALLS < TRADES
+    assert on_sight(0.0) == 1.0 && on_sight(40.0) >= 0.4 && on_sight(20.0) < 0.75
+    for x in 0..60u64 {
+        let t = traffic(x.to_f64()*3.0,120.0)
+        assert t >= LONELY && t <= 1.0
+    }
+    assert traffic(CITY_X[0].to_f64()+1.0,CITY_Y[0].to_f64()) > 0.6
+}
