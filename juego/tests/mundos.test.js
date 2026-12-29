@@ -4,6 +4,7 @@ import {
   chosen,
   door,
   elective,
+  gathers,
   keepsake,
   MAIN,
   shelf,
@@ -123,4 +124,6 @@ test("What is kept of a season is told in a line", () => {
     /puntos/,
   );
   assert.deepEqual([one, at, two].map(elective), [false, true, true]);
+  // And beginning close to the faction is offered in the same ones.
+  assert.deepEqual([one, at, two].map(gathers), [false, true, true]);
 });
