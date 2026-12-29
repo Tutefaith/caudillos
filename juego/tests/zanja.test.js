@@ -127,6 +127,11 @@ test("En el pueblo rodean las casas, sin taparlas, en los cuatro terrenos", () =
         fort = place(map, 10, people);
       assert.deepEqual(ditch.fort.posts, []);
       assert(ditch.fort.ditch.length > 30, `${map}`);
+      // No holes by themselves in the middle of a street.
+      assert(
+        ditch.fort.ditch.every((p) => p.from !== null || p.to !== null),
+        `${map}`,
+      );
       assert(fort.fort.posts.length > 200, `${map}`);
       for (const p of fort.fort.posts) {
         assert(land(map, p.x, Math.min(p.z, 30)), `${map}: en el agua`);

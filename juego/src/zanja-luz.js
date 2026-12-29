@@ -16,7 +16,7 @@ vec2 split(vec2 q,vec2 e,vec2 v){float k=e.x*v.y-e.y*v.x;return vec2(q.x*v.y-q.y
  * and k.y deep with a bank of k.z. */
 float dug(float d,vec3 k){
  float in_=k.x*.5-abs(d-${MIDDLE.toFixed(3)});
- return k.z*smoothstep(-.14-.8*k.z,-.06,d)*(1.-smoothstep(.2,${MIDDLE.toFixed(3)}-k.x*.44,d))-k.y*smoothstep(-.02,.42*k.x,in_);}
+ return k.z*smoothstep(-.25-.75*k.z,-.02,d)*(1.-smoothstep(.2,${MIDDLE.toFixed(3)}-k.x*.44,d))-k.y*smoothstep(-.02,.42*k.x,in_);}
 vec4 ditch(vec2 q,vec2 e,vec4 ends,vec3 way,vec4 at){
  vec3 k=vec3(way.z,at.zw);
  vec2 v=vec2(way.x,-way.y*${FLAT.toFixed(5)}),scale=vec2(ends.b,1.);

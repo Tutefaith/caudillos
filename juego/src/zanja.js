@@ -101,51 +101,33 @@ const turn = ({ a, b }) => Math.atan2(b[1] - a[1], b[0] - a[0]);
  * the stakes goes, and how each end closes. An end is the tangent of half the
  * turn towards the next side, or null where the ditch stops. */
 export function trench(sides, free) {
-  const pieces = [];
-  sides.forEach((side, n) => {
-    if (side.gate) return;
-    const [before, after] = [sides[n - 1], sides[n + 1]],
-      bend = (from, to) => Math.tan((turn(to) - turn(from)) / 2);
+  const all = sides.flatMap((side) => {
+    if (side.gate) return [null];
     const { a, b } = side,
       long = Math.hypot(b[0] - a[0], b[1] - a[1]),
       // Short ones, so that they follow the hills.
       count = Math.ceil(long / 1.6),
       at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
       out = [(b[1] - a[1]) / long, (a[0] - b[0]) / long];
-    const open = Array.from({ length: count }, (_, k) => {
+    return Array.from({ length: count }, (_, k) => {
       const [x, z] = at((k + 0.5) / count);
-      return !free || free(x + out[0] * 1.35, z + out[1] * 1.35, 1);
+      if (free && !free(x + out[0] * 1.35, z + out[1] * 1.35, 1)) return null;
+      return { a: at(k / count), b: at((k + 1) / count), out };
     });
-    for (let k = 0; k < count; k++) {
-      if (!open[k]) continue;
-      const first = k === 0,
-        last = k === count - 1;
-      pieces.push({
-        a: at(k / count),
-        b: at((k + 1) / count),
-        out,
-        from: first
-          ? !before
-            ? 0
-            : before.gate
-              ? null
-              : bend(before, side)
-          : open[k - 1]
-            ? 0
-            : null,
-        to: last
-          ? !after
-            ? 0
-            : after.gate
-              ? null
-              : bend(side, after)
-          : open[k + 1]
-            ? 0
-            : null,
-      });
-    }
   });
-  return pieces;
+  // The ring begins and ends in the middle of the ditch.
+  const end = (from, to) =>
+    from === undefined || to === undefined
+      ? 0
+      : from && to && Math.tan((turn(to) - turn(from)) / 2);
+  const runs = [[]];
+  all.forEach((piece, n) => {
+    if (!piece) return runs.push([]);
+    const [from, to] = [end(all[n - 1], piece), end(piece, all[n + 1])];
+    runs.at(-1).push({ ...piece, from, to });
+  });
+  // A hole by itself, between two streets, is no ditch.
+  return runs.filter((run) => run.length > 1).flat();
 }
 /** The stakes between two places. At first each one is as tall as it came and
  * stands more or less in line. */
@@ -255,7 +237,7 @@ export function mound(pieces, { bank, wide }) {
         s = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / long;
       if (Math.abs(d) > 1 || s < -0.05 || s > long + 0.05) continue;
       const end = Math.min(from === null ? s : 9, to === null ? long - s : 9),
-        inside = ease(-0.14 - 0.8 * bank, -0.06, d),
+        inside = ease(-0.25 - 0.75 * bank, -0.02, d),
         outside = ease(0.2, MIDDLE - 0.44 * wide, d);
       return bank * ease(0, 0.6, end) * inside * (1 - outside);
     }
