@@ -2251,9 +2251,9 @@ export class Mundo {
   ) {
     const gone = [...left.slice(0, 3), 0];
     const [dead, back] = home === undefined ? [left[3], 0] : [0, left[3]];
-    const [last] = this.told(owner).filter((r) => {
-      return r.kind === "partida" && r.town === town.id;
-    }) as (Told & {
+    const [last] = this.told(owner).filter(
+      (r) => r.kind === "partida" && r.town === town.id
+    ) as (Told & {
       animals?: number[];
       back?: number;
       dead?: number;
