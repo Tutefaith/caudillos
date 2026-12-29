@@ -54,6 +54,7 @@ import {
   COUNTRY,
   EAST,
   FIELDS,
+  PLACED,
   FORGE,
   SITES,
   stage as growth,
@@ -89,6 +90,7 @@ import {
   recruitable,
   roomAt,
 } from "./poblacion.js";
+import { favour, herdOf, lostAnimals, STABLE, stable } from "./establo.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { church, SAID } from "./iglesia.js";
 import { defence, smithy } from "./herreria.js";
@@ -129,6 +131,7 @@ const HOME = 0,
   BARRACKS = 7,
   TOWER = 8,
   SHOP = 9,
+  RIDER = 4,
   CART = 5;
 const NOBODY = 11;
 /** How much the slanted view flattens the ground. */
@@ -157,6 +160,7 @@ const WORKS = [
   ["Posta", "posta", "Mantiene chasquis: van a mirar y traen noticias."],
   ["Herrería", "herreria", "Forja lanzas para que los vecinos defiendan."],
 ];
+WORKS[20] = ["Establo", "establo", "Cría caballos para tus jinetes, y mulas."];
 /** The works that give each of the goods, in the middle of a sentence. */
 const PLACES = [
   { the: "las chacras", at: "en las chacras", many: true },
@@ -170,6 +174,7 @@ const inCountry = (n) => FIELDS.includes(n);
 const AREAS = ["Centro", "Campo", "Afueras"];
 const areaOf = (n) => (EAST.includes(n) ? 2 : inCountry(n) ? 1 : 0);
 const TALL = [3.6, 1.8, 3.4, 2.4, 2.6, 2.1, 1.9, 2.3, 4.6, 2, 2.2, 2, 2.3];
+TALL[20] = 1.6;
 const nothing = () => ({
   troops: [0, 0, 0],
   goods: each(() => 0),
@@ -253,7 +258,8 @@ export function realm({
   let rule,
     module,
     sums, // makes the accounts of a town
-    hiring, // the order that is about to be given
+    hiring, // the orders that are about to be given
+    planning,
     ways, // finds the way between two places
     heading = null, // the last way that was looked at, to draw it
     chart,
@@ -371,9 +377,8 @@ export function realm({
       help,
     });
   plots.innerHTML =
-    SITES.map(
-      (at, n) => `<button data-site="${n}" ${at ? "" : "hidden"}></button>`,
-    ).join("") + "<button data-church hidden></button>";
+    PLACED.map((n) => `<button data-site="${n}"></button>`).join("") +
+    "<button data-church hidden></button>";
   const signs = plots.querySelectorAll("[data-site]"),
     bell = plots.querySelector("[data-church]");
 
@@ -725,6 +730,14 @@ export function realm({
     wares,
     works: PLACES,
   });
+  const ranch = stable({
+    draft: () => draft,
+    fmt,
+    pace,
+    rule: () => rule,
+    sums: () => sums,
+    tile,
+  });
   const depot = stores({
     cap: (t) => cap(t),
     carts: (t) => room(rule, t, SHOP),
@@ -921,7 +934,8 @@ export function realm({
     const doing = jobs(t, "obra").map((j) => j.what),
       crowd = t.troops.slice(0, 3).map((n) => Math.ceil(n / 4) * 4),
       hero = ready(t);
-    const chapel = parish.state(t);
+    const chapel = parish.state(t),
+      herd = herdOf(t);
     // Its people, in steps: nothing is made again for every newborn.
     const people = census(
       { people: t.people, mouths: t.mouths, room: t.room, folk: t.folk },
@@ -930,6 +944,10 @@ export function realm({
     const key = [
       ...[t.id, t.levels, t.land, crowd, hero, doing, !!t.dry, chapel],
       ...Object.values(people),
+      // The animals too, a few at a time.
+      ...(t.levels[STABLE]
+        ? [herd.mares, herd.horses, herd.mules].map((n) => Math.ceil(n / 4))
+        : []),
     ].join();
     if (key === villageKey && world.game === village) return;
     const same = village?.town === t.id && world.game === village;
@@ -958,6 +976,7 @@ export function realm({
       busy: doing,
       chapel,
       crowd: people,
+      herd: t.herd,
       before,
       still: quiet(),
       solid: village
@@ -1108,9 +1127,9 @@ export function realm({
     for (const j of jobs(t, "obra"))
       if (!doing.has(j.what)) doing.set(j.what, j);
     const { shut } = outskirts(rule, t.levels, [...doing.keys()]);
-    signs.forEach((el, n) => {
-      if (!SITES[n]) return;
-      const level = t.levels[n],
+    signs.forEach((el) => {
+      const n = Number(el.dataset.site),
+        level = t.levels[n],
         work = workOf(n, t.land),
         job = doing.get(n),
         closed = shut(n),
@@ -1167,8 +1186,8 @@ export function realm({
       const [x, y] = world.screen(CHURCH[0], 3.4, CHURCH[1]);
       bell.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     }
-    signs.forEach((el, n) => {
-      if (!SITES[n]) return;
+    signs.forEach((el) => {
+      const n = Number(el.dataset.site);
       const [x, y] = world.screen(
         SITES[n][0],
         TALL[workOf(n, land)] * (levels[n] ? 1 : 0.2) + 0.5,
@@ -1199,19 +1218,13 @@ export function realm({
     drag = null;
     if (!tapped) return;
     const [x, z] = world.point(e.clientX, e.clientY);
-    const near = SITES.flatMap((at, n) =>
-      at
-        ? [
-            [
-              n,
-              Math.hypot(
-                at[0] - x,
-                at[1] - z - TALL[workOf(n, town().land)] * 0.4,
-              ) - (inCountry(n) ? 1.5 : 0),
-            ],
-          ]
-        : [],
-    ).sort((a, b) => a[1] - b[1])[0];
+    const near = PLACED.map((n) => [
+      n,
+      Math.hypot(
+        SITES[n][0] - x,
+        SITES[n][1] - z - TALL[workOf(n, town().land)] * 0.4,
+      ) - (inCountry(n) ? 1.5 : 0),
+    ]).sort((a, b) => a[1] - b[1])[0];
     const temple = village?.life.church,
       door = temple ? Math.hypot(temple[0] - x, temple[1] - z - 1) : 9;
     if (door < Math.min(3, near[1])) return look({ church: true });
@@ -1362,6 +1375,7 @@ export function realm({
         return `Entrena ${6 * Math.max(0, l - 1)} % más rápido`;
       if (n === TOWER)
         return `${l ? plural(Math.ceil(l / 2), "torre", "torres") : "Sin torres"}, ve a ${rule(53, 0, l)} leguas`;
+      if (n === STABLE) return `Lugar para ${fmt(rule(271, l))} de cada animal`;
       if (n === POSTA)
         return `Lugar para ${plural(rule(59, 0, l), "chasqui", "chasquis")}`;
       if (n === FORGE)
@@ -1394,6 +1408,7 @@ export function realm({
       ${(kind === FOOD || kind === HIDES) && t.dry ? `<p>Hay sequía: ${kind ? "la carne" : ""} rinde ${t.wells ? "un poco menos, gracias a los pozos" : "la mitad"}.</p>` : ""}
       ${n === SHOP && level ? market(t) : ""}
       ${n === POSTA && level ? camp.stable(t) + reason(MAIL, t) : ""}
+      ${n === STABLE ? ranch.window(t) : ""}
       ${n === FORGE && level ? forge.panel(t) : ""}
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${clockTag(job.done)}</div>` : ""}
       ${action}
@@ -1414,7 +1429,7 @@ export function realm({
   /** The form to send soldiers back to the plough. */
   const dismissal = (t) =>
     sum(t.troops.slice(0, 3))
-      ? `<form data-form="licenciar" class="army dismiss"><h3>Licenciar</h3><p>Vuelven a trabajar en el pueblo. Dejan de cobrar, y lo que costó entrenarlos no se recupera.</p>${muster(t)}${fame.bound(t)}<button class="go" ${sum(going(t).troops) ? "" : "disabled"}>Licenciar</button></form>`
+      ? `<form data-form="licenciar" class="army dismiss"><h3>Licenciar</h3><p>Vuelven a trabajar en el pueblo. Dejan de cobrar, y los jinetes dejan su caballo en el pueblo. Lo que costó entrenarlos no se recupera.</p>${muster(t)}${fame.bound(t)}<button class="go" ${sum(going(t).troops) ? "" : "disabled"}>Licenciar</button></form>`
       : "";
   /** How many works of a kind there are, and what they give together. */
   function kindred(t, kind) {
@@ -1470,6 +1485,7 @@ export function realm({
         50,
         recruitable(rule, t, k),
         cart ? state.reach.limit - state.reach.planned : 50,
+        k === RIDER ? herdOf(t).horses : 50,
         ...price.map((v, r) => (v ? Math.floor(has(t, r) / v) : 50)),
       ),
     );
@@ -1477,6 +1493,7 @@ export function realm({
     return `<section class="recruit">${tile(FACES[k], me().faction)}<div><h3>${label}</h3><small>${span(seconds)} cada ${cart ? "una" : "uno"}</small></div>
       ${matchup(k)}
       ${priceTag(t, price)}
+      ${k === RIDER ? `<div data-mounts>${ranch.mounts(t, count)}</div>` : ""}
       <div class="count"><input type="number" name="n${k}" min="1" max="50" value="${count}" aria-label="Cantidad de ${TROOPS[k].toLowerCase()}"><button data-max="${k}" data-n="${max}">Máx. ${max}</button><button class="go" data-do="train" data-k="${k}">${cart ? "Preparar" : "Reclutar"}</button></div>
       <p class="why" data-toll="${k}">${levying(t, k, count)}</p></section>`;
   }
@@ -1734,6 +1751,12 @@ export function realm({
       said.dataset.said = text;
       said.innerHTML = text;
     }
+    const mounts = board.querySelector("[data-mounts]");
+    if (mounts)
+      mounts.innerHTML = ranch.mounts(
+        town(),
+        clamp(draft["n" + RIDER] || 1, 1, 50),
+      );
     const levy = board.querySelector("[data-levy]");
     if (levy)
       levy.innerHTML = home.toll(
@@ -2158,6 +2181,11 @@ export function realm({
         "Armá una vaquería en el campo. Los jinetes se entrenan con cueros.",
       ],
       [
+        planned(t, STABLE),
+        STABLE,
+        "Hacé un establo. Cada jinete necesita un caballo, y ahí se crían.",
+      ],
+      [
         t.levels[HOUSES],
         HOUSES,
         "Hacé casas: viene más gente, y de ahí salen los soldados.",
@@ -2562,7 +2590,7 @@ export function realm({
     else if (name === "food") draft.food = Math.max(0, Math.floor(value) || 0);
     else if (name === "play") draft.play = value === "1";
     else if (
-      /^(province|give|take|amount|every|leva|sto|oto|mto|ogiven?|oask(ed)?)$/.test(
+      /^(province|give|take|amount|every|leva|beast|heads|sto|oto|mto|ogiven?|oask(ed)?)$/.test(
         name,
       ) ||
       (name[0] === "n" && name.length === 2)
@@ -2579,7 +2607,10 @@ export function realm({
       );
     }
     // Travel time depends on who goes and where.
-    if (/^(t\d|hero|partida|food|pass|sto|oto|mto|every)$/.test(name)) show();
+    if (
+      /^(t\d|hero|partida|food|pass|sto|oto|mto|every|beast|heads)$/.test(name)
+    )
+      show();
     else verify();
   };
   /** Says at once what so many hands would do, and gives the order when whoever
@@ -2594,6 +2625,29 @@ export function realm({
       if (busy) return hire(good, count);
       await send({ op: "conchabar", town: t.id, good, count }, () => {
         if (draft.hire === count) delete draft.hire;
+      });
+    }, 600);
+  }
+  /** Some of the explanations are folded, and stay as they were left. */
+  board.addEventListener(
+    "toggle",
+    ({ target }) => {
+      if (target.dataset.fold) draft[target.dataset.fold] = target.open;
+    },
+    true,
+  );
+  /** Every touch moves one part of the foals. The order goes out when whoever is
+   * choosing stops. */
+  function raiseFor(kind) {
+    const t = town();
+    draft.plan = favour(draft.plan ?? herdOf(t).plan, kind);
+    show();
+    clearTimeout(planning);
+    const { plan } = draft;
+    planning = setTimeout(async function tell() {
+      if (busy) return void (planning = setTimeout(tell, 600));
+      await send({ op: "criar", town: t.id, plan }, () => {
+        if (draft.plan === plan) delete draft.plan;
       });
     }, 600);
   }
@@ -2671,6 +2725,20 @@ export function realm({
           draft.troops = [0, 0, 0];
           show();
           notice("Dejaron las armas y volvieron con los suyos.");
+        },
+      );
+    if (kind === "faenar")
+      return send(
+        {
+          op: "faenar",
+          town: t.id,
+          animal: draft.beast ?? 0,
+          count: draft.heads || 1,
+        },
+        () => {
+          delete draft.heads;
+          show();
+          notice("Los cueros y la carne ya están en el galpón.");
         },
       );
     if (kind === "ofrecer")
@@ -2914,7 +2982,8 @@ export function realm({
         Number(dataset.good),
         clamp(Number(value) + Number(d.hire), 0, Number(max)),
       );
-    } else if (d.letter) {
+    } else if (d.foals) raiseFor(Number(d.foals));
+    else if (d.letter) {
       const room = talk.write({
         user: d.letter,
         name: d.letter,
@@ -3100,7 +3169,11 @@ export function realm({
       refuerzo: `Llegaron refuerzos a ${place}`,
       vacio: "Tu ejército no encontró a nadie y vuelve",
       levantado: `${place} ya está en pie`,
-      partida: r.dead ? `Hambre en ${place}` : `Se fue gente de ${place}`,
+      partida: r.dead
+        ? `Hambre en ${place}`
+        : sum(r.gone ?? [])
+          ? `Se fue gente de ${place}`
+          : `Se perdieron animales en ${place}`,
       escasez: `En ${place} se están quedando sin comida`,
       abandono: `Sin víveres, la guardia dejó ${place}`,
       quemado: `Quemaste ${place}, que estaba vacío`,
@@ -3130,7 +3203,7 @@ export function realm({
       return `<p>El puesto es de ${safe(r.user)} y no había otro camino.</p>`;
     if (r.kind === "partida") {
       const [soldiers, villagers] = [r.gone.slice(0, 3), r.gone[3]];
-      return `${sum(soldiers) ? `<p>No había con qué pagarles o darles de comer, y dejaron las armas:</p>${party(soldiers)}` : ""}${villagers ? `<p>Por hambre se ${villagers === 1 ? "fue un aldeano" : `fueron ${fmt(villagers)} aldeanos`}.</p>` : ""}${r.dead ? `<p>No hubo comida y ${r.dead === 1 ? "murió una persona" : `murieron ${fmt(r.dead)} personas`}. Los más chicos y los mayores son los que menos aguantan.</p>` : ""}`;
+      return `${sum(soldiers) ? `<p>No había con qué pagarles o darles de comer, y dejaron las armas:</p>${party(soldiers)}` : ""}${villagers ? `<p>Por hambre se ${villagers === 1 ? "fue un aldeano" : `fueron ${fmt(villagers)} aldeanos`}.</p>` : ""}${r.dead ? `<p>No hubo comida y ${r.dead === 1 ? "murió una persona" : `murieron ${fmt(r.dead)} personas`}. Los más chicos y los mayores son los que menos aguantan.</p>` : ""}${sum(r.animals ?? []) ? `<p>Faltó comida para los animales y se perdieron ${lostAnimals(r.animals)}. Los que no tienen pasto comen del galpón: si no alcanza, faená algunos en el Establo.</p>` : ""}`;
     }
     if (r.kind === "escasez")
       return `<p>Tienen hasta las ${hour(r.until)}. Mandales una carreta desde el mapa.</p>`;
@@ -3147,7 +3220,7 @@ export function realm({
     const row = (name, before, after, hero, fell) =>
       `<tr><th>${name}</th>${before.map((n, i) => `<td>${n ? `${after[i]} <small>de ${n}</small>` : "–"}</td>`).join("")}<td>${hero ? (fell ? "Herido" : "En pie") : "–"}</td></tr>`;
     return `<table><thead><tr><th>Quedaron</th><th>Lanceros</th><th>Fusileros</th><th>Jinetes</th><th>Caudillo</th></tr></thead><tbody>
-      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${defence(r, plural)}${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}${fame.detail(r)}`;
+      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${defence(r, plural)}${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${r.horses ? `<p>${r.horses === 1 ? "Te quedaste con un caballo" : `Te quedaste con ${fmt(r.horses)} caballos`} de los jinetes caídos.</p>` : ""}${parish.detail(r)}${turmoil.detail(r)}${fame.detail(r)}`;
   }
   function paper() {
     news.innerHTML = `<h1>Partes</h1>${

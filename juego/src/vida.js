@@ -12,9 +12,12 @@ import {
   FORGE,
   FIRST_LAND,
   paths,
+  PEN,
   pieces,
+  PLACED,
   SITES,
   spot,
+  STABLE,
   stage,
   workOf,
 } from "./plano.js";
@@ -99,6 +102,12 @@ const PACE = {
   jinete: 1.7,
 };
 const TROOP = { idle: 0, walk: 1, act: 9 };
+/** Mules, and how many animals of an establo are seen at most. */
+const MULE = [
+    [0.24, 0.19, 0.17],
+    [0.32, 0.25, 0.21],
+  ],
+  HEADS = 7;
 /** Size of people, animals and carts next to the buildings: a grown person
  * goes through a door. They cover less ground too, but not by as much. */
 export const BODY = 0.6;
@@ -188,19 +197,22 @@ export class Life {
     this.saws = [];
     this.mills = [];
     // Open ground without trees: free sites, the yard and where animals graze.
-    this.clearings = SITES.flatMap((at, n) =>
-      at ? [[...at, FIELDS.includes(n) ? 3.6 : 2.6]] : [],
-    );
+    this.clearings = PLACED.map((n) => [
+      ...SITES[n],
+      FIELDS.includes(n) ? 3.6 : 2.6,
+    ]);
     this.clearings.push([...spot(-11.5, 4.6), 3.6]);
     if (levels[16]) this.clearings.push([...spot(-6, 13.5), 4]);
     // Nor in front of the smithy, where they would hide it.
     if (levels[FORGE]) this.clearings.push([...spot(2.6, 19.4), 4.2]);
+    this.drove = o.herd;
     this.path = paths(levels, 1, this.lots, hood.streets, map);
     /** What the ground is painted from. It is only painted again when `key`
      * changes, and that takes a moment. */
     this.plan = {
       key: [
         ...[map, this.stage, hood.key, levels[7] > 0, levels[16] > 0],
+        levels[STABLE] > 0,
         levels[FORGE] > 0,
         ...FIELDS.map((n) => (levels[n] ? workOf(n, this.lots) : 0)),
       ].join(),
@@ -354,7 +366,8 @@ export class Life {
       path.push([X0 + (c % WIDE) + 0.5, Z0 + Math.floor(c / WIDE) + 0.5]);
     path.reverse();
     // Straighten: look ahead as far as the way stays clear and as good.
-    const out = [];
+    // Whoever is at a door first steps back into the street.
+    const out = this.cell(...from) === a ? [] : [path[0]];
     let i = 0;
     while (i < path.length - 1) {
       let j = Math.min(path.length - 1, i + 9);
@@ -563,6 +576,7 @@ export class Life {
         speed: 3.4,
         restless: 14,
       });
+    this.corral();
     // Wild cattle and horses graze where a ranch could stand.
     const worked = FIELDS.filter((n) => levels[n]),
       free = FIELDS.filter(
@@ -583,6 +597,29 @@ export class Life {
           team: SKIN,
           coat: HIDES.vaca[n % 5],
         });
+  }
+  /** The herd in the establo: some of each kind, more of what there is more of.
+   * The mules are dark and the mares have their foals. */
+  corral() {
+    if (!this.levels[STABLE] || !this.drove) return;
+    const { horses, mares, mules } = this.drove,
+      all = horses + mares + mules,
+      shown = Math.min(HEADS, Math.ceil(all / 3)),
+      centre = spot(...PEN);
+    const beast = (coat, scale, r = 1) =>
+      this.add("caballo", this.around(centre, r), {
+        ...{ go: "roam", centre, r, free: true, restless: 12 },
+        coat,
+        scale,
+      });
+    for (const [n, coats, size] of [
+      [mares, HIDES.caballo, 1],
+      [horses, HIDES.caballo, 1],
+      [mules, MULE, 0.9],
+    ])
+      for (let k = Math.round((shown * n) / Math.max(1, all)); k > 0; k--)
+        beast(this.pick(coats), size);
+    if (mares && shown > 2) beast(this.pick(HIDES.caballo), 0.6);
   }
   works() {
     const open = FIELDS.filter((n) => this.levels[n]),
@@ -948,7 +985,12 @@ export class Life {
     if (a.way.length) return void this.follow(a, dt);
     if (this.rest(a, dt)) return;
     const to = this.around(a.centre, 2);
-    if (this.cost[this.cell(...to)] && this.clear([a.x, a.z], to)) a.way = [to];
+    // A cell may be open and still have the corner of a house.
+    const walled = this.houses.some(
+      (h) => Math.hypot(h.x - to[0], h.z - to[1]) < h.r,
+    );
+    if (!walled && this.cost[this.cell(...to)] && this.clear([a.x, a.z], to))
+      a.way = [to];
     a.wait = this.rand() ** 3 * 4;
   }
   patrol(a, dt) {

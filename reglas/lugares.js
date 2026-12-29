@@ -24,6 +24,8 @@ export const PLACES = [
   null, // 19: artillery
   // 20 to 27: the outskirts, to the east. Three zones: a wood, a plain and a hill.
   ...[6, 7, 8, 9, 10, 11, 12, 13].map(lot),
+  ...[null, null, null, null], // 28 to 31: shops
+  work(20), // 32: establo
 ];
 /** Places that a battle hears about. */
 export const FIXED = 10;

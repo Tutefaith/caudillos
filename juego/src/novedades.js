@@ -7,6 +7,27 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-19",
+    title: "El Establo",
+    items: [
+      {
+        title: "Ahora los caballos se crían",
+        text: "Cada pueblo tiene su tropilla de yeguas, caballos y mulas. El Establo se abre con la comandancia en nivel 2, y con el primer nivel llegan seis yeguas. Las yeguas crían solas, y vos elegís para qué son las crías: más yeguas, caballos o mulas. Los animales comen el pasto de tu tierra. Cuando no alcanza, comen del galpón, y si falta comida se pierden de a poco.",
+        video: AT + "2026-12-29-19-establo.mp4",
+        poster: AT + "2026-12-29-19-establo.jpg",
+        alt: "En el corral del pueblo pastan yeguas, caballos y una cría. Se abre el Establo y se elige que nazcan más caballos.",
+      },
+      {
+        title: "Un jinete, un caballo",
+        text: "Cada jinete nuevo usa un caballo de tu pueblo, y por eso cuesta 60 de oro en vez de 120. Si lo licenciás, el caballo vuelve. En una batalla, el que gana se queda con la mitad de los caballos de los jinetes caídos. Si te quedan pocos, tu gente amansa cimarrones, aunque no tengas Establo.",
+      },
+      {
+        title: "Tus pueblos ya tienen animales",
+        text: "A los pueblos que ya estaban les dimos una tropilla de regalo, según los jinetes y la gente que tienen. Los jinetes que ya entrenaste siguen igual, con su caballo. Fijate cuántos te tocaron: tocá el lugar del Establo, en la entrada del pueblo.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-18",
     title: "La herrería",
     items: [
