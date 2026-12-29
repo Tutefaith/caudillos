@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
+import { sendBack } from "../../juego/src/auxilio.js";
+import { envelope } from "../../juego/src/recado.js";
 import { past, rules } from "./past.mjs";
 import "./workers.mjs";
 
@@ -174,6 +176,7 @@ test("What is left is shared out in proportion, and nobody is lost", () => {
 describe("Lent soldiers", { concurrency: 4 }, () => {
   test("They are asked for, sent, fed and called back", lending);
   test("A town has a limit, with those on their way", limit);
+  test("Each side sends back the ones it chose, as the page asks", returned);
   test("In a battle each side loses its share", battle);
   test("They stand with a full wall, and the rest wait", wall);
   test("They leave without food, without pay or in time", leaving);
@@ -264,11 +267,11 @@ async function lending(t) {
   ).data;
   assert.ok(!JSON.stringify(map.towns).includes("Pueblo 3"));
 
-  await ask(2, { op: "devolver", tropa: away.id }, "ya no está");
-  state = await ask(1, { op: "devolver", tropa: away.id });
+  await ask(2, { op: "devolver", prestada: away.id }, "ya no está");
+  state = await ask(1, { op: "devolver", prestada: away.id });
   assert.deepEqual(state.auxilio.afuera, []);
   assert.equal(state.marches[0].kind, "vuelta");
-  await ask(1, { op: "devolver", tropa: away.id }, "ya no está");
+  await ask(1, { op: "devolver", prestada: away.id }, "ya no está");
   state = await wait(1, (s) => !s.marches.length);
   assert.deepEqual(state.towns[0].troops, [20, 10, 6, 0, 0]);
   // The request counts again what is missing.
@@ -304,6 +307,69 @@ async function limit(t) {
   state = await ask(0, plea(MOST));
   assert.deepEqual(state.apoyo.open, []);
   await wait(1, (s) => s.marches.length === 0);
+}
+
+async function returned(t) {
+  const { alive: _, ...world } = await open(t);
+  const { data } = await world.raw("respaldo");
+  const city = data.tables.town.find((x) => x.city === 2).id;
+  await world.edit(
+    `UPDATE town SET owner='persona-0', troops='[5,0,0,0,0]' WHERE id=${city}`,
+    guest([4, 0, 0]),
+    guest([0, 3, 1], { id: 2 }),
+    guest([5, 0, 0], { id: 3, town: city }),
+    guest([6, 0, 0], { id: 4 }),
+    // Its time is over, and nobody has told them yet.
+    guest([7, 0, 0], { due: Date.now(), id: 5, until: Date.now() })
+  );
+  const page = (n, order, ...more) =>
+    world.ask(n, envelope(order, { en: "pueblo", mapa: false }), ...more);
+  const ids = (list) => list.map((g) => g.id);
+  const back = (s) =>
+    s.marches.map((m) => [m.kind, ...m.troops.slice(0, 3)].join()).sort();
+  /** Everybody the lender has: at home, on the road and lent. */
+  const men = ({ auxilio, marches, towns }) =>
+    [0, 1, 2].map((k) =>
+      sum([...towns, ...marches, ...auxilio.afuera].map((g) => g.troops[k]))
+    );
+
+  await page(1, sendBack(5), "ya no está");
+  let state = await world.look(1);
+  const { respeto } = state;
+  const all = [42, 13, 7];
+  assert.deepEqual(back(state), ["vuelta,7,0,0"]);
+  assert.deepEqual(men(state), all);
+
+  // Pages from before do not say which ones: nobody moves, and they load again.
+  await page(1, { op: "devolver", tropa: 2 }, "Recargala");
+  await page(2, sendBack(2), "ya no está");
+  assert.deepEqual(ids((await world.look(1)).auxilio.afuera), [1, 2, 3, 4]);
+
+  // Of three groups in the same town, only that one, and only once.
+  state = await page(1, sendBack("2"));
+  assert.deepEqual(ids(state.auxilio.afuera), [1, 3, 4]);
+  await page(1, sendBack(2), "ya no está");
+  // The same from a city.
+  state = await page(1, sendBack(3));
+  assert.deepEqual(ids(state.auxilio.afuera), [1, 4]);
+  // And whoever has them.
+  state = await page(0, sendBack(1));
+  assert.deepEqual(ids(state.auxilio.aca), [4]);
+  await page(0, sendBack(1), "ya no está");
+  await page(1, sendBack(1), "ya no está");
+
+  state = await world.look(1);
+  assert.deepEqual(back(state), [
+    "vuelta,0,3,1",
+    "vuelta,4,0,0",
+    "vuelta,5,0,0",
+    "vuelta,7,0,0",
+  ]);
+  assert.deepEqual(men(state), all);
+  assert.deepEqual(state.respeto, respeto);
+  // Only those who are still there take up a place.
+  state = await world.ask(0, plea(MOST));
+  assert.equal(state.apoyo.open[0].sent, 6);
 }
 
 async function battle(t) {
