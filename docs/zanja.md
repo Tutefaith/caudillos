@@ -44,13 +44,104 @@ Son 16 tramos y tres portones. En los edificios de los Federales del Litoral cad
 
 **La máquina que defiende.** Los fusileros tiran desde atrás de las estacas. Los lanceros esperan al costado del portón más cercano al enemigo, y los jinetes más atrás. Si hay pocos fusileros propios, esperan fuera del alcance de los de afuera. Salen si ya los hirieron a la mitad o si afuera casi no hay más que fusileros.
 
-**Quien no dirige la batalla.** En la cuenta, la defensa suma según el nivel y cuántos fusileros tenga. Con la mitad de fusileros: 2 % en el nivel 1, 6 % en el 3, 10 % en el 4 y 19 % en el 10. Sin fusileros suma un tercio de eso, y si son todos, hasta 32 %. Con dos cañones del otro lado no suma nada.
+**Quien no dirige la batalla.** En la cuenta, la defensa suma según el nivel y cuántos fusileros tenga. Con la mitad de fusileros: 2 % en el nivel 1, 6 % en el 3, 8 % en el 4 y 12 % en el 10. Sin fusileros suma un tercio de eso, y si son todos, hasta 21 %. Sale de las batallas medidas abajo. Con dos cañones del otro lado no suma nada.
 
 **Lo que cuesta.** El nivel 1 pide la comandancia en 2, 80 de alimento, 140 de madera, 30 de oro, 40 de piedra y 20 de cueros. Los demás suben como en cualquier obra.
 
 ## Cómo se midió
 
-@@TABLAS@@
+Unas 17.700 batallas jugadas enteras por el motor, en los cuatro campos y con la máquina de los dos lados, contra un pueblo de comandancia 6. Para cada cruce se buscó cuánto tiene que gastar en tropa el que ataca para ganar la mitad de las veces.
+
+**El resumen**, en promedio de cinco ejércitos distintos:
+
+| Cuánto más caro sale atacar a | Zanja 1 | Zanja 3 | Palo a pique 4 | 7     | 10    | Con dos cañones, 10 |
+| ----------------------------- | ------- | ------- | -------------- | ----- | ----- | ------------------- |
+| Fusileros                     | +2 %    | +5 %    | +17 %          | +20 % | +23 % | +2 %                |
+| Lanceros y fusileros          | +8 %    | +8 %    | +8 %           | +10 % | +12 % | +3 %                |
+| Tercios de cada una           | +5 %    | +6 %    | +6 %           | +10 % | +10 % | +4 %                |
+| Lanceros                      | +2 %    | +3 %    | +2 %           | +4 %  | +4 %  | +6 %                |
+
+- **Con fusileros adentro es donde rinde:** hasta un cuarto más caro de atacar, y en el peor cruce un 36 %.
+- **Sola no salva a nadie.** El que ataca con un 60 % más de plata gana más de la mitad de las veces en todos los cruces.
+- **Dos cañones la anulan casi del todo.** Las diferencias que quedan son del tamaño del azar.
+- Una defensa de puros lanceros casi no la aprovecha, y contra lanceros con fusileros le va algo peor que a campo abierto: le tiran desde afuera sin que pueda contestar.
+- Con estacas la batalla dura hasta 20 segundos más.
+
+Cada número de las tablas es la plata que necesita el que ataca por cada 100 que gastó el que defiende. Menos de 5 puntos puede ser azar.
+
+**Sin cañones**, 104 batallas por casilla:
+
+| Contra fusileros     | Sin nada | Zanja 1 | Zanja 3 | Palo a pique 4 | 7   | 10  |
+| -------------------- | -------- | ------- | ------- | -------------- | --- | --- |
+| Lanceros             | 110      | 120     | 124     | 135            | 139 | 136 |
+| Fusileros            | 97       | 101     | 101     | 114            | 119 | 125 |
+| Lanceros y fusileros | 117      | 117     | 120     | 141            | 147 | 159 |
+| Lanceros y jinetes   | 130      | 122     | 129     | 141            | 140 | 139 |
+| Tercios de cada una  | 116      | 119     | 125     | 132            | 136 | 140 |
+
+| Contra lanceros y fusileros | Sin nada | Zanja 1 | Zanja 3 | Palo a pique 4 | 7   | 10  |
+| --------------------------- | -------- | ------- | ------- | -------------- | --- | --- |
+| Lanceros                    | 107      | 119     | 116     | 122            | 126 | 127 |
+| Fusileros                   | 85       | 86      | 86      | 88             | 88  | 90  |
+| Lanceros y fusileros        | 97       | 106     | 105     | 105            | 110 | 113 |
+| Lanceros y jinetes          | 130      | 142     | 146     | 144            | 141 | 141 |
+| Tercios de cada una         | 110      | 120     | 119     | 115            | 115 | 119 |
+
+| Contra tercios de cada una | Sin nada | Zanja 1 | Zanja 3 | Palo a pique 4 | 7   | 10  |
+| -------------------------- | -------- | ------- | ------- | -------------- | --- | --- |
+| Lanceros                   | 90       | 95      | 96      | 104            | 106 | 106 |
+| Fusileros                  | 95       | 96      | 96      | 94             | 95  | 97  |
+| Lanceros y fusileros       | 90       | 97      | 97      | 97             | 100 | 100 |
+| Lanceros y jinetes         | 113      | 117     | 121     | 117            | 121 | 119 |
+| Tercios de cada una        | 99       | 106     | 104     | 104            | 114 | 111 |
+
+| Contra lanceros      | Sin nada | Zanja 1 | Zanja 3 | Palo a pique 4 | 7   | 10  |
+| -------------------- | -------- | ------- | ------- | -------------- | --- | --- |
+| Lanceros             | 95       | 101     | 102     | 107            | 113 | 113 |
+| Fusileros            | 88       | 90      | 90      | 89             | 89  | 89  |
+| Lanceros y fusileros | 90       | 88      | 92      | 86             | 85  | 86  |
+| Lanceros y jinetes   | 140      | 142     | 145     | 149            | 151 | 144 |
+| Tercios de cada una  | 110      | 110     | 109     | 105            | 105 | 109 |
+
+**Con dos cañones**, que salen de la misma plata, 44 batallas por casilla:
+
+| Contra fusileros     | Sin nada | Zanja 1 | Zanja 3 | Palo a pique 4 | 7   | 10  |
+| -------------------- | -------- | ------- | ------- | -------------- | --- | --- |
+| Lanceros             | 110      | 97      | 100     | 102            | 105 | 120 |
+| Fusileros            | 97       | 97      | 97      | 93             | 90  | 97  |
+| Lanceros y fusileros | 117      | 115     | 115     | 115            | 120 | 117 |
+| Lanceros y jinetes   | 90       | 80      | 78      | 85             | 80  | 85  |
+| Tercios de cada una  | 105      | 95      | 95      | 107            | 107 | 110 |
+
+| Contra lanceros y fusileros | Sin nada | Zanja 1 | Zanja 3 | Palo a pique 4 | 7   | 10  |
+| --------------------------- | -------- | ------- | ------- | -------------- | --- | --- |
+| Lanceros                    | 102      | 100     | 102     | 97             | 100 | 105 |
+| Fusileros                   | 100      | 95      | 95      | 95             | 97  | 100 |
+| Lanceros y fusileros        | 100      | 102     | 102     | 100            | 95  | 105 |
+| Lanceros y jinetes          | 115      | 113     | 115     | 120            | 120 | 122 |
+| Tercios de cada una         | 105      | 105     | 105     | 110            | 107 | 105 |
+
+| Contra tercios de cada una | Sin nada | Zanja 1 | Zanja 3 | Palo a pique 4 | 7   | 10  |
+| -------------------------- | -------- | ------- | ------- | -------------- | --- | --- |
+| Lanceros                   | 88       | 85      | 85      | 95             | 95  | 93  |
+| Fusileros                  | 107      | 102     | 102     | 102            | 95  | 102 |
+| Lanceros y fusileros       | 97       | 105     | 102     | 95             | 95  | 105 |
+| Lanceros y jinetes         | 107      | 102     | 102     | 102            | 107 | 113 |
+| Tercios de cada una        | 102      | 107     | 107     | 102            | 107 | 107 |
+
+| Contra lanceros      | Sin nada | Zanja 1 | Zanja 3 | Palo a pique 4 | 7   | 10  |
+| -------------------- | -------- | ------- | ------- | -------------- | --- | --- |
+| Lanceros             | 88       | 78      | 78      | 93             | 93  | 95  |
+| Fusileros            | 97       | 95      | 95      | 95             | 97  | 100 |
+| Lanceros y fusileros | 93       | 93      | 93      | 88             | 95  | 95  |
+| Lanceros y jinetes   | 107      | 97      | 97      | 115            | 117 | 125 |
+| Tercios de cada una  | 102      | 107     | 107     | 102            | 102 | 102 |
+
+**Que nadie quede trabado.** En 9.216 batallas más, 6.912 de ellas con zanja, ninguna con zanja llegó al límite de tiempo. También hay pruebas que hacen entrar y salir a cada tropa en los cuatro campos, y encontrar el portón a quien está pegado a cada tramo.
+
+**Las batallas de antes.** 272 batallas sin zanja, repetidas con las reglas anteriores y las nuevas, dieron exactamente lo mismo.
+
+**Lo que falta.** Son batallas de máquina contra máquina. Cómo la usa la gente se va a ver jugando.
 
 ## Cómo se ve
 

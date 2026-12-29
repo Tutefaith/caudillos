@@ -391,7 +391,7 @@ fn rampart(aux: [f64], quiet: f64) -> f64 {
 }
 fn bulwark(level: f64) -> f64 {
     let l = std.num.clamp(level,0.0,TOP)
-    if l < PALISADE { 0.02*l } else { 0.1+0.015*(l-PALISADE) }
+    if l < PALISADE { 0.02*l } else { 0.08+0.007*(l-PALISADE) }
 }
 
 /// 370: level from which there are stakes; 371: life of a stretch at level a;
