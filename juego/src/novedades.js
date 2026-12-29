@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-20",
+    title: "La tropa sale con comida",
+    items: [
+      {
+        title: "Lejos se va con mulas",
+        text: "Cerca, tus soldados van con lo puesto, como siempre. Para atacar lejos, ahora cargan comida para la ida y la vuelta, y la llevan en mulas. La ventana de salida te dice cuánta comida y cuántas mulas hacen falta, y cuántas tenés. La gastan en el camino, y lo que sobra vuelve al galpón. Si llevan de más y ganan, algunos de los vencidos se vienen a vivir a tu pueblo. Las mulas se crían en el Establo. Los ejércitos que ya estaban en camino siguen como salieron.",
+        video: AT + "2026-12-29-20-provisiones.mp4",
+        poster: AT + "2026-12-29-20-provisiones.jpg",
+        alt: "En la ventana de salida se ve la comida y las mulas que hacen falta, y se marca llevar de más. En el camino se ve cuánta comida queda. El parte cuenta cuántos vencidos se sumaron y cuánto alimento vuelve.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-19",
     title: "El Establo",
     items: [
