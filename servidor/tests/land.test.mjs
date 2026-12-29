@@ -277,7 +277,7 @@ test("The outskirts open with the comandancia, one choice at a time", async (t) 
   });
   const { play } = await alive({ DOMINIOS_PRISA: "60000" });
   const build = (what) => play(0, { op: "construir", town: 1, what });
-  assert.equal(rule(290, 3), 1);
+  assert.equal(rule(300, 3), 1);
   assert.equal((await build(OUTER[0])).status, 200);
   // The place counts from the moment the work begins.
   const refused = await build(OUTER[1]);

@@ -96,6 +96,7 @@ import { stores } from "./reservas.js";
 import { isRaid, raid } from "./naciones.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
+import { support } from "./apoyo.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
 import { ambience, say, setMood } from "./sonido.js";
@@ -324,6 +325,28 @@ export function realm({
   // Another person may have entered since: their rooms are not these.
   let speaker = "",
     ground = ""; // the world on screen
+  /** Requests between friends of a group. */
+  const help = support({
+    cap: (t) => cap(t),
+    carts: (t) => room(rule, t, SHOP),
+    fmt,
+    goods: GOODS,
+    hoard: (t) => hoard(t),
+    look: () => {
+      // Several cards may come into sight at once.
+      clearTimeout(timer);
+      timer = setTimeout(poll, 50);
+    },
+    market: (t) => t.levels[SHOP] > 0,
+    now: () => now(),
+    safe,
+    send: (order) => send(order),
+    span,
+    state: () => state,
+    tile,
+    travel: (...a) => travel(...a),
+    wares,
+  });
   const talk = new Talk({
       change(what) {
         if (!state || root.hidden) return;
@@ -341,6 +364,7 @@ export function realm({
       day,
       notice,
       faction: () => me().faction,
+      help,
     });
   plots.innerHTML =
     SITES.map(
@@ -523,9 +547,12 @@ export function realm({
     const wantsMap =
       tab === "mapa" &&
       (moved || Date.now() - countryAt > 25_000 || order.op !== "estado");
-    const from = accounts.place;
+    const from = accounts.place,
+      pedidos =
+        tab === "charla" && help.wanted.length ? [...help.wanted] : undefined;
     const fresh = await accounts.world({
       ...order,
+      pedidos,
       mapa: wantsMap || !countryAt,
       en: tab,
     });
@@ -534,6 +561,7 @@ export function realm({
     const first = !state;
     if (!first) announce(state, fresh);
     state = fresh;
+    help.learn(fresh.tarjetas, pedidos);
     offset = fresh.now - Date.now();
     if (fresh.map) {
       country = { ...fresh.map, now: fresh.now };
@@ -1271,7 +1299,7 @@ export function realm({
       edge = EAST.includes(n) && next === 1 ? afield(t) : null;
     const effect = (l) => {
       if (n === HOME)
-        return `Obras ${4 * Math.max(0, l - 1)} % más rápidas${rule(290, l) > rule(290, l - 1) && l > level ? " y otro lugar en las afueras" : ""}`;
+        return `Obras ${4 * Math.max(0, l - 1)} % más rápidas${rule(300, l) > rule(300, l - 1) && l > level ? " y otro lugar en las afueras" : ""}`;
       if (kind >= 0) return output(t, kind, yields(t, kind, l));
       if (n === STORE)
         return `Guarda ${fmt(rule(4, l))}, esconde ${fmt(rule(5, l))}`;
@@ -1297,7 +1325,7 @@ export function realm({
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
         ${priceTag(t, price)}
         <button class="go" data-do="build" data-price="${price}" ${full ? "disabled" : ""}>${level ? "Ampliar" : "Construir"} <small>${span((rule(2, work, next, t.levels[HOME]) * times(BUILDING, t)) / pace())}</small></button>
-        ${edge ? `<p>Te ${edge.limit - edge.taken === 1 ? "queda un lugar" : `quedan ${edge.limit - edge.taken} lugares`} para abrir en las afueras. Pensá en qué querés volcar el pueblo: en total son ${rule(290, 10)} de ${EAST.length}.</p>` : ""}
+        ${edge ? `<p>Te ${edge.limit - edge.taken === 1 ? "queda un lugar" : `quedan ${edge.limit - edge.taken} lugares`} para abrir en las afueras. Pensá en qué querés volcar el pueblo: en total son ${rule(300, 10)} de ${EAST.length}.</p>` : ""}
         <p class="why" data-why="${price}">${full ? "Ya tenés dos obras en marcha." : short(t, price)}</p>${reason(BUILDING, t)}${depot.bring(t, price)}`;
     }
     const recruits =
@@ -2200,7 +2228,7 @@ export function realm({
         refuerzo: "Tropa a " + m.to,
         fundar: "Colonos a " + m.name,
         comercio: "Carretas a " + m.to,
-        venta: "Mercadería vendida a " + m.to,
+        venta: (m.ayuda ? "Ayuda a " : "Mercadería vendida a ") + m.to,
         vuelta: "Vuelta a " + m.to,
         persecucion: "Persecución",
       }[m.kind];
@@ -2208,7 +2236,7 @@ export function realm({
     });
     for (const m of state.incoming ?? [])
       roads.push(
-        `<div class="line" data-go="${m.x},${m.y}">${tile("carreta")}<span>Mercadería de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}</span>${clockTag(m.arrive)}</div>`,
+        `<div class="line" data-go="${m.x},${m.y}">${tile("carreta")}<span>${m.ayuda ? "Ayuda" : "Mercadería"} de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}</span>${clockTag(m.arrive)}</div>`,
       );
     const { hero } = state;
     const status =
@@ -2940,7 +2968,7 @@ export function realm({
       fundar: `Fundaste ${place}`,
       ocupado: `El lugar para ${place} ya estaba ocupado. Los colonos vuelven.`,
       comercio: `Llegaron recursos a ${place}`,
-      venta: `Llegó a ${place} la mercadería de ${safe(r.user ?? "")}`,
+      venta: `Llegó a ${place} la ${r.ayuda ? "ayuda" : "mercadería"} de ${safe(r.user ?? "")}`,
       oferta: `${safe(r.user ?? "")} le propone un trato a ${place}`,
       vencida: `Nadie tomó tu trato. La mercadería volvió a ${place}.`,
       refuerzo: `Llegaron refuerzos a ${place}`,
@@ -3252,6 +3280,7 @@ export function realm({
       charted();
     }
     if (tab === "partes") paper();
+    if (tab === "charla") page.refresh();
     show();
     badges();
   }
@@ -3384,6 +3413,7 @@ export function realm({
     );
   /** Another world: nothing of the one before is of any use. */
   function forget() {
+    help.forget();
     state = undefined;
     country = { towns: [], cleared: [], dry: [], posts: [], armies: [] };
     countryAt = here = area = 0;

@@ -1,0 +1,278 @@
+import type { SqlStorageValue } from "@cloudflare/workers-types";
+
+// Asking friends for goods. The request belongs to the world and its card to the
+// chat of a group, which carries nothing but the key of the request: whoever
+// cannot read the group never has it. A request tells where its town is because
+// its owner chose to, and nothing else of the map.
+export const SUPPORT = `
+CREATE TABLE IF NOT EXISTS pedido (id TEXT PRIMARY KEY, owner TEXT NOT NULL, town INTEGER NOT NULL, what INTEGER NOT NULL, asked INTEGER NOT NULL, sent INTEGER NOT NULL, gave TEXT NOT NULL, until INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS pedido_owner ON pedido (owner);
+CREATE TABLE IF NOT EXISTS apoyo (owner TEXT NOT NULL, at INTEGER NOT NULL, n INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS apoyo_owner ON apoyo (owner, at);`;
+
+const HOUR = 3_600_000;
+const OPEN = 48 * HOUR;
+const DAY = 24 * HOUR;
+/** What a caudillo may be given in a day, whoever gives it: some hours of what
+ * their own towns make, so that more accounts do not give more. */
+const HOURS = 6;
+const LEAST = 1500;
+/** The chat forgets its messages after this long. */
+const KEPT = 30 * DAY;
+/** Cards that a page may ask for at once. */
+const CARDS = 30;
+
+interface Request {
+  asked: number;
+  gave: [string, number][];
+  id: string;
+  owner: string;
+  sent: number;
+  town: number;
+  until: number;
+  what: number;
+}
+interface Person {
+  id: string;
+  leader: { faction: number };
+  shield: number;
+  user: string;
+}
+interface Place {
+  id: number;
+  name: string;
+  owner: string | null;
+  x: number;
+  y: number;
+}
+interface Host<T extends Place> {
+  haste: () => number;
+  /** What the towns of somebody make in an hour. */
+  makes: (owner: string) => number;
+  names: string[];
+  player: (id: string) => Person | undefined;
+  refuse: (text: string) => never;
+  rows: <R>(query: string, ...values: SqlStorageValue[]) => R[];
+  /** The carts leave, and what they carry leaves the town. */
+  send: (from: T, to: T, what: number, n: number, now: number) => void;
+  space: (town: T) => number[];
+  town: (id: number) => T | undefined;
+  write: (query: string, ...values: SqlStorageValue[]) => void;
+}
+
+const amount = (n: unknown): n is number =>
+  Number.isInteger(n) && (n as number) > 0 && (n as number) <= 1e6;
+
+export class Support<T extends Place> {
+  private readonly host: Host<T>;
+
+  constructor(host: Host<T>) {
+    this.host = host;
+  }
+
+  private read(where: string, ...values: SqlStorageValue[]) {
+    return this.host
+      .rows<Omit<Request, "gave"> & { gave: string }>(
+        `SELECT * FROM pedido WHERE ${where}`,
+        ...values
+      )
+      .map((r): Request => ({ ...r, gave: JSON.parse(r.gave) }));
+  }
+
+  /** The town a request is for, while whoever asked still rules it. */
+  private place({ owner, town }: Request) {
+    const found = this.host.town(town);
+    return found?.owner === owner ? found : undefined;
+  }
+
+  private live(request: Request, now: number) {
+    return (
+      request.until > now &&
+      request.sent < request.asked &&
+      this.place(request) !== undefined
+    );
+  }
+
+  private openOf(owner: string, now: number) {
+    return this.read("owner=? AND until>?", owner, now).filter((r) =>
+      this.live(r, now)
+    );
+  }
+
+  /** How much more somebody may ask for today. What was already asked for
+   * counts, or it could be asked for in every town at once. */
+  private left(owner: string, open: Request[], made: number, now: number) {
+    const most = Math.max(LEAST, Math.floor(made * HOURS));
+    const [{ got }] = this.host.rows<{ got: number }>(
+      "SELECT COALESCE(SUM(n),0) AS got FROM apoyo WHERE owner=? AND at>?",
+      owner,
+      now - DAY / this.host.haste()
+    );
+    const waiting = open.reduce((n, r) => n + r.asked - r.sent, 0);
+    return { left: Math.max(0, most - got - waiting), most };
+  }
+
+  ask(
+    player: Person,
+    town: T,
+    { n, what }: Record<string, unknown>,
+    now: number
+  ) {
+    const { names, refuse, write } = this.host;
+    if (!(amount(n) && Number.isInteger(what) && names[what as number])) {
+      return refuse("Elegí qué pedir y cuánto.");
+    }
+    const open = this.openOf(player.id, now);
+    if (open.some((r) => r.town === town.id)) {
+      refuse(`${town.name} ya tiene un pedido abierto.`);
+    }
+    const room = this.host.space(town)[what as number];
+    if (n > room) {
+      refuse(`En el galpón de ${town.name} entran ${room} más.`);
+    }
+    const { left } = this.left(
+      player.id,
+      open,
+      this.host.makes(player.id),
+      now
+    );
+    if (n > left) {
+      refuse(
+        left
+          ? `Por hoy podés pedir hasta ${left} más.`
+          : "Por hoy ya pediste todo lo que se puede. Probá mañana."
+      );
+    }
+    write("DELETE FROM pedido WHERE until<?", now - KEPT);
+    write("DELETE FROM apoyo WHERE at<?", now - DAY);
+    write(
+      "INSERT INTO pedido (id,owner,town,what,asked,sent,gave,until) VALUES (?,?,?,?,?,0,'[]',?)",
+      crypto.randomUUID(),
+      player.id,
+      town.id,
+      what as number,
+      n,
+      now + Math.round(OPEN / this.host.haste())
+    );
+  }
+
+  give(
+    player: Person,
+    from: T,
+    { n, pedido }: Record<string, unknown>,
+    now: number
+  ) {
+    const { refuse, write } = this.host;
+    if (!amount(n)) {
+      return refuse("Elegí cuánto mandar.");
+    }
+    const [request] =
+      typeof pedido === "string" ? this.read("id=?", pedido) : [];
+    const other = request && this.host.player(request.owner);
+    const to = request && this.place(request);
+    // The same answer for those of another faction, who should not have the key.
+    if (
+      !(other && to && this.live(request, now)) ||
+      other.leader.faction !== player.leader.faction
+    ) {
+      return refuse("Ese pedido ya no está.");
+    }
+    if (other.id === player.id) {
+      refuse("Ese pedido es tuyo. Mandá las carretas desde el mercado.");
+    }
+    if (player.shield > now) {
+      refuse(
+        "Mientras dura tu protección de principiante podés pedir ayuda, pero no mandarla."
+      );
+    }
+    const lacks = request.asked - request.sent;
+    if (n > lacks) {
+      refuse(`Ya falta menos: ${lacks}.`);
+    }
+    this.host.send(from, to, request.what, n, now);
+    const gave = new Map(request.gave);
+    gave.set(player.id, (gave.get(player.id) ?? 0) + n);
+    write(
+      "UPDATE pedido SET sent=sent+?, gave=? WHERE id=?",
+      n,
+      JSON.stringify([...gave]),
+      request.id
+    );
+    write(
+      "INSERT INTO apoyo (owner,at,n) VALUES (?,?,?)",
+      request.owner,
+      now,
+      n
+    );
+  }
+
+  /** What is on its way still gets there. */
+  close(id: string, { pedido }: Record<string, unknown>, now: number) {
+    this.host.write(
+      "UPDATE pedido SET until=? WHERE id=? AND owner=? AND until>?",
+      now,
+      typeof pedido === "string" ? pedido : "",
+      id,
+      now
+    );
+  }
+
+  /** The requests whose keys a page has, for those of the same faction. */
+  cards(player: Person, keys: unknown[], now: number) {
+    const known = keys
+      .slice(0, CARDS)
+      .filter((k): k is string => typeof k === "string");
+    return this.read(
+      "id IN (SELECT value FROM json_each(?))",
+      JSON.stringify(known)
+    ).flatMap((request) => {
+      const other = this.host.player(request.owner);
+      if (other?.leader.faction !== player.leader.faction) {
+        return [];
+      }
+      return [
+        {
+          ...this.show(request, now),
+          mine: other.id === player.id,
+          user: other.user,
+        },
+      ];
+    });
+  }
+
+  private show(request: Request, now: number) {
+    const { asked, gave, id, sent, until, what } = request;
+    const open = this.live(request, now);
+    const place = this.place(request);
+    return {
+      asked,
+      gave: gave.flatMap(([who, n]) => {
+        const user = this.host.player(who)?.user;
+        return user ? [{ n, user }] : [];
+      }),
+      id,
+      open,
+      place: place?.name ?? "",
+      sent,
+      until,
+      what,
+      // Once it is over there is nowhere to go.
+      ...(open && { x: place?.x, y: place?.y }),
+    };
+  }
+
+  /** What somebody asked for, and how much more they may. `made` is what their
+   * towns make in an hour. */
+  view(owner: string, made: number, now: number) {
+    const open = this.openOf(owner, now);
+    return {
+      ...this.left(owner, open, made, now),
+      open: open.map((r) => ({ ...this.show(r, now), town: r.town })),
+    };
+  }
+
+  forget(id: string) {
+    this.host.write("DELETE FROM pedido WHERE owner=?", id);
+    this.host.write("DELETE FROM apoyo WHERE owner=?", id);
+  }
+}

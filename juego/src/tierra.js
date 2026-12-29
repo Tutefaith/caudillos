@@ -57,9 +57,9 @@ export const LYING = [
 export function outskirts(rule, levels, busy = []) {
   const works = (n) => levels[n] > 0 || busy.includes(n),
     taken = EAST.filter(works).length,
-    limit = rule(290, levels[0]);
+    limit = rule(300, levels[0]);
   let next = levels[0] + 1;
-  while (next <= 10 && rule(290, next) <= taken) next++;
+  while (next <= 10 && rule(300, next) <= taken) next++;
   return {
     taken,
     limit,

@@ -3584,31 +3584,120 @@ button.line b {
 #talk .bar h2 {
   font: 700 15px/1.2 var(--texto);
 }
-/* Who is in a group, under its tab. */
+/* Who is in a group, and asking them for help, under its tab. */
 #talk .about {
   flex: none;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 36px;
-  padding: 0 24px;
   border-bottom: 1px solid var(--linea);
-  color: var(--apagado);
-  font-size: 13px;
 }
 #talk .about[hidden] {
   display: none;
 }
+#talk .about button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 40px;
+  padding: 0 24px;
+  color: var(--apagado);
+  font-size: 13px;
+}
+#talk .about button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+#talk .about button + button {
+  flex: none;
+  border-left: 1px solid var(--linea);
+}
 #talk .about b {
   color: #e9c98a;
 }
-#talk .about:hover b {
+#talk .about button:hover b {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-#talk .about:focus-visible {
+#talk .about button:focus-visible {
   outline-offset: -3px;
+}
+/* What somebody asked for, inside the message that shows it. */
+#talk .aid {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 460px;
+  margin: 6px 0 4px 16px;
+  padding: 10px 12px;
+  background: var(--panel);
+  cursor: default;
+}
+#talk .aid.over {
+  opacity: 0.65;
+}
+#talk .aid > div {
+  flex: 1 1 170px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#talk .aid b {
+  margin: 0;
+}
+#talk .aid small {
+  display: block;
+  color: var(--apagado);
+}
+#talk .aid > div > i {
+  display: block;
+  height: 5px;
+  margin: 5px 0;
+  background: linear-gradient(#a98647, #a98647) 0 / calc(var(--va) * 100%) 100%
+    no-repeat var(--hueco);
+}
+#talk .aid button {
+  flex: none;
+  min-height: 40px;
+  padding: 4px 16px;
+  background: var(--alto);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+}
+#talk .aid .yes {
+  background: var(--hueso);
+  color: var(--tinta);
+  font-weight: 700;
+}
+#talk .sheet .plea {
+  display: block;
+}
+#talk .sheet .plea label {
+  padding: 5px 0;
+  cursor: default;
+}
+#talk .plea label span {
+  flex: none;
+  width: 62px;
+  color: var(--apagado);
+}
+#talk .plea :is(select, input) {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  font-size: 16px;
+  background: var(--hueco);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+}
+#talk .plea > button {
+  min-height: 42px;
+}
+#talk .plea .why {
+  margin: 8px 0 12px;
+  color: var(--apagado);
+  font-size: 13px;
 }
 #talk .flag {
   flex: none;
