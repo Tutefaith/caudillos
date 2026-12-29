@@ -68,6 +68,8 @@ const town = (open = {}, more = {}) => {
 };
 const panels = (draft) =>
   shops({
+    ask: (_, what, { label }) => `<button data-do="build">${label}</button>`,
+    held: () => "",
     bring: () => "",
     clerks: () => rule(307),
     glimpse: () => "",

@@ -2267,6 +2267,14 @@ kbd {
 #plots .doing b svg {
   color: inherit;
 }
+/* A work that waits for a crew */
+#plots .waits b {
+  background: #6d6047;
+  color: var(--hueso);
+}
+#plots .waits b svg {
+  color: inherit;
+}
 #plots .empty:not(.doing) {
   background: #171411a0;
   color: #d3c9b5;
@@ -2736,6 +2744,47 @@ kbd {
 }
 .line time {
   color: #e8b45c;
+}
+/* The work that waits: what it will take, and a button big enough for a thumb */
+.line.held {
+  align-items: flex-start;
+}
+.line.held > svg {
+  flex: none;
+  margin-top: 2px;
+  color: #e8b45c;
+}
+.line.held i {
+  font-style: normal;
+}
+.held .quiet {
+  flex: none;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 4px;
+}
+section.held {
+  display: flex;
+  gap: 10px;
+}
+section.held > svg {
+  flex: none;
+  margin-top: 3px;
+  color: #e8b45c;
+}
+section.held > div {
+  flex: 1;
+  min-width: 0;
+}
+#board .go.wait {
+  background: var(--alto);
+  color: var(--hueso);
+}
+#board .go.wait:hover {
+  background: var(--linea);
+}
+#board .go.wait small {
+  color: inherit;
 }
 /* Somebody on the road: which way, what they look like and what for. What can be
  * asked of them stays under their name, before the line of the next one. */

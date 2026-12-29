@@ -60,6 +60,7 @@ export const ORDERS = {
   piezas: "Encargar cañones",
   postura: "Elegir si dirige",
   pozos: "Cavar pozos",
+  quitarobra: "Quitar una obra en espera",
   programar: "Programar un envío",
   retirar: "Retirar una oferta",
   socorrer: "Ayudar a una ciudad",
