@@ -208,6 +208,11 @@ const WORKS = [
   ["Parque de artillería", "parque", "Hace cañones y los mantiene."],
 ];
 WORKS[20] = ["Establo", "establo", "Cría caballos para tus jinetes, y mulas."];
+WORKS[21] = [
+  "Zanja y palo a pique",
+  "zanja",
+  "Rodean el pueblo y frenan al que ataca.",
+];
 /** The works that give each of the goods, in the middle of a sentence. */
 const PLACES = [
   { the: "las chacras", at: "en las chacras", many: true },
@@ -224,6 +229,7 @@ const TALL = [
   3.6, 1.8, 3.4, 2.4, 2.6, 2.1, 1.9, 2.3, 4.6, 2, 2.2, 2, 2.3, 2.6, 2.4,
 ];
 TALL[20] = 1.6;
+TALL[21] = 2.2;
 const nothing = () => ({
   troops: [0, 0, 0],
   goods: DEALT.map(() => 0),
@@ -1174,6 +1180,7 @@ export function realm({
     village.life = new Life({
       id: t.id,
       map: village.map,
+      rule,
       levels: t.levels,
       lots: t.land,
       troops: t.troops.slice(0, 3),

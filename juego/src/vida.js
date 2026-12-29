@@ -13,6 +13,7 @@ import {
   FORGE,
   HOSPITAL,
   FIRST_LAND,
+  MOAT,
   paths,
   PEN,
   pieces,
@@ -24,6 +25,7 @@ import {
   workOf,
 } from "./plano.js";
 import { bridge, land } from "./shore.js";
+import { inTheWay, works } from "./zanja.js";
 
 const WIDE = 78,
   DEEP = 62,
@@ -181,17 +183,20 @@ export class Life {
     this.clock = 0;
     this.agents = [];
     this.busy = busy;
-    const hood = grow(map, id, crowd, this.stage);
+    // The works of a town go through what was in their way.
+    const taken = (p) => levels[MOAT] > 0 && inTheWay(p.x, p.z) < p.r * 0.9;
+    const hood = grow(map, id, crowd, this.stage, taken);
     this.houses = hood.houses;
     this.pieces = [
       ...pieces(map, levels, this.lots, o.chapel, o.shops).filter(
         // Whoever builds clears the ground first.
         (p) =>
-          !busy.includes(p.wild) ||
-          Math.hypot(p.x - SITES[p.wild][0], p.z - SITES[p.wild][1]) > 2.9,
+          (!busy.includes(p.wild) ||
+            Math.hypot(p.x - SITES[p.wild][0], p.z - SITES[p.wild][1]) > 2.9) &&
+          !(p.r <= 1 && taken(p)),
       ),
       ...hood.houses,
-      ...hood.things,
+      ...hood.things.filter((p) => !taken(p)),
     ];
     // A house that was not there a moment ago goes up in front of whoever looks.
     this.reach = hood.houses.length;
@@ -218,6 +223,7 @@ export class Life {
       key: [
         ...[map, this.stage, hood.key, levels[7] > 0, levels[16] > 0],
         levels[STABLE] > 0,
+        levels[MOAT] > 0,
         levels[FORGE] > 0,
         levels[HOSPITAL] > 0,
         ...STALLS.map((n) => levels[n] > 0),
@@ -226,6 +232,16 @@ export class Life {
       path: this.path,
     };
     this.solid = [...solid, ...this.pieces];
+    /** The ditch and the palisade, where streets and houses leave room. */
+    this.fort = o.rule
+      ? works({
+          rule: o.rule,
+          level: levels[MOAT] ?? 0,
+          map,
+          path: this.path,
+          solid: this.solid,
+        })
+      : null;
     this.pave();
     this.settle();
     this.works();
@@ -276,6 +292,19 @@ export class Life {
           if (c >= 0 && Math.hypot(p.x - x, p.z - z) < far) this.cost[c] = 0;
         }
     }
+    // They go around the stakes and the ditch whenever there is another way.
+    if (this.fort)
+      for (let j = 0; j < DEEP; j++)
+        for (let i = 0; i < WIDE; i++) {
+          const [x, z] = [X0 + i + 0.5, Z0 + j + 0.5],
+            c = j * WIDE + i;
+          if (this.cost[c] > 1 && inTheWay(x, z) < 0.2) this.cost[c] = 12;
+        }
+    for (const { x, z } of this.fort?.posts ?? [])
+      for (const side of [-0.5, 0, 0.5]) {
+        const c = this.cell(x + side, z);
+        if (c >= 0 && this.cost[c]) this.cost[c] = 12;
+      }
     // A gap between houses that leads nowhere is no place to go.
     const open = [this.free(...spot(-3.6, 2.5))],
       seen = new Uint8Array(WIDE * DEEP);

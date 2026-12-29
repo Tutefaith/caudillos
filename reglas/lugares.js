@@ -27,6 +27,7 @@ export const PLACES = [
   ...[6, 7, 8, 9, 10, 11, 12, 13].map(lot),
   ...[0, 1, 2, 3].map(shop), // 28 to 31: shops. See reglas/negocios.js.
   work(20), // 32: establo
+  work(21), // 33: ditch and palisade
 ];
 /** Places that a battle hears about. */
 export const FIXED = 10;

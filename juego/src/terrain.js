@@ -22,7 +22,7 @@ export const ground = (map, x, z) =>
   map === 0 && bridge(z) && shore(map, x, z) < 1 ? 0.2 : 0;
 
 // Worn tracks between the starting buildings, mirrored for the rival.
-function pathDistance(x, z) {
+export function pathDistance(x, z) {
   if (z < 0) {
     z = -z;
     x = -x;

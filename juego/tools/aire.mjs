@@ -1,8 +1,11 @@
 // Packs reeds, flowers, birds and smoke (see art/blender/aire.py) in one sheet.
 //   node tools/aire.mjs <renders directory>/aire
+// With a second word it keeps the sheet that there is and adds what is new, as
+// was done with the palisade (art/blender/zanja.py):
+//   node tools/aire.mjs <renders directory>/zanja suma
 import sharp from "sharp";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-const dir = process.argv[2],
+const [, , dir, more] = process.argv,
   W = 1024,
   H = 512,
   PAD = 3;
@@ -14,6 +17,10 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".png"))) {
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
+  // The faintest shade around a piece would show the edge of its square.
+  if (more)
+    for (let i = 3; i < data.length; i += 4)
+      if (data[i] < 28) data[i] = Math.max(0, (data[i] - 14) * 2);
   let [l, t, r, b] = [info.width, info.height, -1, -1];
   for (let y = 0; y < info.height; y++)
     for (let x = 0; x < info.width; x++)
@@ -28,10 +35,17 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".png"))) {
   Object.assign(list.at(-1), { w: r - l + 1, h: b - t + 1 });
 }
 list.sort((a, b) => b.h - a.h || (a.name < b.name ? -1 : 1));
-const sheet = Buffer.alloc(W * H * 4),
-  aire = {};
+const kept = more
+    ? JSON.parse(readFileSync("art/aire.json")).aire
+    : /** @type {Record<string, number[]>} */ ({}),
+  sheet = more
+    ? await sharp("art/aire.webp").ensureAlpha().raw().toBuffer()
+    : Buffer.alloc(W * H * 4),
+  aire = Object.fromEntries(
+    Object.entries(kept).filter(([name]) => !list.some((s) => s.name === name)),
+  );
 let x = PAD,
-  y = PAD,
+  y = Math.max(0, ...Object.values(aire).map((s) => s[2] + s[4])) + PAD,
   row = 0;
 for (const s of list) {
   if (x + s.w + PAD > W) {
@@ -49,7 +63,7 @@ for (const s of list) {
   row = Math.max(row, s.h);
 }
 await sharp(sheet, { raw: { width: W, height: H, channels: 4 } })
-  .webp({ quality: 82, alphaQuality: 85, effort: 6 })
+  .webp({ quality: more ? 88 : 82, alphaQuality: more ? 92 : 85, effort: 6 })
   .toFile("art/aire.webp");
 writeFileSync("art/aire.json", JSON.stringify({ size: [W, H], ppu: 60, aire }));
 console.log(list.length, "sprites, down to", y + row);

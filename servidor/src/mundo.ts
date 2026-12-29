@@ -103,6 +103,7 @@ import { stumble } from "./metricas";
 import { dismount, everyoneRides, lesson, riding, saddle } from "./montados";
 import {
   type Kit,
+  MOAT,
   type Outcome,
   reckon,
   rule,
@@ -306,6 +307,7 @@ const WORK_NAMES = [
   "Parque de artillería",
 ];
 WORK_NAMES[BARN] = "Establo";
+WORK_NAMES[21] = "Zanja y palo a pique";
 const GOOD_NAMES = ["alimento", "madera", "oro", "piedra", "cueros"];
 
 type Goods = [number, number, number, number, number];
@@ -7647,6 +7649,7 @@ export class Mundo {
           guns: [battle.troops[GUNS], battle.trip.guns ?? 0],
           kits: [battle.trip.kit, battle.trip.foekit],
           militia: battle.trip.militia ?? 0,
+          moat: town?.levels[MOAT] ?? 0,
           riding: riding(battle.troops, battle.trip.mounts),
         }
       ),

@@ -21,6 +21,7 @@ export const WORKS = [
   "Parque de artillería",
 ];
 WORKS[20] = "Establo";
+WORKS[21] = "Zanja y palo a pique";
 // The shops, by their trade, as servidor/src/censo.ts numbers them.
 for (const [n, trade] of TRADES.entries()) if (trade) WORKS[40 + n] = trade;
 export const ORDERS = {
