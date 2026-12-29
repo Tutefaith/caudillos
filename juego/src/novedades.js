@@ -8,6 +8,19 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-34",
+    title: "Emboscadas en el monte",
+    items: [
+      {
+        title: "Escondé a tu tropa entre los árboles",
+        text: "En el norte, el Chaco y el Litoral ahora se pelea con monte: son las manchas de árboles oscuras, que también están en el minimapa. A quien entra lo ven recién a 5 pasos, y él tampoco ve más lejos. Si tira o pega, se delata. Los de a caballo y los cañones se atascan ahí, así que lo rodean salvo que los mandes. En la pampa no hay. Las batallas que ya empezaron siguen igual. La idea salió del Discord.",
+        video: AT + "2026-12-29-34-monte.mp4",
+        poster: AT + "2026-12-29-34-monte.jpg",
+        alt: "Una fila de fusileros rojos entra en un monte oscuro y se queda quieta. Una columna de lanceros amarillos pasa por al lado sin verlos, y los fusileros le tiran desde los árboles.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-33",
     title: "La tropa de todos tus pueblos",
     items: [

@@ -305,7 +305,18 @@ El campo también tiene lomas. En la pantalla y en el minimapa, las rayas y el c
 
 El cuerpo a cuerpo no cambia, y las lomas no tapan la vista. Cada loma tiene su gemela del otro lado del campo, a la misma distancia del otro bando, y el agua, los puentes y los campamentos son llanos. La altura depende del mapa, y el mapa, del lugar del país donde se pelea: hasta 1,5 en la Llanura del Litoral, cerca de 2 en el Paso del Salado y en las Lagunas del Sur, y 3 en las Sierras de Córdoba.
 
-Las prácticas guardadas y las batallas empezadas antes de la niebla y las lomas siguen sin ellas.
+Donde la tierra lo tiene, el campo también tiene monte: en el norte, el Chaco y el Litoral, y nunca en la pampa. Son las manchas de árboles tupidos y oscuros, que también están en el minimapa. Los árboles sueltos son adorno:
+
+| Entre los árboles  | Cuánto                                                                   |
+| ------------------ | ------------------------------------------------------------------------ |
+| Ver y ser visto    | Hasta 5. Quien tira o pega se delata                                     |
+| Marcha a pie       | 28 % más lenta                                                           |
+| Marcha a caballo   | 58 % más lenta, y los jinetes pegan 20 % menos: no hay lugar para cargar |
+| Marcha con cañones | 70 % más lenta                                                           |
+
+Los jinetes y los cañones lo rodean solos y no se meten salvo que los mandes. La máquina puede dejar fusileros emboscados. Cada monte tiene su gemelo del otro lado del campo. En los duelos y en la práctica hay solo en la Llanura del Litoral. Los números, las fuentes y las mediciones están en [docs/monte.md](docs/monte.md).
+
+Las prácticas guardadas y las batallas empezadas antes de la niebla, las lomas y el monte siguen sin ellos.
 
 En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Gráficos** elige entre completos, a 60 cuadros por segundo; livianos, a 30 y con menos detalle; y mínimos, a 10 en el pueblo y 20 en batalla, sin humo ni pájaros. Tras 20 segundos sin tocar nada, el pueblo baja a 10 cuadros y vuelve apenas movés el mouse o tocás la pantalla. Si el equipo no alcanza, el juego baja la nitidez y, en último caso, pasa solo a los livianos. Lo que elijas a mano se respeta. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**, y **Volumen** regula todo junto. Todas las preferencias quedan guardadas en este navegador.
 
@@ -346,7 +357,7 @@ Los referentes, las especialidades y las ventajas se usan para diferenciar estil
 
 **Paso del Salado** tiene dos puentes. **Llanura del Litoral** deja espacio para rodear al rival. **Sierras de Córdoba** concentra el combate en dos desfiladeros. **Lagunas del Sur** ofrece oro en un corredor central.
 
-La práctica tiene partidas 1 contra 1 frente a la IA o contra otra persona. Hay cuatro tipos de unidad, cinco tipos de edificio y un máximo de 60 habitantes por bando. El mapa es visible desde el comienzo. La física modela aceleración, separación de unidades e impactos de proyectiles. Los escombros son visuales. Los montes explotables llevan troncos apilados y los árboles sueltos son decorativos.
+La práctica tiene partidas 1 contra 1 frente a la IA o contra otra persona. Hay cuatro tipos de unidad, cinco tipos de edificio y un máximo de 60 habitantes por bando. El mapa es visible desde el comienzo. La física modela aceleración, separación de unidades e impactos de proyectiles. Los escombros son visuales. Los montes de donde se saca madera llevan troncos apilados y los árboles sueltos son decorativos.
 
 ## Jugar contra otra persona
 
@@ -486,6 +497,7 @@ bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
   - [reglas/batalla.blood](reglas/batalla.blood): despliegue de los ejércitos y la IA que manda a la tropa del ausente.
   - [reglas/niebla.blood](reglas/niebla.blood): qué ve cada bando en una batalla y cómo busca la IA a quien no ve.
   - [reglas/lomas.blood](reglas/lomas.blood): dónde están las lomas de cada campo y qué cambia con la altura.
+  - [reglas/monte.blood](reglas/monte.blood): dónde hay monte, a quién esconde, cuánto frena a cada uno y dónde espera emboscada la defensa.
 - El mundo vive en un Durable Object, [mundo.ts](servidor/src/mundo.ts), que sólo se despierta cuando pasa algo. Cada batalla dirigida corre en [otro](servidor/src/batalla.ts), que ejecuta el mismo motor y decide el resultado.
 - El servidor solo manda lo que cada uno sabe: [niebla.ts](servidor/src/niebla.ts) guarda los recuerdos con fecha, [camino.ts](servidor/src/camino.ts) las rutas y [peaje.ts](servidor/src/peaje.ts) lo que pide cada puesto.
 - [poblacion.ts](servidor/src/poblacion.ts) les pone nombre a los números de la población para el servidor. [juego/src/poblacion.js](juego/src/poblacion.js) hace las mismas cuentas en el navegador, para avisar qué va a pasar antes de reclutar o conchabar, y dibuja esos paneles. Desde qué edad se puede llamar a alguien a la guerra lo dice solo [mundos.ts](servidor/src/mundos.ts).
@@ -502,6 +514,7 @@ bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
 - En un duelo, los dos navegadores ejecutan el mismo motor con las mismas órdenes en los mismos turnos de 100 ms. [juego/src/duel.js](juego/src/duel.js) recibe los turnos. La sala es un Durable Object de Cloudflare que [ordena, guarda y reenvía las órdenes](servidor/src/sala.ts), y cada cinco segundos compara las huellas de ambos motores.
 - La niebla de una batalla es de pantalla. Los dos navegadores tienen la batalla entera, porque ejecutan el mismo motor, así que un cliente modificado podría mostrarla. Las reglas, en cambio, no se saltean: una orden sobre alguien que tu bando no ve se rechaza en los dos lados. [juego/src/bruma.js](juego/src/bruma.js) la calcula cinco veces por segundo y la dibuja.
 - La altura del campo la dice el motor. [juego/src/lomas.js](juego/src/lomas.js) la copia una vez en una textura, y con ella se levantan el suelo, la tropa, los edificios y los disparos.
+- Dónde hay monte también lo dice el motor. [juego/src/monte.js](juego/src/monte.js) planta los árboles, aclara los que taparían a alguien que ves y los pone en el minimapa. A quien no ves, los árboles no lo delatan.
 - La interfaz es JavaScript. [juego/src/game.js](juego/src/game.js) guarda los nombres y conecta la memoria del motor. [juego/src/main.js](juego/src/main.js) maneja los paneles, el guardado y las órdenes. [juego/src/shore.js](juego/src/shore.js) repite la forma de la orilla solo para dibujar los mapas antes de cargar el motor, y una prueba comprueba que coincida.
 - [juego/src/grupos.js](juego/src/grupos.js) guarda los grupos, que no salen del navegador. Las posturas están en `quarry`, en game.blood; las formaciones, con todos sus números, en [reglas/formaciones.blood](reglas/formaciones.blood), y qué órdenes puede mandar un navegador, en [servidor/src/motor.ts](servidor/src/motor.ts).
 - [juego/src/orders.js](juego/src/orders.js) presenta las colas y los destinos. [juego/src/icons.js](juego/src/icons.js) tiñe retratos e íconos con el color de cada facción.

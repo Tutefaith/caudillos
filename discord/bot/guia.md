@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-33.
+Novedades incluidas hasta: 2026-12-29-34.
 
 # Qué es Caudillos
 
@@ -125,6 +125,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
 - Formaciones: Línea para un poco de todo; Abierta contra fusiles y torres, pero sufre a los jinetes; Cerrada, solo para los de a pie, contra jinetes, pero marcha lento y sufre a los fusiles. Formarse lleva 4 segundos.
 - Hay niebla: ves lo que ven los tuyos. Desde las lomas se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
+- Monte: las manchas de árboles oscuras, donde la tierra las tiene (norte, Chaco y Litoral; en la pampa, no). Adentro se ve y te ven recién a 5 pasos; quien tira o pega se delata. A pie se marcha 28 % más lento, a caballo 58 % y con cañones 70 %, y los jinetes pegan 20 % menos. Jinetes y cañones lo rodean solos. En duelos y práctica hay solo en la Llanura del Litoral.
 - También se puede jugar uno contra uno con un amigo, con un código de sala: menú, Practicar una batalla, Jugar contra otra persona. El juego sigue la pelea y decide quién ganó. No cambia nada en el mundo.
 
 # Más pueblos
@@ -186,7 +187,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Esconder tropa en los bosques. Yerba, ponchos o pólvora de cada región. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora de cada región. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
 
 # El Discord
 
