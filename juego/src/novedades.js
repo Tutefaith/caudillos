@@ -15,7 +15,7 @@ export const UPDATES = [
         text: "Casi todas las obras pedían más madera que otra cosa, y sin madera no podías hacer nada. Ahora está repartido: la vaquería no lleva madera, y la chacra y el cuartel llevan menos. A cambio, piden más oro y piedra. Ninguna obra cuesta más que antes en total, y lo que ya tenés no cambia. Si te sobran aserraderos, cambiá la madera en el mercado. La idea salió del Discord.",
         video: AT + "2026-12-29-11-madera.mp4",
         poster: AT + "2026-12-29-11-madera.jpg",
-        alt: "En el campo se abren la vaquería, que se construye sin madera, y la chacra, con su precio más parejo. La vaquería queda en obra.",
+        alt: "En el campo se abre una vaquería: pide alimento, oro y piedra, nada de madera. Al construirla queda en obra.",
       },
     ],
   },
