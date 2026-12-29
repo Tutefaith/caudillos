@@ -252,7 +252,7 @@ export function outposts(on) {
   function doing(m) {
     const resting = m.depart > on.now(),
       // Whoever was called back has his own town as the end of the way.
-      called = m.x === m.fx && m.y === m.fy,
+      called = m.x === m.fx && m.y === m.fy && !m.orden,
       back = called || on.now() > (m.depart + m.arrive) / 2,
       many = m.jinetes > 1,
       { what, how } = m.mira
@@ -287,7 +287,7 @@ export function outposts(on) {
         ? `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Cortar el correo: ${title}">Cortar el correo</button></div>`
         : back
           ? ""
-          : `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Que vuelva: ${title}">Que vuelva</button></div>`
+          : `<div class="orders"><button class="quiet" data-whistle="${m.id}" aria-label="Que vuelva: ${title}">Que vuelva</button></div>${m.orden ? '<p class="why">Si lo hacés volver, la orden se cancela.</p>' : ""}`
     }</div>`;
   }
 
@@ -616,7 +616,12 @@ export function outposts(on) {
             : "Salió el chasqui.",
       ];
     if (whistle)
-      return [{ op: "volver", march: Number(whistle) }, "Le avisamos."];
+      return [
+        { op: "volver", march: Number(whistle) },
+        on.state.marches.some((m) => m.orden && m.id === Number(whistle))
+          ? "El chasqui vuelve y la orden queda cancelada."
+          : "Le avisamos.",
+      ];
     if (pack === "ask" || pack === "0") {
       draft.pack = pack === "ask";
       return null;

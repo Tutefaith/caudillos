@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-59.
+Novedades incluidas hasta: 2026-12-29-60.
 
 # Qué es Caudillos
 
@@ -118,7 +118,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Respeto del caudillo: sube por pelear parejo, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja, por ejemplo, si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: desde 25, bandoleros vencidos y desde 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él.
 - Bandoleros: campamentos en el mapa, de nivel 1 a 5, buenos para empezar. No acampan en postas. Nivel 1: 3 lanceros, botín de hasta 110 de cada cosa. Nivel 2: 5 lanceros y 3 fusileros, 190. Nivel 3: 9, 6 y 2 jinetes, 340. Nivel 4: 14, 11 y 6, 590. Nivel 5: 22, 18 y 12, 1030. Vuelven entre 8 y 16 horas después.
 
-Cómo dirigir una batalla (está en el menú, Cómo jugar; hay práctica en Practicar una batalla):
+Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla):
 
 - Guardá grupos, mandá cada tropa contra la que le gana y usá el terreno.
 - Con Avanzar la tropa marcha peleando con lo que encuentre.
@@ -156,7 +156,7 @@ Cómo dirigir una batalla (está en el menú, Cómo jugar; hay práctica en Prac
 - El mangrullo de campaña es otro: se levanta en el mapa y ve 14 casilleros. Pide comandancia 2, un mercado (van carretas), 250 de madera, comida para un día o más (hasta 900) y de 2 a 12 soldados, hasta a 45 casilleros. Podés tener uno cada 2 niveles de comandancia. Sin comida, vuelven.
 - Lugares ricos (aro violeta si están libres): vetas de plata y piedra, montes, hacienda y campos en el mapa. Mandás gente de 18 a 49 años (4 a 10, 20 o 32 según el tamaño) y de 2 a 30 soldados, y cada 8 horas sale sola una carreta a tu pueblo. Uno por caudillo. Las vetas se acaban y aparece otra en otro lado; el resto se renueva. La sierra tiene más minerales. Otro lo puede atacar: si gana, se lleva lo listo y tiene 12 horas de prioridad; los que trabajan vuelven sanos.
 - Puesto de avanzada: sobre un camino, con comandancia 4, de 8 a 45 soldados, 500 de madera, 100 de oro y 350 de piedra, más la comida. Uno cada 4 niveles de comandancia. Puede dejar pasar, cobrar peaje a 2 leguas o menos, o cerrar el paso. No pagan los chasquis, quien vuelve a su casa, las carretas vacías, los malones y bandoleros, los recién llegados, quien ya pagó dos en el viaje ni quien lo rodea. Muestra los últimos 10 que pasaron y qué dejaron o por qué no, sin decir cuántos eran.
-- Chasquis: se entrenan en la posta (60 de alimento, 30 de cueros, 2 minutos). Entra uno más que su nivel. Miran un lugar, hacen correo cada 6 horas y desvían ejércitos. Lo que ven queda en el mapa y, si hay algo nuevo, lo cuentan en un parte. Uno sale solo (sin parte) si tu tropa vio algo nuevo; las carretas cuentan al llegar. En la posta ves los libres, qué hace cada uno y cuánto falta; tocalo para verlo.
+- Chasquis: se entrenan en la posta (60 de alimento, 30 de cueros, 2 minutos). Entra uno más que su nivel. Miran un lugar, hacen correo cada 6 horas y desvían ejércitos (si lo hacés volver antes, la orden se cancela). Lo que ven queda en el mapa y, si hay algo nuevo, lo cuentan en un parte. Uno sale solo (sin parte) si tu tropa vio algo nuevo; las carretas cuentan al llegar. En la posta ves los libres, qué hace cada uno y cuánto falta; tocalo para verlo.
 - Espiar un pueblo ajeno: tocalo en el mapa y mandá de 1 a 3 chasquis. Traen los edificios (sin nivel) y más o menos cuántos soldados, nunca recursos. Si van más, cuentan mejor y se notan más. Los descubren del 10 al 90 % de las veces (se ve antes): sube con el mangrullo y la guardia. Si pasa, el dueño sabe quién fue y no averiguás nada. No se espía a los tuyos ni a quien tiene protección. Al mismo caudillo, una vez cada 6 horas.
 - Visitar a un aliado: un chasqui trae sus edificios con el nivel, y el dueño se entera. En la posta elegís quién te visita: tu facción y la Coalición, y hasta 20 más. Queda en un parte y no se actualiza solo.
 - Por camino se viaja más rápido.
@@ -194,7 +194,7 @@ Cómo dirigir una batalla (está en el menú, Cómo jugar; hay práctica en Prac
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Pueden votarlo o proponerlo en #ideas. No digas que va a salir.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Pueden proponerlo en #ideas. No digas que va a salir.
 
 # El Discord
 
