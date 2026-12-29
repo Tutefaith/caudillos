@@ -41,7 +41,7 @@ export function inviteSheet({ best, code, guests }, { icons, shield }) {
     <p class="how">Quien entre va a ver tu nombre, tu facción y tu provincia. Si funda al lado, va a saber dónde estás: compartilo con gente de confianza. <button id="invite-renew">Cambiar mi link</button></p>
     <h2>Quiénes vinieron</h2>
     ${came ? `<ul>${came}</ul>` : "<p>Todavía no entró nadie con tu link.</p>"}
-    <p class="how">Un amigo cuenta cuando sigue jugando a la semana y ya tiene su segundo pueblo. Se revisa una vez por día.</p>
+    <p class="how">Un amigo cuenta cuando sigue jugando a la semana y su comandancia llegó al nivel 5. Se revisa una vez por día.</p>
     <h2>Los que más trajeron</h2>
     ${title ? `<p>Sos <b>${title}</b>.</p>` : ""}
     ${ranks ? `<ol>${ranks}</ol>` : "<p>Todavía no hay nadie en la lista. El primero que traiga a alguien la estrena.</p>"}

@@ -344,20 +344,21 @@ async function mercy(t) {
     tell([], 70),
     tell([chapel(1, 0)], rule(146, 1) - 5),
   ]);
-  const count = (state) => {
-    const { foe, foeLeft, nursed = 0 } = last(state, "batalla");
-    const back = foe.map((n, k) => Math.round((n - foeLeft[k]) * rule(150, 1)));
-    // Some of them kept watch and did not fight.
-    const watch = 120 - sum(foe);
-    return { back: sum(back), left: watch + sum(foeLeft), nursed };
+  // With a chapel more of the fallen are saved. They lie in bed meanwhile.
+  const check = (state, open) => {
+    const { foe, foeLeft, hurt } = last(state, "batalla");
+    const fell = sum(foe) - sum(foeLeft);
+    const saved = rule(269, fell, 0, open, 0);
+    assert.ok(saved > 0, "Nobody was saved");
+    assert.equal(hurt.n, saved);
+    const [{ beds, troops }] = state.towns;
+    assert.equal(sum(troops), 120 - fell);
+    assert.equal(sum(beds.map((b) => b.n)), saved);
+    return saved / fell;
   };
-  const saved = count(helped);
-  assert.ok(saved.back > 0, "Nobody fell");
-  assert.equal(saved.nursed, saved.back);
-  assert.equal(sum(helped.towns[0].troops), saved.left + saved.nursed);
+  const best = check(helped, 1);
   for (const state of [alone, shut]) {
-    assert.equal(count(state).nursed, 0);
-    assert.equal(sum(state.towns[0].troops), count(state).left);
+    assert.ok(check(state, 0) < best);
   }
 
   // Raids are known about some hours before.

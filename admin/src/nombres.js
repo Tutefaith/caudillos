@@ -17,6 +17,7 @@ export const WORKS = [
   "Vaquería",
   "Posta",
   "Herrería",
+  "Hospital",
 ];
 WORKS[20] = "Establo";
 // The shops, by their trade, as servidor/src/censo.ts numbers them.
@@ -43,6 +44,7 @@ export const ORDERS = {
   lanzas: "Encargar lanzas en la herrería",
   licenciar: "Licenciar tropa",
   marchar: "Marchar",
+  mejorar: "Mejorar armas, ropa o herramientas",
   milicia: "Decidir si los vecinos salen a defender",
   negocio: "Abrir, cerrar o dejar un negocio",
   nombrar: "Poner nombre",

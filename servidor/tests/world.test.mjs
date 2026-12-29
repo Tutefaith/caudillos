@@ -435,6 +435,13 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.deepEqual(state.towns.find((x) => x.id === t1).troops, here.troops);
 
   // If they lost their city meanwhile, they walk to the town that is left.
+  // Only a few go, because the city has two mules and it is a long way.
+  const [many, ...others] = state.towns.find((x) => x.id === city.id).troops;
+  state = await ana.ask({
+    op: "licenciar",
+    town: city.id,
+    troops: [many - 3, ...others.slice(0, 2)],
+  });
   const { troops } = state.towns.find((x) => x.id === city.id);
   const farther = camp(city, 1, 150);
   state = await ana.ask({

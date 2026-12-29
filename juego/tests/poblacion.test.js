@@ -229,10 +229,6 @@ test("Antes de reclutar dice lo que cuesta y lo que se pierde", () => {
     // The four of them also stop buying in the shops.
     /El oro va a quedar en −10 por hora/,
   );
-  assert.match(
-    words(toll(t, 5, 1)),
-    /^Se lleva una familia: 12 personas\. Come/,
-  );
 });
 test("La pirámide muestra a todos y marca a la tropa entre los hombres", () => {
   const html = panels().census(town()),

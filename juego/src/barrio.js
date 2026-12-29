@@ -120,6 +120,7 @@ const TAKEN = [
   [-6.4, -15.9, 2.1], // the establo
   [-9.2, -16.7, 1.2],
   [1.9, 16.3, 2], // the smithy
+  [-2, 15.2, 2], // the hospital
   ...STALLS.map((n) => [...plot(...SITES[n]), 1.6]), // the shops
 ];
 /** Whether a street may go through here. */

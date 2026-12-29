@@ -196,14 +196,14 @@ test("With no room near, guests are told before founding", async (t) => {
   await found(n, { province: 1 });
 });
 
-test("It counts with a second town and a week of playing", async (t) => {
-  const town = (id, owner, x) => [
+test("It counts with a comandancia of level 5 and a week of playing", async (t) => {
+  const town = (id, owner, x, home = 1) => [
     "town",
     {
       at: Date.now(),
       city: 0,
       id,
-      levels: new Array(10).fill(1),
+      levels: [home, ...new Array(9).fill(1)],
       name: `Posta ${id}`,
       owner: `persona-${owner}`,
       res: [500, 500, 500, 500],
@@ -215,13 +215,13 @@ test("It counts with a second town and a week of playing", async (t) => {
   ];
   const { alive } = await past(t, {
     factions: [3, 3, 3, 3],
-    // The first guest has two towns, the second one, and the third two.
+    // A single town is enough for the first guest. The second has two, but
+    // neither got that far.
     rows: [
-      town(1, 1, 80),
-      town(2, 1, 84),
+      town(1, 1, 80, 5),
+      town(2, 2, 84, 4),
       town(3, 2, 88),
-      town(4, 3, 92),
-      town(5, 3, 96),
+      town(4, 3, 92, 5),
     ],
     world: "virreinato-2",
   });

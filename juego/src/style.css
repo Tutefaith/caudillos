@@ -2725,6 +2725,32 @@ kbd {
 .alarm.event.dry {
   background: #54401c;
 }
+/* A place that is taking root */
+.alarm.event.roots {
+  background: #2f3a26;
+}
+.alarm.event.roots.empty {
+  background: #54301c;
+}
+.expedition .step span {
+  flex: 1;
+  max-width: none;
+}
+.expedition .step b {
+  white-space: nowrap;
+}
+.roots .growth {
+  display: block;
+  height: 8px;
+  margin: 6px 0;
+  background: #ffffff24;
+}
+.roots .growth > i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: #a9c26a;
+}
 .alarm > .tile {
   width: 34px;
   height: 34px;
@@ -3684,6 +3710,10 @@ button.line b {
   padding: 0 24px;
   color: var(--apagado);
   font-size: 13px;
+  white-space: nowrap;
+}
+#talk .about i {
+  font-style: normal;
 }
 #talk .about button:first-child {
   flex: 1;
@@ -4715,7 +4745,7 @@ button.line b {
   #talk-names {
     margin: 0 16px;
   }
-  #talk :is(.lines, .sheet, form, .state, .closed, .about) {
+  #talk :is(.lines, .sheet, form, .state, .closed, .about button) {
     padding-left: 16px;
     padding-right: 16px;
   }
@@ -5304,6 +5334,42 @@ details.pass summary {
   cursor: pointer;
 }
 
+/* What the smithy improves */
+.crafts h4 {
+  margin: 14px 0 4px;
+  color: var(--apagado);
+  font-size: 13px;
+  font-weight: 500;
+}
+.craft {
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  text-align: left;
+}
+.craft span {
+  max-width: none;
+  color: var(--hueso);
+}
+.craft small {
+  display: block;
+  color: var(--apagado);
+}
+.craft b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.craft b small {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.upgrade {
+  padding: 0 0 12px;
+}
+.upgrade p {
+  margin-top: 0;
+}
+
 /* What happens to a historic city */
 .turmoil {
   margin: 4px 0 16px;
@@ -5561,6 +5627,94 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   }
 }
 
+/* What an expedition takes to eat */
+#news .party + p {
+  margin-top: 10px;
+}
+.rations {
+  margin: 12px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--linea);
+}
+.rations h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 0;
+}
+.rations h3 .quiet {
+  margin: 0;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 400;
+}
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+.need {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.need .tile {
+  width: 34px;
+}
+.need small,
+.rations .check small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--apagado);
+}
+.need.lack b,
+.need.lack small {
+  color: #ef8a72;
+}
+.rations .check {
+  align-items: flex-start;
+}
+.rations .check input {
+  flex-shrink: 0;
+}
+.rations .check small {
+  margin-top: 2px;
+}
+.steps {
+  margin: 0 0 12px;
+  padding: 10px 12px 4px;
+  background: var(--alto);
+  border-left: 3px solid var(--divisa);
+}
+.steps ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.steps li .tile {
+  flex-shrink: 0;
+  width: 44px;
+}
+.steps li b {
+  display: block;
+}
+.steps .quiet {
+  margin: 4px 0 0;
+  padding: 9px 0;
+}
+
 /* The herd of an establo */
 .herd {
   display: grid;
@@ -5660,4 +5814,9 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
 }
 .mounts.lack span {
   color: #ef8a72;
+}
+@media (max-width: 420px) {
+  #talk .about i {
+    display: none;
+  }
 }

@@ -222,7 +222,7 @@ test("Other towns get what the place gives, and work it", async (t) => {
   state = await wait((s) => !s.towns[0].jobs.length);
   assert.equal(state.towns[0].rates[4], yields(4, 1, 1));
   assert.equal(
-    (await play(0, { op: "construir", town: 1, what: 18 })).status,
+    (await play(0, { op: "construir", town: 1, what: 99 })).status,
     409
   );
 });

@@ -46,6 +46,7 @@ const NAMES = [
   "mula",
   "yegua",
   "establo",
+  "hospital",
   "pulperia2",
   "fonda",
   "tahona2",

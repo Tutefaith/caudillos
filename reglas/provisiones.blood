@@ -1,0 +1,58 @@
+/// What an expedition takes to eat, and how many mules carry it. It is paid for
+/// when it leaves, there and back, and whatever is left goes back into a store.
+/// The server and the browser read it from here.
+namespace dominios
+
+/// Part that goes besides, for whoever has to go around something.
+const RESERVE: f64 = 0.1
+/// Hours there and back that soldiers can do with what they have on them.
+const OUTING: f64 = 2.0
+/// Food that a mule carries, on top of what she eats.
+const PACK: f64 = 60.0
+/// Of the beaten who fell, how many are alive and give themselves up.
+const QUARTER: f64 = 0.2
+/// People that can be fed on the way back for each soldier who left, if whoever
+/// sends them wants to bring some.
+const ROOMY: f64 = 0.25
+
+/// Food for some who eat `each` an hour between all of them.
+fn victuals(each: f64, hours: f64) -> f64 { std.f64.ceil(each*hours*(1.0+RESERVE)-DUST) }
+/// Mules for a load, besides what they have on them.
+fn mules(food: f64, each: f64, hours: f64) -> f64 {
+    if hours <= OUTING+DUST { return 0.0 }
+    std.f64.ceil(std.num.max(0.0,food-each*OUTING)/PACK)
+}
+
+fn supplies(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 290 { return victuals(a,b) }
+    if op == 291 { return mules(a,b,c) }
+    if op == 292 { return OUTING }
+    if op == 293 { return std.f64.floor(a*QUARTER+0.5) }
+    if op == 294 { return std.f64.ceil(a*ROOMY) }
+    if op == 295 { return PACK }
+    0.0
+}
+
+test "Whoever leaves with food for the way there and back has enough to return" {
+    // Fifty lancers, five hours.
+    let each = 50.0*ration(2.0)
+    let food = victuals(each,5.0)
+    assert food == 550.0
+    assert mules(food,each,5.0) == 6.0
+    assert food-each*2.5 >= each*2.5
+    // Close by they need nothing, and nobody needs a mule for nobody.
+    assert mules(victuals(each,2.0),each,2.0) == 0.0
+    assert victuals(0.0,9.0) == 0.0 && mules(0.0,0.0,9.0) == 0.0
+    // Farther is never cheaper.
+    let last: f64 = 0.0
+    for n in 1..40u64 {
+        let hours = n.to_f64()/2.0
+        let many = mules(victuals(each,hours),each,hours)
+        assert many >= last
+        last = many
+    }
+}
+test "Some of the beaten come along, and not an army of them" {
+    assert supplies(293,0.0,0.0,0.0) == 0.0 && supplies(293,3.0,0.0,0.0) == 1.0 && supplies(293,110.0,0.0,0.0) == 22.0
+    assert supplies(294,1.0,0.0,0.0) == 1.0 && supplies(294,90.0,0.0,0.0) == 23.0
+}

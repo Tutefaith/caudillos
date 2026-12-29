@@ -1,0 +1,61 @@
+/// The wounded. A part of those who fall is not dead: they go back to their
+/// town, lie there for a while and then return to what they were doing. This is
+/// the only account of who is saved, whoever helps: the hospital of the town,
+/// its chapel and the neighbours' own houses all go through `saved`, and
+/// together they never save more than half. Reasons and sources: docs/salud.md.
+namespace dominios
+
+/// Part of the fallen that is saved without anybody's help, what each level of
+/// the hospital adds, and the most there can be.
+const LUCKY: f64 = 0.15
+const NURSED: f64 = 0.02
+const MOST_SAVED: f64 = 0.5
+/// Of those who lose far from home only half as many are brought back.
+const LEFT_BEHIND: f64 = 0.5
+/// Hours in bed, and the part of them that each level of the hospital spares.
+const BEDRID: f64 = 24.0
+const SPARED: f64 = 0.05
+
+fn hospital(level: f64) -> f64 { std.num.max(0.0,std.num.min(TOP,level)) }
+/// The part of the fallen that is saved: with a hospital of some level, a chapel
+/// or not, and `where` they fell: 0 defending their town, 1 far away and they
+/// won, 2 far away and they lost, 3 neighbours at their own door.
+fn saved(level: f64, chapel: f64, where: f64) -> f64 {
+    if where == 3.0 { return MOST_SAVED }
+    let v = LUCKY+NURSED*hospital(level)
+    if where == 0.0 && chapel > 0.0 { v += HELP[1] }
+    if where == 2.0 { v *= LEFT_BEHIND }
+    std.num.min(MOST_SAVED,v)
+}
+
+/// 266: part of the fallen that is saved; 267: seconds until they are well; 268:
+/// the most that can be saved; 269: of n fallen, how many are saved, rounded
+/// down, so that somebody always dies.
+fn health(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
+    if op == 266 { return saved(a,b,c) }
+    if op == 267 { return std.f64.floor(3600.0*BEDRID*(1.0-SPARED*hospital(a))) }
+    if op == 268 { return MOST_SAVED }
+    if op == 269 { return std.f64.floor(std.num.max(0.0,a)*saved(b,c,d)+0.000001) }
+    0.0
+}
+
+test "Nobody saves more than half, whatever helps" {
+    for l in 0..11u64 { for c in 0..2u64 { for k in 0..4u64 {
+        let level = l.to_f64()
+        let part = saved(level,c.to_f64(),k.to_f64())
+        assert part > 0.0 && part <= MOST_SAVED
+        if l > 0 { assert part >= saved(level-1.0,c.to_f64(),k.to_f64()) }
+        for n in 1..40u64 { assert health(269,n.to_f64(),level,c.to_f64(),k.to_f64()) <= n.to_f64()/2.0 }
+    } } }
+    // A chapel gives what it always gave, and only at home.
+    assert saved(0.0,1.0,0.0) == LUCKY+HELP[1]
+    assert saved(5.0,1.0,1.0) == saved(5.0,0.0,1.0)
+    assert saved(5.0,0.0,2.0) < saved(5.0,0.0,1.0)
+    // Whatever help there is, war is not free.
+    assert saved(TOP,1.0,0.0) <= MOST_SAVED && saved(TOP,0.0,1.0) < 0.4
+}
+test "A better hospital has them on their feet sooner, but never at once" {
+    for l in 1..11u64 { assert health(267,l.to_f64(),0.0,0.0,0.0) < health(267,l.to_f64()-1.0,0.0,0.0,0.0) }
+    assert health(267,0.0,0.0,0.0,0.0) == 86400.0
+    assert health(267,TOP,0.0,0.0,0.0) == 43200.0
+}

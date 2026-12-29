@@ -31,7 +31,7 @@ export function defence({ militia, side }, plural) {
   if (!(dead + hurt)) return `<p>${came} Volvieron todos a su casa.</p>`;
   const fell = [
     dead && plural(dead, "murió", "murieron"),
-    hurt && `${plural(hurt, "volvió herido", "volvieron heridos")} al trabajo`,
+    hurt && plural(hurt, "quedó herido", "quedaron heridos"),
   ].filter(Boolean);
   return `<p>${came} ${fell.join(" y ").replace(/^./, (c) => c.toUpperCase())}.${side ? " Las lanzas de los que cayeron se perdieron." : ""}</p>`;
 }
@@ -77,7 +77,7 @@ export function smithy(on) {
       <p class="why">${on.short(t, price)}</p>`
           : `<p class="why">${coming ? "Ya encargaste todas las que entran." : "No entran más. Ampliá la herrería."}</p>`
       }
-      <p class="why">Si caen en la pelea, la mitad muere y la otra mitad vuelve herida al trabajo. La lanza se pierde.</p></section>`;
+      <p class="why">Si caen en la pelea, la mitad muere y la otra queda herida, y vuelve al trabajo cuando se repone. La lanza se pierde.</p></section>`;
   }
   /** Everything it makes, one thing below the other. */
   const sections = [militia];

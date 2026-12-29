@@ -81,6 +81,18 @@ table.pueblo[name] = [
 ];
 writeFileSync("art/pueblo.json", JSON.stringify(table));
 const at = [(cell % 6) * N, Math.floor(cell / 6) * N];
+// The sheets of the icons get another row when the last one is full.
+for (const [file, background, options] of [
+  ["art/iconos.webp", "#0000", { quality: 90, alphaQuality: 90, effort: 6 }],
+  ["art/iconos-divisa.webp", "#000", { quality: 84, effort: 6 }],
+]) {
+  const { height } = await sharp(file).metadata();
+  if (at[1] < height) continue;
+  const taller = await sharp(file)
+    .extend({ bottom: at[1] + N - height, background })
+    .toBuffer({ resolveWithObject: true });
+  await sharp(taller.data).webp(options).toFile(file);
+}
 await add("art/iconos.webp", `${dir}/i/${name}.png`, ...at, {
   quality: 90,
   alphaQuality: 90,

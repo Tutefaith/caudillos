@@ -40,7 +40,8 @@ export const SITES = [
   spot(-5.6, 10.9),
   // The smithy, below the market, away from the straw of the roofs.
   spot(1.9, 16.3),
-  null,
+  // The hospital, between the posta and the smithy, with nothing before it.
+  spot(-2, 15.2),
   null,
   // The outskirts, to the east: a wood, a plain and a hill. Armies come from
   // that side, but a battle knows nothing about these works, nor draws them.
@@ -64,6 +65,8 @@ export const SITES = [
 const POSTA = 16;
 /** The place of the smithy, which came after it. */
 export const FORGE = 17;
+/** And the one of the hospital. */
+export const HOSPITAL = 18;
 /** The establo, where the town ends and the way to the country begins. */
 export const STABLE = 32;
 /** The numbers of the places that there are. */
@@ -261,6 +264,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
   if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
   if (levels[STABLE]) yard(-7.2, -16.1, 2.9, 1.7);
   if (levels[FORGE]) yard(1.9, 16.6, 2.3, 1.7);
+  if (levels[HOSPITAL]) yard(-2, 15.9, 2.1, 1.3);
   for (const n of STALLS)
     if (levels[n]) {
       const [u, v] = plot(...SITES[n]);
@@ -514,6 +518,8 @@ export function pieces(map, levels, lots = FIRST_LAND, chapel = 0, shops = []) {
     add("herreria", at(1.9, 16.3), 0.78 + 0.012 * levels[FORGE], 1.9);
     if (levels[FORGE] > 4) add("troncos", at(4.5, 16.4), 0.5, 0.8);
   }
+  if (levels[HOSPITAL])
+    add("hospital", at(-2, 15.1), 0.72 + 0.012 * levels[HOSPITAL], 2.1);
   for (const [i, n] of STALLS.entries()) {
     const face = FRONTS[Math.abs(shops[i] ?? 0)];
     if (levels[n] && face) add(face, SITES[n], 0.72 + 0.012 * levels[n], 1.75);
