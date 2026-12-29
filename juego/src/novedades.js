@@ -7,15 +7,28 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-18",
+    id: "2026-12-29-19",
     title: "Fundar otro pueblo es una expedición",
     items: [
       {
         title: "Se van familias enteras, y hay que mantenerlas",
         text: "Con un solo pueblo bien cuidado alcanza para jugar. Si querés otro, con la comandancia en nivel 5 mandás una expedición desde el mapa: se van 60 personas con alimento, madera, oro, piedra y cueros. Antes de que salgan ves qué pierde tu pueblo y cuánto alimento vas a tener que mandarles. El pueblo nuevo tarda 6 días en echar raíces. Si le falta comida, las familias se vuelven de a poco y nadie muere. Después rinde el 40 % de lo que rinde el primero, y cada pueblo más pide más y rinde menos. Los pueblos que ya tenés y las carretas de colonos ya preparadas o en camino siguen como antes.",
-        video: AT + "2026-12-29-18-expedicion.mp4",
-        poster: AT + "2026-12-29-18-expedicion.jpg",
+        video: AT + "2026-12-29-19-expedicion.mp4",
+        poster: AT + "2026-12-29-19-expedicion.jpg",
         alt: "En el mapa se elige un lugar libre y el panel cuenta cuántos se van, qué se llevan y qué va a necesitar el pueblo nuevo. La expedición sale, y después se ve cuánto le falta a La Nueva para echar raíces.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-18",
+    title: "La herrería",
+    items: [
+      {
+        title: "Tus vecinos salen a defender el pueblo",
+        text: "Hay un edificio nuevo, la herrería, que se abre con la comandancia en nivel 2. Ahí forjás lanzas, cinco por nivel. Cuando atacan el pueblo, cada hombre que está en casa toma una y pelea al lado de tu tropa, estés o no conectado. No cobran y siguen trabajando, pero valen la mitad que un lancero y no marchan. De los que caen, la mitad muere y la otra vuelve herida. Si preferís que se queden en su casa, lo elegís ahí mismo. La idea salió del Discord.",
+        video: AT + "2026-12-29-18-herreria.mp4",
+        poster: AT + "2026-12-29-18-herreria.jpg",
+        alt: "En el pueblo, el herrero trabaja en la fragua con humo en la chimenea. Se abre la herrería, se piden cinco lanzas y quedan en la fragua con su reloj.",
       },
     ],
   },
