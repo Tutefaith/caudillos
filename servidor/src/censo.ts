@@ -1,5 +1,4 @@
 import type { SqlStorage } from "@cloudflare/workers-types";
-import { BARN, STABLE } from "./establo";
 
 // What the world tells about itself to whoever runs the game. Everything here
 // reads; the few counters are written while the world does something else.
@@ -44,12 +43,15 @@ export interface Folk {
  * rest depends on its land, once settlements have it. */
 const FIXED = 10;
 const OUTER = [1, 2, 3, 4, 10];
+/** Posta, smithy and establo, which came later and have a place of their own.
+ * Written here because this file is also read outside of the server. */
+const LATER: Record<number, number> = { 16: 11, 17: 12, 32: 20 };
 function workAt(town: Ground, place: number) {
   if (place < FIXED) {
     return place;
   }
-  if (place === STABLE) {
-    return BARN;
+  if (LATER[place]) {
+    return LATER[place];
   }
   const land =
     typeof town.land === "string" ? JSON.parse(town.land) : town.land;
