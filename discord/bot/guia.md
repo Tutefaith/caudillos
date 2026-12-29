@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-11.
+Novedades incluidas hasta: 2026-12-29-12.
 
 # Qué es Caudillos
 
@@ -20,7 +20,7 @@ Facciones y ventajas:
 - Unitarios porteños (Lavalle): la caballería ataca 35 % más fuerte.
 - Liga del Interior (Paz): los fusileros atacan 35 % más fuerte.
 
-Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteranía (15 % más de vida para la tropa), Baqueano (10 % más rápido el ejército en el que va el caudillo).
+Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteranía (15 % más de vida para la tropa), Baqueano (10 % más rápido el ejército en el que va el caudillo). Con un pueblo fundado, la habilidad se cambia una vez cada 7 días; el primer cambio es libre. Se hace en Editar caudillo, en el menú.
 
 # Obras
 
@@ -76,6 +76,7 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Un pueblo de otro jugador se saquea, pero nadie te lo puede quitar. Las ciudades históricas sí se conquistan.
 - El botín es lo que el galpón no esconde, hasta lo que la tropa pueda cargar.
 - Un ataque se puede cancelar mientras va en camino: la tropa vuelve y tarda lo que ya había viajado.
+- Cuando viene un ejército siempre te avisa y dice cuándo llega. Cuántos son, solo si lo ves desde un mangrullo tuyo o de un aliado.
 - Al mandar un ejército, o al ver venir uno, elegís si vas a dirigir la batalla. Las 2 horas para entrar corren desde que el ejército llega, y son un límite: si nadie marcó que la dirige, se resuelve al llegar; y si uno de los dos entra antes, la batalla empieza ahí, con la IA por el que falta.
 - Si nadie la dirige se calcula con la fuerza de cada bando, qué tropa llevó y algo de suerte (15 % para cada lado). Quienes caen, caen de verdad. Una batalla dirigida dura 13 minutos como mucho.
 - Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no vuelve.
@@ -135,7 +136,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Hablar con otros y ajustes
 
-- La charla del juego tiene Mundo, Facción, privados y grupos. Un grupo es para hasta 20 personas de cualquier facción: botón de las dos personas, ponés nombre e invitás por nombre de usuario. No comparte mapa, recursos ni tropa. Los mensajes se borran a los 30 días. Se puede silenciar o denunciar un mensaje tocándolo.
+- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Un grupo es para hasta 20 personas de cualquier facción: botón de las dos personas, ponés nombre e invitás por nombre de usuario. No comparte mapa, recursos ni tropa. Los mensajes se borran a los 30 días. Se puede silenciar o denunciar un mensaje tocándolo.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca tuyo, hasta 10 casilleros. Da un título y laureles, nunca recursos.
 - Avisos en el celular: en el menú. Avisan ataques, obras terminadas y galpones llenos. En iPhone hace falta iOS 16.4 y agregar el juego a la pantalla de inicio.
 - Esconder el panel: la flecha del borde o la tecla P.
