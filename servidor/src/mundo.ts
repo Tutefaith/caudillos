@@ -931,6 +931,7 @@ export class Mundo {
     this.church.drop();
     this.renown.drop();
     this.crafts.drop();
+    this.wards.drop();
     this.fortunes.drop();
     this.commerce.drop();
     this.peoples.drop();
@@ -1397,7 +1398,6 @@ export class Mundo {
     const [{ next: stored }] = this.rows<{ next: number | null }>(
       `SELECT min(t) AS next FROM (SELECT min(done) AS t FROM job
        UNION ALL SELECT min(arrive) FROM march
-       UNION ALL SELECT min(done) FROM herido
        UNION ALL SELECT min(until) FROM battle
        UNION ALL SELECT min(until) FROM happening
        UNION ALL SELECT min(at) FROM fate)`
@@ -1436,7 +1436,11 @@ export class Mundo {
         first = { id: String(id), kind: "gate", t };
       }
     }
-    const turns = { city: this.fortunes.due(), house: this.commerce.due() };
+    const turns = {
+      city: this.fortunes.due(),
+      house: this.commerce.due(),
+      ward: this.wards.due(),
+    };
     for (const [kind, turn] of Object.entries(turns)) {
       if (turn && turn.t < (first?.t ?? Number.POSITIVE_INFINITY)) {
         first = { id: String(turn.id), kind, t: turn.t };
@@ -1451,7 +1455,6 @@ export class Mundo {
       const [stored] = this.rows<Due>(
         `SELECT 'job' AS kind, id, done AS t FROM job WHERE done<=?1
          UNION ALL SELECT 'march', id, arrive FROM march WHERE arrive<=?1
-         UNION ALL SELECT 'ward', id, done FROM herido WHERE done<=?1
          UNION ALL SELECT 'battle', id, until FROM battle WHERE until<=?1
          UNION ALL SELECT 'happening', id, until FROM happening WHERE until<=?1
          UNION ALL SELECT 'fate', owner, at FROM fate WHERE at<=?1
@@ -7720,6 +7723,7 @@ export class Mundo {
       );
     }
     this.crafts.drop();
+    this.wards.drop();
     this.sql.exec("DELETE FROM town WHERE owner=?", id);
     // What they had sold was already paid for, and goes on without them.
     this.sql.exec(

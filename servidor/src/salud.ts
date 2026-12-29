@@ -48,9 +48,29 @@ export function rescued(fell: number[], saved: number): Troops {
 
 export class Wards {
   private readonly host: Host;
+  /** Who gets up first. */
+  private first?: { id: number; t: number } | null;
 
   constructor(host: Host) {
     this.host = host;
+  }
+
+  /** Forgets what is known, to read it again. */
+  drop() {
+    this.first = undefined;
+  }
+
+  private write(query: string, ...values: (number | string)[]) {
+    this.drop();
+    this.host.write(query, ...values);
+  }
+
+  due() {
+    this.first ??=
+      this.host.rows<{ id: number; t: number }>(
+        "SELECT id, done AS t FROM herido ORDER BY done LIMIT 1"
+      )[0] ?? null;
+    return this.first;
   }
 
   private stay(level: number, now: number, road: number) {
@@ -58,7 +78,7 @@ export class Wards {
   }
 
   private admit(town: number, troops: Troops, folk: number, done: number) {
-    this.host.write(
+    this.write(
       "INSERT INTO herido (town,troops,folk,done) VALUES (?,?,?,?)",
       town,
       JSON.stringify(troops),
@@ -115,10 +135,10 @@ export class Wards {
   }
 
   leave(id: number) {
-    this.host.write("DELETE FROM herido WHERE id=?", id);
+    this.write("DELETE FROM herido WHERE id=?", id);
   }
 
   empty(town: number) {
-    this.host.write("DELETE FROM herido WHERE town=?", town);
+    this.write("DELETE FROM herido WHERE town=?", town);
   }
 }
