@@ -355,7 +355,7 @@ test("A world from before looks for places once, and from today", async (t) => {
     const told = data.reports.filter((r) => r.kind === "veta");
     assert.equal(told.length, 1);
     assert.ok(told[0].at >= opened, String(told[0].at));
-    assert.ok(data.mapa.vetas.length > 0);
+    assert.ok(data.map.vetas.length > 0);
     await world.close();
   }
 });
