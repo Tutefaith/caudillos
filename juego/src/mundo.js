@@ -94,6 +94,7 @@ import {
   callable,
   household,
   ledger,
+  reaped,
   recruitable,
   roomAt,
 } from "./poblacion.js";
@@ -1736,10 +1737,13 @@ export function realm({
       job = jobs(t, "obra").find((j) => j.what === n),
       edge = EAST.includes(n) && next === 1 ? afield(t) : null,
       over = isOver(t, n);
+    // With the peons there are: another level asks for more of them.
+    const gives = (l) =>
+      Math.round(yields(t, kind, l) * reaped(sums, t, t.levels.with(n, l)));
     const effect = (l) => {
       if (n === HOME)
         return `Obras ${4 * Math.max(0, l - 1)} % más rápidas${rule(300, l) > rule(300, l - 1) && l > level ? " y otro lugar en las afueras" : ""}`;
-      if (kind >= 0) return output(t, kind, yields(t, kind, l));
+      if (kind >= 0) return output(t, kind, gives(l));
       if (n === STORE)
         return `Guarda ${fmt(rule(4, l))}, esconde ${fmt(rule(5, l))}${counters(t.levels) ? `, y de oro ${fmt(rule(5, l) * rule(306, counters(t.levels)))}` : ""}`;
       if (n === HOUSES) return `Lugar para ${fmt(roomAt(rule, t, HOUSES, l))}`;
@@ -1778,7 +1782,7 @@ export function realm({
           next === level + 1
             ? pits.step(t, n, kind, {
                 days: takes / 86_400,
-                gives: (l) => yields(t, kind, l),
+                gives,
                 price: sum(price),
               })
             : ""
@@ -1790,7 +1794,7 @@ export function realm({
     }
     const recruits = n === BARRACKS && level ? [2, 3, 4] : [];
     return `<header>${tile(face, me().faction)}<div><h2>${name}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
-      ${level && !over ? `<div class="step"><span>Hoy</span><b>${effect(level)}</b></div>` : ""}
+      ${level && !over ? `<div class="step"><span>Hoy${kind >= 0 && reaped(sums, t) < 0.995 ? `<small>Con los peones completos y pagos daría ${fmt(yields(t, kind, level))}.</small>` : ""}</span><b>${effect(level)}</b></div>` : ""}
       ${pits.panel(t, n, kind)}
       ${kind >= 0 && !level ? `<p class="epoca">${LYING[kind]}</p>` : ""}
       ${kind >= 0 ? settling.reason(t) + kindred(t, kind) : ""}
@@ -1840,7 +1844,10 @@ export function realm({
             t,
             kind,
             over < up
-              ? together(kind, t.land, manned(t), (l) => yields(t, kind, l))
+              ? Math.round(
+                  together(kind, t.land, manned(t), (l) => yields(t, kind, l)) *
+                    reaped(sums, t),
+                )
               : 0,
           )}</b></div>`
         : "";
@@ -3397,7 +3404,7 @@ export function realm({
   };
   // The reports have some of the same buttons.
   news.onclick = board.onclick = (e) => {
-    const b = e.target.closest("button, [data-go]");
+    const b = e.target.closest("button, [data-go], [data-post]");
     if (!b) return;
     const { dataset: d } = b,
       t = town();

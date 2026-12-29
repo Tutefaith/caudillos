@@ -7,6 +7,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rule = await rules();
 const way = await ways();
 const OUTPOST = 2;
+/** What the list of an outpost never says, and signs of it anywhere else. */
+const TOO_MUCH = /4321|persona-|"at"|route/;
+const THE_LIST = /pasaron|passed|noted|"why":"vuelve"/;
 const HASTE = 700;
 const LEVELS = [8, 1, 1, 1, 1, 6, 6, 0, 0, 6, ...new Array(7).fill(0)];
 const apart = ([a, b], [x, y]) => Math.max(Math.abs(a - x), Math.abs(b - y));
@@ -469,4 +472,127 @@ test("Nobody takes an outpost while its people are out fighting for it", async (
   );
   assert.deepEqual(state.posts, []);
   assert.equal((await ask(1, { op: "estado" })).posts[0].name, "La Tranca");
+});
+
+test("The owner sees who went by, and nothing else", async (t) => {
+  const { ask, edit, raw } = await open(t, [2, 3, 2]);
+  const list = async () => (await ask(1, { op: "estado" })).posts[0].pasaron;
+  assert.deepEqual(await list(), []);
+  // One of each on the way, in this order. The number of soldiers is easy to
+  // find if it gets out.
+  const route = [...from, 0, ...middle, 100, ...to, 10_000];
+  const trip = (more = {}) => ({ route, side: 2, ...more });
+  const caravan = (all) => {
+    const now = Date.now();
+    return all.map(([owner, kind, troops, wood, more], n) => [
+      "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES (?,?,1,?,?,?,?,?,0,?,'',0,?,?,?)",
+      [
+        owner,
+        kind,
+        ...to,
+        ...from,
+        JSON.stringify([troops, 0, 0, 0]),
+        JSON.stringify([0, wood, 0, 0, 0]),
+        now + n * 5 - 10_000,
+        now + n * 5 + 590_000,
+        JSON.stringify(trip(more)),
+      ],
+    ]);
+  };
+  const before = "UPDATE post SET rules=json_set(rules,'$.since',0)";
+  const toll = { loot: [0, 0, 1, 0, 0], place: "Otro", user: "Alguien" };
+  await edit(
+    before,
+    ...caravan([
+      ["persona-0", "comercio", 0, 100],
+      ["persona-0", "ataque", 4321, 0],
+      ["persona-0", "chasqui", 0, 0],
+      ["persona-2", "vuelta", 4321, 0],
+      ["persona-2", "comercio", 0, 0],
+      ["persona-2", "refuerzo", 4321, 0, { tolls: [toll, toll] }],
+      ["~c1", "ataque", 4321, 0, { side: undefined }],
+    ])
+  );
+  const state = await ask(1, { op: "estado" });
+  const [mine] = state.posts;
+  assert.deepEqual(mine.pasaron, [
+    { user: "Contrabandistas", why: "fuera" },
+    { user: "Persona2", why: "dos" },
+    { cart: true, user: "Persona2", why: "vacia" },
+    // A chasqui and some who go home: one line, and nobody can tell them apart.
+    { why: "vuelve" },
+    { user: "Persona0" },
+    { cart: true, loot: [0, 10, 0, 0, 0], user: "Persona0" },
+  ]);
+  // Neither how many, nor when, nor where to, nor an id.
+  assert.doesNotMatch(JSON.stringify(mine.pasaron), TOO_MUCH);
+  // Everybody paid what they always did.
+  assert.deepEqual(mine.chest, [0, 10, 4321 * 2, 0, 0]);
+  // Nobody else hears about it, nor that there is a list.
+  for (const n of [0, 2]) {
+    const other = JSON.stringify(await ask(n, { mapa: true, op: "estado" }));
+    assert.doesNotMatch(other, THE_LIST);
+  }
+  // It is still there after waking up, once each.
+  await edit("DELETE FROM march WHERE kind='chasqui'");
+  assert.equal((await list()).length, 6);
+
+  // Alone, a chasqui is the same as somebody who goes home.
+  const alone = [];
+  for (const kind of ["chasqui", "vuelta"]) {
+    await edit(
+      "DELETE FROM march",
+      "UPDATE post SET passed='[]'",
+      ...caravan([["persona-0", kind, 7, 0]])
+    );
+    alone.push(await list());
+  }
+  assert.deepEqual(alone, [[{ why: "vuelve" }], [{ why: "vuelve" }]]);
+
+  // Only the last ten, and whoever leaves the game takes their name along.
+  await edit(
+    "DELETE FROM march",
+    ...caravan(
+      Array.from({ length: 12 }, (_, n) => [
+        `persona-${n % 2 ? 0 : 2}`,
+        "comercio",
+        0,
+        100 * (n + 1),
+      ])
+    )
+  );
+  const last = await list();
+  assert.equal(last.length, 10);
+  assert.equal(last[0].loot[1], 120);
+  assert.equal((await raw("olvidar", { id: "persona-0" })).status, 200);
+  assert.ok((await list()).every(({ user }) => user === "Persona2"));
+  assert.equal((await list()).length, 5);
+
+  // No guard, no list.
+  await edit(
+    "DELETE FROM march",
+    "UPDATE post SET passed='[]', troops='[0,0,0]'",
+    ...caravan([["persona-2", "comercio", 0, 100]])
+  );
+  const [empty] = (await ask(1, { op: "estado" })).posts;
+  assert.deepEqual(empty?.pasaron ?? [], []);
+});
+
+test("Being written down does not change what is paid", async (t) => {
+  const { ask, edit, post, still, wait } = await open(t, [2, 3, 2]);
+  // As the posts were before there was a list.
+  await edit("ALTER TABLE post DROP COLUMN passed");
+  await ask(1, { faccion: [0, 0], op: "reglas", post, resto: [0, 0] });
+  await ask(0, send());
+  let state = await wait(0, still);
+  assert.deepEqual(state.reports[0].loot, [1000, 0, 0, 400, 7]);
+  await ask(1, { faccion: [0, 0], op: "reglas", post, resto: [20, 4] });
+  await ask(0, send());
+  state = await wait(0, still);
+  assert.deepEqual(state.reports[0].loot, [800, 0, 0, 320, 6]);
+  const [mine] = (await ask(1, { op: "estado" })).posts;
+  assert.deepEqual(mine.pasaron, [
+    { cart: true, loot: [200, 0, 0, 80, 1], user: "Persona0" },
+    { cart: true, user: "Persona0", why: "reglas" },
+  ]);
 });

@@ -2656,7 +2656,8 @@ kbd {
   padding: 5px 0;
   font-size: 13px;
 }
-.line[data-go] {
+.line[data-go],
+.line[data-post] {
   cursor: pointer;
 }
 .line svg {
