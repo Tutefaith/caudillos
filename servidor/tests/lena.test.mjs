@@ -51,6 +51,7 @@ async function open(t, rows) {
   const world = await past(t, {
     factions: [1],
     rows,
+    warned: true,
     world: "virreinato-2",
   });
   let now = await world.alive({});
