@@ -8,7 +8,7 @@ Quien ataca lejos carga la comida del viaje en mulas. Las cuentas están en [reg
 - **Lejos, con carga.** Sale del galpón lo que comen en la ida y la vuelta, más un 10 %. Cada soldado lleva lo de sus dos primeras horas, y una mula lleva 60 de alimento de lo que falta. Sin comida o sin mulas no salen.
 - **Llevar de más.** Es la comida de la vuelta para una persona por cada cuatro soldados.
 - **En el camino** se gasta hora por hora. Mientras tanto, su pueblo no les da de comer: les sigue pagando y les guarda el lugar. Esperar frente al enemigo no gasta.
-- **Al ganar**, uno de cada cinco vencidos que cayeron se rinde. Vuelven con los tuyos los que se puedan alimentar, y a los demás los sueltan. Los que llegan son gente libre que se queda a vivir en el pueblo si hay lugar, no soldados. Si fueron con lo puesto, se suma uno por cada soldado que cayó. Los guerreros de los pueblos originarios nunca se llevan.
+- **Al ganar**, uno de cada cinco vencidos que cayeron se rinde. Los heridos que se salvan y vuelven a su pueblo no entran en esa cuenta. Vuelven con los tuyos los que se puedan alimentar, y a los demás los sueltan. Los que llegan son gente libre que se queda a vivir en el pueblo si hay lugar, no soldados. Si fueron con lo puesto, se suma uno por cada soldado que cayó. Los guerreros de los pueblos originarios nunca se llevan.
 - **Al volver**, la comida que sobró va al galpón y las mulas al establo.
 - **Si no vuelve nadie**, la comida y las mulas quedan para quien defendió su pueblo.
 - **Cambiar de rumbo** solo se puede hacia donde alcance la comida para ir y volver.
