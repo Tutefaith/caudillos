@@ -79,6 +79,9 @@ export function listen(res, patience = 5000) {
       check();
     }
   });
+  const closed = new Promise((resolve) => {
+    socket.addEventListener("close", resolve);
+  });
   socket.accept();
   const next = (want, most = patience) =>
     new Promise((resolve, reject) => {
@@ -99,6 +102,7 @@ export function listen(res, patience = 5000) {
       check();
     });
   return {
+    closed,
     next,
     close: () => socket.close(1000),
     send: (m) => socket.send(JSON.stringify(m)),
