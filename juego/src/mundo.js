@@ -9,6 +9,7 @@ import {
   Church,
   Flag,
   Hammer,
+  Landmark,
   Map as MapIcon,
   ListOrdered,
   Menu,
@@ -105,6 +106,7 @@ import {
 import { cares, ward } from "./salud.js";
 import { craftName, crafts, gear, tools } from "./mejoras.js";
 import { respect } from "./respeto.js";
+import { council } from "./cabildo.js";
 import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
 import { homebound, isCart, recallable, stores } from "./reservas.js";
@@ -859,6 +861,18 @@ export function realm({
   });
 
   // The caudillo, their respect and whoever follows them.
+  const assembly = council({
+    faces: GOODS,
+    family: () => sum(Array.from({ length: 10 }, (_, g) => rule(127, g))),
+    fmt,
+    icon: icon(Landmark, 18),
+    pace,
+    safe,
+    span,
+    state: () => state,
+    tile,
+    wares,
+  });
   const bench = {
     get draft() {
       return draft;
@@ -2321,6 +2335,7 @@ export function realm({
       out = [];
     for (const d of state.deals) out.push(bargain(d));
     for (const o of proposals(offers(), state.towns)) out.push(proposed(o));
+    out.push(assembly.hearing(t));
     if (t.dry) out.push(drought(t));
     for (const o of state.towns)
       out.push(
@@ -2659,7 +2674,7 @@ export function realm({
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|hero|partida|demas|food|pass|sto|oto|mto|every|beast|heads)$/.test(
+      /^(t\d|guns|hero|partida|demas|food|pass|sto|oto|mto|every|beast|heads)$/.test(
         name,
       )
     )
@@ -3170,7 +3185,13 @@ export function realm({
     else if (d.halt || "keep" in d) {
       draft.recall = Number(d.halt);
       show();
-    } else if (d.recall)
+    } else if (d.verdict)
+      send({
+        op: "cabildo",
+        asunto: Number(d.matter),
+        fallo: Number(d.verdict),
+      });
+    else if (d.recall)
       send({ op: "volver", march: Number(d.recall) }, () =>
         notice("Pegaron la vuelta."),
       );

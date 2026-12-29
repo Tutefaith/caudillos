@@ -7,15 +7,28 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-24",
+    id: "2026-12-29-25",
     title: "Los cañones",
     items: [
       {
         title: "Para abrir una defensa",
         text: "Con la comandancia en nivel 5 podés levantar el parque de artillería, que mantiene un cañón por nivel. El cañón rompe mangrullos y edificios desde más lejos de lo que ellos tiran, y lastima a la tropa que está apretada. A cambio es caro, para salir lo tiran cuatro mulas del Establo, todo el ejército marcha a su paso, tarda en acomodarse y de cerca no se defiende: llevalo con quien lo cuide. En la batalla tocá Cañones y después el blanco. Si perdés, la mitad queda para el que gana. Contra los pueblos que recién empiezan no se pueden llevar. La idea salió del Discord.",
-        video: AT + "2026-12-29-24-canones.mp4",
-        poster: AT + "2026-12-29-24-canones.jpg",
+        video: AT + "2026-12-29-25-canones.mp4",
+        poster: AT + "2026-12-29-25-canones.jpg",
         alt: "Cuatro cañones, con sus artilleros y sus mulas, tiran dos veces contra un mangrullo entre el humo. La segunda lo voltea.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-24",
+    title: "El Cabildo",
+    items: [
+      {
+        title: "Tus vecinos traen asuntos y vos decidís",
+        text: "Desde la comandancia en nivel 3, en el panel de tu primer pueblo aparecen asuntos con dos respuestas. Las dos dejan algo bueno: elegís si te conviene más sumar recursos, gente, tropa, respeto o terminar antes una obra. Llega uno cada 20 horas y esperan hasta tres, así que si faltás dos días no perdés nada, y no contestar no tiene castigo. Vienen solo a tu primer pueblo: tener más no trae más asuntos.",
+        video: AT + "2026-12-29-24-cabildo.mp4",
+        poster: AT + "2026-12-29-24-cabildo.jpg",
+        alt: "En el panel del pueblo, los puesteros de la plaza ofrecen oro o materiales. Se elige el oro y sube. Después unas familias piden quedarse, y la gente pasa de 462 a 474.",
       },
     ],
   },

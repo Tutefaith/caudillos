@@ -19,6 +19,7 @@ import {
 } from "./artilleria";
 import { type Notice, notify } from "./avisos";
 import type { Fight, Side } from "./batalla";
+import { type Affairs, COUNCIL, Council, isHeard } from "./cabildo";
 import {
   backwards,
   onwards,
@@ -521,6 +522,13 @@ interface Convoy {
   /** What kept the last one from taking everything. */
   why: "" | "carretas" | "galpon" | "lleno";
 }
+/** A town with what it is known to give and to need now. */
+type TownToday = Town & {
+  gives: number[];
+  jobs: Job[];
+  mouths: number;
+  rates: number[];
+};
 interface Job {
   done: number;
   each: number;
@@ -706,6 +714,7 @@ ${WARDS}
 ${FORTUNE}
 ${TRADING}
 ${ROOTS}
+${COUNCIL}
 ${SUPPORT}
 DROP TABLE IF EXISTS mudanza;
 CREATE TABLE IF NOT EXISTS annal (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what));
@@ -907,6 +916,7 @@ export class Mundo {
   private readonly fortunes: Fortunes;
   private readonly commerce: Commerce<Town>;
   private readonly roots: Roots;
+  private readonly council: Council;
   private readonly support: Support<Town>;
 
   constructor(ctx: DurableObjectState, env: Bindings) {
@@ -942,6 +952,7 @@ export class Mundo {
     this.fortunes = new Fortunes(host, CITIES, !env.DOMINIOS_SUERTE);
     this.commerce = this.merchants(host);
     this.roots = new Roots(host);
+    this.council = new Council(host);
     this.support = this.friends();
     ctx.storage.transactionSync(() => this.modernize());
     recall(this.sql, dayOf(Date.now()));
@@ -2329,6 +2340,9 @@ export class Mundo {
       case "iglesia":
         this.worship(player, mine(), order, now);
         break;
+      case "cabildo":
+        this.resolve(player, order, now);
+        break;
       case "partida":
         this.lead(player, order, now);
         break;
@@ -2902,6 +2916,99 @@ export class Mundo {
   private gather(town: Town, more: Folk) {
     town.folk = joined(town.folk, more);
     town.people = headcount(town.folk);
+  }
+
+  /** The town where the neighbours bring their matters: the first of all, if it
+   * has grown enough. A second one brings no more. */
+  private seat<T extends Town>(towns: T[]) {
+    const town = towns.find((t) => !(t.city || this.roots.of(t.id)));
+    return town && isHeard(town.levels) ? town : undefined;
+  }
+
+  /** Only from what is already known of the town: this is told every time that
+   * somebody looks. */
+  private affairs(town: TownToday, player: Player, now: number): Affairs {
+    const works = town.jobs.filter((j) => j.kind === "obra" && j.start <= now);
+    return {
+      fame: this.renown.left(player.id, now),
+      hasBarracks: town.levels[BARRACKS] > 0,
+      hasMarket: town.levels[SHOP] > 0,
+      hurried:
+        (Math.max(0, ...works.map((j) => j.done - now)) * this.haste) / HOUR,
+      made: sum(town.gives),
+      men: men(town.folk),
+      room: roomOf(town) - town.mouths - town.people,
+      spare: town.rates[0],
+    };
+  }
+
+  private hearing(player: Player, towns: TownToday[], now: number) {
+    const town = this.seat(towns);
+    return (
+      town && {
+        ...this.council.view(player.id, this.affairs(town, player, now), now),
+        town: town.id,
+      }
+    );
+  }
+
+  /** An answer to the neighbours. Nothing of it can be taken back. */
+  private resolve(player: Player, order: Record<string, unknown>, now: number) {
+    const town = this.seat(this.townsOf(player.id));
+    if (!town) {
+      return refuse("Todavía no hay asuntos para tratar.");
+    }
+    this.settle(town, now);
+    const today = { ...town };
+    const life = this.grow(today, now);
+    const jobs = this.jobs(town.id, "obra");
+    const favour = this.council.answer(
+      player.id,
+      this.affairs({ ...today, ...life, jobs }, player, now),
+      { kind: order.asunto, which: order.fallo },
+      now
+    );
+    if (!favour) {
+      return refuse("Ese asunto ya se trató.");
+    }
+    if (favour.goods) {
+      // They bring it anyway, even if it does not fit.
+      town.res = add(town.res, favour.goods);
+    }
+    if (favour.families) {
+      this.gather(town, families(favour.families));
+    }
+    if (favour.lancers) {
+      this.gather(town, onlyMen(-favour.lancers));
+      town.troops = add(town.troops, [favour.lancers, 0, 0, 0]);
+    }
+    this.store(town);
+    if (favour.hours) {
+      this.hasten(town, favour.hours, now);
+    }
+    if (favour.fame) {
+      this.renown.earn(player.id, "alms", now, favour.fame);
+    }
+    this.note("cabildo", now);
+  }
+
+  /** The work that takes the longest ends before, and those waiting for it. */
+  private hasten(town: Town, hours: number, now: number) {
+    const [work] = this.jobs(town.id, "obra")
+      .filter((j) => j.start <= now)
+      .sort((a, b) => b.done - a.done);
+    if (work) {
+      const less = Math.min(
+        Math.round((hours * HOUR) / this.haste),
+        Math.max(0, work.done - now)
+      );
+      this.sql.exec(
+        "UPDATE job SET start=start-?1, done=done-?1 WHERE town=?2 AND kind='obra' AND what=?3",
+        less,
+        town.id,
+        work.what
+      );
+    }
   }
 
   /** Soldiers who are in a town go back to the plough. */
@@ -8593,6 +8700,7 @@ export class Mundo {
     this.peoples.forget(id);
     this.church.forget(id);
     this.renown.forget(id);
+    this.council.forget(id);
     this.fortunes.forget(id);
     this.commerce.forget(id);
     this.support.forget(id);
@@ -8946,6 +9054,7 @@ export class Mundo {
       })),
       reach: this.reach(id),
       reports: this.told(id),
+      cabildo: player && this.hearing(player, towns, now),
       respeto: player && this.renown.view(id, now),
       restaurador: player && this.power(player, now),
       // Chasquis on their way home with news, and how many are left.

@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-24.
+Novedades incluidas hasta: 2026-12-29-25.
 
 # Qué es Caudillos
 
@@ -35,6 +35,12 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Comandancia 110, 140, 80, 130, 0. Galpón 40, 100, 50, 80, 0. Casas 50, 80, 40, 50, 0. Cuartel 100, 110, 100, 110, 50. Mangrullo 50, 140, 60, 130, 0. Mercado 80, 90, 120, 60, 30. Posta 60, 90, 60, 50, 30. Herrería 60, 110, 90, 90, 20. Hospital 100, 80, 100, 90, 30. Establo 60, 110, 60, 70, 40. Parque de artillería 100, 160, 170, 180, 60.
 - Chacra 30, 70, 50, 50, 0. Aserradero 50, 40, 40, 50, 0. Mina 60, 80, 40, 80, 0. Cantera 50, 80, 60, 20, 0. Vaquería 50, 0, 80, 80, 0.
 - Comandancia nivel 5: 685, 870, 500, 810. Nivel 10: 6750, 8590, 4910, 7975.
+
+# El Cabildo
+
+- Desde la comandancia en nivel 3, los vecinos de tu primer pueblo traen asuntos. Es una tarjeta en el panel del pueblo con dos respuestas, y las dos dejan algo bueno: elegís lo que más te haga falta. Lo que elegís no se puede cambiar.
+- Pueden dejar recursos (lo que el pueblo produce en 4 horas, aunque el galpón esté lleno), 12 personas, 5 de tus hombres como lanceros sin costo, hasta 3 horas menos de la obra más larga, o 2 puntos de respeto. Salen de lo que pasa en el pueblo: por ejemplo, el maestro de obras viene si hay una obra larga.
+- Llega uno cada 20 horas (cada 10 en el mundo x2) y esperan hasta tres, así que si faltás dos días no perdés nada. No contestar no tiene castigo. Vienen solo al primer pueblo: tener más no trae más asuntos.
 
 # Recursos
 
