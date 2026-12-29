@@ -118,7 +118,7 @@ async function room(t) {
   const [mine] = state.towns;
   assert.deepEqual([mine.x, mine.y], there);
   assert.deepEqual(mine.levels.slice(0, 10), LEVELS);
-  assert.deepEqual(mine.troops, [30, 10, 20, 1]);
+  assert.deepEqual(mine.troops, [30, 10, 20, 1, 0]);
   assert.equal(state.iglesia.value, rule(145));
   assert.deepEqual(state.iglesia.capillas, {});
   assert.equal(state.iglesia.cerca, SAN_CARLOS);

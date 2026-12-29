@@ -100,10 +100,17 @@ await add("art/iconos.webp", `${dir}/i/${name}.png`, ...at, {
 });
 await add(
   "art/iconos-divisa.webp",
-  await sharp(`${dir}/i/${name}_m.png`)
-    .flatten({ background: "#000" })
-    .png()
-    .toBuffer(),
+  // Without cloth there is only black.
+  existsSync(`${dir}/i/${name}_m.png`)
+    ? await sharp(`${dir}/i/${name}_m.png`)
+        .flatten({ background: "#000" })
+        .png()
+        .toBuffer()
+    : await sharp({
+        create: { width: N, height: N, channels: 3, background: "#000" },
+      })
+        .png()
+        .toBuffer(),
   ...at,
   { quality: 84, effort: 6 },
 );

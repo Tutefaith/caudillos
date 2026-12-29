@@ -108,6 +108,7 @@ import {
   EMPIRE,
   NOBODY,
 } from "./world.js";
+import { CANNON } from "./elenco.js";
 import { tile, portrait, plan, dye } from "./icons.js";
 import {
   Game,
@@ -174,6 +175,8 @@ $("#hud").innerHTML = `
  <div id="loading"><h1>Caudillos</h1><p>Comprobando sesión…</p></div>`;
 // Whoever touches the camera stops it from following the charge.
 const rig = new Rig({ touched: () => (escort = null) });
+// Keys of the orders that have none of their own.
+const LETTERS = "QERTYUO";
 let world,
   game,
   w,
@@ -331,6 +334,7 @@ function start(match, saved = false) {
   document.body.classList.toggle("fighting", !!game.battle);
   w = game.w;
   world.load(game);
+  world.reach = law(315);
   rig.stop();
   rig.least = LEAST;
   setMood("batalla");
@@ -520,6 +524,10 @@ function idle() {
   }
   center(list[(list.indexOf(selected[0]) + 1) % list.length]);
 }
+/** What the rules of the world say, also in a battle. */
+const law = (...of) => (engine.rule ??= rulebook(engine.module))(...of);
+// Who can fight, in the order they are shown. The gun is 3.5 in the rules.
+const ROSTER = [2, 3, 4, CANNON];
 const soldiers = (ids) =>
   ids.some((i) => w[i] > 1 && w[i] <= 4 && w[i + 1] === game.me);
 const troops = (k) =>
@@ -596,6 +604,7 @@ function manoeuvres() {
     [2, "Lanceros"],
     [3, "Fusileros"],
     [4, "Jinetes"],
+    [CANNON, "Cañones"],
   ]) {
     const ids = troops(k);
     if (ids.length)
@@ -603,7 +612,11 @@ function manoeuvres() {
         label,
         image: tile(k, game.skins[me]),
         tip: "Seleccionar solo " + label.toLowerCase(),
-        run: () => select(troops(k)),
+        run: () => {
+          select(troops(k));
+          if (k === CANNON)
+            notice("Cañones · Tocá a quién tirarle, o un lugar para ir", 2200);
+        },
       });
   }
   list.push(
@@ -659,17 +672,24 @@ function seek(mine) {
   play(2);
 }
 function charge() {
-  const mine = selected.filter((i) => w[i + 1] === game.me && w[i] <= 4),
-    all = game
+  let mine = selected.filter((i) => w[i + 1] === game.me && w[i] <= 4);
+  const all = game
       .all(1 - game.me)
       .filter((i) => (w[i] <= 5 || w[i] === 8) && game.known(i) > 1),
     men = all.filter((i) => w[i] <= 4),
     foes = men.length ? men : all;
   if (!mine.length) return notice("Seleccioná tu tropa primero");
   if (!foes.length) return seek(mine);
-  const groups = new Map();
+  const groups = new Map(),
+    between = (i, j) => Math.hypot(w[i + 2] - w[j + 2], w[i + 3] - w[j + 3]);
+  // Guns that already reach somebody go on firing from their place.
+  const reach = law(315);
+  mine = mine.filter(
+    (i) => w[i] !== CANNON || !foes.some((j) => between(i, j) < reach),
+  );
+  if (!mine.length) return notice("Los cañones ya tiran desde donde están");
   for (const i of mine) {
-    const far = (j) => Math.hypot(w[i + 2] - w[j + 2], w[i + 3] - w[j + 3]);
+    const far = (j) => between(i, j);
     const j = foes.reduce((a, b) => (far(b) < far(a) ? b : a));
     groups.set(j, [...(groups.get(j) ?? []), i]);
   }
@@ -790,10 +810,10 @@ function tally() {
   const { me } = game,
     hides = game.foggy && !game.over;
   const side = (team, name) => {
-    const n = [0, 0, 0];
-    for (const i of game.all(team))
-      if (w[i] > 1 && w[i] <= 4 && game.known(i)) n[w[i] - 2]++;
-    return `<div><small>${name}</small>${n.map((v, i) => (v ? `<span>${tile(i + 2, game.skins[team])}<b>${v}</b></span>` : "")).join("") || "<b>0</b>"}</div>`;
+    const n = ROSTER.map(
+      (k) => game.all(team).filter((i) => w[i] === k && game.known(i)).length,
+    );
+    return `<div><small>${name}</small>${n.map((v, i) => (v ? `<span>${tile(ROSTER[i], game.skins[team])}<b>${v}</b></span>` : "")).join("") || "<b>0</b>"}</div>`;
   };
   const html =
     side(me, "Vos") +
@@ -865,7 +885,9 @@ function stances() {
     const waiting = performance.now() < until,
       list = waiting ? [asked] : read(game, selected),
       mixed = list.length > 1;
-    $("#stance").hidden = !list.length;
+    // Guns keep a posture, but they do not form.
+    if (name === "Postura") $("#stance").hidden = !list.length;
+    else box.hidden = !list.length;
     box.setAttribute("aria-label", name + (mixed ? " mezclada" : ""));
     box.classList.toggle("mixed", mixed);
     for (const b of box.children) {
@@ -878,7 +900,6 @@ function stances() {
   // Riders have no closed formation.
   $("#shape").lastChild.hidden = !infantry(game, selected);
 }
-/** Which of those things are mixed, for the panel. */
 /** Whether a place is on high ground. */
 const lofty = (x, z) => game.hilly && game.height(x, z) >= HIGH;
 /** Whether most of the soldiers selected are up there. */
@@ -891,6 +912,17 @@ function atop() {
     men.filter((i) => lofty(w[i + 2], w[i + 3])).length * 2 > men.length
   );
 }
+/** What the guns are doing, when there is nobody else in the selection. */
+function aimed() {
+  const guns = selected.filter((i) => w[i] === CANNON && w[i + 1] === game.me);
+  if (!guns.length || guns.length < selected.length) return "";
+  if (guns.every((i) => w[i + 18] === 1)) return "En marcha · No tiran";
+  const busy = guns.filter((i) => w[i + 7]);
+  if (!busy.length) return "Sin nadie a tiro";
+  const wait = Math.ceil(Math.min(...busy.map((i) => w[i + 10])));
+  return wait > 0 ? `Tiran en ${wait} s` : "¡Fuego!";
+}
+/** Which of those things are mixed, for the panel. */
 function mixture() {
   const list = STANCE.filter(({ read }) => read(game, selected).length > 1);
   return list.length > 1
@@ -941,10 +973,11 @@ function update() {
     team = w[i + 1];
   if (!game.battle) production.draw(game, selected);
   const state = [
-    game.battle ? [2, 3, 4].map((n) => troops(n).length > 0) : "",
+    game.battle ? ROSTER.map((n) => troops(n).length > 0) : "",
     selected.join(","),
     mixture(),
     atop(),
+    aimed(),
     k,
     w[i + 12],
     w[i + 11] > 0,
@@ -977,7 +1010,7 @@ function update() {
     squad.hidden = selected.length < 2;
     if (!squad.hidden) {
       squad.replaceChildren();
-      for (const type of [1, 2, 3, 4]) {
+      for (const type of [1, ...ROSTER]) {
         const units = selected.filter((j) => w[j] === type);
         if (!units.length) continue;
         const pick = document.createElement("button");
@@ -1008,7 +1041,8 @@ function update() {
       if (team === me)
         $("#info small").textContent = "Caudillo · " + skills[w[h + 9]][0];
     }
-    if (mixture()) $("#info small").textContent = mixture();
+    if (aimed()) $("#info small").textContent = aimed();
+    else if (mixture()) $("#info small").textContent = mixture();
     else if (atop()) {
       $("#info small").textContent = "En lo alto, ven lejos";
       $("#info small").title =
@@ -1017,7 +1051,7 @@ function update() {
     $("#commands").innerHTML = list
       .map(
         (a) =>
-          `<button class="${a.dim ? "dim" : ""}"${a.key ? ` data-key="${a.key}" aria-pressed="${aiming}"` : ""}><span>${a.image}</span><em>${a.label}</em><kbd>${a.key ?? "QERTYU"[hotkeys.indexOf(a)]}</kbd></button>`,
+          `<button class="${a.dim ? "dim" : ""}"${a.key ? ` data-key="${a.key}" aria-pressed="${aiming}"` : ""}><span>${a.image}</span><em>${a.label}</em><kbd>${a.key ?? LETTERS[hotkeys.indexOf(a)]}</kbd></button>`,
       )
       .join("");
     document.querySelectorAll("#commands button").forEach((el, j) => {
@@ -2006,6 +2040,11 @@ const command =
      : `
  <p>${icon(Eye)} <b>Niebla.</b> Ves lo que rodea a tu gente y a tus edificios, y a quien no ves no le podés apuntar. A los otros les pasa lo mismo. El jinete ve más lejos que el de a pie: mandalo adelante a explorar. Los edificios que ya viste quedan marcados. Si pasan 45 segundos sin ver a nadie, la polvareda delata dónde están.</p>`
  }${
+   game && !troops(CANNON).length
+     ? ""
+     : `
+ <p>${tile("canon")} <b>Cañones.</b> Tocá Cañones y después el blanco: un mangrullo, un edificio o la tropa. El círculo marca hasta dónde llegan, y alguien tiene que ver el blanco. Van despacio, tardan ${law(316, 1)} segundos en acomodarse y no se defienden de cerca: que no queden solos.</p>`
+ }${
    game && !game.hilly
      ? ""
      : `
@@ -2301,7 +2340,7 @@ window.onkeydown = (e) => {
     e.preventDefault();
     guide();
   }
-  const idx = k.length === 1 ? "qertyu".indexOf(k) : -1;
+  const idx = k.length === 1 ? LETTERS.toLowerCase().indexOf(k) : -1;
   if (idx >= 0) hotkeys[idx]?.run(e);
 };
 // Returning what `delete` says would keep the space bar from pressing buttons.
@@ -2425,7 +2464,9 @@ function turn(t) {
         else if (world.veil?.clear(e.x, e.z) ?? true) {
           world.effect(e);
           const far = Math.hypot(e.x - world.x, e.z - world.z) / 16;
-          if (!e.death && far < 1) play(2, 1 - far);
+          if (e.death || far >= 1.6) continue;
+          if (e.k === CANNON) play(3, Math.max(0.2, 1 - far / 1.6));
+          else if (far < 1) play(2, 1 - far);
         }
       }
       game.events.length = 0;

@@ -75,7 +75,7 @@ const segment = (x, y, [a, b, c, d]) => {
 const FIRST = [
   [6.4, 5.2],
   [2.8, -9.3],
-  [6.6, -9.2],
+  [-17.6, 9.3],
   [-17.7, 0.2],
   [-17.7, -4.6],
   [-17.8, -9.4],
@@ -121,6 +121,7 @@ const TAKEN = [
   [-9.2, -16.7, 1.2],
   [1.9, 16.3, 2], // the smithy
   [-2, 15.2, 2], // the hospital
+  [-17.7, 5.4, 2.1], // the park of artillery
   ...STALLS.map((n) => [...plot(...SITES[n]), 1.6]), // the shops
 ];
 /** Whether a street may go through here. */

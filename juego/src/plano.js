@@ -42,7 +42,8 @@ export const SITES = [
   spot(1.9, 16.3),
   // The hospital, between the posta and the smithy, with nothing before it.
   spot(-2, 15.2),
-  null,
+  // The park of artillery, on the other side of the barracks.
+  spot(-17.7, 5.4),
   // The outskirts, to the east: a wood, a plain and a hill. Armies come from
   // that side, but a battle knows nothing about these works, nor draws them.
   [11.4, -27],
@@ -53,11 +54,11 @@ export const SITES = [
   [28.2, -27.4],
   [34.9, -21.8],
   [36, -12.2],
-  // The shops, where nothing taller hides them: behind the barracks and the
-  // comandancia, by the drill ground and on the way to the country.
+  // The shops, where nothing taller hides them: behind the barracks, the
+  // comandancia and the galpón, and on the way to the country.
   spot(-12.2, -4.8),
   spot(-0.9, -9.2),
-  spot(-17.4, 5),
+  spot(6.4, -9.2),
   spot(-12.2, -9.5),
   // The establo, by the way to the country.
   spot(-6.9, -16),
@@ -67,6 +68,8 @@ const POSTA = 16;
 export const FORGE = 17;
 /** And the one of the hospital. */
 export const HOSPITAL = 18;
+/** The place of the park of artillery. */
+export const PARK = 19;
 /** The establo, where the town ends and the way to the country begins. */
 export const STABLE = 32;
 /** The numbers of the places that there are. */
@@ -265,6 +268,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
   if (levels[STABLE]) yard(-7.2, -16.1, 2.9, 1.7);
   if (levels[FORGE]) yard(1.9, 16.6, 2.3, 1.7);
   if (levels[HOSPITAL]) yard(-2, 15.9, 2.1, 1.3);
+  if (levels[PARK]) yard(-17.7, 5.7, 2.2, 1.9);
   for (const n of STALLS)
     if (levels[n]) {
       const [u, v] = plot(...SITES[n]);
@@ -520,6 +524,8 @@ export function pieces(map, levels, lots = FIRST_LAND, chapel = 0, shops = []) {
   }
   if (levels[HOSPITAL])
     add("hospital", at(-2, 15.1), 0.72 + 0.012 * levels[HOSPITAL], 2.1);
+  if (levels[PARK])
+    add("parque", at(-17.7, 5.2), 0.8 + 0.012 * levels[PARK], 2);
   for (const [i, n] of STALLS.entries()) {
     const face = FRONTS[Math.abs(shops[i] ?? 0)];
     if (levels[n] && face) add(face, SITES[n], 0.72 + 0.012 * levels[n], 1.75);

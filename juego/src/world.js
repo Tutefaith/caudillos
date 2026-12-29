@@ -12,14 +12,21 @@ import {
   scenery,
   chartCanvas,
 } from "./terrain.js";
-import { fallen, march, neighbour, soldier, TROOPER } from "./elenco.js";
+import {
+  CANNON,
+  fallen,
+  march,
+  neighbour,
+  soldier,
+  TROOPER,
+} from "./elenco.js";
 import { Figures, SHADE, UNITS } from "./figuras.js";
 import { sway, swayVS, swayFS } from "./viento.js";
 import { GRAIN, net, grain, groundVS, groundFS } from "./suelo.js";
 import { Relief, SIZE } from "./lomas.js";
 import { lightVS, lightFS, LIGHT, toneGLSL } from "./luz.js";
 import { Sharpness } from "./nitidez.js";
-import { Air, carry } from "./aire.js";
+import { Air, carry, DUST } from "./aire.js";
 import atlas from "../art/atlas.json" with { type: "json" };
 import extra from "../art/pueblo.json" with { type: "json" };
 import air from "../art/aire.json" with { type: "json" };
@@ -45,6 +52,7 @@ const HEIGHT = [
   0, 1.55, 1.6, 1.75, 2.25, 3.4, 1.9, 2.3, 4.6, 0.7, 2, 2.6, 1.3, 1.3, 0, 2.1,
   2,
 ];
+HEIGHT[CANNON] = 1.5;
 const SPRITE = [
   "",
   "",
@@ -651,12 +659,13 @@ export class World {
     for (const [i, o] of this.objects) {
       const unit = w[i] <= 4,
         r = w[i + 6];
+      const wide = w[i] === CANNON ? 0.9 : 0.42;
       const [sx, sy] = this.screen(
         o.x,
         o.y + (unit ? o.h * 0.45 : o.h * 0.3),
         o.z,
       );
-      const dx = (sx - x) / Math.max(13, u * (unit ? 0.42 : r * 1.05)),
+      const dx = (sx - x) / Math.max(13, u * (unit ? wide : r * 1.05)),
         dy =
           (sy - y) /
           Math.max(17, u * (unit ? o.h * 0.42 : r * 0.62 + o.h * 0.3));
@@ -695,12 +704,13 @@ export class World {
   effect(e) {
     if (e.raid || e.death) return;
     const { x, z, k, tx, tz } = e;
-    if (![3, 5, 8].includes(k)) return;
+    if (![3, 5, 8, CANNON].includes(k)) return;
     const d = Math.hypot(tx - x, tz - z) || 1,
       ux = (tx - x) / d,
       uz = (tz - z) / d;
-    const y = k === 3 ? 1.32 * TROOPER : k === 8 ? 3.4 : 1.5,
-      m = k === 3 ? 1.25 : k === 8 ? 0.7 : 2.1;
+    const gun = k === CANNON,
+      y = gun ? 0.92 * TROOPER : k === 3 ? 1.32 * TROOPER : k === 8 ? 3.4 : 1.5,
+      m = gun || k === 3 ? 1.25 : k === 8 ? 0.7 : 2.1;
     const ax = x + ux * m,
       az = z + uz * m;
     this.fx.push({
@@ -710,11 +720,29 @@ export class World {
       tx,
       tz,
       y: y + this.level(ax, az),
-      ty: 0.75 + this.level(tx, tz),
+      ty: (gun ? 0.3 : 0.75) + this.level(tx, tz),
+      gun,
       t: 0,
       life: Math.max(0.05, e.flight),
     });
     this.air.shot(ax, y, az, ux, uz, k);
+  }
+  /** Where the ball of a gun falls: earth, and dust that stays a while. */
+  strike(x, z) {
+    for (let n = 0; n < 9; n++)
+      this.puff(x + (this.rand() - 0.5) * 0.7, 0.15, z, {
+        vx: (this.rand() - 0.5) * 2.4,
+        vy: 0.7 + this.rand() * 1.5,
+        vz: (this.rand() - 0.5) * 1.2,
+        drag: 2.2,
+        size: 0.2,
+        grow: 0.8 + this.rand() * 0.5,
+        life: 1 + this.rand() * 1.1,
+        color: DUST,
+        alpha: 0.6,
+      });
+    for (let n = 0; n < 4; n++)
+      this.air.ember(x, 0.4, z, (this.rand() - 0.5) * 3, 1.4, 0, 0.35);
   }
   preview(k, x, z, ok) {
     this.ghost = k ? { k, x, z, ok } : null;
@@ -975,7 +1003,7 @@ export class World {
         o.leader = k === 4 && w[14 + 12 * o.team] === o.id;
         o.smoke -= dt;
         if (w[i + 18] === 1 && o.smoke < 0 && dt) {
-          const ride = k === 4;
+          const ride = k === 4 || k === CANNON;
           o.smoke = ride ? 0.13 : 0.4 + this.rand() * 0.3;
           this.air.dust(
             x - Math.sin(o.angle) * (ride ? 0.6 : 0.1),
@@ -1057,6 +1085,10 @@ export class World {
     );
   }
   figure(o, frame, alpha = 1) {
+    if (o.k === CANNON) {
+      const { tint } = livery[o.civ];
+      return this.sprite(record("canon"), o.x, o.y, o.z, TROOPER, tint, alpha);
+    }
     const dir = ((Math.round((o.angle / Math.PI) * 8) % 16) + 16) % 16;
     this.sprite(
       atlas.tropa[KIND[o.k]][frame][dir],
@@ -1208,10 +1240,19 @@ export class World {
         this.ring(
           o.x,
           o.z,
-          o.k <= 4 ? (o.k === 4 ? 0.68 : 0.46) : o.r * 1.14,
+          o.k === CANNON
+            ? 0.95
+            : o.k <= 4
+              ? o.k === 4
+                ? 0.68
+                : 0.46
+              : o.r * 1.14,
           o.team === 2 ? neutral : o.team === game.me ? bone : rival,
           o.ring === 2 ? 0.95 : 0.55,
         );
+      // How far a gun reaches, while it is the one that takes orders.
+      if (o.ring === 2 && o.k === CANNON && o.team === game.me)
+        this.ring(o.x, o.z, this.reach, bone, 0.4);
       const item =
         o.k <= 4 &&
         figures &&
@@ -1301,6 +1342,7 @@ export class World {
       const u = f.t / f.life;
       if (u >= 1) {
         this.fx.splice(this.fx.indexOf(f), 1);
+        if (f.gun) this.strike(f.tx, f.tz);
         continue;
       }
       if (f.type === "pulse")
@@ -1322,8 +1364,8 @@ export class World {
           mix(f.x, f.tx, u),
           mix(f.y, f.ty, u),
           mix(f.z, f.tz, u),
-          0.045,
-          0.035,
+          f.gun ? 0.1 : 0.045,
+          f.gun ? 0.09 : 0.035,
           [0.1, 0.09, 0.08],
           0.9,
           3,

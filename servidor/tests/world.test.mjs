@@ -163,7 +163,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.equal(rule(13, town.x, town.y) % 32, 3);
   assert.equal(state.hero.home, town.id);
   assert.equal(state.reports[0].kind, "llegada");
-  assert.deepEqual(town.troops, [6, 2, 0, 0]);
+  assert.deepEqual(town.troops, [6, 2, 0, 0, 0]);
   assert.ok(state.shield > state.now);
   await ana.ask({ op: "fundacion", province: 3, name: "Otra" }, "Ya tenés");
   assert.equal((await ana.lead({ faction: 0 }, 1)).res.status, 409);
@@ -253,7 +253,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   const survivors = sum(report.left);
   assert.ok(survivors > 0 && survivors <= 8);
   state = await ana.wait((s) => s.marches.length === 0 && s);
-  assert.deepEqual(state.towns[0].troops, [survivors, 2, 0, 0]);
+  assert.deepEqual(state.towns[0].troops, [survivors, 2, 0, 0, 0]);
   assert.equal(state.hero.home, t1);
 
   // The same faction commands the city from now on.
@@ -334,7 +334,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   state = await blas.ask(recall(sent.id));
   assert.equal(state.marches.length, 1);
   assert.equal(state.marches[0].kind, "vuelta");
-  assert.deepEqual(state.marches[0].troops, [4, 1, 0, 0]);
+  assert.deepEqual(state.marches[0].troops, [4, 1, 0, 0, 0]);
   assert.equal(state.towns[0].mouths, mouths);
   assert.equal(state.hero.home, 0);
   // The protection it cost does not come back.
@@ -343,7 +343,7 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   const calm = await ana.ask({ op: "estado" });
   assert.deepEqual([calm.threats, calm.battles], [[], []]);
   state = await blas.wait((s) => s.marches.length === 0 && s);
-  assert.deepEqual(state.towns[0].troops, [6, 2, 0, 0]);
+  assert.deepEqual(state.towns[0].troops, [6, 2, 0, 0, 0]);
   assert.equal(state.hero.home, t2);
   assert.ok(state.reports.every((r) => r.kind === "llegada"));
   await blas.ask(recall(sent.id), "ya llegó");

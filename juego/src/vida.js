@@ -400,6 +400,15 @@ export class Life {
         ];
       if (!c || c > worst) return false;
     }
+    // A cell may be free and still have the corner of a house in it.
+    const [dx, dz] = [b[0] - a[0], b[1] - a[1]],
+      long = dx * dx + dz * dz || 1;
+    for (const p of this.solid) {
+      const t = ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / long,
+        k = Math.max(0, Math.min(1, t));
+      if (Math.hypot(p.x - a[0] - dx * k, p.z - a[1] - dz * k) < p.r * 0.7)
+        return false;
+    }
     return true;
   }
 
@@ -1245,7 +1254,7 @@ export class Life {
       } else {
         const cloth = (n) =>
           CLOTH[Math.floor(luck(p.x, p.z, n) * CLOTH.length)];
-        p.team ??= /^(posta|herreria)/.test(p.name)
+        p.team ??= /^(posta|herreria|parque)/.test(p.name)
           ? this.tint
           : p.name === "parral"
             ? SKIN // leaves have no cloth to dye

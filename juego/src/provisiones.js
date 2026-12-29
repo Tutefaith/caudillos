@@ -1,6 +1,7 @@
 // What an expedition takes to eat: how much, on how many mules, who can come
 // back with them and what is left. The numbers are in reglas/provisiones.blood
 // and the server has the last word (servidor/src/provisiones.ts).
+import { GUNS, kindOf, teams } from "./artilleria.js";
 import { herdOf, STABLE } from "./establo.js";
 
 const KEY = "caudillos-provisiones";
@@ -10,7 +11,7 @@ const total = (list) => list.reduce((a, b) => a + b, 0);
 const fodder = (rule, troops) => (troops[2] ?? 0) * (rule(7, 4) - rule(7, 2));
 /** And its people, those on horseback too. */
 const rations = (rule, troops) =>
-  total(troops.map((n, i) => n * rule(7, i + 2))) - fodder(rule, troops);
+  total(troops.map((n, i) => n * rule(7, kindOf(i)))) - fodder(rule, troops);
 /** Food that an army goes through in an hour. */
 export const appetite = (rule, troops) =>
   rations(rule, troops) + fodder(rule, troops);
@@ -23,20 +24,20 @@ export function outfit(rule, troops, hours, more) {
     extra = rule(290, people * rule(7, 2), hours / 2),
     light = hours <= rule(292);
   if (!each || (light && !more))
-    return { extra, food: 0, light: true, mules: 0, people };
+    return { extra, food: 0, light: true, mules: teams(rule, troops), people };
   const food = rule(290, each, hours) + (more ? extra : 0);
   return {
     extra,
     food,
     light: false,
-    mules: rule(291, food, each, hours),
+    mules: rule(291, food, each, hours) + teams(rule, troops),
     people,
   };
 }
 
 /** The most of the chosen soldiers that can go with what there is, in the same
  * parts as they were chosen. `party` are those who go with the caudillo whoever
- * else goes. */
+ * else goes, and the guns. */
 export function fewer(rule, { chosen, hours, more, party, stock }) {
   const all = total(chosen);
   for (let n = all - 1; n > 0; n--) {
@@ -44,7 +45,7 @@ export function fewer(rule, { chosen, hours, more, party, stock }) {
     if (!total(some)) break;
     const { food, mules } = outfit(
       rule,
-      some.map((k, i) => k + party[i]),
+      party.map((n, i) => n + (some[i] ?? 0)),
       hours,
       more,
     );
@@ -99,9 +100,15 @@ export function provisions(on) {
     };
     const need = (face, text, have, lack) =>
       `<div class="need${lack ? " lack" : ""}">${tile(face)}<span><b>${text}</b><small>${have}</small></span></div>`;
+    const team = need(
+      "mula",
+      mules(load.mules),
+      `Tenés ${fmt(stock.mules)}`,
+      lacks.mules,
+    );
     const board = load.light
-      ? `<p><b>Hasta acá van con lo puesto.</b> No hacen falta mulas ni comida.</p>`
-      : `<div class="needs">${need("alimento", `${fmt(load.food)} de alimento`, `Tenés ${fmt(stock.food)}`, lacks.food)}${load.mules ? need("mula", mules(load.mules), `Tenés ${fmt(stock.mules)}`, lacks.mules) : ""}</div><p>Es para ${span(2 * seconds)} de ida y vuelta. Lo que sobra vuelve al galpón.</p>`;
+      ? `<p><b>Hasta acá van con lo puesto.</b> ${load.mules ? `No hace falta comida. Las mulas son para los cañones.</p><div class="needs">${team}</div>` : "No hacen falta mulas ni comida.</p>"}`
+      : `<div class="needs">${need("alimento", `${fmt(load.food)} de alimento`, `Tenés ${fmt(stock.food)}`, lacks.food)}${load.mules ? team : ""}</div><p>Es para ${span(2 * seconds)} de ida y vuelta. Lo que sobra vuelve al galpón.</p>`;
     return {
       html: `<div class="rations"><h3>Comida para el viaje${lesson() ? "" : '<button type="button" class="quiet" data-lesson="1">¿Cómo es?</button>'}</h3>
         ${lesson() ? steps() : ""}${board}
@@ -124,7 +131,7 @@ export function provisions(on) {
         chosen,
         hours,
         more,
-        party: all.map((n, i) => n - chosen[i]),
+        party: all.map((n, i) => n - (chosen[i] ?? 0)),
         stock,
       }),
       missing = [
@@ -133,7 +140,7 @@ export function provisions(on) {
       ].filter(Boolean),
       one =
         missing.length === 1 && lacks.mules && load.mules - stock.mules === 1;
-    return `<p class="why">Te ${one ? "falta" : "faltan"} ${missing.join(" y ")} en ${safe(t.name)}.${some ? "" : " Con lo que hay no pueden ir tan lejos."}</p>
+    return `<p class="why">Te ${one ? "falta" : "faltan"} ${missing.join(" y ")} en ${safe(t.name)}.${some ? "" : lacks.mules && all[GUNS] ? " Podés llevar menos cañones." : " Con lo que hay no pueden ir tan lejos."}</p>
       <div class="orders">${some ? `<button type="button" class="quiet" data-fit="${some.join()}">Mandar solo ${fmt(total(some))}</button>` : ""}${lacks.mules ? `<button type="button" class="quiet" data-site="${STABLE}">Criar mulas</button>` : ""}</div>`;
   }
 

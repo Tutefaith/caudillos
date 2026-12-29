@@ -248,7 +248,7 @@ async function town() {
     houses =
       "capilla iglesia cabildo azotea1 azotea2 altos teja toldo fogon pozo puesto1 puesto2 palenque " +
       "corral_a corral_b parva farol piramide surcos huerta maiz bocamina mineral tahona frente bloques " +
-      "cabria troncos tablas cobertizo ropa cueros varal filon pedregal vega posta posta2 herreria hospital pulperia2 fonda tahona2 saladero curtiembre plateria almacen " +
+      "cabria troncos tablas cobertizo ropa cueros varal filon pedregal vega posta posta2 herreria hospital parque canon pulperia2 fonda tahona2 saladero curtiembre plateria almacen " +
       "rancho1 rancho2 rancho3 teja2 azotea3 azotea4 horno aljibe parral tapial cerco sauce " +
       [0, 1, 2, 3, 4, 5].map((n) => "sierra" + n).join(" ") +
       Array.from({ length: 16 }, (_, n) => " muela" + n).join("");

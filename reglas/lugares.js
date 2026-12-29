@@ -22,7 +22,7 @@ export const PLACES = [
   work(11), // 16: posta
   work(12), // 17: smithy
   work(13), // 18: hospital
-  null, // 19: artillery
+  work(14), // 19: artillery
   // 20 to 27: the outskirts, to the east. Three zones: a wood, a plain and a hill.
   ...[6, 7, 8, 9, 10, 11, 12, 13].map(lot),
   ...[0, 1, 2, 3].map(shop), // 28 to 31: shops. See reglas/negocios.js.

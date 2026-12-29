@@ -56,7 +56,7 @@ export class Air {
     const { world } = this,
       r = world.rand,
       busy = world.fx.length,
-      big = k === 8 ? 1.3 : k === 3 ? 1 : 0.85;
+      big = k === 3.5 ? 2.1 : k === 8 ? 1.3 : k === 3 ? 1 : 0.85;
     const color = [0.93, 0.915, 0.88];
     for (let i = 0; i < 2; i++)
       world.fx.push({
