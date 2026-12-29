@@ -3,6 +3,7 @@
 import { entrance } from "./caminos.js";
 import { ago } from "./niebla.js";
 import { safe } from "./game.js";
+import { LOOK, SPY } from "./miradas.js";
 
 export const POSTA = 16; // place of the posta in the plan
 const SHOP = 9,
@@ -87,15 +88,21 @@ export function outposts(on) {
           : `${on.priceTag(t, price)}<button class="go" data-ride="hire">Entrenar un chasqui <small>${span(rule(59, 3) / on.pace())}</small></button><p class="why">${on.short(t, price)}</p>`
       }`;
   }
-  /** Sends somebody to see how a place is. */
-  function scout(x, y) {
+  /** Sends somebody to see how a place is. Of a town, also whose it is and what
+   * is known of it, to spy on it or to visit it. */
+  function scout(x, y, who = {}) {
     const t = on.town(),
-      far = Math.hypot(x - t.x, y - t.y),
+      { glances } = on,
+      all = glances.ways(who),
+      way = glances.chosen(all),
+      before = glances.memory(x, y);
+    if (!way) return before && `<section class="scout">${before}</section>`;
+    const far = Math.hypot(x - t.x, y - t.y),
       going = on.state.marches.find(
         (m) => m.kind === "chasqui" && m.x === x && m.y === y,
       );
     if (going)
-      return `<section class="scout"><h3>Hay un chasqui en camino</h3>${errand(going)}</section>`;
+      return `<section class="scout"><h3>Hay un chasqui en camino</h3>${errand(going)}${before}</section>`;
     let stop = "";
     if (!t.levels[POSTA])
       stop = `Con una posta en ${safe(t.name)} tenés chasquis para mandar a mirar.`;
@@ -104,14 +111,26 @@ export function outposts(on) {
     else if (!riders()) stop = "Todos tus chasquis están en camino.";
     else if (far > on.rule(59, 5))
       stop = "Queda demasiado lejos para un chasqui.";
+    const away = total(
+      on.state.marches
+        .filter((m) => m.kind === "chasqui" && m.origin === t.id)
+        .map((m) => m.jinetes ?? 1),
+    );
+    const later =
+      stop ||
+      glances.objection(way, who.user, Math.min(riders(), t.riders - away));
     const seconds = 2 * on.travel([RIDER], x, y);
-    return `<section class="scout"><h3>Mandar un chasqui</h3>
-      <p>Va, mira y vuelve a contarte. No pelea ni lo pueden atacar.</p>
+    return `<section class="scout"><h3>${way === SPY && glances.count(way) > 1 ? "Mandar chasquis" : "Mandar un chasqui"}</h3>
+      ${before}
       ${
         stop
-          ? `<p class="why">${stop}</p>${t.levels[POSTA] ? "" : `<button class="quiet" data-site="${POSTA}">Ver la posta</button>`}`
-          : `<label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas</span></label>
-        <button class="go" data-ride="${x},${y}">Mandar <small>ida y vuelta ${span(seconds)}</small></button>`
+          ? `<p>${way === LOOK ? "Va, mira y vuelve a contarte." : "Sirve para saber qué hay en ese pueblo."}</p><p class="why">${stop}</p>${t.levels[POSTA] ? "" : `<button class="quiet" data-site="${POSTA}">Ver la posta</button>`}`
+          : `${glances.choice(all, way)}${
+              way === LOOK
+                ? `<p>Va, mira y vuelve a contarte. No pelea ni lo pueden atacar.</p><label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas</span></label>`
+                : glances.plan(way, { ...who, x, y })
+            }${later ? `<p class="why">${later}</p>` : ""}
+        <button class="go" data-ride="${x},${y}" data-way="${way}" ${later ? "disabled" : ""}>${{ [LOOK]: "Mandar", [SPY]: "Espiar" }[way] ?? "Visitar"} <small>ida y vuelta ${span(seconds)}</small></button>`
       }</section>`;
   }
   /** Armies on their way that could be told to come here instead. */
@@ -136,8 +155,11 @@ export function outposts(on) {
   /** A line about a chasqui on his way, with what can be asked of him. */
   function errand(m) {
     const resting = m.depart > on.now(),
-      back = on.now() > (m.depart + m.arrive) / 2;
-    return `<div class="line" data-go="${m.x},${m.y}">${tile("chasqui")}<span>${m.mail ? "Correo" : "Chasqui"} a ${on.name(m.x, m.y)}<small>${resting ? `Descansa. Sale en ${on.clockTag(m.depart)}` : back ? "Vuelve con noticias" : "Va a mirar"}</small></span>${resting ? "" : on.clockTag(m.arrive)}</div>${
+      back = on.now() > (m.depart + m.arrive) / 2,
+      { what, how } = m.mira
+        ? on.glances.errand(m)
+        : { what: m.mail ? "Correo" : "Chasqui", how: "Va a mirar" };
+    return `<div class="line" data-go="${m.x},${m.y}">${tile("chasqui")}<span>${what} a ${on.name(m.x, m.y)}<small>${resting ? `Descansa. Sale en ${on.clockTag(m.depart)}` : back ? (m.jinetes > 1 ? "Vuelven con noticias" : "Vuelve con noticias") : how}</small></span>${resting ? "" : on.clockTag(m.arrive)}</div>${
       m.mail
         ? `<div class="orders"><button class="quiet" data-whistle="${m.id}">Cortar el correo</button></div>`
         : back
@@ -432,7 +454,7 @@ export function outposts(on) {
       };
   }
   /** What a button asks for, or nothing if it was only about the panel. */
-  function press({ divert, ride, whistle, pack }, cell) {
+  function press({ divert, ride, way, whistle, pack }, cell) {
     const t = on.town(),
       { draft } = on;
     if (divert)
@@ -449,9 +471,13 @@ export function outposts(on) {
           town: t.id,
           x: cell[0],
           y: cell[1],
-          correo: !!draft.mail,
+          ...(way === LOOK ? { correo: !!draft.mail } : on.glances.order(way)),
         },
-        draft.mail ? "Salió el correo." : "Salió el chasqui.",
+        way === LOOK && draft.mail
+          ? "Salió el correo."
+          : way === SPY && on.glances.count(way) > 1
+            ? "Salieron los chasquis."
+            : "Salió el chasqui.",
       ];
     if (whistle)
       return [{ op: "volver", march: Number(whistle) }, "Le avisamos."];
