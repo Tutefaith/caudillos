@@ -495,7 +495,7 @@ export function realm({
   const ready = (t) => state.hero.home === t.id && state.hero.healed <= now();
   /** Whoever was chosen to go. */
   function going(t) {
-    const hero = draft.hero && ready(t),
+    const hero = !!draft.hero && ready(t),
       spare = fame.spare(t),
       troops = draft.troops.map((n, i) => Math.min(n, spare[i]));
     // Those who follow the caudillo are not among the ones to choose.

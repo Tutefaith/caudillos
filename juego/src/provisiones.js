@@ -1,7 +1,7 @@
 // What an expedition takes to eat: how much, on how many mules, who can come
 // back with them and what is left. The numbers are in reglas/provisiones.blood
 // and the server has the last word (servidor/src/provisiones.ts).
-import { kindOf, teams } from "./artilleria.js";
+import { GUNS, kindOf, teams } from "./artilleria.js";
 import { herdOf, STABLE } from "./establo.js";
 
 const KEY = "caudillos-provisiones";
@@ -140,7 +140,7 @@ export function provisions(on) {
       ].filter(Boolean),
       one =
         missing.length === 1 && lacks.mules && load.mules - stock.mules === 1;
-    return `<p class="why">Te ${one ? "falta" : "faltan"} ${missing.join(" y ")} en ${safe(t.name)}.${some ? "" : " Con lo que hay no pueden ir tan lejos."}</p>
+    return `<p class="why">Te ${one ? "falta" : "faltan"} ${missing.join(" y ")} en ${safe(t.name)}.${some ? "" : lacks.mules && all[GUNS] ? " Podés llevar menos cañones." : " Con lo que hay no pueden ir tan lejos."}</p>
       <div class="orders">${some ? `<button type="button" class="quiet" data-fit="${some.join()}">Mandar solo ${fmt(total(some))}</button>` : ""}${lacks.mules ? `<button type="button" class="quiet" data-site="${STABLE}">Criar mulas</button>` : ""}</div>`;
   }
 
