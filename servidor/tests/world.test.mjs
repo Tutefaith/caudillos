@@ -431,13 +431,16 @@ test("The world of Caudillos on the compiled worker", async (t) => {
 
   // If they lost their city meanwhile, they walk to the town that is left.
   const { troops } = state.towns.find((x) => x.id === city.id);
-  const farther = camp(city, 1, 110);
+  // They go as far as the mules of the city let them, so they leave when
+  // those who want it are about to get there.
+  await blas.ask({ ...attack(cx, cy, [5, 2, 0], false), town: t2 });
+  await ana.wait((s) => s.threats.some((m) => m.arrive - s.now < 4000));
+  const farther = camp(city, 1, 48);
   state = await ana.ask({
     ...attack(farther.x, farther.y, troops.slice(0, 3), true),
     town: city.id,
   });
   const [lone] = state.marches;
-  await blas.ask({ ...attack(cx, cy, [5, 2, 0], false), town: t2 });
   await ana.wait((s) => s.towns.length === 1);
   state = await ana.ask(recall(lone.id));
   assert.equal(state.marches[0].origin, t1);
