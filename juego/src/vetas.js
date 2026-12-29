@@ -230,7 +230,7 @@ export function veins(on) {
   function list() {
     const mine = camp();
     if (mine)
-      return `<section><h3>Tu gente afuera</h3><div class="line" data-post="${mine.x},${mine.y}">${tile(KINDS[Math.max(0, kindOf(mine.name))].face)}<span>${safe(mine.name)}<small>${mine.busy ? "La guardia está peleando" : `${plural(mine.hands, "persona trabaja", "personas trabajan")}. Próxima carreta`}</small></span>${mine.busy ? "" : on.clockTag(mine.next)}</div></section>`;
+      return `<section><h3>Tu gente afuera</h3><button class="line" data-post="${mine.x},${mine.y}">${tile(KINDS[Math.max(0, kindOf(mine.name))].face)}<span>${safe(mine.name)}<small>${mine.busy ? "La guardia está peleando" : `${plural(mine.hands, "persona trabaja", "personas trabajan")}. Próxima carreta`}</small></span>${mine.busy ? "" : on.clockTag(mine.next)}</button></section>`;
     if (going()) return "";
     const { rule } = on,
       t = on.town(),
@@ -248,10 +248,10 @@ export function veins(on) {
       .sort((p, q) => distance(t, p) - distance(t, q))
       .slice(0, 3);
     return open.length
-      ? `<section><h3>Para mandar gente a trabajar</h3>${open
+      ? `<section><h3>Para mandar gente a trabajar</h3><p>Juntan recursos ahí, y cada ${hours(CARTS)} una carreta te los trae sola. Tocá un lugar para verlo en el mapa y mandarlos.</p>${open
           .map(
             (v) =>
-              `<div class="line" data-post="${v.x},${v.y}">${tile(KINDS[v.kind].face)}<span>${title(v)}<small>Para sacar ${KINDS[v.kind].gives}, a ${plural(Math.round(distance(t, v)), "legua", "leguas")}</small></span></div>`,
+              `<button class="line" data-post="${v.x},${v.y}">${tile(KINDS[v.kind].face)}<span>${title(v)}<small>Para sacar ${KINDS[v.kind].gives}, a ${plural(Math.round(distance(t, v)), "legua", "leguas")}</small></span></button>`,
           )
           .join("")}</section>`
       : "";
