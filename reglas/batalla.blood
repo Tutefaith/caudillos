@@ -10,10 +10,18 @@ fn clear(w: [f64], x: f64, z: f64) -> bool {
     if !land(map_of(w),x,z,0.35) { return false }
     let i: u64 = 32
     while i < w[0].to_u64() {
-        if w[i] >= 5.0 && hypot(w[i+2]-x,w[i+3]-z) < w[i+6]+0.4 { return false }
+        if w[i] == STAKES { if beside_stakes(w,i,x,z) < THICK+0.3 { return false } }
+        else if w[i] >= 5.0 && hypot(w[i+2]-x,w[i+3]-z) < w[i+6]+0.4 { return false }
         i += 24
     }
     true
+}
+/// Whether a soldier may begin there: the defence, behind its works.
+fn fit(w: [f64], team: f64, x: f64, z: f64) -> bool {
+    if !clear(w,x,z) { return false }
+    if team == 0.0 || !dug_in(w) { return true }
+    let (d,_) = beyond(plan_x(x),plan_z(z))
+    d < -0.7
 }
 /// Next free place of a formation that faces the enemy along the diagonal.
 fn rankfile(w: [f64], team: f64, slot: u64, ahead: f64) -> (f64, f64) {
@@ -31,7 +39,7 @@ fn muster(mut w: [f64], team: f64, k: f64, count: f64, from: u64, ahead: f64) ->
     while left > 0.0 && slot < from+400 {
         let (x,z) = rankfile(w,team,slot,ahead)
         slot += 1
-        if clear(w,x,z) {
+        if fit(w,team,x,z) {
             let i = spawn(mut w,k,team,x,z)
             if i == 0 { return slot }
             w[i+16] = 0.68*(1.0-2.0*team)
@@ -99,7 +107,13 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
         w[h+1] = aux[IDS+KIT+side*2+1]
         w[h+9] = if aux[s+2] > 0.0 { aux[s+1] } else { 0.0 }
     }
-    if aux[IDS+13] > 0.0 { town(mut w,aux,IDS+14,1.0,true) }
+    if aux[IDS+13] > 0.0 {
+        town(mut w,aux,IDS+14,1.0,true)
+        if aux[IDS+ENCLOSED] > 0.0 {
+            w[28] += 80.0
+            enclose(mut w,aux[IDS+ENCLOSED])
+        }
+    }
     for side in 0..2u64 {
         let team = side.to_f64()
         let s = IDS+1+side*6
@@ -194,10 +208,13 @@ fn lieutenant(mut w: [f64], team: f64) {
     let near: f64 = 1000000.0
     let foot: f64 = 0.0
     let infantry = false
+    let pikes: f64 = 0.0
+    let rifles: f64 = 0.0
     let trees = wooded(w)
     // How near the enemy is to those who do not wait in ambush.
     let clash: f64 = 1000000.0
-    if team == 1.0 && trees && w[1] < 0.5 { ambush(mut w) }
+    let dug = team == 1.0 && dug_in(w)
+    if team == 1.0 && trees && w[1] < 0.5 && !dug { ambush(mut w) }
     let struck = team == 1.0 && battered(w)
     let i: u64 = 32
     while i < w[0].to_u64() {
@@ -205,6 +222,7 @@ fn lieutenant(mut w: [f64], team: f64) {
             let (_,d) = prey(w,i)
             if w[i] != 4.0 { foot += 1.0 }
             if w[i] < 3.5 { infantry = true }
+            if w[i] == 2.0 { pikes += 1.0 } else if w[i] == 3.0 { rifles += 1.0 }
             if trees && d < clash && !lurking(w,i) { clash = d }
             if d < near && (w[i] != 4.0 || team == 1.0) { near = d }
         }
@@ -213,9 +231,32 @@ fn lieutenant(mut w: [f64], team: f64) {
     i = 32
     let place: u64 = 0
     let (siege,gx,gz) = if team == 0.0 { bombarding(w) } else { (false,0.0f64,0.0f64) }
+    let (out,ride,deep) = if dug { sallies(w) } else { (false,false,0.0f64) }
+    // Without guns, some lancers open the stakes while the rifles cover them.
+    // With no rifles, everybody goes in by the gates.
+    let goal: u64 = if team == 0.0 && standing(w) == STRETCHES && (siege || (pikes > 0.0 && rifles*3.0 >= pikes+rifles)) { weak(w) } else { 0 }
+    let hackers: u64 = 0
+    let waiting: u64 = 0
     while i < w[0].to_u64() {
         if w[i+1] == team && w[i] > 1.0 && w[i] <= 4.0 {
             let (j,d) = prey(w,i)
+            if goal != 0 && gun(w,i) {
+                if w[i+23] != goal.to_f64() { send(mut w,i,goal,0.0,0.0,true) }
+                i += 24
+                continue
+            }
+            if goal != 0 && !siege && !(j != 0 && d < 7.0 && !walled(w,w[i+2],w[i+3],w[j+2],w[j+3])) {
+                if w[i] == 2.0 && hackers < HACKERS {
+                    hackers += 1
+                    if w[i+23] != goal.to_f64() { send(mut w,i,goal,0.0,0.0,true) }
+                } else {
+                    let (x,z) = gather(w,goal,waiting,if w[i] == 3.0 { 3.4 } else { 7.5 })
+                    waiting += 1
+                    if hypot(w[i+2]-x,w[i+3]-z) > 1.6 && clear(w,x,z) { assail(mut w,i,x,z) }
+                }
+                i += 24
+                continue
+            }
             if siege && !gun(w,i) && (j == 0 || d > ESCORT) {
                 // The rest walk with the guns, a little ahead of them.
                 let (x,z) = guard(gx,gz,place)
@@ -231,6 +272,7 @@ fn lieutenant(mut w: [f64], team: f64) {
                 if team == 1.0 && !struck && !hurt && clash > SPRING && d > SCREEN+0.5 && lurking(w,i) { go = false }
             }
             let busy = w[i+7] != 0.0 && w[w[i+7].to_u64()] <= 4.0 && w[w[i+7].to_u64()] > 0.0 && distance(w,i,w[i+7].to_u64()) < 7.0
+            if dug && !busy && man(mut w,i,j,d,place,struck || (if w[i] == 4.0 { ride } else { out }),deep) { place += 1; i += 24; continue }
             let close = j != 0 && (team == 0.0 || hypot(w[j+2]-LINE_X,w[j+3]-LINE_Z) < 20.0)
             if close && go && !busy { assail(mut w,i,w[j+2],w[j+3]) }
             else if team == 0.0 && j == 0 && go && w[i+7] == 0.0 && w[i+22] == 0.0 {

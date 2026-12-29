@@ -38,8 +38,12 @@ const WORK: [f64; 15] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,6
 /// belong to other buildings.
 const ESTABLO: u64 = 20
 const BARN: [f64; 5] = [60.0,110.0,60.0,70.0,40.0]
+/// So does the ditch with its palisade: see zanja.blood. It takes stakes, hide to
+/// tie them and food for those who dig.
+const ZANJA: u64 = 21
+const MOAT: [f64; 5] = [80.0,140.0,30.0,40.0,20.0]
 /// Whether there is such a building.
-fn exists(a: f64) -> bool { (a >= 0.0 && a < 15.0) || a == ESTABLO.to_f64() }
+fn exists(a: f64) -> bool { (a >= 0.0 && a < 15.0) || a == ESTABLO.to_f64() || a == ZANJA.to_f64() }
 /// Comandancia level that each building asks for.
 const NEEDS: [f64; 15] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0,1.0,2.0,3.0,5.0]
 
@@ -119,9 +123,9 @@ fn power(b: f64, n: f64) -> f64 {
 fn tidy(v: f64, step: f64) -> f64 { std.f64.floor(v/step+0.5)*step }
 
 /// Price of raising building b to a level, in resource r.
-fn works(b: u64, level: f64, r: u64) -> f64 { tidy((if b == ESTABLO { BARN[r] } else { COST[b*5+r] })*power(1.58,level-1.0),5.0) }
+fn works(b: u64, level: f64, r: u64) -> f64 { tidy((if b == ESTABLO { BARN[r] } else if b == ZANJA { MOAT[r] } else { COST[b*5+r] })*power(1.58,level-1.0),5.0) }
 fn span(b: u64, level: f64, home: f64) -> f64 {
-    std.f64.floor((if b == ESTABLO { 110.0 } else { WORK[b] })*power(1.86,level-1.0)*(1.0-0.04*std.num.max(0.0,home-1.0)))
+    std.f64.floor((if b == ESTABLO { 110.0 } else if b == ZANJA { 120.0 } else { WORK[b] })*power(1.86,level-1.0)*(1.0-0.04*std.num.max(0.0,home-1.0)))
 }
 /// Units of resource r per hour before the troops eat.
 fn harvest(r: f64, level: f64, civ: f64, skill: f64, extra: f64) -> f64 {
@@ -459,7 +463,7 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
     // Two guns are enough to silence the watchtowers.
     let quiet = 1.0-std.num.min(1.0,aux[IDS+GUNS]/2.0)
     let walls = if aux[IDS+13] > 0.0 { std.f64.ceil(aux[IDS+22]/2.0)*1.31*quiet } else { 0.0 }
-    let defence = (might(aux,IDS+7,IDS+1)+walls)*(0.85+0.3*chance)
+    let defence = (might(aux,IDS+7,IDS+1)*rampart(aux,quiet)+walls)*(0.85+0.3*chance)
     let won = attack > defence
     let ratio = if won { attack/std.num.max(0.01,defence) } else { defence/std.num.max(0.01,attack) }
     let toll: f64 = if !won && walls > 0.0 { 0.82 } else { 0.53 }
@@ -501,7 +505,8 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 18 { return scene(a,b) }
     if op == 220 { return battleground(a) }
     if op >= 360 && op < 370 { return woodland(op,a,b) }
-    if op == 19 { return if !exists(a) { 99.0 } else if a == ESTABLO.to_f64() { 2.0 } else { NEEDS[a.to_u64()] } }
+    if op >= 370 && op < 380 { return moat(op,a,b) }
+    if op == 19 { return if !exists(a) { 99.0 } else if a >= ESTABLO.to_f64() { 2.0 } else { NEEDS[a.to_u64()] } }
     // What a mercado hands over for each unit, and what its carts can move.
     if op == 20 { return 0.5+0.03*a }
     if op == 21 { return 600.0*a }

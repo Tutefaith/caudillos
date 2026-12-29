@@ -8,6 +8,30 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-37",
+    title: "Zanja y palo a pique",
+    items: [
+      {
+        title: "Una defensa más para tu pueblo",
+        text: "Hay una obra nueva en el pueblo. Los primeros niveles cavan una zanja alrededor de la comandancia, y desde el cuarto se suman estacas. Quien te ataca entra por un portón, despacio, o abre una brecha. Los tuyos pasan sin trabarse. Conviene tener fusileros: tiran desde atrás y las estacas los cubren.",
+        video: AT + "2026-12-29-37-zanja.mp4",
+        poster: AT + "2026-12-29-37-zanja.jpg",
+        alt: "Lanceros amarillos rompen a mano unas estacas, al lado de una zanja, mientras sus fusileros los cubren. Del otro lado, los fusileros rojos les tiran desde atrás del cerco. Al final caen los palos y entran.",
+      },
+      {
+        title: "Se ve en el pueblo",
+        text: "Rodea las manzanas viejas y deja un portón en cada calle. Tocala para mejorarla. Pide la comandancia en nivel 2, y todos los pueblos empiezan sin ella.",
+        video: AT + "2026-12-29-37-pueblo.mp4",
+        poster: AT + "2026-12-29-37-pueblo.jpg",
+        alt: "La vista empieza en un portón de madera, con una carreta que entra, y se aleja hasta mostrar el pueblo entero adentro de un cerco de estacas con su zanja del lado de afuera.",
+      },
+      {
+        title: "Si te toca atacar",
+        text: "Elegí tropa y tocá un tramo de estacas para abrirlo. Los lanceros lo hacen a mano y un cañón, desde lejos y mucho más rápido. Los jinetes son los que más sufren la zanja. Las batallas que ya empezaron siguen igual.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-36",
     title: "Leña para el invierno",
     items: [

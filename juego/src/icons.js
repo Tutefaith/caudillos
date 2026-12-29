@@ -56,6 +56,7 @@ const NAMES = [
   "curtiembre",
   "plateria",
   "almacen",
+  "zanja",
 ];
 export const COLS = 6,
   ROWS = 9;

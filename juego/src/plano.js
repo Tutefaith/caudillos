@@ -62,6 +62,9 @@ export const SITES = [
   spot(-12.2, -9.5),
   // The establo, by the way to the country.
   spot(-6.9, -16),
+  // The ditch and the palisade go around it all. One asks about them by the
+  // gate of the way to the country.
+  [-17.4, -2.1],
 ];
 const POSTA = 16;
 /** The place of the smithy, which came after it. */
@@ -72,6 +75,8 @@ export const HOSPITAL = 18;
 export const PARK = 19;
 /** The establo, where the town ends and the way to the country begins. */
 export const STABLE = 32;
+/** The ditch and the palisade: see src/zanja.js. */
+export const MOAT = 33;
 /** The numbers of the places that there are. */
 export const PLACED = SITES.flatMap((at, n) => (at ? [n] : []));
 export const FIRST_LAND = [0, 1, 2, 3, 4, 4, 1, 1, 0, 4, 0, 2, 3, 2];

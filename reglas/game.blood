@@ -23,6 +23,8 @@ namespace dominios
 
 fn sq(x: f64) -> f64 { x * x }
 fn distance(w: [f64], i: u64, j: u64) -> f64 {
+    // A stretch of stakes is long: what counts is its nearest one.
+    if w[j] == STAKES { return beside_stakes(w,j,w[i+2],w[i+3]) }
     std.f64.sqrt(sq(w[i+2]-w[j+2]) + sq(w[i+3]-w[j+3]))
 }
 fn base(team: f64) -> u64 { if team == 1.0 { 16 } else { 4 } }
@@ -180,15 +182,17 @@ fn closest(w: [f64], i: u64, reach: f64, leash: f64) -> u64 {
     let fog = foggy(w)
     // A rider does not follow anybody into a wood on his own.
     let wary = w[i] == 4.0 && wooded(w) && !among(w,i)
+    // Nor does anybody who fights hand to hand go for whom he has behind stakes.
+    let shut = reach < 2.0 && fenced(w)
     while j < end {
-        if w[j] > 0.0 && w[j+1] != w[i+1] && w[j+1] < 2.0 && w[j+4] > 0.0 {
+        if w[j] > 0.0 && w[j+1] != w[i+1] && w[j+1] < 2.0 && w[j+4] > 0.0 && w[j] != STAKES {
             // Most are too far in one axis alone, which spares the root.
             let far = limit+w[j+6]+0.001
             let dx = w[j+2]-x
             let dz = w[j+3]-z
             if dx < far && -dx < far && dz < far && -dz < far {
                 let d = distance(w,i,j)-w[j+6]
-                if d < limit && (!fog || w[mark(j)] == 2.0) && (leash == 0.0 || (harmful(w[j]) && !astray(w,i,j,leash))) && !(wary && d > 1.5 && among(w,j)) {
+                if d < limit && (!fog || w[mark(j)] == 2.0) && (leash == 0.0 || (harmful(w[j]) && !astray(w,i,j,leash))) && !(wary && d > 1.5 && among(w,j)) && !(shut && walled(w,x,z,w[j+2],w[j+3])) {
                     limit = d
                     best = j
                 }
@@ -411,10 +415,12 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                 if k == 2.0 && militia(w,i) { power *= FIERCE }
                 if light(w,i) { power *= LANCE }
                 if k == 4.0 && among(w,i) { power *= CRAMPED }
+                if w[j] == STAKES { power *= chop(k) }
+                else if !ranged { power *= footed(w,i) }
                 power *= edge(k,w[j])*exposure(w,j,k,d)*wield(w,i,j)
                 // Battles between armies are fought at a pace a person can lead.
                 if battle(w) { power *= 0.6 }
-                if ranged { shoot(mut w,i,j,power*plunge(w,i,j),d) } else { w[j+4] -= power }
+                if ranged { shoot(mut w,i,j,power*plunge(w,i,j)*cover(w,i,j),d) } else { w[j+4] -= power }
                 w[i+10] = if ranged { 1.45 } else { 1.05 }
                 w[i+18] = 3.0
             }
@@ -437,7 +443,9 @@ fn act(mut w: [f64], i: u64, dt: f64) {
         if w[h+9] == 3.0 { speed *= 1.10 }
         if k > 1.0 && w[i+13] != 0.0 { speed *= 1.0+CLOSED_SLOW*std.num.min(0.0,formed(w[i+13])) }
         if hilly(w) { speed *= climb(w,i,dx/d,dz/d) }
-        if among(w,i) { speed *= hinder(k) }
+        let pace: f64 = if among(w,i) { hinder(k) } else { 1.0 }
+        if dug_in(w) { pace = std.num.min(pace,trudge(w,i)) }
+        speed *= pace
         vx = speed*dx/d
         vz = speed*dz/d
         w[i+16] = dx/d
@@ -463,7 +471,7 @@ fn separate(mut w: [f64], i: u64) {
         let dx = x-w[j+2]
         if dx < room && -dx < room {
             let dz = z-w[j+3]
-            if dz < room && -dz < room && w[j] > 0.0 && j != i {
+            if dz < room && -dz < room && w[j] > 0.0 && j != i && w[j] != STAKES {
                 let d = distance(w,i,j)
                 let overlap = w[i+6]+w[j+6]-d
                 let push: f64 = 0.0
@@ -569,6 +577,20 @@ fn skirt(mut w: [f64], i: u64, x: f64, z: f64) {
         w[i+3] = z
         w[i+14] = 0.0
         w[i+15] = 0.0
+        if dug_in(w) { unhook(mut w,i) }
+    }
+}
+/// Out of a corner of the bank, where whoever starts slowly never got away. Only
+/// in the battles with works: the others go on as they were.
+fn unhook(mut w: [f64], i: u64) {
+    let here = cell(w[i+2],w[i+3])
+    for d in 0..8u64 {
+        let n = beside(here,d)
+        if n < CELLS && land(map_of(w),cell_x(n),cell_z(n),0.22) && !walled(w,w[i+2],w[i+3],cell_x(n),cell_z(n)) {
+            let x = w[i+2]+(cell_x(n)-w[i+2])*0.12
+            let z = w[i+3]+(cell_z(n)-w[i+3])*0.12
+            if land(map_of(w),x,z,0.03) { w[i+2] = x; w[i+3] = z; return }
+        }
     }
 }
 
@@ -578,6 +600,7 @@ pub fn advance(mut w: [f64], mut aux: [f64], mut g: [u16], dt: f64) -> f64 {
     aux[EVENTS] = 0.0
     if w[2] != 0.0 { return w[2] }
     if foggy(w) && (w[1]*20.0+0.5).to_u64()%LOOK == 0 { look(mut w) }
+    let stakes = fenced(w)
     if battle(w) { command_battle(mut w,mut aux) }
     else if w[1] >= w[29] {
         w[29] = w[1]+6.0
@@ -612,11 +635,13 @@ pub fn advance(mut w: [f64], mut aux: [f64], mut g: [u16], dt: f64) -> f64 {
             else if w[i+18] == 3.0 && k != 3.0 && k != 5.0 && k != 8.0 && k != CANNON {
                 let j = w[i+7].to_u64()
                 let e = report(mut aux,4.0,x,z,k)
-                aux[e+4] = w[j+2]
-                aux[e+5] = w[j+3]
+                let (bx,bz) = if w[j] == STAKES { nearest(w,j,x,z) } else { (w[j+2],w[j+3]) }
+                aux[e+4] = bx
+                aux[e+5] = bz
                 aux[e+7] = i.to_f64()
                 aux[e+8] = j.to_f64()
             }
+            if stakes && k <= 4.0 && w[i] > 0.0 { fend(mut w,i,x,z) }
             if k <= 4.0 && !land(map_of(w),w[i+2],w[i+3],0.03) {
                 if recent(w) { skirt(mut w,i,x,z) } else { w[i+2] = x; w[i+3] = z }
             }
@@ -657,7 +682,7 @@ pub fn command(mut w: [f64], op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
     if op == 13 { return eyes(w,a.to_u64()) }
     if op == 14 { return height(w,a,b) }
     if op == 16 { return spinney(w,a.to_u64(),b.to_u64()) }
-    if op == 15 { return if wooded(w) && covert(map_of(w),a,b) { 1.0 } else { 0.0 } }
+    if op == 15 { return if grove(w,a,b) { 1.0 } else { 0.0 } }
     let i = a.to_u64()
     if op == 8 { return cancel_training(mut w,i,b.to_u64()) }
     if w[i] == 5.0 || w[i] == 7.0 { return rally(mut w,i,b.to_u64(),c,d,op == 6) }

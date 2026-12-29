@@ -21,6 +21,10 @@ const CANNON = 3.5;
 /** The lancers of the attack who ride, and those left. See montados.blood. */
 const RIDING = 44;
 const RODE = 45;
+/** Level of the ditch and the palisade of the town. See reglas/zanja.blood. */
+const ENCLOSED = 46;
+/** Its place in a town. */
+export const MOAT = 33;
 /** What slot 11 of a soldier says of a neighbour and of a lancer who rides. */
 const LEVY = -1;
 const LIGHT = -2;
@@ -115,18 +119,21 @@ export interface Outcome {
   won: boolean;
 }
 /** The setup of a battle with whatever came later: the neighbours who defend
- * their town, what each side carries, the guns of both and who rides. */
+ * their town, what each side carries, the guns of both, who rides and the
+ * works around the town. */
 export function withMore(
   setup: number[],
   {
     guns: [ours, theirs],
     kits,
     militia,
+    moat,
     riding,
   }: {
     guns: number[];
     kits: (Kit | undefined)[];
     militia: number;
+    moat: number;
     riding: number;
   }
 ) {
@@ -138,6 +145,7 @@ export function withMore(
     [GUNS, ours],
     [GUNS + 1, theirs],
     [RIDING, riding],
+    [ENCLOSED, moat],
   ].filter(([, n]) => n);
   if (!more.length) {
     return setup;
@@ -155,7 +163,7 @@ export function reckon(setup: number[]): Outcome {
   page ||= shared.memory.grow(Math.ceil((AUX * 8) / 65_536)) * 65_536;
   const aux = new Float64Array(shared.memory.buffer, page, AUX);
   // Most setups are shorter, and must not find what the last one left.
-  aux.fill(0, IDS, IDS + RODE + 1);
+  aux.fill(0, IDS, IDS + ENCLOSED + 1);
   aux.set(setup, IDS);
   shared.reckon(page, AUX, Math.random(), Math.random(), Math.random());
   const [won, l, f, j, hero, fl, ff, fj, foeHero] = aux.subarray(IDS + 24);

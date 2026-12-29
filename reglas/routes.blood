@@ -1,6 +1,6 @@
 /// Paths. A reverse breadth-first field per destination, shared by a squad.
 /// The grid has half-unit cells, 160 by 128. Buffer g holds, in blocks of CELLS:
-/// 0 terrain (1 a wood, 2 closed), 1 terrain plus buildings, 2 search queue, 3.. one field per slot,
+/// 0 terrain (1 a ditch, 2 a wood, 3 closed), 1 terrain plus buildings, 2 search queue, 3.. one field per slot,
 /// and a last block with the next slot, the map and the goal of each slot.
 namespace dominios
 
@@ -29,13 +29,14 @@ fn beside(n: u64, d: u64) -> u64 {
 fn survey(w: [f64], mut aux: [f64], mut g: [u16]) {
     let map = map_of(w)
     let trees = wooded(w)
-    let mark = if trees { map+101.0 } else { map+1.0 }
+    let dug = dug_in(w)
+    let mark = map+1.0+(if trees { 100.0 } else { 0.0 })+(if dug { 200.0 } else { 0.0 })
     let fresh = g[META+1].to_f64() != mark
     if fresh {
         for n in 0..CELLS {
             let x = cell_x(n)
             let z = cell_z(n)
-            g[n] = if !land(map,x,z,0.22) { 2 } else if trees && covert(map,x,z) { 1 } else { 0 }
+            g[n] = if !land(map,x,z,0.22) { 3 } else if grove(w,x,z) { 2 } else if dug && footing(x,z) == 1 { 1 } else { 0 }
         }
         g[META+1] = mark.to_u16()
     }
@@ -58,24 +59,29 @@ fn survey(w: [f64], mut aux: [f64], mut g: [u16]) {
     for n in 0..CELLS { g[CELLS+n] = g[n] }
     i = 32
     while i < w[0].to_u64() {
-        if w[i] >= 5.0 {
+        if w[i] == STAKES {
+            for a in 0..15u64 { for b in 0..15u64 {
+                let n = cell(w[i+2]+(a.to_f64()-7.0)*0.5,w[i+3]+(b.to_f64()-7.0)*0.5)
+                if beside_stakes(w,i,cell_x(n),cell_z(n)) < SHADE { g[CELLS+n] = 3 }
+            } }
+        } else if w[i] >= 5.0 {
             let x = w[i+2]
             let z = w[i+3]
             for a in 0..15u64 { for b in 0..15u64 {
                 let n = cell(x+(a.to_f64()-7.0)*0.5,z+(b.to_f64()-7.0)*0.5)
-                if hypot(cell_x(n)-x,cell_z(n)-z) < w[i+6]+0.3 { g[CELLS+n] = 2 }
+                if hypot(cell_x(n)-x,cell_z(n)-z) < w[i+6]+0.3 { g[CELLS+n] = 3 }
             } }
         }
         i += 24
     }
 }
 
-/// From which mark on a cell is closed: for whoever goes around the woods, too.
-fn bar(around: bool) -> u16 { if around { 1 } else { 2 } }
+/// From which mark on a cell is closed: for whoever goes around the woods, too,
+/// and for the horses of an attack, that also go around the ditch.
+fn bar(w: [f64], i: u64, around: bool) -> u16 { if !around { 3 } else if w[i+1] == 0.0 && dug_in(w) { 1 } else { 2 } }
 /// Start of the distance field towards a cell. 0 means unreachable, 1 the goal.
-fn field(mut g: [u16], goal: u64, around: bool) -> u64 {
-    let shut = bar(around)
-    let name = if around { goal+1+CELLS } else { goal+1 }
+fn field(mut g: [u16], goal: u64, shut: u16) -> u64 {
+    let name = goal+1+CELLS*(3-shut.to_u64())
     for n in 0..SLOTS {
         if g[META+2+n].to_u64() == name { return (3+n)*CELLS }
     }
@@ -114,10 +120,21 @@ fn field(mut g: [u16], goal: u64, around: bool) -> u64 {
 /// The same corner for all who go to that part of the field, so that a squad
 /// shares one path. Without woods, battles go on as they began.
 fn milestone(n: u64) -> u64 { n%160/4*4+2+160*(n/160/4*4+2) }
+/// With works, on the same side of them as the place it stands for.
+fn waypost(w: [f64], g: [u16], n: u64) -> u64 {
+    let m = milestone(n)
+    if !dug_in(w) { return m }
+    let side = within_ring(w,cell_x(n),cell_z(n))
+    if g[CELLS+m] < 3 && within_ring(w,cell_x(m),cell_z(m)) == side { return m }
+    m = n%160/2*2+160*(n/160/2*2)
+    if g[CELLS+m] < 3 && within_ring(w,cell_x(m),cell_z(m)) == side { m } else { n }
+}
 /// Horses and guns go around the woods, unless they have to enter one or are upon
 /// whom they pursue.
 fn shy(w: [f64], g: [u16], i: u64, j: u64, tx: f64, tz: f64) -> bool {
-    wooded(w) && heavy(w,i) && g[CELLS+cell(tx,tz)] != 1 && (j == 0 || distance(w,i,j) > 8.0)
+    if !heavy(w,i) || !(wooded(w) || (dug_in(w) && w[i+1] == 0.0)) { return false }
+    let there = g[CELLS+cell(tx,tz)]
+    (there == 3 || there < bar(w,i,true)) && (j == 0 || distance(w,i,j) > 8.0)
 }
 /// Sets the next waypoint of a unit, straight ahead whenever nothing is in the way.
 fn steer(mut w: [f64], mut g: [u16], i: u64) {
@@ -125,6 +142,7 @@ fn steer(mut w: [f64], mut g: [u16], i: u64) {
     if j == 0 && w[i+22] == 0.0 { return }
     let tx = if j > 0 { w[j+2] } else { w[i+8] }
     let tz = if j > 0 { w[j+3] } else { w[i+9] }
+    if j > 0 && w[j] == STAKES { let (a,b) = foothold(w,i,j); tx = a; tz = b }
     if shy(w,g,i,j,tx,tz) && head(mut w,mut g,i,j,tx,tz,true) { return }
     // There is no way: this will do as a post.
     if !head(mut w,mut g,i,j,tx,tz,false) && j == 0 { w[i+22] = 0.0; post(mut w,i) }
@@ -133,7 +151,7 @@ fn steer(mut w: [f64], mut g: [u16], i: u64) {
 fn head(mut w: [f64], mut g: [u16], i: u64, j: u64, tx: f64, tz: f64, around: bool) -> bool {
     let x = w[i+2]
     let z = w[i+3]
-    let shut = bar(around)
+    let shut = bar(w,i,around)
     let clear = true
     let steps = std.f64.ceil(hypot(x-tx,z-tz)*3.0)
     let t: f64 = 1.0
@@ -149,19 +167,31 @@ fn head(mut w: [f64], mut g: [u16], i: u64, j: u64, tx: f64, tz: f64, around: bo
     }
     let here = cell(x,z)
     let goal = cell(tx,tz)
-    if wooded(w) && steps > 18.0 { goal = milestone(goal) }
-    let f = field(mut g,goal,around)
+    if (wooded(w) || dug_in(w)) && steps > 18.0 { goal = waypost(w,g,goal) }
+    let f = field(mut g,goal,shut)
     let best = here
     let score: f64 = 1000000.0
+    // Up against the stakes, the closest free cell may be on the other side.
+    let tight = fenced(w) && g[CELLS+here] == 3
     for d in 0..8u64 {
         let k = beside(here,d)
-        if k < CELLS && g[CELLS+k] < shut && g[f+k] != 0 {
+        if k < CELLS && g[CELLS+k] < shut && g[f+k] != 0 && !(tight && walled(w,x,z,cell_x(k),cell_z(k))) {
             let value = g[f+k].to_f64()+0.22*hypot(cell_x(k)-tx,cell_z(k)-tz)+0.15*hypot(cell_x(k)-x,cell_z(k)-z)
             if value < score {
                 score = value
                 best = k
             }
         }
+    }
+    // Wedged between the stakes and the bank: to the closest open ground.
+    if tight && best == here {
+        for a in 0..7u64 { for b in 0..7u64 {
+            let k = cell(cell_x(here)+(a.to_f64()-3.0)*0.5,cell_z(here)+(b.to_f64()-3.0)*0.5)
+            if g[CELLS+k] < shut && g[f+k] != 0 && !walled(w,x,z,cell_x(k),cell_z(k)) {
+                let value = 1000.0*hypot(cell_x(k)-x,cell_z(k)-z)+g[f+k].to_f64()
+                if value < score { score = value; best = k }
+            }
+        } }
     }
     w[i+20] = cell_x(best)
     w[i+21] = cell_z(best)

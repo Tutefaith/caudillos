@@ -412,8 +412,9 @@ const BACKS = [
 ];
 
 /** How far the neighbourhood got: its houses, what is around them and the
- * streets that arrive there, as [x, z, x, z, half width] of the field. */
-export function grow(map, seed, crowd, stage) {
+ * streets that arrive there, as [x, z, x, z, half width] of the field. Nobody
+ * builds where `taken` says so. */
+export function grow(map, seed, crowd, stage, taken) {
   const { lots, edges, houses: all } = neighbourhood(map, seed),
     // Where water or stone leave less room, the last lots hold more people.
     fit = (n) =>
@@ -426,8 +427,11 @@ export function grow(map, seed, crowd, stage) {
     houses = [],
     things = [],
     trails = [];
+  let roofs = 0;
   for (const l of lots) {
-    if (l.after > built) break;
+    if (taken?.(l)) continue;
+    if (!l.yard) roofs++;
+    if (roofs > built) break;
     for (const id of l.way) open.add(id);
     trails.push([...l.door, l.yard ? 0.2 : 0.34]);
     if (l.yard) {

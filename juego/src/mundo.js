@@ -59,6 +59,7 @@ import {
   PLACED,
   FORGE,
   HOSPITAL,
+  MOAT,
   PARK,
   SITES,
   stage as growth,
@@ -114,6 +115,7 @@ import { horsemen, paceOf, saddled } from "./montados.js";
 import { habits } from "./costumbre.js";
 import { provisions } from "./provisiones.js";
 import { defence, smithy } from "./herreria.js";
+import { inTheWay, worksAt, worksPanel } from "./zanja.js";
 import {
   artillery,
   GUNS,
@@ -208,6 +210,11 @@ const WORKS = [
   ["Parque de artillería", "parque", "Hace cañones y los mantiene."],
 ];
 WORKS[20] = ["Establo", "establo", "Cría caballos para tus jinetes, y mulas."];
+WORKS[21] = [
+  "Zanja y palo a pique",
+  "zanja",
+  "Rodean el pueblo y frenan al que ataca.",
+];
 /** The works that give each of the goods, in the middle of a sentence. */
 const PLACES = [
   { the: "las chacras", at: "en las chacras", many: true },
@@ -224,6 +231,7 @@ const TALL = [
   3.6, 1.8, 3.4, 2.4, 2.6, 2.1, 1.9, 2.3, 4.6, 2, 2.2, 2, 2.3, 2.6, 2.4,
 ];
 TALL[20] = 1.6;
+TALL[21] = 2.2;
 const nothing = () => ({
   troops: [0, 0, 0],
   goods: DEALT.map(() => 0),
@@ -1174,6 +1182,7 @@ export function realm({
     village.life = new Life({
       id: t.id,
       map: village.map,
+      rule,
       levels: t.levels,
       lots: t.land,
       troops: t.troops.slice(0, 3),
@@ -1469,6 +1478,9 @@ export function realm({
     const temple = village?.life.church,
       door = temple ? Math.hypot(temple[0] - x, temple[1] - z - 1) : 9;
     if (door < Math.min(3, near[1])) return look({ church: true });
+    // Its works are touched anywhere around the town.
+    if (near[1] > 1.2 && town().levels[MOAT] && inTheWay(x, z) < 0.3)
+      return look({ site: MOAT });
     look(near[1] < 3 ? { site: near[0] } : null);
   });
   // As in the map: no click after the touch, or it presses the board.
@@ -1625,6 +1637,7 @@ export function realm({
       if (n === PARK)
         return `Mantiene ${plural(rule(310, l), "cañón", "cañones")}`;
       if (n === HOSPITAL) return cares(rule, l, pace());
+      if (n === MOAT) return worksAt(rule, l);
       return l ? `Carretas para ${fmt(rule(21, l))}` : "Sin carretas";
     };
     let action;
@@ -1656,6 +1669,7 @@ export function realm({
       ${n === FORGE && level ? forge.panel(t) + craft.panel(t) : ""}
       ${n === HOSPITAL && level ? care.panel(t) : ""}
       ${n === PARK && level ? guns.panel(t) : ""}
+      ${n === MOAT ? worksPanel(rule, level) : ""}
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${clockTag(job.done)}</div>` : ""}
       ${action}
       ${recruits.length ? reason(TRAINING, t) : ""}

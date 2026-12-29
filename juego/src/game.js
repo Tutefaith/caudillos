@@ -84,6 +84,7 @@ export const names = [
 ];
 // The rules number it between a rifleman and a rider.
 names[3.5] = "Cañón";
+names[17] = "Palo a pique";
 export function unitName(kind, faction) {
   const c = civs[faction];
   if (c && kind === c[4]) return c[5];
@@ -200,6 +201,8 @@ export class Game {
         z,
       );
     };
+    this.rule = (op, a = 0, b = 0, c = 0, d = 0, e = 0) =>
+      engine.rule(op, a, b, c, d, e);
     this.map = map % 10;
     this.civs = [civ, enemy];
     this.events = [];
@@ -217,6 +220,12 @@ export class Game {
     this.link = null;
     this.bases = this.findBases();
   }
+  /** Level of the ditch and the palisade around the town that is attacked. */
+  get works() {
+    return this.battle && Math.floor((this.w[28] - 1) / 80) % 2
+      ? this.w[19]
+      : 0;
+  }
   /** Whether it has hills, and how high a place is. */
   get hilly() {
     return Math.floor((this.w[28] - 1) / 20) % 2 === 1;
@@ -229,7 +238,8 @@ export class Game {
     const list = [];
     for (let n = 0, r; (r = this.cmd(16, n, 2)); n++) {
       const [x, z] = [this.cmd(16, n, 0), this.cmd(16, n, 1)];
-      list.push([x, z, r], [-x, -z, r]);
+      // Those that a town cleared to raise its works are no longer there.
+      if (r > 0.01) list.push([x, z, r], [-x, -z, r]);
     }
     return list;
   }
