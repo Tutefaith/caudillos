@@ -111,7 +111,10 @@ test("Ninguna casa pisa edificios, calles, caminos, agua ni otra casa", () => {
           const at = `${h.name} en ${h.x.toFixed(1)}, ${h.z.toFixed(1)}, ${name}`;
           assert(land(map, h.x, h.z, h.r), `agua: ${at}`);
           assert(shore(map, h.x, h.z) > h.r, `orilla: ${at}`);
-          for (const [n, [x, z]] of SITES.entries()) {
+          for (const [n, [x, z]] of Object.entries(SITES).map(([n, at]) => [
+            +n,
+            at,
+          ])) {
             const [u, v] = plot(
               h.x - x + spot(0, 0)[0],
               h.z - z + spot(0, 0)[1],

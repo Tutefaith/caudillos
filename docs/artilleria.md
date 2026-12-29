@@ -4,7 +4,7 @@ Qué se averiguó sobre los cañones de la época, qué hace la pieza del juego 
 
 ## Qué es en el juego
 
-Una sola pieza: un cañón de campaña de bronce, con tres hombres que lo sirven y su tiro de mulas. Se encarga en el parque de artillería, que cuida un cañón por nivel y pide comandancia 5.
+Una sola pieza: un cañón de campaña de bronce, con tres hombres que lo sirven. Para salir lo tiran cuatro mulas. Se encarga en el parque de artillería, que cuida un cañón por nivel y pide comandancia 5.
 
 - **Para qué está.** Abre defensas. Llega a 13 pasos y un mangrullo a 8, así que rompe torres y edificios desde donde nadie contesta.
 - **Qué lo frena.** Un ejército con cañones va al paso del cañón, que es el más lento. Después de moverse tarda 4 segundos en acomodarse y entre tiro y tiro pasan 5. De muy cerca no puede tirar: cualquier jinete que llegue lo toma.
@@ -12,7 +12,7 @@ Una sola pieza: un cañón de campaña de bronce, con tres hombres que lo sirven
 - **Se pierde.** Si perdés la batalla, la mitad de tus cañones, redondeando para arriba, se los queda el otro.
 - **No va contra los que empiezan.** Solo se puede llevar contra pueblos de comandancia 5 o más, contra ciudades y contra campamentos. Tampoco se lleva a un puesto ni a una persecución.
 
-Cuesta 120 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros. No hay hierro en el juego: el oro hace de lo que se compra afuera. El tiro de mulas va adentro de ese costo y está en un solo lugar de [artilleria.blood](../reglas/artilleria.blood), para cambiarlo cuando las mulas se críen.
+Cuesta 60 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros. No hay hierro en el juego: el oro hace de lo que se compra afuera. Las mulas no van en el precio: son de la tropilla del pueblo ([establo.md](establo.md)). Cuatro salen con cada cañón, junto con las que cargan la comida ([provisiones.md](provisiones.md)), y vuelven con el ejército. Si no vuelve nadie, quedan para el pueblo que se defendió. Para defender en casa no hacen falta.
 
 ## Lo que dicen las fuentes
 
@@ -23,7 +23,7 @@ Cuesta 120 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros
 - Los cañones cambiaban de mano. En Tucumán quedaron siete para los patriotas [5], y en Vilcapugio y Ayohuma se perdieron los propios [1].
 - En Maipú hubo 21 piezas contra 12, y en Caseros 50 contra 60 [6].
 
-**Qué es decisión del juego.** Tres hombres por pieza en vez de una dotación completa, dos mulas a la vista en vez de seis, que un pueblo tenga su propio parque y todos los números. Las distancias están a escala de la batalla.
+**Qué es decisión del juego.** Tres hombres por pieza en vez de una dotación completa, cuatro mulas en vez de seis, y dos a la vista, que un pueblo tenga su propio parque y todos los números. Las distancias están a escala de la batalla.
 
 ## Medido con el motor
 

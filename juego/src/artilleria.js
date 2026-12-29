@@ -1,6 +1,7 @@
 // The artillery on the board: the guns of each park, how they leave with an army
 // and what became of them after a battle. The numbers are in
 // reglas/artilleria.blood.
+import { herdOf } from "./establo.js";
 import { PARK } from "./plano.js";
 import { recruitable } from "./poblacion.js";
 
@@ -15,6 +16,8 @@ export const kindOf = (place) => (place === GUNS ? CANNON : place + 2);
 /** How many people go in an army, with those who serve its guns. */
 export const heads = (rule, troops) =>
   total(troops) + (troops[GUNS] ?? 0) * (rule(311) - 1);
+/** Mules of the herd that pull the guns of an army. */
+export const teams = (rule, troops) => (troops[GUNS] ?? 0) * rule(313);
 /** Every gun of somebody, wherever it is, and how many they can look after. */
 export function parks(rule, { towns, marches, battles = [] }) {
   const guns = (list) =>
@@ -99,7 +102,7 @@ export function artillery(on) {
       <p class="why">${on.short(t, price) || (hands ? "" : `Faltan hombres: cada cañón lleva ${crew}.`)}</p>`
           : `<p class="why">No podés mantener más. Ampliá un parque.</p>`
       }
-      <p class="why">Cada uno lleva ${crew} hombres y su tiro de mulas, y ocupa ${crew} lugares del ejército. Si perdés la batalla, la mitad queda para el que gana.</p></section>`;
+      <p class="why">Cada uno lleva ${crew} hombres, y ocupa ${crew} lugares del ejército. Para salir lo tiran ${rule(313)} mulas del Establo, que después vuelven. Si perdés la batalla, la mitad queda para el que gana.</p></section>`;
   }
   const order = (t) => [
     {
@@ -115,7 +118,11 @@ export function artillery(on) {
     const have = t.troops[GUNS] ?? 0;
     if (!have) return "";
     const some = Math.min(on.draft.guns ?? 0, have);
-    return `<label>${on.tile("canon")}<span>Cañones</span><input type="number" name="guns" min="0" max="${have}" value="${some}"><button type="button" data-guns="${have}">de ${have}</button></label>${some ? '<p class="why">Con cañones, todos van más despacio.</p>' : ""}`;
+    const mules = herdOf(t).mules,
+      need = some * on.rule(313);
+    return `<label>${on.tile("canon")}<span>Cañones</span><input type="number" name="guns" min="0" max="${have}" value="${some}"><button type="button" data-guns="${have}">de ${have}</button></label>${some ? `<p class="why">Con cañones, todos van más despacio. Los tiran ${plural(need, "mula", "mulas")}${need > mules ? `, y en ${on.safe(t.name)} hay ${mules}. Se crían en el Establo` : ""}.</p>` : ""}`;
   }
-  return { hitch, order, panel };
+  /** Whether there are no mules for the guns that were chosen. */
+  const stuck = (t, troops) => teams(on.rule, troops) > herdOf(t).mules;
+  return { hitch, order, panel, stuck };
 }

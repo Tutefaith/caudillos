@@ -1,0 +1,194 @@
+// What an expedition takes to eat: how much, on how many mules, who can come
+// back with them and what is left. The numbers are in reglas/provisiones.blood
+// and the server has the last word (servidor/src/provisiones.ts).
+import { kindOf, teams } from "./artilleria.js";
+import { herdOf, STABLE } from "./establo.js";
+
+const KEY = "caudillos-provisiones";
+const total = (list) => list.reduce((a, b) => a + b, 0);
+
+/** What the animals of an army eat in an hour: a horse for each rider. */
+const fodder = (rule, troops) => (troops[2] ?? 0) * (rule(7, 4) - rule(7, 2));
+/** And its people, those on horseback too. */
+const rations = (rule, troops) =>
+  total(troops.map((n, i) => n * rule(7, kindOf(i)))) - fodder(rule, troops);
+/** Food that an army goes through in an hour. */
+export const appetite = (rule, troops) =>
+  rations(rule, troops) + fodder(rule, troops);
+
+/** What an army loads for a way there and back of so many hours of the world,
+ * and how many people could come back with it. */
+export function outfit(rule, troops, hours, more) {
+  const each = appetite(rule, troops),
+    people = rule(294, total(troops)),
+    extra = rule(290, people * rule(7, 2), hours / 2),
+    light = hours <= rule(292);
+  if (!each || (light && !more))
+    return { extra, food: 0, light: true, mules: teams(rule, troops), people };
+  const food = rule(290, each, hours) + (more ? extra : 0);
+  return {
+    extra,
+    food,
+    light: false,
+    mules: rule(291, food, each, hours) + teams(rule, troops),
+    people,
+  };
+}
+
+/** The most of the chosen soldiers that can go with what there is, in the same
+ * parts as they were chosen. `party` are those who go with the caudillo whoever
+ * else goes, and the guns. */
+export function fewer(rule, { chosen, hours, more, party, stock }) {
+  const all = total(chosen);
+  for (let n = all - 1; n > 0; n--) {
+    const some = chosen.map((k) => Math.floor((k * n) / all));
+    if (!total(some)) break;
+    const { food, mules } = outfit(
+      rule,
+      party.map((n, i) => n + (some[i] ?? 0)),
+      hours,
+      more,
+    );
+    if (food <= stock.food && mules <= stock.mules) return some;
+  }
+}
+
+/** The panels. `on` gives what the rest of the board already knows how to do. */
+export function provisions(on) {
+  const { fmt, plural, safe, span, tile } = on;
+  const store = on.store ?? (() => localStorage);
+  const mules = (n) => plural(n, "mula", "mulas");
+  const people = (n) => plural(n, "persona", "personas");
+  const known = () => {
+    try {
+      return !!store().getItem(KEY);
+    } catch {
+      return true;
+    }
+  };
+  /** Whether the explanation is open: the first time, on its own. */
+  const lesson = () => on.draft.lesson ?? !known();
+  function press(open) {
+    on.draft.lesson = open;
+    if (open) return;
+    try {
+      store().setItem(KEY, "1");
+    } catch {
+      // It will be explained again.
+    }
+  }
+
+  const steps = () =>
+    `<div class="steps"><ol>
+      <li>${tile("alimento")}<span><b>Salen con comida</b>De tu galpón, a lomo de mula. Si van cerca no hace falta.</span></li>
+      <li>${tile("mula")}<span><b>Comen en el camino</b>Cuanta más gente y más lejos, más comida.</span></li>
+      <li>${tile("galpon")}<span><b>Vuelve lo que sobra</b>Y las mulas. Si alcanza la comida, algunos de los vencidos se vienen a vivir a tu pueblo.</span></li>
+    </ol><button type="button" class="quiet" data-lesson="0">Entendido</button></div>`;
+
+  /** What the army in the form needs. `seconds` is how long it takes to arrive.
+   * It returns its part of the form, and whether something stops it. */
+  function pack(t, { all, troops }, seconds) {
+    if (!seconds || !total(all)) return { html: "", stop: false };
+    const { rule } = on,
+      hours = (2 * seconds * on.pace()) / 3600,
+      more = !!on.draft.demas,
+      load = outfit(rule, all, hours, more),
+      stock = { food: Math.floor(on.has(t, 0)), mules: herdOf(t).mules };
+    const lacks = {
+      food: load.food > stock.food,
+      mules: load.mules > stock.mules,
+    };
+    const need = (face, text, have, lack) =>
+      `<div class="need${lack ? " lack" : ""}">${tile(face)}<span><b>${text}</b><small>${have}</small></span></div>`;
+    const team = need(
+      "mula",
+      mules(load.mules),
+      `Tenés ${fmt(stock.mules)}`,
+      lacks.mules,
+    );
+    const board = load.light
+      ? `<p><b>Hasta acá van con lo puesto.</b> ${load.mules ? `No hace falta comida. Las mulas son para los cañones.</p><div class="needs">${team}</div>` : "No hacen falta mulas ni comida.</p>"}`
+      : `<div class="needs">${need("alimento", `${fmt(load.food)} de alimento`, `Tenés ${fmt(stock.food)}`, lacks.food)}${load.mules ? team : ""}</div><p>Es para ${span(2 * seconds)} de ida y vuelta. Lo que sobra vuelve al galpón.</p>`;
+    return {
+      html: `<div class="rations"><h3>Comida para el viaje${lesson() ? "" : '<button type="button" class="quiet" data-lesson="1">¿Cómo es?</button>'}</h3>
+        ${lesson() ? steps() : ""}${board}
+        <label class="check"><input type="checkbox" name="demas" ${more ? "checked" : ""}><span>Llevar comida de más<small>${gain(load, more)}</small></span></label>
+        ${lacks.food || lacks.mules ? wanting(t, { all, chosen: troops, hours, lacks, load, more, stock }) : ""}</div>`,
+      stop: lacks.food || lacks.mules,
+    };
+  }
+  /** What taking more is good for, with the numbers of this trip. */
+  function gain({ extra, light, people: some }, more) {
+    if (more)
+      return `Si ganan, pueden traer hasta ${people(some)} que se rindan. Van a vivir a tu pueblo.`;
+    return light
+      ? `Sirve para traer vencidos a vivir a tu pueblo: hasta ${fmt(some)}. Con lo puesto viene uno por cada soldado que pierdas.`
+      : `Con lo justo vuelven los tuyos. Con ${fmt(extra)} de alimento más podés traer hasta ${people(some)} que se rindan.`;
+  }
+  /** What to do when there is not enough: send fewer, or get more. */
+  function wanting(t, { all, chosen, hours, lacks, load, more, stock }) {
+    const some = fewer(on.rule, {
+        chosen,
+        hours,
+        more,
+        party: all.map((n, i) => n - (chosen[i] ?? 0)),
+        stock,
+      }),
+      missing = [
+        lacks.mules && mules(load.mules - stock.mules),
+        lacks.food && `${fmt(load.food - stock.food)} de alimento`,
+      ].filter(Boolean),
+      one =
+        missing.length === 1 && lacks.mules && load.mules - stock.mules === 1;
+    return `<p class="why">Te ${one ? "falta" : "faltan"} ${missing.join(" y ")} en ${safe(t.name)}.${some ? "" : " Con lo que hay no pueden ir tan lejos."}</p>
+      <div class="orders">${some ? `<button type="button" class="quiet" data-fit="${some.join()}">Mandar solo ${fmt(total(some))}</button>` : ""}${lacks.mules ? `<button type="button" class="quiet" data-site="${STABLE}">Criar mulas</button>` : ""}</div>`;
+  }
+
+  /** The line of those who are on their way. */
+  function line({ depart, viveres }) {
+    if (!viveres) return "";
+    const { each, food, guests } = viveres,
+      hours = (Math.max(0, on.now() - depart) * on.pace()) / 3_600_000,
+      left = Math.max(0, (food ?? 0) - each * hours);
+    const told = [
+      food !== undefined &&
+        each > 0 &&
+        `Les queda${left >= 1 && left < 2 ? "" : "n"} ${fmt(left)} de alimento, para ${span(((left / each) * 3600) / on.pace())} de viaje`,
+      guests &&
+        `${guests === 1 ? "Viene" : "Vienen"} con ellos ${people(guests)}`,
+    ].filter(Boolean);
+    return told.length ? `<small>${told.join(". ")}</small>` : "";
+  }
+
+  const headline = (r) =>
+    r.kind === "sinviveres"
+      ? `No les alcanzaba la comida para llegar a ${safe(r.place)}. Se vuelven.`
+      : undefined;
+  /** What a report says about it. */
+  function detail(r) {
+    if (r.kind === "sinviveres")
+      return "<p>El camino se hizo más largo que la comida que llevaban.</p>";
+    const { dropped, guests = 0, surplus, yielded } = r,
+      freed = Math.max(0, (yielded ?? 0) - guests),
+      told = [];
+    if (guests)
+      told.push(
+        `<b>${guests === 1 ? "Se sumó 1 de los vencidos." : `Se sumaron ${fmt(guests)} de los vencidos.`}</b> ${guests === 1 ? "Va" : "Van"} a vivir a tu pueblo.`,
+      );
+    if (freed)
+      told.push(
+        `${guests ? (freed === 1 ? "A otro lo" : `A otros ${fmt(freed)} los`) : freed === 1 ? "A uno que se rindió lo" : `A ${fmt(freed)} que se rindieron los`} soltaron: no había comida para la vuelta.`,
+      );
+    if (surplus >= 1)
+      told.push(
+        `${surplus < 2 ? "Va a sobrar" : "Van a sobrar"} ${fmt(surplus)} de alimento, que ${surplus < 2 ? "vuelve" : "vuelven"} al galpón.`,
+      );
+    if (dropped)
+      told.push(
+        `Dejaron atrás ${[dropped.food >= 1 && `${fmt(dropped.food)} de alimento`, dropped.mules && mules(dropped.mules)].filter(Boolean).join(" y ")}. Ahora es tuyo.`,
+      );
+    return told.map((text) => `<p>${text}</p>`).join("");
+  }
+
+  return { detail, headline, line, pack, press };
+}

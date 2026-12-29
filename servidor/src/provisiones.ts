@@ -1,0 +1,96 @@
+import { kindOf, teams } from "./artilleria";
+import { rule } from "./motor";
+
+// What an expedition carries to eat. Only those who go far to attack somebody
+// load anything: the others live off their town, as everybody did before. The
+// sums are in reglas/provisiones.blood, which the browser reads too.
+const HOUR = 3_600_000;
+const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
+
+/** What goes with an army besides what it takes from others. */
+export interface Load {
+  /** Food when they set out, or when they got there once they are in a battle.
+   * Without it, their town feeds them wherever they are. */
+  food?: number;
+  /** Beaten soldiers who come along, to live in the town they get to. */
+  guests?: number;
+  /** They took only what they had on them, so they cannot go much farther. */
+  light?: boolean;
+  mules?: number;
+}
+
+const FOOT = 2;
+const RIDER = 4;
+/** What the animals of an army eat in an hour: a horse for each rider. */
+const fodder = (troops: number[]) =>
+  (troops[RIDER - 2] ?? 0) * (rule(7, RIDER) - rule(7, FOOT));
+/** And its people, those on horseback too. */
+const rations = (troops: number[], guests: number) =>
+  total(troops.map((n, i) => n * rule(7, kindOf(i)))) -
+  fodder(troops) +
+  guests * rule(7, FOOT);
+/** Food that an army goes through in an hour. Whoever else has to be fed on the
+ * way is counted here, and nowhere else. */
+export const appetite = (troops: number[], guests = 0) =>
+  rations(troops, guests) + fodder(troops);
+
+/** What some soldiers need for a way there and back of so many hours. With
+ * `more`, also for some people to come back with them. Guns have their own
+ * mules, however near they go. */
+export function outfit(troops: number[], hours: number, more: boolean): Load {
+  const each = appetite(troops);
+  const extra = more
+    ? rule(290, appetite([], rule(294, total(troops))), hours / 2)
+    : 0;
+  if (!each || (hours <= rule(292) && !extra)) {
+    return { light: true, mules: teams(troops) || undefined };
+  }
+  const food = rule(290, each, hours) + extra;
+  return { food, mules: rule(291, food, each, hours) + teams(troops) };
+}
+
+/** What is left of it at a moment, if they had any. */
+export function leftover(
+  march: { depart: number; trip: Load; troops: number[] },
+  now: number,
+  haste: number
+) {
+  const { food, guests } = march.trip;
+  if (food === undefined) {
+    return;
+  }
+  const hours = (Math.max(0, now - march.depart) * haste) / HOUR;
+  return Math.max(0, food - appetite(march.troops, guests) * hours);
+}
+
+/** How many of those who gave themselves up can be fed on the way home, which
+ * takes some hours, and what will be left when they get there. */
+export function quarter(
+  load: Load,
+  {
+    fell,
+    hours,
+    left,
+    yielded,
+  }: {
+    fell: number;
+    hours: number;
+    left: number[];
+    yielded: number;
+  }
+) {
+  if (load.food === undefined) {
+    // Each one who fell had something to eat.
+    return { guests: load.light ? Math.min(yielded, fell) : 0 };
+  }
+  const { food } = load;
+  let guests = 0;
+  while (
+    guests < yielded &&
+    rule(290, appetite(left, guests + 1), hours) <= food
+  ) {
+    guests += 1;
+  }
+  const surplus = food - appetite(left, guests) * hours;
+  return { guests, surplus: Math.max(0, Math.floor(surplus)) };
+}

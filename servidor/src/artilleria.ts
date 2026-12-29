@@ -32,6 +32,9 @@ export const whole = (troops: number[]) =>
 export const heads = (troops: number[]) =>
   troops.reduce((a, b) => a + b, 0) + (troops[GUNS] ?? 0) * (rule(311) - 1);
 
+/** Mules that pull the guns of an army. They are lent by the town it leaves. */
+export const teams = (troops: number[]) => (troops[GUNS] ?? 0) * rule(313);
+
 export interface Barrage {
   foe: number;
   foeLeft: number;

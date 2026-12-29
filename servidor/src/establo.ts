@@ -1,0 +1,124 @@
+import { rule } from "./motor";
+
+// The herd of a settlement: mares that breed, horses for the riders and mules
+// for the road. The sums are made by reglas/establo.blood, together with those
+// of the people, so nobody else counts what they eat. Whoever takes animals out
+// of a town, or brings them, does it here. As with the people, the town has to
+// be up to date before, and the caller stores it after.
+
+/** Parts of the foals for mares, for horses and for mules. */
+export type Plan = [number, number, number];
+export interface Herd {
+  horses: number;
+  mares: number;
+  mules: number;
+  /** The part of one that each kind is owed, and of one about to be lost. Only
+   * the rules use it. */
+  owed: [number, number, number, number];
+  plan: Plan;
+}
+/** Where a town keeps it. */
+export const STABLE = 32;
+/** The kind of building that it is. */
+export const BARN = 20;
+/** The parts always add up to this. */
+const PARTS = 4;
+const KINDS = ["mares", "horses", "mules"] as const;
+/** What a new town begins with. */
+const FIRST: Herd = {
+  horses: 2,
+  mares: 0,
+  mules: 2,
+  owed: [0, 0, 0, 0],
+  plan: [2, 1, 1],
+};
+export const HERD = `herd TEXT NOT NULL DEFAULT '${JSON.stringify(FIRST)}'`;
+
+/** The numbers that the rules read, as they come one after another. */
+export const herdOf = (
+  { herd, land, levels }: { herd: Herd; land: number[]; levels: number[] },
+  // Six lots are all the grass there is. The outskirts have none to spare.
+  lots = land.slice(0, 6)
+) => [
+  herd.mares,
+  herd.horses,
+  herd.mules,
+  ...herd.owed.slice(0, 3),
+  ...herd.plan,
+  rule(271, levels[STABLE] ?? 0),
+  lots.reduce((all, kind) => all + rule(270, kind), 0),
+  herd.owed[3],
+];
+/** And the herd that they give back, from slot 96 of a settlement. */
+export function herdFrom(numbers: number[], { plan }: Herd): Herd {
+  const [mares, horses, mules, a, b, c] = numbers;
+  return { horses, mares, mules, owed: [a, b, c, numbers[11]], plan };
+}
+
+/** What those who were already playing are given, by the size of their army. */
+export const dowry = (riders: number, food: number): Herd => ({
+  ...FIRST,
+  horses: rule(277, 1, riders, food),
+  mares: rule(277, 0, riders, food),
+  mules: rule(277, 2, riders, food),
+});
+/** The mares that come with the first level of an establo. */
+export function openStable(town: { herd: Herd }) {
+  town.herd.mares += rule(276);
+}
+/** Horses that whoever won caught, out of those of the riders who fell. */
+export const caught = (fallen: number) => rule(278, Math.max(0, fallen));
+
+const lacking = (n: number, one: string, many: string) =>
+  n > 0 &&
+  `${n === 1 ? `Te falta ${one}` : `Te faltan ${n} ${many}`}. Se crían en el Establo.`;
+
+/** Animals that go somewhere, with a rider or with a load. */
+export interface Drove {
+  horses?: number;
+  mules?: number;
+}
+/** Takes some animals out of a town, or tells why not and takes none. While
+ * they are away they are counted in the `trip` of the march or the battle. */
+export function lendHerd(
+  { herd }: { herd: Herd },
+  { horses = 0, mules = 0 }: Drove
+) {
+  const missing =
+    lacking(horses - herd.horses, "un caballo", "caballos") ||
+    lacking(mules - herd.mules, "una mula", "mulas");
+  if (missing) {
+    return missing;
+  }
+  herd.horses -= horses;
+  herd.mules -= mules;
+}
+export const lendMules = (town: { herd: Herd }, mules: number) =>
+  lendHerd(town, { mules });
+/** Animals that arrive or come back. There is always a place for them. */
+export function bringHerd(
+  town: { herd: Herd },
+  { horses = 0, mules = 0 }: Drove
+) {
+  town.herd.horses += horses;
+  town.herd.mules += mules;
+}
+
+/** What the foals are going to be for, or nothing if it makes no sense. */
+export const readPlan = (value: unknown): Plan | undefined =>
+  Array.isArray(value) &&
+  value.length === KINDS.length &&
+  value.every((n) => Number.isInteger(n) && n >= 0) &&
+  value.reduce((a, b) => a + b, 0) === PARTS
+    ? (value as Plan)
+    : undefined;
+/** Slaughters some of a kind. It returns the hides and the food that they give,
+ * or nothing if there are not so many. */
+export function slaughter(town: { herd: Herd }, kind: unknown, count: number) {
+  const name = KINDS[kind as number];
+  if (!name || town.herd[name] < count) {
+    return;
+  }
+  town.herd[name] -= count;
+  return rule(279, count);
+}

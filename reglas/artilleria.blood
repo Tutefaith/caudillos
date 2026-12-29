@@ -144,14 +144,12 @@ fn battered(w: [f64]) -> bool {
 const PIECE: f64 = 6.0
 fn battery(aux: [f64], s: u64) -> f64 { aux[IDS+GUNS+(if s == IDS+7 { 1u64 } else { 0u64 })] }
 
-/// Men who serve a gun, and what its team of mules eats besides.
+/// Men who serve a gun, and mules of the herd that pull it while it is away from
+/// its town. On the road they eat of what they carry, like the others.
 const GUNNERS: f64 = 3.0
-const FODDER: f64 = 4.0
-/// The team comes with the gun. Whoever breeds mules has to change it only here.
-const MULES: f64 = 6.0
-/// Price of a gun with its carriage and its team, in food, wood, gold, stone
-/// and hides.
-const PIECE_COST: [f64; 5] = [120.0,150.0,350.0,180.0,100.0]
+const TEAM: f64 = 4.0
+/// Price of a gun with its carriage, in food, wood, gold, stone and hides.
+const PIECE_COST: [f64; 5] = [60.0,150.0,350.0,180.0,100.0]
 /// Comandancia level from which a settlement may have guns brought against it.
 /// It is what one needs to make them.
 const WORTHY: f64 = 5.0
@@ -165,7 +163,7 @@ fn ordnance(op: u32, a: f64, b: f64) -> f64 {
     if op == 310 { return std.num.max(0.0,std.num.min(TOP,a)) }
     if op == 311 { return GUNNERS }
     if op == 312 { return std.f64.ceil(a/2.0) }
-    if op == 313 { return MULES }
+    if op == 313 { return TEAM }
     if op == 314 { return if a >= WORTHY { 1.0 } else { 0.0 } }
     if op == 315 { return RANGE }
     if op == 316 { return if b == 0.0 { RELOAD } else { UNLIMBER } }
@@ -278,7 +276,7 @@ test "A gun costs what six lancers do and slows down the whole column" {
     let gun_price: f64 = 0.0
     let lancer: f64 = 0.0
     for r in 0..5u64 { gun_price += recruit(CANNON,r,0.0); lancer += recruit(2.0,r,0.0) }
-    assert gun_price > PIECE*lancer && gun_price < (PIECE+1.0)*lancer
+    assert gun_price >= PIECE*lancer && gun_price < (PIECE+1.0)*lancer
     for k in 2..6u64 { assert march_pace(CANNON,0.0,0.0) > march_pace(k.to_f64(),0.0,0.0) }
     assert burden(CANNON) == 0.0 && wage(CANNON) == GUNNERS && levy(CANNON) == GUNNERS
     assert ordnance(310,0.0,0.0) == 0.0 && ordnance(310,3.0,0.0) == 3.0 && ordnance(310,20.0,0.0) == TOP

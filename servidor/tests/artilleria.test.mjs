@@ -67,6 +67,7 @@ const change = (id, what, ...values) => [
   values,
 ];
 const guns = (id, many) => change(id, "troops=json_array(10,0,0,0,?)", many);
+const mules = (id, many) => change(id, "herd=json_set(herd,'$.mules',?)", many);
 const goods = change(1, "res='[9000,9000,9000,9000,9000]'");
 const park = (level) =>
   change(1, `levels=json_set(levels,'$[${PARK}]',?)`, level);
@@ -101,6 +102,7 @@ test("The artillery", { concurrency: true }, async (t) => {
   await Promise.all([
     t.test("A gun is ordered with its men, up to what the park keeps", orders),
     t.test("Guns go with soldiers, and only where it is worth it", dispatched),
+    t.test("The mules of the town pull them, and come back", pulled),
     t.test("Those of whoever loses are for whoever wins", captured),
     t.test("Guns that hold a town stay there with some more", held),
     t.test("Raiders do not take guns away", raided),
@@ -151,6 +153,7 @@ async function dispatched(t) {
       guns(1, 2),
       // From a watchtower they can see each other.
       change(1, "levels=json_set(levels,'$[8]',10)"),
+      mules(1, 9),
     ],
     { towns: [{}, poor] }
   );
@@ -180,6 +183,49 @@ async function dispatched(t) {
   const [first] = light.data.marches;
   assert.deepEqual(first.troops, [5, 0, 0, 0, 0]);
   assert.equal(light.data.towns[0].troops[GUNS], 2);
+}
+
+async function pulled(t) {
+  const { alive, close, play, write } = await begin(
+    t,
+    [
+      guns(1, 2),
+      change(1, "levels=json_set(levels,'$[8]',10)"),
+      mules(1, rule(313) * 2 - 1),
+    ],
+    { towns: [{}, {}] }
+  );
+  const send = (canones) => ({
+    canones,
+    kind: "ataque",
+    op: "marchar",
+    town: 1,
+    troops: [5, 0, 0],
+    x: FX,
+    y: FY,
+  });
+  const { data, status } = await play(0, send(2));
+  assert.equal(status, 409);
+  assert.ok(data.error.includes("una mula"), data.error);
+  const gone = await play(0, send(1));
+  assert.equal(gone.status, 200, gone.data.error);
+  const [home] = gone.data.towns;
+  // The way is short, so there are no more mules than those of the gun.
+  assert.equal(home.herd.mules ?? home.herd[2], rule(313) - 1);
+  assert.equal(home.mulesAway, rule(313));
+  // They turn round with what they took.
+  const [{ id }] = gone.data.marches;
+  const back = await play(0, { march: id, op: "volver" });
+  assert.equal(back.status, 200, back.data.error);
+  await close();
+  await write([["UPDATE march SET arrive=1", []]]);
+  const world = await alive();
+  const state = await until(world.play, (s) => !s.marches.length);
+  assert.equal(state.towns[0].troops[GUNS], 2);
+  assert.equal(state.towns[0].mulesAway, 0);
+  assert.ok(
+    (state.towns[0].herd.mules ?? state.towns[0].herd[2]) >= rule(313) * 2 - 1
+  );
 }
 
 async function captured(t) {

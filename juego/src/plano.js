@@ -41,6 +41,12 @@ export const SITES = [
   // The park of artillery, on the other side of the barracks.
   spot(-17.7, 5.4),
 ];
+// The establo, where the town ends and the way to the country begins. The numbers
+// before it belong to nobody yet, so this list has holes: see PLACED.
+export const STABLE = 32;
+SITES[STABLE] = spot(-6.9, -16);
+/** The numbers of the places that there are. */
+export const PLACED = Object.keys(SITES).map(Number);
 /** Building that stands on a place: the first ten are always the same. */
 const LANDS = [1, 2, 3, 4, 10];
 const POSTA = 16;
@@ -50,9 +56,16 @@ export const FORGE = 17;
 export const HOSPITAL = 18;
 /** The place of the park of artillery. */
 export const PARK = 19;
+const KINDS = {
+  [POSTA]: 11,
+  [FORGE]: 12,
+  [HOSPITAL]: 13,
+  [PARK]: 14,
+  [STABLE]: 20,
+};
 export const FIRST_LAND = [0, 1, 2, 3, 4, 4];
 export const workOf = (n, land = FIRST_LAND) =>
-  n < 10 ? n : n >= POSTA ? n - 5 : LANDS[land[n - 10]];
+  n < 10 ? n : (KINDS[n] ?? LANDS[land[n - 10]]);
 export const FIELDS = [1, 2, 3, 4, 10, 11, 12, 13, 14, 15]; // out in the country
 /** What the camera has to fit to see the whole country: x, z, x, z. */
 export const COUNTRY = [-39.5, -33.5, -5, 0.5];
@@ -185,6 +198,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = []) {
   yard(0.3, 5.5, 3.6, 2.4);
   if (levels[7]) yard(-12.1, 5, 2.6, 1.6);
   if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
+  if (levels[STABLE]) yard(-7.2, -16.1, 2.9, 1.7);
   if (levels[FORGE]) yard(1.9, 16.6, 2.3, 1.7);
   if (levels[HOSPITAL]) yard(-2, 15.9, 2.1, 1.3);
   if (levels[PARK]) yard(-17.7, 5.7, 2.2, 1.9);
@@ -352,6 +366,8 @@ const ANNEX = [-11.6, 10.7];
 const HEAP = [-2.4, 9.6];
 const slim = (name) => /^(arbol|pasto|seco)/.test(name);
 
+/** Where the animals of the establo are, in the grid of the streets. */
+export const PEN = [-6.4, -15.9];
 /** Where the church stands, across the plaza. */
 export const CHURCH = spot(-6.6, 5.8);
 /** Everything that stands in the settlement besides the ten buildings and the
@@ -413,6 +429,11 @@ export function pieces(map, levels, lots = FIRST_LAND, chapel = 0) {
     add("palenque", at(-7, 13.3), 0.8);
     if (levels[POSTA] > 1) add("corral", at(-3.7, 12.1), 0.55);
     if (levels[POSTA] > 4) add("parva", at(-5.1, 14.5), 0.5);
+  }
+  if (levels[STABLE]) {
+    add("corral", at(...PEN), 0.66);
+    add("cobertizo", at(-9.2, -16.7), 0.5);
+    if (levels[STABLE] > 4) add("parva", at(-8.9, -18.3), 0.45);
   }
   if (levels[FORGE]) {
     add("herreria", at(1.9, 16.3), 0.78 + 0.012 * levels[FORGE], 1.9);

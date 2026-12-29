@@ -7,15 +7,49 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-99",
+    id: "2026-12-29-24",
     title: "Los cañones",
     items: [
       {
         title: "Para abrir una defensa",
-        text: "Con la comandancia en nivel 5 podés levantar el parque de artillería, que mantiene un cañón por nivel. El cañón rompe mangrullos y edificios desde más lejos de lo que ellos tiran, y lastima a la tropa que está apretada. A cambio es caro, todo el ejército marcha a su paso, tarda en acomodarse y de cerca no se defiende: llevalo con quien lo cuide. En la batalla tocá Cañones y después el blanco. Si perdés, la mitad queda para el que gana. Contra los pueblos que recién empiezan no se pueden llevar. La idea salió del Discord.",
-        video: AT + "2026-12-29-99-canones.mp4",
-        poster: AT + "2026-12-29-99-canones.jpg",
-        alt: "Cuatro cañones con sus mulas llegan al campo, se acomodan y tiran contra un mangrullo entre el humo, con la tropa adelante.",
+        text: "Con la comandancia en nivel 5 podés levantar el parque de artillería, que mantiene un cañón por nivel. El cañón rompe mangrullos y edificios desde más lejos de lo que ellos tiran, y lastima a la tropa que está apretada. A cambio es caro, para salir lo tiran cuatro mulas del Establo, todo el ejército marcha a su paso, tarda en acomodarse y de cerca no se defiende: llevalo con quien lo cuide. En la batalla tocá Cañones y después el blanco. Si perdés, la mitad queda para el que gana. Contra los pueblos que recién empiezan no se pueden llevar. La idea salió del Discord.",
+        video: AT + "2026-12-29-24-canones.mp4",
+        poster: AT + "2026-12-29-24-canones.jpg",
+        alt: "Cuatro cañones, con sus artilleros y sus mulas, tiran dos veces contra un mangrullo entre el humo. La segunda lo voltea.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-23",
+    title: "La tropa sale con comida",
+    items: [
+      {
+        title: "Lejos se va con mulas",
+        text: "Cerca, tus soldados van con lo puesto, como siempre. Para atacar lejos, ahora cargan comida para la ida y la vuelta, y la llevan en mulas. La ventana de salida te dice cuánta comida y cuántas mulas hacen falta, y cuántas tenés. La gastan en el camino, y lo que sobra vuelve al galpón. Si llevan de más y ganan, algunos de los vencidos se vienen a vivir a tu pueblo. Las mulas se crían en el Establo. Los ejércitos que ya estaban en camino siguen como salieron.",
+        video: AT + "2026-12-29-23-provisiones.mp4",
+        poster: AT + "2026-12-29-23-provisiones.jpg",
+        alt: "En la ventana de salida se ve la comida y las mulas que hacen falta, y se marca llevar de más. En el camino se ve cuánta comida queda. El parte cuenta cuántos vencidos se sumaron y cuánto alimento vuelve.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-22",
+    title: "El Establo",
+    items: [
+      {
+        title: "Ahora los caballos se crían",
+        text: "Cada pueblo tiene su tropilla de yeguas, caballos y mulas. El Establo se abre con la comandancia en nivel 2, y con el primer nivel llegan seis yeguas. Las yeguas crían solas, y vos elegís para qué son las crías: más yeguas, caballos o mulas. Los animales comen el pasto de tu tierra. Cuando no alcanza, comen del galpón, y si falta comida se pierden de a poco.",
+        video: AT + "2026-12-29-22-establo.mp4",
+        poster: AT + "2026-12-29-22-establo.jpg",
+        alt: "En el corral del pueblo pastan yeguas, caballos y una cría. Se abre el Establo y se elige que nazcan más caballos.",
+      },
+      {
+        title: "Un jinete, un caballo",
+        text: "Cada jinete nuevo usa un caballo de tu pueblo, y por eso cuesta 60 de oro en vez de 120. Si lo licenciás, el caballo vuelve. En una batalla, el que gana se queda con la mitad de los caballos de los jinetes caídos. Si te quedan pocos, tu gente amansa cimarrones, aunque no tengas Establo.",
+      },
+      {
+        title: "Tus pueblos ya tienen animales",
+        text: "A los pueblos que ya estaban les dimos una tropilla de regalo, según los jinetes y la gente que tienen. Los jinetes que ya entrenaste siguen igual, con su caballo. Fijate cuántos te tocaron: tocá el lugar del Establo, en la entrada del pueblo.",
       },
     ],
   },

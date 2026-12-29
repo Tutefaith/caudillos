@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-21.
+Novedades incluidas hasta: 2026-12-29-24.
 
 # Qué es Caudillos
 
@@ -24,15 +24,15 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 
 # Obras
 
-- En el pueblo: comandancia, galpón, casas, cuartel, mangrullo, mercado, posta, herrería, hospital y parque de artillería. En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más. En el primer pueblo esos 6 son otra chacra, aserradero, mina y cantera, y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances antes de fundar. El nivel máximo es 10.
+- En el pueblo: comandancia, galpón, casas, cuartel, mangrullo, mercado, posta, herrería, hospital, establo y parque de artillería. En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más. En el primer pueblo esos 6 son otra chacra, aserradero, mina y cantera, y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances antes de fundar. El nivel máximo es 10.
 - Dos obras a la vez por pueblo, y avanzan juntas. Solo dos niveles del mismo edificio van uno después del otro. No se puede poner una tercera hasta que termine una.
 - No se puede cancelar una obra, demoler ni abandonar un pueblo.
-- Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado y herrería, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %.
+- Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería y establo, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %.
 - Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más. El nivel 1 tarda uno o dos minutos; el 5, de 10 a 26 minutos; el 10, entre 4 y 10 horas.
 
 Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 
-- Comandancia 110, 140, 80, 130, 0. Galpón 40, 100, 50, 80, 0. Casas 50, 80, 40, 50, 0. Cuartel 100, 110, 100, 110, 50. Mangrullo 50, 140, 60, 130, 0. Mercado 80, 90, 120, 60, 30. Posta 60, 90, 60, 50, 30. Herrería 60, 110, 90, 90, 20. Hospital 100, 80, 100, 90, 30. Parque de artillería 100, 160, 170, 180, 60.
+- Comandancia 110, 140, 80, 130, 0. Galpón 40, 100, 50, 80, 0. Casas 50, 80, 40, 50, 0. Cuartel 100, 110, 100, 110, 50. Mangrullo 50, 140, 60, 130, 0. Mercado 80, 90, 120, 60, 30. Posta 60, 90, 60, 50, 30. Herrería 60, 110, 90, 90, 20. Hospital 100, 80, 100, 90, 30. Establo 60, 110, 60, 70, 40. Parque de artillería 100, 160, 170, 180, 60.
 - Chacra 30, 70, 50, 50, 0. Aserradero 50, 40, 40, 50, 0. Mina 60, 80, 40, 80, 0. Cantera 50, 80, 60, 20, 0. Vaquería 50, 0, 80, 80, 0.
 - Comandancia nivel 5: 685, 870, 500, 810. Nivel 10: 6750, 8590, 4910, 7975.
 
@@ -64,21 +64,33 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Se entrena en el cuartel, en tandas de hasta 50 y hasta 5 tandas en cola. Salen de los hombres de 18 a 49 años del pueblo. Con Licenciar vuelven a ser vecinos.
 - Lancero: 110 de alimento y 30 de oro, 1,3 minutos, cuartel 1. Le gana al jinete (le pega 60 % más).
 - Fusilero: 80 de alimento y 70 de madera, 1,8 minutos, cuartel 2. Le gana al lancero (le pega el triple, de lejos).
-- Jinete: 170 de alimento, 120 de oro y 60 de cueros, 3,3 minutos, cuartel 4. Le gana al fusilero.
-- Cada nivel de cuartel baja el tiempo un 6 %. No hay mejoras de soldados: hoy no se pueden subir de nivel ni equipar.
+- Jinete: 170 de alimento, 60 de oro, 60 de cueros y un caballo del pueblo, 3,3 minutos, cuartel 4. Le gana al fusilero. Si lo licenciás, el caballo vuelve al pueblo.
+- Cada nivel de cuartel baja el tiempo un 6 %.
 - Un ejército lleva hasta 90. En la defensa de un pueblo pelean hasta 110. Cada soldado a pie carga 45 de botín y cada jinete, 75.
 - Mandar tropa a otro pueblo o ciudad tuya: desde el panel del pueblo, Mandar tropa o Traer tropa. Puede ir el caudillo. Al llegar se queda ahí, come de ese pueblo y podés mandarla a atacar desde ahí. Mientras viaja la podés hacer volver.
 - No se puede mandar tropa a defender a otro jugador.
 - Vecinos con lanza: en la herrería forjás lanzas, a 60 de madera y 30 de oro cada una, hasta 5 por nivel. Cuando atacan el pueblo, cada hombre de 18 a 49 que está en casa toma una y pelea al lado de la tropa, estés o no conectado. Siguen trabajando, no cobran sueldo y no marchan. Valen la mitad que un lancero. De los que caen, la mitad muere y la otra queda herida y vuelve al trabajo cuando se repone; esas lanzas se pierden. En la misma herrería podés elegir que no salgan. Cuentan dentro de los 110 que pueden defender.
-- Cañones: se encargan en el parque de artillería, que mantiene uno por nivel. Cada uno cuesta 120 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros, y lleva 3 hombres, que cobran y comen; sus mulas también comen. Ocupa 3 lugares del ejército. Rompen mangrullos y edificios desde más lejos de lo que tira un mangrullo. Todo el ejército marcha a su paso, el más lento. Después de moverse tardan 4 segundos en acomodarse, tiran cada 5 y de muy cerca no pueden. No salen solos, y no se pueden llevar contra pueblos de jugadores con comandancia menor a 5 ni a un puesto. Si perdés la batalla, la mitad queda para el que gana. Las ventajas entre lanceros, jinetes y fusileros siguen igual.
+- Cañones: se encargan en el parque de artillería, que mantiene uno por nivel. Cada uno cuesta 60 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros, y lleva 3 hombres, que cobran y comen. Para salir lo tiran 4 mulas del Establo del pueblo, que vuelven con el ejército; para defender no hacen falta. Ocupa 3 lugares del ejército. Rompen mangrullos y edificios desde más lejos de lo que tira un mangrullo. Todo el ejército marcha a su paso, el más lento. Después de moverse tardan 4 segundos en acomodarse, tiran cada 5 y de muy cerca no pueden. No salen solos, y no se pueden llevar contra pueblos de jugadores con comandancia menor a 5 ni a un puesto. Si perdés la batalla, la mitad queda para el que gana. Las ventajas entre lanceros, jinetes y fusileros siguen igual.
 - Mejoras de la herrería: son del pueblo entero y se hace una a la vez. Cada una tiene 3 niveles, que piden la herrería en nivel 1, 4 y 7 y tardan 4, 12 y 24 horas (la mitad en el mundo rápido). Por nivel: armas, la tropa pega 3 % más fuerte; ropa, recibe 3 % menos daño; arados, 4 % más de alimento; hachas y sierras, 4 % más de madera; picos, 4 % más de oro y de piedra. El costo se ve antes de confirmar.
 - La tropa pelea con las armas y la ropa que tenía su pueblo cuando salió. El equipo no ayuda contra la tropa que te gana: contra el fusil, un lancero bien armado cae igual. Los vecinos con lanza no llevan mejoras.
 - Heridos: una parte de los que caen no muere. Están en su pueblo, se reponen solos y vuelven a la tropa. Mientras tanto comen, pero no cobran, no pelean ni trabajan. Sin hospital se salva el 15 % y tardan 24 horas (la mitad en el mundo rápido). Cada nivel del hospital suma 2 % y saca 5 % de la espera: en nivel 10, 35 % y 12 horas. Si defendés un pueblo con capilla se suma 15 %. Si perdés lejos de tu pueblo se salva la mitad de lo normal. Nunca más de la mitad de los que cayeron. Vale también contra bandoleros y malones.
+
+# Establo, caballos y mulas
+
+- Cada pueblo tiene su tropilla: yeguas (tienen las crías), caballos (uno por cada jinete nuevo) y mulas (llevan la comida de los ejércitos que van lejos). El establo da lugar para 10 de cada uno por nivel, y con el primer nivel llegan 6 yeguas.
+- Las crías nacen solas: con 6 yeguas, una cada 14 horas; con 14, una cada 6. En la ventana del establo elegís, de cada 4 crías, cuántas son yeguas, caballos o mulas.
+- Los animales comen primero el pasto de la tierra del pueblo; las chacras y sobre todo las vaquerías dan más, y una sequía lo baja. Los que no tienen pasto comen 2 de alimento por hora cada uno. Si falta comida dejan de criar y se pierden un 2 % por hora.
+- Con menos de 5 caballos y pasto libre, la gente amansa un caballo cimarrón cada 12 horas, aunque no haya establo.
+- En una batalla, el que gana se queda con la mitad de los caballos de los jinetes caídos. También se pueden faenar animales: 10 de cueros y 10 de alimento cada uno.
+- Los pueblos que ya existían el 29 de diciembre recibieron una tropilla de regalo. Los jinetes de antes siguen con su caballo. No se pueden mandar animales de un pueblo a otro ni venderlos.
 
 # Atacar y defender
 
 - Tenés que haber visto el lugar para atacarlo. No se ataca a alguien de tu facción ni a quien tiene protección.
 - Un pueblo de otro jugador se saquea, pero nadie te lo puede quitar. Las ciudades históricas sí se conquistan.
+- Provisiones: si la ida y la vuelta suman hasta 2 horas del mundo (unas 24 leguas a pie o 38 a caballo) van con lo puesto, sin comida ni mulas. Más lejos, cargan del galpón la comida de ida y vuelta, un 10 % de más, y la llevan en mulas: una cada 60 de alimento. La ventana de salida dice cuánto hace falta y cuánto tenés. Si faltan mulas, se mandan menos soldados o se crían en el Establo. Lo que sobra y las mulas vuelven. Si no vuelve nadie, se lo queda quien defendió su pueblo. Solo es para atacar: defender, mandar tropa a un pueblo tuyo, fundar y comerciar no lo piden.
+- Llevar comida de más: uno de cada cinco vencidos se rinde, y con comida de más algunos se vienen a vivir a tu pueblo (hasta uno por cada cuatro soldados que mandaste). No son soldados, son vecinos. Yendo con lo puesto viene uno por cada soldado que perdiste. A los que no se pueden alimentar los sueltan. Los guerreros de los pueblos originarios no se suman.
+- Cambiar el rumbo de un ejército solo se puede hasta donde les alcance la comida para ir y volver.
 - El botín es lo que el galpón no esconde, hasta lo que la tropa pueda cargar.
 - Un ataque se puede cancelar mientras va en camino: la tropa vuelve y tarda lo que ya había viajado.
 - Cuando viene un ejército siempre te avisa y dice cuándo llega. Cuántos son, solo si lo ves desde un mangrullo tuyo o de un aliado.

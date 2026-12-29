@@ -18,6 +18,7 @@ import { parse } from "../src/glb.js";
 import { Groups } from "../src/grupos.js";
 import { formations, infantry, postures } from "../src/orders.js";
 import { PARK } from "../src/plano.js";
+import { outfit } from "../src/provisiones.js";
 
 const engine = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
@@ -47,6 +48,7 @@ const board = (towns, draft = {}) =>
     plural,
     priceTag: (_, price) => `[${price}]`,
     rule,
+    safe: (s) => s,
     short: () => "",
     span: (s) => `${s} s`,
     state: { towns, marches: [], battles: [] },
@@ -94,6 +96,24 @@ test("El parque ofrece los que faltan y lo dice cuando no entran más", () => {
   });
   assert.equal(board([t]).hitch(town({ troops: [4, 0, 0, 0, 0] })), "");
   assert.match(board([t], { guns: 1 }).hitch(t), /van más despacio/);
+});
+test("Para salir, a cada cañón lo tiran mulas del pueblo", () => {
+  const each = rule(313);
+  const t = town({
+    herd: { mules: each },
+    name: "Luján",
+    troops: [4, 0, 0, 0, 2],
+  });
+  const panel = board([t], { guns: 2 });
+  assert.match(panel.hitch(t), new RegExp(`${2 * each} mulas.*hay ${each}`));
+  assert.equal(panel.stuck(t, [4, 0, 0, 0, 2]), true);
+  assert.equal(panel.stuck(t, [4, 0, 0, 0, 1]), false);
+  // Near, that is all they take. Far, also the ones for the food.
+  const near = outfit(rule, [4, 0, 0, 0, 1], 1, false),
+    far = [0, 1].map((n) => outfit(rule, [40, 0, 0, 0, n], 9, false));
+  assert.deepEqual([near.light, near.food, near.mules], [true, 0, each]);
+  assert.ok(far[1].mules >= far[0].mules + each);
+  assert.ok(far[1].food > far[0].food);
 });
 test("El parte dice quién se quedó con los cañones", () => {
   const tell = (report) =>
