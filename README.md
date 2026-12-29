@@ -193,6 +193,8 @@ Se abre desde **Marcador**, en la cabecera o en el menú: los puntos de cada fac
 
 La cuenta, el caudillo y los mensajes privados son los mismos en todos. Los pueblos, la facción, la charla general, el marcador y el momento de la historia son de cada mundo. En el segundo, y en el primero desde su segunda temporada, la facción se elige al llegar y queda fija con el primer pueblo.
 
+En esas mismas temporadas el juego sugiere fundar **cerca de la propia facción**: junto a un grupo de los que llegaron último y siguen jugando, lejos de los rivales, o en la tierra de la facción si todavía no hay nadie ([arraigo.ts](servidor/src/arraigo.ts)). Quien viene invitado arranca cerca de su amigo, y cualquiera puede elegir otra provincia. Antes de fundar no se dice dónde están los demás.
+
 En un mundo al doble de velocidad las obras, el entrenamiento, los viajes y la producción van al doble, y la protección de quien recién llega dura la mitad. No se aceleran las dos horas para entrar a una batalla, los diez días sin jugar que duermen a un pueblo ni la batalla misma.
 
 Con más de un mundo abierto, el juego pregunta la primera vez a cuál ir y después recuerda el último en ese navegador. Se cambia desde **Mundos**, en el menú. El panel de quien administra también elige qué mundo cuenta; las visitas, los registros y las órdenes se cuentan sumando todos.

@@ -60,6 +60,8 @@ export const seasonName = (n) =>
 /** Whether the faction is chosen when arriving. In the first season of the first
  * world it is the one of the account. */
 export const elective = ({ id, season = 1 }) => id !== MAIN || season > 1;
+/** Whether one may begin close to their faction: in the same seasons. */
+export const gathers = elective;
 
 const PLACES = ["primer", "segund", "tercer", "cuart", "quint"];
 const FAST = ["", "Velocidad normal", "El doble de rápido"];

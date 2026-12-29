@@ -8,15 +8,37 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-60",
+    id: "2026-12-29-62",
     title: "El aserradero y la mina crecen",
     items: [
       {
         title: "Algo nuevo en cada nivel",
         text: "El aserradero empieza con dos hombres y una sierra, y termina con galpón, dos sierras y tablones para cargar. La mina pasa de un pozo abierto a un cerro con vías, horno y torre. En la mina y la cantera los peones ahora pican con pico, y los hacheros usan hacha. Es solo cómo se ve: dan lo mismo que antes. Lo hizo Tute, un jugador. ¡Gracias!",
-        video: AT + "2026-12-29-60-obras.mp4",
-        poster: AT + "2026-12-29-60-obras.jpg",
+        video: AT + "2026-12-29-62-obras.mp4",
+        poster: AT + "2026-12-29-62-obras.jpg",
         alt: "El mismo aserradero y la misma mina en los niveles 1, 3, 5, 7, 8 y 10. Arriba, los aserradores con su sierra, y después el galpón de tejas. Abajo, el pozo de la mina, que termina en un cerro con portal de piedra, horno y torre.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-61",
+    title: "Que vuelvan, y vuelven",
+    items: [
+      {
+        title: "La tropa prestada",
+        text: "Que vuelvan y Mandar de vuelta no andaban con la tropa prestada: ahora sí. Lo avisó un jugador en el Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-60",
+    title: "Escribile al equipo",
+    items: [
+      {
+        title: "Una idea o un error, desde la charla",
+        text: "En la charla, tocá la lamparita de arriba, elegí si es una idea o un error y contalo en pocas palabras. No hace falta Discord. Antes de mandar te dice qué se envía: tu texto y el nombre de tu caudillo y, si es un error, también la versión del juego, tu navegador y si usás un celular. Lo lee solo el equipo, no se publica, y podés mandar hasta cinco por día.",
+        poster: AT + "2026-12-29-60-equipo.jpg",
+        alt: "La página Mandar al equipo, dentro de la charla. Está elegida Una idea y hay un mensaje escrito. Abajo dice qué se manda y quién lo lee, y está el botón Mandar.",
       },
     ],
   },

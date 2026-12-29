@@ -4,6 +4,7 @@ import {
   AtSign,
   ChevronLeft,
   createElement,
+  Lightbulb,
   Megaphone,
   MessageSquareReply,
   Settings,
@@ -31,6 +32,17 @@ const LETTERS = [
     "nadie",
     "Nadie",
     "Tampoco vas a poder escribir ni invitar vos. Lo que ya hablaron queda para leer.",
+  ],
+];
+/** What can be told to the team, and what goes along with it. The server adds it
+ * by itself and takes nothing else. */
+const TEAM = [
+  ["idea", "Una idea", (who) => `tu texto y el nombre de tu caudillo, ${who}`],
+  [
+    "error",
+    "Un error",
+    (who) =>
+      `tu texto, el nombre de tu caudillo, ${who}, la versión del juego, qué navegador usás y si es un celular`,
   ],
 ];
 /** A run of messages of one person carries the name once, if they came close. */
@@ -133,8 +145,8 @@ function fill(box, items) {
 }
 
 /** The page of the chat. `day` writes a moment the way the rest of the game does. */
-export function talkPage({ root, talk, day, notice, faction, help }) {
-  root.innerHTML = `<div class="top"><nav aria-label="Conversaciones"></nav><button data-view="yours" aria-label="Para vos" title="Para vos">${icon(AtSign, 19)}<b hidden></b></button><button data-view="groups" aria-label="Grupos" title="Grupos">${icon(Users, 19)}<b hidden></b></button><button data-view="settings" aria-label="Ajustes de la charla" title="Ajustes de la charla">${icon(Settings, 19)}</button></div>
+export function talkPage({ root, talk, day, notice, faction, help, team }) {
+  root.innerHTML = `<div class="top"><nav aria-label="Conversaciones"></nav><button data-view="yours" aria-label="Para vos" title="Para vos">${icon(AtSign, 19)}<b hidden></b></button><button data-view="groups" aria-label="Grupos" title="Grupos">${icon(Users, 19)}<b hidden></b></button><button data-view="team" aria-label="Mandar al equipo" title="Mandar una idea o un error al equipo">${icon(Lightbulb, 19)}</button><button data-view="settings" aria-label="Ajustes de la charla" title="Ajustes de la charla">${icon(Settings, 19)}</button></div>
     <div class="bar" hidden><button>${icon(ChevronLeft)}Volver</button><h2></h2></div>
     <div class="about" hidden></div>
     <div class="lines" role="log" aria-live="polite" tabindex="0"></div>
@@ -147,9 +159,10 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
       root.children,
     nav = top.firstElementChild,
     input = form.elements.text;
-  const drafts = new Map();
+  const drafts = new Map(),
+    note = { kind: "", text: "" }; // what is being written to the team
   let room = "mundo",
-    view = "", // "", "thread", "yours", "settings", "groups", "group", "ask" or "give"
+    view = "", // "", "thread", "yours", "settings", "team", "groups", "group", "ask" or "give"
     open = 0, // message with its actions in sight
     why = false,
     aid = "", // the request being answered
@@ -360,6 +373,40 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
             : `<div class="ends"><button data-sure="salir">Salir del grupo</button>${asked ? `<button data-sure="cerrar">Cerrar el grupo</button>` : `<button data-sure="nombre ${id}">Denunciar el nombre</button>`}</div>`
     }`;
   }
+  /** It is always the same page: what was chosen and written is put later, and
+   * what arrives meanwhile in the chat does not touch it. */
+  const letterbox = () =>
+    `<form data-do="equipo"><fieldset><legend>¿Qué nos querés contar?</legend>${TEAM.map(([id, title]) => `<label><input type="radio" name="kind" value="${id}"><span><b>${title}</b></span></label>`).join("")}</fieldset>
+      <textarea name="note" maxlength="500" rows="4" autocapitalize="sentences" aria-label="Tu mensaje al equipo"></textarea>
+      ${TEAM.map(([id, , goes]) => `<p class="goes" data-of="${id}" hidden>Se manda ${goes(safe(team.name()))}. Nada más.</p>`).join("")}
+      <p class="goes">Lo lee solo el equipo del juego: no aparece en la charla ni se publica. No te vamos a poder contestar por acá.</p>
+      <button>Mandar</button></form>`;
+  function tune() {
+    const form = sheet.querySelector("[data-do=equipo]");
+    if (!form) return;
+    form.elements.kind.value = note.kind;
+    form.elements.note.placeholder =
+      note.kind === "error"
+        ? "Qué hacías y qué pasó"
+        : "Contanos en pocas palabras";
+    for (const p of form.querySelectorAll("[data-of]"))
+      p.hidden = p.dataset.of !== note.kind;
+  }
+  async function post(button) {
+    if (!note.kind) return notice("Elegí si es una idea o un error.", 3000);
+    if (!note.text.trim()) return sheet.querySelector("[name=note]").focus();
+    button.disabled = true;
+    try {
+      await team.send({ ...note });
+      note.kind = note.text = "";
+      notice("Le llegó al equipo. ¡Gracias!", 4000);
+      if (view === "team") close();
+    } catch (err) {
+      // What was written stays there to try again.
+      notice(err.message, 5000);
+    }
+    button.disabled = false;
+  }
   /** How many others would read a request made here. */
   const friends = () =>
     (group()?.people ?? []).filter(
@@ -382,7 +429,9 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
               ? help.ask(friends())
               : view === "give"
                 ? help.give(aid)
-                : choices();
+                : view === "team"
+                  ? letterbox()
+                  : choices();
     if (sheet.source === html) return;
     // Amounts change by themselves: the keyboard of a phone would close.
     if (
@@ -409,6 +458,10 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
       if (!i) continue;
       i.value = value;
       i.selectionStart = i.selectionEnd = at;
+    }
+    if (view === "team") {
+      sheet.querySelector("[name=note]").value = note.text;
+      tune();
     }
     if (same) sheet.querySelector(same)?.focus({ preventScroll: true });
   }
@@ -480,6 +533,7 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
           group: r?.group?.name,
           ask: "Pedir ayuda",
           give: "Mandar ayuda",
+          team: "Mandar al equipo",
         }[view] ?? "Ajustes de la charla");
     about.hidden = Boolean(view) || !r?.group;
     if (!about.hidden)
@@ -490,7 +544,8 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
         ],
         ["ask", `<button data-view="ask"><b>Pedir ayuda</b></button>`],
       ]);
-    if (!r) {
+    // The team can be told also that the chat does not work.
+    if (!r && view !== "team") {
       rooms();
       return void lines.replaceChildren();
     }
@@ -732,6 +787,8 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
     e.preventDefault();
     const t = e.target.dataset.do;
     if (!t) return;
+    if (t === "equipo")
+      return void post(e.submitter ?? e.target.lastElementChild);
     const { n } = e.target.elements;
     if (t === "pedir") return void help.plead(n.value).then(plead);
     if (t === "mandar") return void lend(n?.value);
@@ -772,8 +829,15 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
       fresh = page.content.querySelector(".why");
     if (why && fresh) why.textContent = fresh.textContent;
   }
+  sheet.oninput = ({ target }) => {
+    if (target.name === "note") note.text = target.value;
+  };
   sheet.onchange = ({ target }) => {
     const { name, value, checked, type } = target;
+    if (name === "kind") {
+      note.kind = value;
+      return tune();
+    }
     if (view === "ask" || view === "give") {
       help.choose(target);
       return /^k\d$/.test(name) ? recount() : drawSheet();
@@ -927,7 +991,7 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
     },
     /** Whether some conversation has words that were not sent. */
     get writing() {
-      return !!input.value.trim() || [...drafts.values()].some((t) => t.trim());
+      return [input.value, note.text, ...drafts.values()].some((t) => t.trim());
     },
     /** Opens what each one can choose, for a link from somewhere else. */
     settings: () => view !== "settings" && show("settings"),
@@ -942,6 +1006,7 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
       leave();
       room = "mundo";
       drafts.clear();
+      note.kind = note.text = "";
       input.value = "";
       hush();
     },
