@@ -60,7 +60,7 @@ test("El barrio es siempre el mismo y crece sin mover ninguna casa", () => {
         assert(now.houses.length - before.length <= 1, "de a una");
         before = spots(now);
       }
-      assert(before.length >= 72, `${before.length} casas, mapa ${map}`);
+      assert(before.length >= 66, `${before.length} casas, mapa ${map}`);
       assert.equal(before.length, neighbourhood(map, seed).houses);
     }
   const [a, b] = [neighbourhood(1, 3), neighbourhood(1, 4)];

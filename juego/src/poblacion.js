@@ -3,6 +3,7 @@
 // server makes, in reglas/poblacion.blood, so that whoever is about to give an
 // order can be told first what will come of it.
 import { herdSlots } from "./establo.js";
+import { street } from "../../reglas/negocios.js";
 import { placesOf } from "./tierra.js";
 
 const HOUSES = 6,
@@ -10,6 +11,7 @@ const HOUSES = 6,
   STORE = 5,
   FOOD = 0,
   GOLD = 2,
+  HIDES = 4,
   CART = 5,
   LANCER = 2;
 /** Numbers that a settlement takes in the memory of the rules. */
@@ -79,9 +81,16 @@ export function ledger(module) {
     a.set(folk, 64);
     // Every new rider takes a horse out of the herd.
     a.set(herdSlots(rule, t, recruits[2]), 96);
+    a.set(
+      street({ levels: t.levels, shops: t.shops ?? [] }, t.traffic ?? 0),
+      128,
+    );
     live(page, LIFE);
     const needed = a[55],
-      at = [...a.slice(50, 55)];
+      at = [...a.slice(50, 55)],
+      // Whoever looks after a shop is not in the country.
+      clerks = a[128] * rule(307, 0, 0, 0, 0, 0) * a[140],
+      left = a[84] - clerks;
     return {
       people,
       /** What comes in, and what is left after eating and paying. */
@@ -92,9 +101,9 @@ export function ledger(module) {
       needed,
       /** Villagers who are old enough to work, and not too old. */
       able: a[84],
-      covered: Math.min(a[84], needed),
+      covered: Math.min(left, needed),
       /** Those of them with nothing to do. */
-      idle: Math.max(0, a[84] - needed - sum(at)),
+      idle: Math.max(0, left - needed - sum(at)),
       /** Part of the harvest that is left when hands or wages are missing. */
       share: a[85],
       /** Part of the peons who are paid. */
@@ -105,6 +114,9 @@ export function ledger(module) {
       paid: { hands: a[58], troops: a[59], peons: a[86] },
       /** What everybody leaves in shops and taxes. */
       duties: a[88],
+      /** The shops: their people, the gold they leave, and what they buy. */
+      clerks,
+      shops: { gold: a[137], [FOOD]: a[138], [HIDES]: a[139] },
     };
   };
 }
@@ -298,9 +310,10 @@ export function household({
     const s = sums()(t),
       young = sum(folkOf(t).slice(0, YOUNG));
     return `<header>${tile("casa")}<div><h2>La gente</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
-      <section><h3>Trabajan ${fmt(s.covered + sum(s.hands))}</h3>
+      <section><h3>Trabajan ${fmt(s.covered + s.clerks + sum(s.hands))}</h3>
       ${row("Peones", `${fmt(s.covered)} de ${fmt(s.needed)}`, "Cuidan las obras.")}
       ${row("Conchabados", fmt(sum(s.hands)), "A sueldo, para que una obra rinda más.")}
+      ${s.clerks >= 1 ? row("Dependientes", fmt(s.clerks), "Atienden los negocios.") : ""}
       ${row("Sin tarea", fmt(s.idle))}
       ${lacking(s)}
       <p>${able(t)}</p></section>
@@ -323,10 +336,12 @@ export function household({
       kept = has(t, r),
       net = s.net[r];
     const out = [
+      ...(r === HIDES ? [["Compra la curtiembre", s.shops[HIDES]]] : []),
       ...(r === FOOD
         ? [
             ["Come el pueblo", s.eaten.people],
             ["Come la tropa", s.eaten.troops],
+            ["Compra el saladero", s.shops[FOOD]],
             ["Comen los animales", s.eaten.animals],
           ]
         : []),
@@ -346,6 +361,7 @@ export function household({
       ${row("Dan las obras", signed(bare.gross[r]))}
       ${more * pace() >= 0.5 ? row("Suman los conchabados", signed(more)) : ""}
       ${r === GOLD && s.duties * pace() >= 0.5 ? row("Compras e impuestos", signed(s.duties), "Lo que deja la gente del pueblo.") : ""}
+      ${r === GOLD && s.shops.gold * pace() >= 0.5 ? row("Los negocios", signed(s.shops.gold), "Lo que dejan, ya pagados sus dependientes.") : ""}
       ${out.map(([name, n]) => row(name, signed(-n))).join("")}
       <div class="step total"><span>Queda por hora<small>${signed(net * 24)} por día</small></span><b>${signed(net)}</b></div>
       ${lacking(s)}
@@ -376,8 +392,8 @@ export function household({
       out = count - Math.floor(s.hands[good] + 0.01);
     const why = !out
       ? ""
-      : s.able - s.needed < sum(hands)
-        ? s.able - s.needed < 1
+      : s.able - s.clerks - s.needed < sum(hands)
+        ? s.able - s.clerks - s.needed < 1
           ? "Hoy no trabaja ninguno. Empiezan solos cuando sobre gente."
           : `No alcanza la gente: trabajan ${fmt(s.hands[good] + 0.01)}.`
         : `No alcanza el oro: trabajan ${fmt(s.hands[good] + 0.01)}.`;
@@ -389,10 +405,10 @@ export function household({
   }
   /** How many people are left to be hired, and how to get more of them. */
   function spare(t, s, good) {
-    const left = Math.max(0, Math.floor(s.able - s.needed)),
+    const left = Math.max(0, Math.floor(s.able - s.clerks - s.needed)),
       others = sum(t.hands) - t.hands[good],
       reach = Math.max(0, left - others);
-    const sums = `De ${plural(t.people + t.mouths, "habitante", "habitantes")}, ${fmt(s.able)} pueden trabajar. Las obras piden ${plural(s.needed, "peón", "peones")}: ${
+    const sums = `De ${plural(t.people + t.mouths, "habitante", "habitantes")}, ${fmt(s.able)} pueden trabajar${s.clerks >= 1 ? ` y ${fmt(s.clerks)} atienden los negocios` : ""}. Las obras piden ${plural(s.needed, "peón", "peones")}: ${
       left
         ? `${left === 1 ? "sobra" : "sobran"} ${fmt(left)}`
         : "no queda nadie"

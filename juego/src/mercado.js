@@ -1,6 +1,9 @@
 // Trading with other people: who is within reach, what fits in the carts and
 // what is missing for a deal, in words.
 import { wares } from "./game.js";
+import { STORE, working } from "../../reglas/negocios.js";
+
+const SHOP = 9;
 
 export const OPENS = 3; // level of the market that starts making deals
 export const KIN = -1; // an offer to nobody by name, only to one's own faction
@@ -11,12 +14,13 @@ const total = (goods) => goods.reduce((a, b) => a + b, 0);
 
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /** How far a market can deal. Friends are reached from twice as far. */
-export const reach = (rule, level, friend) => rule(49, level, friend ? 1 : 0);
+export const reach = (rule, { levels, shops = [] }, friend) =>
+  rule(49, levels[SHOP], friend ? 1 : 0) + working({ levels, shops }, STORE);
 /** People a town can offer a deal to, the closest first. */
-export function partners(rule, from, level, towns, faction) {
+export function partners(rule, from, towns, faction) {
   return towns
     .map((t) => ({ ...t, far: distance(from, t) }))
-    .filter((t) => t.far <= reach(rule, level, t.faction === faction))
+    .filter((t) => t.far <= reach(rule, from, t.faction === faction))
     .sort((a, b) => a.far - b.far);
 }
 /** Those to choose from, friends apart: the closest and whoever is chosen. */

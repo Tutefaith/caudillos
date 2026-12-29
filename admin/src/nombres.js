@@ -1,3 +1,5 @@
+import { TRADES } from "../../reglas/negocios.js";
+
 // What the world numbers, by its name here. A new good or a new work only
 // needs its name added; without one it still shows, with its number.
 export const GOODS = ["Alimento", "Madera", "Oro", "Piedra", "Cueros"];
@@ -17,6 +19,8 @@ export const WORKS = [
   "Herrería",
 ];
 WORKS[20] = "Establo";
+// The shops, by their trade, as servidor/src/censo.ts numbers them.
+for (const [n, trade] of TRADES.entries()) if (trade) WORKS[40 + n] = trade;
 export const ORDERS = {
   abrircasa: "Abrir una casa de comercio",
   aceptar: "Aceptar una oferta",
@@ -40,6 +44,7 @@ export const ORDERS = {
   licenciar: "Licenciar tropa",
   marchar: "Marchar",
   milicia: "Decidir si los vecinos salen a defender",
+  negocio: "Abrir, cerrar o dejar un negocio",
   nombrar: "Poner nombre",
   ofrecer: "Ofrecer en el mercado",
   parlamentar: "Parlamentar",

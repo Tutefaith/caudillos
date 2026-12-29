@@ -1,5 +1,6 @@
 // The life of a settlement at peace: neighbours, animals, carts, soldiers and
 // the crews of each work. It is all scenery. Nothing here changes the rules.
+import { INN, PUB, STALLS } from "../../reglas/negocios.js";
 import atlas from "../art/atlas.json" with { type: "json" };
 import extra from "../art/pueblo.json" with { type: "json" };
 import { census, grow, luck } from "./barrio.js";
@@ -156,6 +157,8 @@ function pull(heap) {
 
 /** Seconds that a new house takes to go up, when somebody is looking. */
 const RAISE = 5.5;
+/** Chimneys of the shops: across, up and down from their feet. */
+const FLUES = { fonda: [1.5, 2.6, -0.9], tahona2: [1.3, 2.9, -0.9] };
 const HOUSE = /casa|teja|azotea|altos|rancho|toldo|posta/;
 
 export class Life {
@@ -169,6 +172,7 @@ export class Life {
     this.lots = o.lots ?? FIRST_LAND; // the land of the settlement
     this.map = map;
     this.levels = levels;
+    this.shops = o.shops ?? [];
     this.stage = stage(levels);
     this.rand = random(id * 7919 + 13);
     this.tint = tint;
@@ -179,7 +183,7 @@ export class Life {
     const hood = grow(map, id, crowd, this.stage);
     this.houses = hood.houses;
     this.pieces = [
-      ...pieces(map, levels, this.lots, o.chapel).filter(
+      ...pieces(map, levels, this.lots, o.chapel, o.shops).filter(
         // Whoever builds clears the ground first.
         (p) =>
           !busy.includes(p.wild) ||
@@ -214,6 +218,7 @@ export class Life {
         ...[map, this.stage, hood.key, levels[7] > 0, levels[16] > 0],
         levels[STABLE] > 0,
         levels[FORGE] > 0,
+        ...STALLS.map((n) => levels[n] > 0),
         ...FIELDS.map((n) => (levels[n] ? workOf(n, this.lots) : 0)),
       ].join(),
       path: this.path,
@@ -444,6 +449,15 @@ export class Life {
       if (/pulperia|palenque|fogon|carreta/.test(p.name)) bars.push(at);
     }
     if (levels[9]) this.errands.push([SITES[9][0], SITES[9][1] + 2.6]);
+    // Nobody goes to a shop that is closed.
+    for (const [i, n] of STALLS.entries()) {
+      const trade = this.shops[i] ?? 0;
+      if (!levels[n] || trade <= 0) continue;
+      const at = [SITES[n][0] + 0.4, SITES[n][1] + 2.1];
+      this.errands.push(at, at);
+      if (levels[n] > 4) this.errands.push(at);
+      (trade === PUB || trade === INN ? bars : wells).push(at);
+    }
     const doors = homes.map(door),
       own = (n) => homes[Math.floor(luck(this.id, n, 1) * homes.length)],
       { out, kids, old, women } = this.crowd;
@@ -1156,6 +1170,18 @@ export class Life {
       const [x, z] = [forge.x, forge.z];
       rise(x + 0.5, 2.5, z - 0.95, 0.14, 0.4, 4, [0.5, 0.48, 0.46]);
       if (this.rand() < 0.4) world.air.ember(x + 1.45, 0.6, z + 0.6);
+    }
+    // The chimneys of the shops, while somebody works there.
+    for (const q of this.pieces) {
+      const top = FLUES[q.name];
+      if (top && q.age === undefined && this.rand() < 0.5)
+        rise(
+          q.x + top[0] * q.scale,
+          top[1] * q.scale,
+          q.z + top[2] * q.scale,
+          ...[0.12, 0.36, 4],
+          [0.8, 0.78, 0.75],
+        );
     }
     if (fire) {
       rise(fire.x, 0.5, fire.z, 0.12, 0.34, 3.6, [0.72, 0.7, 0.68]);

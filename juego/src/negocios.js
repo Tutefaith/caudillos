@@ -1,0 +1,212 @@
+// The shops of a town, among its houses. Each place takes the trade that the
+// player wants, once in each town. What they give is asked to the same sums that
+// the server makes, so a card tells what that trade would leave in this town.
+import {
+  INN,
+  MILL,
+  PUB,
+  SALTING,
+  SILVER,
+  STALLS,
+  stallAt,
+  STORE,
+  TANNERY,
+  TRADES,
+  tradeAt,
+} from "../../reglas/negocios.js";
+
+export { STALLS, stallAt, STORE, tradeAt, TRADES };
+export { counters, working } from "../../reglas/negocios.js";
+
+const HOME = 0,
+  MARKET = 9,
+  TOP = 10,
+  MOST = STALLS.length;
+/** Its icon, what it is and when it is worth it, by the number of the trade. */
+const SHOPS = {
+  [PUB]: [
+    "pulperia2",
+    "Vende yerba, tabaco y aguardiente.",
+    "Cuanta más gente viva acá, más deja.",
+    "la pulpería",
+  ],
+  [INN]: [
+    "fonda",
+    "Da cama y comida al que viaja.",
+    "Rinde cerca de un camino o de una ciudad.",
+    "la fonda",
+  ],
+  [MILL]: [
+    "tahona2",
+    "Muele el trigo y hornea el pan.",
+    "El pueblo gasta menos alimento.",
+    "la tahona",
+  ],
+  [SALTING]: [
+    "saladero",
+    "Sala la carne y la vende para afuera.",
+    "Compra el alimento que te sobra cada hora.",
+    "el saladero",
+  ],
+  [TANNERY]: [
+    "curtiembre",
+    "Hace suelas y correas.",
+    "Compra los cueros que te sobran cada hora.",
+    "la curtiembre",
+  ],
+  [SILVER]: [
+    "plateria",
+    "Hace mates, estribos y cuchillos.",
+    "Pide un pueblo grande, con gente que gaste.",
+    "la platería",
+  ],
+  [STORE]: [
+    "almacen",
+    "Vende de todo un poco.",
+    "El mercado cambia mejor y llega más lejos.",
+    "el almacén",
+  ],
+};
+export const faceOf = (trade) => SHOPS[trade]?.[0] ?? "pulperia";
+export const tradeName = (t, place) =>
+  TRADES[tradeAt(t.shops ?? [], place)] || "Negocio";
+const shut = (t, place) => (t.shops?.[stallAt(place)] ?? 0) < 0;
+
+/** Which places are taken, which can be opened now, and which one is next. */
+export function pitches(rule, t) {
+  const busy = t.jobs.filter((j) => j.kind === "obra").map((j) => j.what);
+  const taken = STALLS.filter((n) => t.levels[n] || busy.includes(n)),
+    free = STALLS.filter((n) => !taken.includes(n)),
+    room = Math.max(0, rule(303, t.levels[MARKET]) - taken.length);
+  let next = t.levels[MARKET] + 1;
+  while (next <= TOP && rule(303, next) <= taken.length + room) next++;
+  return {
+    taken,
+    open: free.slice(0, room),
+    // Seen before it can be used, so that it is known what the mercado brings.
+    shut: t.levels[MARKET] ? free.slice(room, room + 1) : [],
+    next: next > TOP ? 0 : next,
+  };
+}
+/** The town as it would be with a trade in a place, at some level. */
+const as = (t, place, trade, level) => ({
+  ...t,
+  shops: STALLS.map((n, i) => (n === place ? trade : (t.shops?.[i] ?? 0))),
+  levels: t.levels.with(place, level),
+});
+/** What a shop changes in an hour: what comes in of each good with it, less what
+ * comes in without it. */
+export function worth(sums, t, place, trade, level) {
+  const none = sums(as(t, place, 0, 0)),
+    some = sums(as(t, place, trade, level));
+  return {
+    goods: some.net.map((n, r) => n - none.net[r]),
+    missing: Math.ceil(some.needed - some.covered - 0.01),
+  };
+}
+
+/** The panels. They know the board through what they are given. */
+export function shops(on) {
+  const { each, fmt, pace, priceTag, span, tile, wares } = on;
+  const FOOD = 0,
+    GOLD = 2,
+    HIDES = 4;
+  const rated = (n) => Math.round(n * pace());
+  /** "40 de oro por hora, 90 menos de alimento." */
+  function words(t, place, trade, level) {
+    const { goods } = worth(on.sums, t, place, trade, level),
+      gold = rated(goods[GOLD]),
+      gain =
+        gold > 0
+          ? `${fmt(gold)} de oro por hora`
+          : gold < 0
+            ? `Hoy se pierden ${fmt(-gold)} de oro por hora`
+            : "Hoy no deja oro";
+    const rest = [FOOD, HIDES].flatMap((r) => {
+      const n = rated(goods[r]);
+      return Math.abs(n) >= 1
+        ? [
+            `${fmt(Math.abs(n))} ${n < 0 ? "menos" : "más"} de ${wares[r].toLowerCase()}`,
+          ]
+        : [];
+    });
+    return [gain, rest.join(" y ")].filter(Boolean).join(", ");
+  }
+  const reach = (level) =>
+    `Cada cambio da hasta un ${level} % más y los tratos llegan ${level === 1 ? "una legua" : `${level} leguas`} más lejos`;
+
+  /** The trades to choose from, with what each one would leave here. */
+  function choices(t, place) {
+    const { taken } = pitches(on.rule, t),
+      have = taken.map((n) => tradeAt(t.shops ?? [], n)),
+      home = t.levels[HOME];
+    return `<div class="trades" role="group" aria-label="Qué negocio poner">${TRADES.flatMap(
+      (name, trade) => {
+        if (!trade || have.includes(trade)) return [];
+        const [face, about, when] = SHOPS[trade],
+          need = on.rule(304, trade);
+        return [
+          `<button data-trade="${trade}" aria-pressed="${on.draft.trade === trade}" ${home < need ? "disabled" : ""}>${tile(face)}<span><b>${name}</b><small>${about} ${when}</small><em>${home < need ? `Pide la comandancia en nivel ${need}` : words(t, place, trade, 1)}</em></span></button>`,
+        ];
+      },
+    ).join("")}</div>`;
+  }
+  /** What the next level costs, and the button to pay for it. */
+  function works(t, place, trade, level) {
+    const price = each((r) => on.rule(301, 0, level, r)),
+      full = t.jobs.filter((j) => j.kind === "obra").length >= 2,
+      seconds = (on.rule(302, 0, level, t.levels[HOME]) * on.slow(t)) / pace();
+    return `<div class="step"><span>Nivel ${level}<small>${words(t, place, trade, level)}</small></span></div>
+      ${trade === STORE ? `<p>${reach(level)}.</p>` : ""}
+      ${priceTag(t, price)}
+      <button class="go" data-do="build" data-price="${price}" ${full ? "disabled" : ""}>${level > 1 ? "Ampliar" : `Abrir ${SHOPS[trade][3]}`} <small>${span(seconds)}</small></button>
+      <p class="why" data-why="${price}">${full ? "Ya tenés dos obras en marcha." : on.short(t, price)}</p>${on.reason(t)}${on.bring(t, price)}`;
+  }
+  const head = (face, name, about) =>
+    `<header>${tile(face)}<div><h2>${name}</h2><small>${about}</small></div></header>`;
+  const cost = () =>
+    `<p>Cada nivel ocupa a ${on.clerks()} vecinos. A la vista queda más oro: lo que esconde el galpón baja un poco con cada nivel.</p>`;
+
+  function panel(t, place) {
+    const level = t.levels[place],
+      trade = tradeAt(t.shops ?? [], place),
+      job = t.jobs.find((j) => j.kind === "obra" && j.what === place),
+      building = job
+        ? `<div class="line">${on.hammer}<span>En obra</span>${on.clockTag(job.done)}</div>`
+        : "";
+    if (!level && !job) {
+      const { open, next, taken } = pitches(on.rule, t);
+      if (!open.length)
+        return `${head("pulperia", "Un lugar para un negocio", "Entre las casas del pueblo.")}
+          <p>${next ? `Para abrir ${taken.length ? "otro" : "un"} negocio necesitás el mercado en nivel ${next}. En total entran ${MOST}, y ninguno se repite.` : `Ya tenés tus ${MOST} negocios.`}</p>
+          ${next ? `<button class="quiet" data-site="${MARKET}">Ver el mercado</button>` : ""}`;
+      const chosen = on.draft.trade;
+      return `${head(chosen ? faceOf(chosen) : "pulperia", "Un negocio nuevo", `Entran ${MOST} en el pueblo y no se repiten. Elegí los que le sirvan al tuyo.`)}
+        ${choices(t, place)}
+        ${chosen ? works(t, place, chosen, 1) : ""}${cost()}`;
+    }
+    const [face, about, when] = SHOPS[trade] ?? ["pulperia", "", ""],
+      closed = shut(t, place),
+      next = on.planned(t, place) + 1;
+    const { missing } = worth(on.sums, t, place, trade, level || 1);
+    return `${head(face, TRADES[trade], `${level ? `Nivel ${level}. ` : ""}${about} ${when}`)}
+      ${level ? `<div class="step"><span>Hoy<small>${closed ? "Está cerrado: no ocupa gente ni deja nada." : words(t, place, trade, level)}</small></span></div>` : ""}
+      ${level && !closed && trade === STORE ? `<p>${reach(level)}.</p>` : ""}
+      ${level && !closed && missing > 0 ? `<p class="why">En el pueblo falta gente. Mientras tanto podés cerrar: los vecinos vuelven al campo.</p>` : ""}
+      ${building}
+      ${next > TOP ? "<p>Ya está en el nivel máximo.</p>" : works(t, place, trade, next)}
+      ${
+        level
+          ? `<div class="keep"><button class="quiet" data-shop="${closed ? "abrir" : "cerrar"}">${closed ? "Volver a abrir" : "Cerrar por un tiempo"}</button>${
+              job
+                ? ""
+                : `<button class="quiet" data-shop="${on.draft.leaving === place ? "dejar" : "preguntar"}">${on.draft.leaving === place ? "Sí, dejarlo" : "Dejar este negocio"}</button>`
+            }</div>${on.draft.leaving === place ? `<p class="why">Se pierde lo que gastaste y el lugar queda libre para otro.</p>` : ""}`
+          : ""
+      }
+      ${cost()}`;
+  }
+  /** Whether a town is known for its trade. Only a name: it changes nothing. */
+  const fame = (t) => STALLS.reduce((n, p) => n + (t.levels[p] ?? 0), 0) >= 8;
+  return { fame, panel };
+}

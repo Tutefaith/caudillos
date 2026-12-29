@@ -101,7 +101,7 @@ svg {
   width: 100%;
   aspect-ratio: 1;
   background-repeat: no-repeat;
-  background-size: 600% 700%;
+  background-size: 600% 800%;
 }
 .retrato {
   background-image: var(--retratos);
@@ -2310,6 +2310,9 @@ kbd {
   margin-right: 6px;
   color: var(--hueso);
 }
+#places i {
+  font-style: normal;
+}
 
 /* Marks the lands that give almost only one thing */
 #riches {
@@ -2545,6 +2548,10 @@ kbd {
   flex-shrink: 0;
   max-width: 55%;
   color: var(--apagado);
+}
+.step span:only-child {
+  flex-shrink: 1;
+  max-width: none;
 }
 .step b {
   text-align: right;
@@ -3361,6 +3368,53 @@ button.line b {
 }
 .troop .go {
   margin-top: 8px;
+}
+.trades {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 12px;
+}
+.trades button {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px 6px 6px;
+  background: var(--alto);
+  text-align: left;
+}
+.trades button:hover:not(:disabled, [aria-pressed="true"]) {
+  background: #3a332a;
+}
+.trades button:disabled {
+  opacity: 0.55;
+}
+.trades [aria-pressed="true"] {
+  background: var(--hueso);
+  color: var(--tinta);
+}
+.trades :is(b, small, em) {
+  display: block;
+}
+.trades small {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--apagado);
+}
+.trades em {
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+}
+.trades [aria-pressed="true"] small {
+  color: #5d5446;
+}
+.keep {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 12px 0 8px;
 }
 .counter + .step {
   margin-top: 18px;
@@ -4504,7 +4558,7 @@ button.line b {
   }
   #places button {
     height: 32px;
-    padding: 0 12px;
+    padding: 0 8px;
   }
   #riches {
     top: 88px;
@@ -4530,6 +4584,11 @@ button.line b {
     padding: 0 10px;
     font-size: 11px;
     line-height: 1.15;
+  }
+  @media (max-width: 379px) {
+    #places i {
+      display: none;
+    }
   }
   #tally {
     flex: 1;
