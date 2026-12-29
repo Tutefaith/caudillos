@@ -1235,14 +1235,18 @@ function order(j, x, z) {
       return notice(j ? "Lo perdieron de vista" : "Destino no válido");
     if (!j && lofty(x, z) && soldiers(selected))
       notice("A la loma · Desde arriba ven más lejos y tiran mejor", 2200);
-    else if (!j && game.wood(x, z) && soldiers(selected))
+    else if (!j && game.wood(x, z) && soldiers(selected)) {
+      const stuck = [
+        [4, "los de a caballo"],
+        [CANNON, "los cañones"],
+      ].filter(([k]) => selected.some((i) => w[i] === k));
       notice(
-        selected.some((i) => w[i] === 4 || w[i] === CANNON)
-          ? "Al monte · Los de a caballo y los cañones se atascan ahí"
+        stuck.length
+          ? `Al monte · Ahí se atascan ${stuck.map(([, who]) => who).join(" y ")}`
           : "Al monte · Se esconden, pero ven poco y van más lento",
         2600,
       );
-    else notice(action.label, 850);
+    } else notice(action.label, 850);
   }
   world.pulse(
     j ? w[j + 2] : x,
