@@ -87,6 +87,7 @@ import {
 } from "./poblacion.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { church, SAID } from "./iglesia.js";
+import { respect } from "./respeto.js";
 import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
 import { stores } from "./reservas.js";
@@ -454,10 +455,15 @@ export function realm({
   /** Whoever was chosen to go. */
   function going(t) {
     const hero = draft.hero && ready(t),
-      troops = draft.troops.map((n, i) => Math.min(n, t.troops[i]));
-    const kinds = troops.flatMap((n, i) => (n ? [i + 2] : []));
+      spare = fame.spare(t),
+      troops = draft.troops.map((n, i) => Math.min(n, spare[i]));
+    // Those who follow the caudillo are not among the ones to choose.
+    const partida = draft.partida !== false,
+      party = hero && partida ? fame.camped(t) : [0, 0, 0],
+      all = troops.map((n, i) => n + party[i]);
+    const kinds = all.flatMap((n, i) => (n ? [i + 2] : []));
     if (hero) kinds.push(4);
-    return { hero, kinds, troops };
+    return { all, hero, kinds, partida, troops };
   }
   /** How long the way to a place is, also before choosing who goes. */
   function road(x, y) {
@@ -472,7 +478,8 @@ export function realm({
         `Con la tropa elegida, llega ${day(now() + seconds * 1000)}.`,
       );
     }
-    const there = [2, 3, 4].filter((k) => t.troops[k - 2]);
+    const spare = fame.spare(t),
+      there = [2, 3, 4].filter((k) => spare[k - 2]);
     if (!there.length)
       return ready(t)
         ? row(travel([4], x, y, true), "Si va solo tu caudillo.")
@@ -669,6 +676,7 @@ export function realm({
     head: (...a) => head(...a),
     me,
     muster: (t) => muster(t),
+    spare: (t) => fame.spare(t),
     name: (x, y) => nameOf(x, y),
     now,
     pace,
@@ -741,6 +749,7 @@ export function realm({
     commander: (t) => commander(t),
     fmt,
     going,
+    guests: (p, t) => fame.guests(p, t),
     head: (...a) => head(...a),
     loot: (goods) => loot(goods),
     me,
@@ -782,6 +791,31 @@ export function realm({
     tile,
     town,
     travel: (...a) => travel(...a),
+  });
+
+  // The caudillo, their respect and whoever follows them.
+  const fame = respect({
+    get draft() {
+      return draft;
+    },
+    get rule() {
+      return rule;
+    },
+    get state() {
+      return state;
+    },
+    clockTag,
+    face: () => portrait(me().portrait),
+    fmt,
+    leader: () => `${me().first} ${me().last}`,
+    now,
+    pace,
+    plural,
+    ready: (t) => ready(t),
+    safe,
+    skill: () => skills[me().skill][0],
+    status: () => whereabouts(),
+    tile,
   });
 
   // What happens to the historic cities, whoever rules them.
@@ -1305,7 +1339,7 @@ export function realm({
   /** The form to send soldiers back to the plough. */
   const dismissal = (t) =>
     sum(t.troops.slice(0, 3))
-      ? `<form data-form="licenciar" class="army dismiss"><h3>Licenciar</h3><p>Vuelven a trabajar en el pueblo. Dejan de cobrar, y lo que costó entrenarlos no se recupera.</p>${muster(t)}<button class="go" ${sum(going(t).troops) ? "" : "disabled"}>Licenciar</button></form>`
+      ? `<form data-form="licenciar" class="army dismiss"><h3>Licenciar</h3><p>Vuelven a trabajar en el pueblo. Dejan de cobrar, y lo que costó entrenarlos no se recupera.</p>${muster(t)}${fame.bound(t)}<button class="go" ${sum(going(t).troops) ? "" : "disabled"}>Licenciar</button></form>`
       : "";
   /** How many works of a kind there are, and what they give together. */
   function kindred(t, kind) {
@@ -1894,18 +1928,20 @@ export function realm({
       }`;
   }
   /** A row for each kind of soldier in a town, to say how many go. */
-  const muster = (t) =>
-    [2, 3, 4]
+  const muster = (t) => {
+    const spare = fame.spare(t);
+    return [2, 3, 4]
       .map((k, i) =>
-        t.troops[i]
-          ? `<label>${tile(FACES[k], me().faction)}<span>${TROOPS[k]}</span><input type="number" name="t${i}" min="0" max="${t.troops[i]}" value="${Math.min(draft.troops[i], t.troops[i])}"><button type="button" data-all="${i}">de ${fmt(t.troops[i])}</button></label>`
+        spare[i]
+          ? `<label>${tile(FACES[k], me().faction)}<span>${TROOPS[k]}</span><input type="number" name="t${i}" min="0" max="${spare[i]}" value="${Math.min(draft.troops[i], spare[i])}"><button type="button" data-all="${i}">de ${fmt(spare[i])}</button></label>`
           : "",
       )
       .join("");
+  };
   const commander = (t) =>
     ready(t)
-      ? `<label class="check"><input type="checkbox" name="hero" ${draft.hero ? "checked" : ""}><span>Va ${safe(me().first + " " + me().last)}</span></label>`
-      : "";
+      ? `<label class="check"><input type="checkbox" name="hero" ${draft.hero ? "checked" : ""}><span>Va ${safe(me().first + " " + me().last)}</span></label>${fame.along(t)}`
+      : fame.bound(t);
   /** The form that sends an army somewhere. */
   function army(x, y, kind) {
     const t = town(),
@@ -1936,7 +1972,7 @@ export function realm({
     const { broke, crowded, hungry, places } = strain({
       rule,
       to,
-      troops: going(from).troops,
+      troops: going(from).all,
       marches: state.marches,
     });
     const name = safe(to.name);
@@ -2146,6 +2182,15 @@ export function realm({
     jobs(t, "obra").some((o) => o.what === j.what && o.id < j.id)
       ? "<small>Arranca cuando termine el nivel anterior.</small>"
       : "";
+  /** Where the caudillo is. */
+  function whereabouts() {
+    const { hero } = state;
+    return hero.healed > now()
+      ? `Herido, se repone en ${clockTag(hero.healed)}`
+      : hero.home
+        ? "En " + safe(state.towns.find((o) => o.id === hero.home)?.name ?? "")
+        : "En marcha";
+  }
   function overview() {
     const t = town();
     const lines = [];
@@ -2178,14 +2223,6 @@ export function realm({
       roads.push(
         `<div class="line" data-go="${m.x},${m.y}">${tile("carreta")}<span>${m.ayuda ? "Ayuda" : "Mercadería"} de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}</span>${clockTag(m.arrive)}</div>`,
       );
-    const { hero } = state;
-    const status =
-      hero.healed > now()
-        ? `Herido, se repone en ${clockTag(hero.healed)}`
-        : hero.home
-          ? "En " +
-            safe(state.towns.find((o) => o.id === hero.home)?.name ?? "")
-          : "En marcha";
     return `${[...perils(), ...matters()].join("")}${advice(t)}
       ${lines.length ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${roads.length ? `<section><h3>En camino</h3>${roads.join("")}</section>` : ""}
@@ -2201,7 +2238,7 @@ export function realm({
             : "";
         },
       ).join("")}</div></section>
-      <section class="chief">${portrait(me().portrait)}<div><h3>${safe(me().first + " " + me().last)}</h3><small>${status}<br>${skills[me().skill][0]}</small></div></section>
+      ${fame.list()}
       ${state.shield > now() ? `<p class="why">Nadie puede atacar tus pueblos por ${clockTag(state.shield)}. Si atacás a otra persona, la protección termina.</p>` : ""}`;
   }
   /** Smugglers near a town: a trade, or a load to seize. */
@@ -2346,15 +2383,17 @@ export function realm({
               : home.account(town(), focus.good) + depot.shared(focus.good)
             : focus?.everything
               ? depot.everything()
-              : focus?.nation
-                ? folk.card(focus.nation)
-                : focus?.church
-                  ? parish.home()
-                  : focus?.mission
-                    ? parish.card(focus.mission)
-                    : focus?.cell
-                      ? cell(focus.cell)
-                      : overview();
+              : focus?.chief
+                ? fame.card()
+                : focus?.nation
+                  ? folk.card(focus.nation)
+                  : focus?.church
+                    ? parish.home()
+                    : focus?.mission
+                      ? parish.card(focus.mission)
+                      : focus?.cell
+                        ? cell(focus.cell)
+                        : overview();
     board.innerHTML =
       (focus
         ? `<button class="back" aria-label="Cerrar">${icon(X, 18)}</button>`
@@ -2389,7 +2428,7 @@ export function realm({
       draft.troops[name[1]] = Math.max(0, Math.floor(value) || 0);
     else if (name[0] === "g" && name.length === 2)
       draft.goods[name[1]] = Math.max(0, Math.floor(value) || 0);
-    else if (/^(hero|mail|refill)$/.test(name)) draft[name] = checked;
+    else if (/^(hero|partida|mail|refill)$/.test(name)) draft[name] = checked;
     else if (name === "junto") {
       draft.junto = checked;
       return show();
@@ -2415,7 +2454,7 @@ export function realm({
       );
     }
     // Travel time depends on who goes and where.
-    if (/^(t\d|hero|food|pass|sto|oto|mto|every)$/.test(name)) show();
+    if (/^(t\d|hero|partida|food|pass|sto|oto|mto|every)$/.test(name)) show();
     else verify();
   };
   /** Says at once what so many hands would do, and gives the order when whoever
@@ -2572,6 +2611,7 @@ export function realm({
           y: to.y,
           troops,
           hero: !!hero,
+          partida: draft.partida !== false,
           paso: draft.pass,
         },
         () => {
@@ -2590,8 +2630,9 @@ export function realm({
         kind,
         x,
         y,
-        troops: draft.troops.map((n, i) => Math.min(n, t.troops[i])),
+        troops: going(t).troops,
         hero: !!draft.hero,
+        partida: draft.partida !== false,
         play: draft.play,
         name: draft.name,
         paso: draft.pass,
@@ -2648,9 +2689,26 @@ export function realm({
               tratado: "Hay tratado. Mientras dure, hay paz.",
               trueque: "Trueque hecho.",
               lanzas: `Las lanzas ya están en ${t.name}.`,
+              partida: "Se sumaron a tu partida.",
             }[d.pact],
           ),
       );
+    else if (d.chief) look({ chief: true });
+    else if (d.farewell !== undefined) {
+      draft.farewell = !!d.farewell;
+      show();
+    } else if (d.party)
+      send({ op: "partida", que: d.party, abierta: d.open === "1" }, () => {
+        draft = nothing();
+        show();
+        notice(
+          d.party === "despedir"
+            ? "La partida se despidió y cada uno siguió su camino."
+            : d.open === "1"
+              ? "Los bandoleros que derrotes se pueden sumar."
+              : "No se suman más bandoleros.",
+        );
+      });
     else if (d.rite)
       send(
         {
@@ -2774,7 +2832,7 @@ export function realm({
       draft["n" + d.max] = Math.max(1, Number(d.n));
       show();
     } else if (d.all) {
-      draft.troops[d.all] = (moving()?.from ?? t).troops[d.all];
+      draft.troops[d.all] = fame.spare(moving()?.from ?? t)[d.all];
       show();
     } else if (d.aid) {
       draft.aid = Number(d.aid);
@@ -2961,7 +3019,7 @@ export function realm({
     const row = (name, before, after, hero, fell) =>
       `<tr><th>${name}</th>${before.map((n, i) => `<td>${n ? `${after[i]} <small>de ${n}</small>` : "–"}</td>`).join("")}<td>${hero ? (fell ? "Herido" : "En pie") : "–"}</td></tr>`;
     return `<table><thead><tr><th>Quedaron</th><th>Lanceros</th><th>Fusileros</th><th>Jinetes</th><th>Caudillo</th></tr></thead><tbody>
-      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}`;
+      ${row(safe(r.name), r.sent, r.left, r.hero, r.heroFell)}${row(safe(r.foeName), r.foe, r.foeLeft, r.foeHero, r.foeHeroFell)}</tbody></table>${sum(r.loot) ? `<p>${r.side ? "Se llevaron" : "Te llevaste"}</p>` : ""}${loot(r.loot)}${r.spoils ? `<p>Dejaron atrás</p>${loot(r.spoils)}` : ""}${parish.detail(r)}${turmoil.detail(r)}${fame.detail(r)}`;
   }
   function paper() {
     news.innerHTML = `<h1>Partes</h1>${
