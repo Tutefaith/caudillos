@@ -115,7 +115,8 @@ test("A town that was founded with carts keeps its land and its works", async (t
   );
   const [home, colony] = (await look()).towns;
   assert.deepEqual(home.land, was.land);
-  assert.deepEqual(colony.land, own);
+  // What is beyond it now does not change what it had.
+  assert.deepEqual(colony.land.slice(0, own.length), own);
   assert.deepEqual(colony.levels.slice(0, works.length), works);
   assert.equal(colony.levels.length, STABLE + 1);
   assert.ok(colony.levels.slice(works.length).every((n) => n === 0));
@@ -132,7 +133,7 @@ test("A new town begins with a few animals and may build an establo", async (t) 
   assert.deepEqual(count(towns[0]).slice(0, 1), [0]);
   assert.equal(towns[0].herd.mules, 2);
 
-  await ask({ op: "construir", town: 1, what: 20 }, "no existe");
+  await ask({ op: "construir", town: 1, what: STABLE + 9 }, "no existe");
   await edit(`UPDATE town SET ${herd(0, 0, 0)} WHERE id=1`);
   await ask({ op: "criar", plan: [4, 0, 0], town: 1 }, "hace falta un Establo");
   await ask({ op: "construir", town: 1, what: STABLE });
