@@ -775,7 +775,7 @@ export class Life {
   wood(n, level) {
     for (const { at, high } of sawsOf(n, level)) this.saw(at, high);
     this.crew(n, -3, -2.6, -3.6, -3, false, WOOD);
-    if (level > 3) this.crew(n, 3.1, -2.1, 3.7, -2.6, true, WOOD);
+    if (level > 3 && level < 7) this.crew(n, 3.1, -2.1, 3.7, -2.6, true, WOOD);
     if (level > 6) this.crew(n, -1.9, -3.4, -1.2, -3.9, true, WOOD);
   }
   /** Two men and a blade: face to face over a log on the ground, or one on top

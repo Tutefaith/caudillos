@@ -21,22 +21,23 @@ export const plot = (x, z) => [
 // yet are null, and nobody sees them.
 export const SITES = [
   [-13, 14],
-  [-28, -20],
-  [-15.5, -21],
-  [-14.5, -9],
-  [-28, -8.5],
+  [-27.9, -20.8],
+  [-12.9, -19.2],
+  [-13.9, -8],
+  [-27, -7.8],
   [-8.88, 8.02],
   [-20.41, 11.69],
   [-24.71, 17.1],
   [-7.52, 15.13],
   [-9.06, 24.71],
-  // Six more out in the country. What each one is depends on the land.
-  [-20.9, -14.4],
-  [-21.8, -27.2],
-  [-9.2, -28],
-  [-34.8, -26.6],
+  // Six more out in the country. What each one is depends on the land. All of
+  // them stand like the black squares of a board, so that none hides another.
+  [-20.4, -14],
+  [-20.4, -27.6],
+  [-9.4, -27.8],
+  [-34.9, -27.6],
   [-35, -14],
-  [-34.8, -2.2],
+  [-34.9, -2],
   // The posta, below the plaza, with room for its horses.
   spot(-5.6, 10.9),
   // The smithy, below the market, away from the straw of the roofs.
@@ -47,14 +48,14 @@ export const SITES = [
   spot(-17.7, 5.4),
   // The outskirts, to the east: a wood, a plain and a hill. Armies come from
   // that side, but a battle knows nothing about these works, nor draws them.
-  [11.4, -27],
-  [19.9, -27.6],
-  [11.8, -16.8],
-  [20.6, -17.4],
-  [28.6, -15.6],
-  [28.2, -27.4],
-  [34.9, -21.8],
-  [36, -12.2],
+  [10.6, -27.6],
+  [22.8, -27.6],
+  [10.6, -10.6],
+  [16.7, -19.2],
+  [22.8, -10.6],
+  [35, -27.6],
+  [28.9, -19.2],
+  [35, -10.6],
   // The shops, where nothing taller hides them: behind the barracks, the
   // comandancia and the galpón, and on the way to the country.
   spot(-12.2, -4.8),
@@ -147,60 +148,62 @@ const EASTWARD = [
     ford: ["bank", [5, -14], 0.6],
   },
   {
-    bank: ["east", [-4.4, -15.4], 0.6],
-    ford: ["bank", [5, -20.4], 0.6],
+    bank: ["east", [-4.4, -13.6], 0.6],
+    ford: ["bank", [5, -15.4], 0.6],
   },
   {
-    bank: ["east", [-8, -17], 0.6],
-    ford: ["bank", [7.6, -17], 0.6],
+    bank: ["east", [-7, -16.2], 0.6],
+    ford: ["bank", [6.4, -16.2], 0.6],
   },
   {
     bank: ["fork", [-12.4, -3.2], 0.6],
     turn: ["bank", [0.4, -3], 0.6],
-    bow: ["turn", [6.4, -7], 0.6],
-    ford: ["bow", [7.4, -19], 0.6],
+    bow: ["turn", [4.8, -7.4], 0.6],
+    ford: ["bow", [5.6, -14.6], 0.6],
   },
 ];
 const TRUNK = {
   gate: [null, GATE],
-  fork: ["gate", [-20.8, -4.4], 0.75],
-  cross: ["fork", [-21.4, -9.5], 0.75],
-  west: ["cross", [-26, -13.9], 0.6],
-  corner: ["cross", [-17.8, -10.9], 0.6],
-  east: ["corner", [-15.9, -14.6], 0.6],
-  south: ["west", [-22.8, -20.4], 0.6],
-  low: ["south", [-21, -23.2], 0.55],
-  bend: ["low", [-17.4, -26.2], 0.5],
-  hill: ["south", [-24.2, -24.3], 0.5],
-  ridge: ["hill", [-28.4, -26.6], 0.5],
-  door: ["south", [-24.8, -21.6], 0.5],
-  gap: ["cross", [-24.9, -9], 0.5],
+  fork: ["gate", [-20.6, -4.4], 0.75],
+  cross: ["fork", [-20.5, -8.4], 0.75],
+  // Around the work in the middle, to both sides.
+  left: ["cross", [-24, -10.7], 0.6],
+  west: ["left", [-27.6, -14.2], 0.6],
+  corner: ["cross", [-16.4, -10.7], 0.6],
+  east: ["corner", [-13, -13.4], 0.6],
+  south: ["west", [-24.2, -17.6], 0.55],
+  low: ["south", [-20.4, -20.8], 0.55],
+  bend: ["low", [-16.6, -23.6], 0.5],
+  hill: ["west", [-31.4, -17.6], 0.5],
+  ridge: ["hill", [-34.6, -21.2], 0.5],
   pass: ["fork", [-27.4, -2.6], 0.5],
   // One end for each place.
-  1: ["door", [-26.8, -20.4], 0.5],
-  2: ["east", [-16, -18.6], 0.5],
-  3: ["fork", [-17, -7.4], 0.5],
-  4: ["gap", [-26.4, -8.6], 0.5],
-  10: ["cross", [-21, -12.4], 0.5],
-  11: ["low", [-21.4, -24.8], 0.5],
-  12: ["bend", [-10.2, -26], 0.5],
-  13: ["ridge", [-33.2, -24.6], 0.5],
+  1: ["west", [-27.4, -18.6], 0.5],
+  2: ["east", [-12.9, -16.9], 0.5],
+  3: ["fork", [-15.6, -6.2], 0.5],
+  4: ["pass", [-27, -4.8], 0.5],
+  10: ["cross", [-20.2, -11.8], 0.5],
+  11: ["low", [-20.2, -25.4], 0.5],
+  12: ["bend", [-11, -26], 0.5],
+  13: ["ridge", [-34.4, -25.2], 0.5],
   14: ["west", [-33.6, -12.6], 0.5],
   15: ["pass", [-33.8, -1.2], 0.5],
-  // Between the two rows of the outskirts.
-  first: ["ford", [9.4, -22], 0.6],
-  second: ["first", [16.2, -22.4], 0.6],
-  third: ["second", [24.8, -21.8], 0.55],
-  fourth: ["third", [31.2, -21.4], 0.5],
-  fifth: ["fourth", [32.4, -15], 0.5],
-  20: ["first", [10.8, -24.8], 0.5],
-  21: ["second", [19.4, -25.4], 0.5],
-  22: ["first", [11, -19], 0.5],
-  23: ["second", [19.6, -19.4], 0.5],
-  24: ["third", [27.8, -17.8], 0.5],
-  25: ["third", [27.6, -24.6], 0.5],
-  26: ["fourth", [33.8, -20.8], 0.5],
-  27: ["fifth", [34.6, -12.8], 0.5],
+  // Along the outskirts, between the rows.
+  first: ["ford", [9.8, -15.4], 0.6],
+  second: ["first", [13.8, -14.6], 0.6],
+  third: ["second", [19.8, -14.6], 0.6],
+  fourth: ["third", [25.8, -14.6], 0.55],
+  fifth: ["fourth", [32, -14.6], 0.5],
+  gap: ["third", [22.8, -18.4], 0.5],
+  end: ["fifth", [35, -18.4], 0.5],
+  20: ["first", [10.6, -25.2], 0.5],
+  21: ["gap", [22.8, -25.2], 0.5],
+  22: ["second", [12.2, -10.4], 0.5],
+  23: ["third", [18, -16.9], 0.5],
+  24: ["third", [21.2, -10.4], 0.5],
+  25: ["end", [35, -25.2], 0.5],
+  26: ["fourth", [28.6, -17.2], 0.5],
+  27: ["fifth", [33.4, -10.4], 0.5],
 };
 const ROADS = EASTWARD.map((way) => ({ ...TRUNK, ...way }));
 /** Every street and every road there may be, for whoever looks for a lot. */
@@ -314,20 +317,20 @@ const WORKSHOPS = {
     ["casa", 2.6, -2.3, 1, 0.85, 6],
     ["huerta", 3, 1, 2, 0.75],
     ["surcos", -1.4, 2.6, 3, 0.7],
-    ["parva", 0.3, -2.6, 4, 0.7],
-    ["maiz", 1.1, -4.5, 5, 0.7],
-    ["noria", -4.6, 0.7, 6, 0.75],
+    ["parva", 0.3, -2.6, 4, 0.7, 7],
+    ["maiz", 1.1, -4.5, 5, 0.7, 7],
+    ["noria", -4.6, 0.7, 6, 0.75, 9],
     ["casco", 2.6, -2.3, 7, 0.72],
     ["frutales", 1.4, 4.2, 7, 0.65],
-    ["granero", -2.1, -3.7, 8, 0.75],
-    ["cosecha", -2.6, 5, 9, 0.7],
+    ["granero", -2.1, -3.9, 8, 0.75],
+    ["cosecha", -2.6, 5, 9, 0.7, 9],
     ["molino", -4.6, -2.2, 10, 0.9],
   ],
   2: [
     ["arbol2", -3.6, -3, 1, 0.8],
     ["arbol1", -1.2, -3.9, 1, 0.75],
-    ["arbol4", 1.4, -3.7, 1, 0.8],
-    ["arbol2", 3.7, -2.6, 1, 0.7],
+    ["arbol4", 1.4, -3.7, 1, 0.8, 6],
+    ["arbol2", 3.7, -2.6, 1, 0.7, 6],
     // A camp of woodcutters, then a high saw under straw, then a tiled shed.
     ["troncos", -2.9, -0.4, 1, 0.45, 3],
     ["tocones", 1.9, -1.5, 1, 0.65, 4],
@@ -346,10 +349,10 @@ const WORKSHOPS = {
     ["torno", 2.9, 1.5, 2, 0.83, 9],
     ["mineral", -2.2, 1, 3, 0.8],
     ["bocamina", 0, -1.3, 4, 0.9, 6],
-    ["cobertizo", -3.7, -0.9, 5, 0.65],
+    ["cobertizo", -3.7, -0.9, 5, 0.65, 6],
     ["lavadero", 0.7, 3.5, 6, 0.8],
-    ["cerro", 0, -1.3, 7, 1.15],
-    ["mina", 0, -1.2, 7, 0.9],
+    ["cerro", 0, -1.2, 7, 1],
+    ["mina", 0, -1.1, 7, 0.78],
     ["fundicion", 4.9, -1.1, 8, 0.83],
     ["barras", 3.4, 3.6, 9, 0.72],
     ["castillete", 2.9, 1.5, 10, 0.83],
@@ -357,12 +360,12 @@ const WORKSHOPS = {
   4: [
     // An outcrop, then a face with its ladder, then the great cut in benches.
     ["aflora", 0, -1.3, 1, 0.85, 3],
-    ["bloques", -2.1, 1.4, 2, 0.8],
+    ["bloques", -2.1, 1.4, 2, 0.8, 9],
     ["cabria", 2, 1.8, 3, 0.8, 8],
     ["frente", 0, -1.3, 4, 0.85, 6],
     ["rastra", 0.2, 3.5, 5, 0.75],
-    ["cobertizo", 4.2, -0.4, 6, 0.65],
-    ["tajo", 0, -1.15, 7, 0.95],
+    ["cobertizo", 4.2, -0.4, 6, 0.65, 6],
+    ["tajo", 0, -0.95, 7, 0.82],
     ["calera", -4.4, 0, 8, 0.75],
     ["grua", 2.5, 2, 9, 0.8],
     ["talladas", -3.2, 3.5, 10, 0.75],
@@ -373,10 +376,10 @@ const WORKSHOPS = {
     ["corral", -1.8, -1.2, 1, 0.8],
     ["cueros", 2.4, 1.2, 1, 0.8],
     ["casa", 2.7, -2.5, 2, 0.8, 6],
-    ["bebedero", 4.5, 3, 3, 0.75],
-    ["varal", -1.7, 2.2, 4, 0.8],
-    ["palenque", 0.5, -4.3, 5, 0.75],
-    ["yerra", 1.3, 3.9, 6, 0.8],
+    ["bebedero", 4.5, 3, 3, 0.75, 8],
+    ["varal", -1.7, 2.2, 4, 0.8, 7],
+    ["palenque", 0.5, -4.3, 5, 0.75, 7],
+    ["yerra", 1.3, 3.9, 6, 0.8, 9],
     ["estancia", 2.7, -2.5, 7, 0.75],
     ["barraca", -1.7, -4.5, 8, 0.75],
     ["graseria", 5, 0.3, 9, 0.75],
@@ -451,12 +454,12 @@ const GIRTH = {
   noria: 1,
   granero: 1.5,
   molino: 1.1,
-  cosecha: 1.1,
+  cosecha: 1.5,
   bebedero: 1,
   yerra: 1,
   barraca: 1.6,
   graseria: 1.2,
-  carretacueros: 1.1,
+  carretacueros: 1.6,
   huerta: 1.9,
   surcos: 0,
   granja: 1.7,
@@ -662,11 +665,22 @@ const within = (map, n, u, v, room) => {
 // Where the men of a farm, a quarry and a ranch work, which stays clear.
 const POSTS = {
   1: [
+    [-2.2, 2.6, 0.9], // the ploughed land
+    [-0.6, 2.6, 0.9],
     [1.5, 1.5],
     [-3.2, 2.9],
     [-0.2, 0.9],
     [1.4, -0.4],
     [2.3, -0.5],
+  ],
+  2: [
+    [0, 0.2, 1.2], // the saws
+    [-0.3, 3.1, 1.2],
+  ],
+  3: [
+    [-2.3, 3, 1.4], // the mill
+    [0.5, 1.6],
+    [-1.4, 1.4],
   ],
   4: [
     [-0.75, -0.95],
@@ -685,7 +699,7 @@ const POSTS = {
 // These have nobody tied to them, so each one looks for room.
 const LOOSE = new Set(
   (
-    "noria frutales granero cosecha molino rastra calera grua talladas " +
+    "noria maiz parva cobertizo frutales granero cosecha molino rastra calera grua talladas " +
     "bebedero yerra barraca graseria carretacueros"
   ).split(" "),
 );
@@ -702,6 +716,7 @@ const TALL = {
   aserradero: 1.8,
   calera: 1.6,
   graseria: 1.4,
+  frutales: 1.8,
 };
 /** How much of what stands at `b` cannot be seen because of `a`. */
 const hides = (a, ax, az, b, bx, bz) => {
@@ -721,7 +736,8 @@ for (let r = 0.5; r < 8; r += 0.5)
       r * Math.sin((k * Math.PI) / 8),
     ]);
 const ROADSIDE = 3,
-  HIDDEN = 0.3;
+  HIDDEN = 0.8,
+  ABROAD = 4;
 const settled = new Map();
 /** Where the loose pieces of all the works go: off the roads, the water, the men
  * and whatever the neighbours have or will have. It depends on the land and not
@@ -766,6 +782,13 @@ function settle(map, lots) {
           Math.hypot(o.x - home[0], o.z - home[1]) < 14 &&
           (o.n !== p.n || (o.first <= p.last && p.first <= o.last)),
       );
+    // Halfway to each neighbour, and the way that leads there.
+    const [sx, sz] = SITES[p.n],
+      borders = FIELDS.filter((n) => n !== p.n).flatMap((n) => {
+        const [c, d] = [SITES[n][0] - sx, SITES[n][1] - sz],
+          far = Math.hypot(c, d);
+        return far < 16 ? [[sx + c / 2, sz + d / 2, c, d, far]] : [];
+      });
     let best = Infinity;
     for (const [du, dv] of AROUND) {
       const [u, v] = [p.u + du, p.v + dv];
@@ -779,6 +802,11 @@ function settle(map, lots) {
       // A corner over another one is not seen; more than that costs dearly.
       for (const road of roads)
         over += ROADSIDE * Math.max(0, p.r + 1.3 - segment(x, z, ...road)) ** 2;
+      // Each work keeps to its own ground, with a strip of grass in between.
+      for (const [a, b, c, d, far] of borders) {
+        const inside = ((x - a) * c + (z - b) * d) / far;
+        over += ABROAD * Math.max(0, p.r + 0.4 + inside) ** 2;
+      }
       for (const o of near)
         if (over < best)
           over +=
