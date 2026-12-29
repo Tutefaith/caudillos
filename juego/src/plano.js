@@ -4,6 +4,7 @@
 // number is in reglas/lugares.js: whatever is added there needs its site here.
 import { lotAt, OUTER, PLACES, workAt, ZONES } from "../../reglas/lugares.js";
 import { STALLS } from "../../reglas/negocios.js";
+import { stageOf } from "../../reglas/tamanos.js";
 import { land, shore } from "./shore.js";
 
 const COS = Math.cos(0.3),
@@ -111,11 +112,8 @@ export const stages = [
   "Metrópoli",
 ];
 const total = (levels) => levels.reduce((a, b) => a + b, 0);
-export const stage = (levels) => {
-  // The outer works bring goods, not rank.
-  const n = total(levels.slice(0, 10));
-  return n < 10 ? 0 : n < 25 ? 1 : n < 45 ? 2 : n < 70 ? 3 : 4;
-};
+/** The outer works bring goods, not rank. */
+export const stage = (levels) => stageOf(total(levels.slice(0, 10)));
 
 // Streets as [u1, v1, u2, v2, half width, first stage].
 const STREETS = [
