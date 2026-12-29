@@ -1,0 +1,286 @@
+/// Field guns. A gun with its crew is one more of those who march, kind 3.5 on
+/// the field: every rule for men holds for it, and none of the ones for riflemen.
+/// It opens defences from beyond the reach of a watchtower. It is slow, takes
+/// its time to settle after moving and can do nothing against whoever gets near.
+/// The sources are in docs/artilleria.md.
+namespace dominios
+
+const CANNON: f64 = 3.5
+/// From where it hits, and how near is too near.
+const RANGE: f64 = 13.0
+const UNDER: f64 = 2.2
+/// Seconds between two shots, and after it stops until the first one.
+const RELOAD: f64 = 5.0
+const UNLIMBER: f64 = 4.0
+const HAUL: f64 = 1.9
+/// What the ball does to a building, and to whoever is that near to where it
+/// falls. A closed squad has more men there than an open one.
+const BREACH: f64 = 200.0
+const MANGLE: f64 = 90.0
+const GRAZE: f64 = 1.2
+const BALL_PACE: f64 = 30.0
+/// Slots of the setup, after what the smithy adds: guns of each side and, once
+/// it is over, those of each that still have who serves them.
+const GUNS: u64 = 40
+const SERVED: u64 = 42
+
+fn gun(w: [f64], i: u64) -> bool { w[i] == CANNON }
+/// Guns stand behind the rest, with room between them.
+fn batteries(mut w: [f64], team: f64, count: f64, from: u64, ahead: f64) {
+    let slot = from
+    let left = count
+    while left > 0.0 && slot < from+200 {
+        let (x,z) = rankfile(w,team,slot,ahead-0.6)
+        slot += 2
+        if clear(w,x,z) {
+            let i = spawn(mut w,CANNON,team,x,z)
+            if i == 0 { return }
+            w[i+16] = 0.68*(1.0-2.0*team)
+            w[i+17] = -0.733*(1.0-2.0*team)
+            left -= 1.0
+        }
+    }
+}
+/// Whom a gun fires at: who it was told to; if not, whoever comes too near, then
+/// a watchtower, and then the closest. It never leaves its place to go after
+/// anybody on its own.
+fn lay(mut w: [f64], i: u64) -> u64 {
+    if w[i+22] == 1.0 { return 0 }
+    let told = w[i+23].to_u64()
+    if told != 0 && w[told] > 0.0 { return told }
+    if w[i+12] == 3.0 { return 0 }
+    let best: u64 = 0
+    let limit: f64 = 1000.0
+    let fog = foggy(w)
+    let j: u64 = 32
+    while j < w[0].to_u64() {
+        if w[j] > 0.0 && w[j+1] == 1.0-w[i+1] && harmful(w[j]) && (!fog || w[mark(j)] == 2.0) {
+            let d = distance(w,i,j)-w[j+6]
+            if d <= RANGE && d >= UNDER {
+                let rank = d+(if w[j] <= 4.0 { if d < 6.0 { 0.0 } else { 40.0 } } else if w[j] == 8.0 { 20.0 } else { 60.0 })
+                if rank < limit { limit = rank; best = j }
+            }
+        }
+        j += 24
+    }
+    best
+}
+/// The ball of a gun flies to a place and not to a man: its second slot, below
+/// zero, says which side it hurts.
+fn fire(mut w: [f64], i: u64, j: u64, power: f64, d: f64) {
+    let p: u64 = 6000
+    while p < SEEN && w[p] > 0.0 { p += 8 }
+    if p >= SEEN { return }
+    let flight = std.num.max(0.15,d/BALL_PACE)
+    w[p] = flight
+    w[p+1] = -1.0-w[j+1]
+    w[p+2] = 0.0
+    w[p+3] = w[j+2]
+    w[p+4] = w[j+3]
+    if w[j] <= 4.0 {
+        w[p+3] += w[j+14]*flight
+        w[p+4] += w[j+15]*flight
+    }
+    w[p+5] = power
+    w[p+6] = i.to_f64()
+    w[p+7] = w[1]
+}
+fn burst(mut w: [f64], p: u64) {
+    let team = -1.0-w[p+1]
+    let j: u64 = 32
+    while j < w[0].to_u64() {
+        if w[j] > 0.0 && w[j+1] == team {
+            let far = GRAZE+w[j+6]
+            if sq(w[j+2]-w[p+3])+sq(w[j+3]-w[p+4]) <= sq(far) {
+                w[j+4] -= w[p+5]*(if w[j] >= 5.0 { BREACH } else { MANGLE*exposure(w,j,CANNON,RANGE) })
+            }
+        }
+        j += 24
+    }
+}
+
+/// How a lieutenant attacks with guns: the rest go with them and wait while they
+/// open the defences, unless somebody comes out. Seconds that takes, at most.
+const OPENING: f64 = 60.0
+const BREACHING: f64 = 120.0
+const ESCORT: f64 = 8.0
+/// How much closer than they are guns look to a rider.
+const CHARGE: f64 = 6.0
+fn bombarding(w: [f64]) -> (bool, f64, f64) {
+    let n: f64 = 0.0
+    let x: f64 = 0.0
+    let z: f64 = 0.0
+    let towers = false
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if gun(w,i) && w[i+1] == 0.0 { n += 1.0; x += w[i+2]; z += w[i+3] }
+        if w[i] == 8.0 && w[i+1] == 1.0 { towers = true }
+        i += 24
+    }
+    if n == 0.0 || w[1] > (if towers { BREACHING } else { OPENING }) { return (false,0.0,0.0) }
+    (true,x/n,z/n)
+}
+fn guard(x: f64, z: f64, n: u64) -> (f64, f64) {
+    let col = (n%14).to_f64()-6.5
+    let a = 3.0-(n/14).to_f64()*1.05
+    (x+0.68*a+0.733*col*0.98,z-0.733*a+0.68*col*0.98)
+}
+/// Whether guns have begun to hurt a defence, which then has to come out, and all
+/// at once.
+fn battered(w: [f64]) -> bool {
+    let guns = false
+    let hit = false
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if gun(w,i) && w[i+1] == 0.0 && spotted(w,i) { guns = true }
+        if harmful(w[i]) && w[i+1] == 1.0 && w[i+4] < w[i+5] { hit = true }
+        i += 24
+    }
+    guns && hit
+}
+
+/// What a gun is worth on paper, from thousands of battles: six lancers when
+/// they come on foot, and less with riders around.
+const PIECE: f64 = 6.0
+fn battery(aux: [f64], s: u64) -> f64 { aux[IDS+GUNS+(if s == IDS+7 { 1u64 } else { 0u64 })] }
+
+/// Men who serve a gun, and what its team of mules eats besides.
+const GUNNERS: f64 = 3.0
+const FODDER: f64 = 4.0
+/// The team comes with the gun. Whoever breeds mules has to change it only here.
+const MULES: f64 = 6.0
+/// Price of a gun with its carriage and its team, in food, wood, gold, stone
+/// and hides.
+const PIECE_COST: [f64; 5] = [120.0,150.0,350.0,180.0,100.0]
+/// Comandancia level from which a settlement may have guns brought against it.
+/// It is what one needs to make them.
+const WORTHY: f64 = 5.0
+
+/// 280: guns that a parque of level a looks after; 281: men who serve a gun;
+/// 282: how many of the a guns that somebody loses end up with whoever beats
+/// him; 283: mules that pull one; 284: whether guns may go against a settlement
+/// whose comandancia has level a; 285: its reach, and 286 the seconds that go by
+/// between b = 0 two shots or 1 stopping and the first one.
+fn ordnance(op: u32, a: f64, b: f64) -> f64 {
+    if op == 280 { return std.num.max(0.0,std.num.min(TOP,a)) }
+    if op == 281 { return GUNNERS }
+    if op == 282 { return std.f64.ceil(a/2.0) }
+    if op == 283 { return MULES }
+    if op == 284 { return if a >= WORTHY { 1.0 } else { 0.0 } }
+    if op == 285 { return RANGE }
+    if op == 286 { return if b == 0.0 { RELOAD } else { UNLIMBER } }
+    0.0
+}
+
+test "A gun waits to settle, breaks a tower from beyond its reach and hurts who stands together" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    aux[IDS] = 1.0
+    deploy(mut w,aux)
+    w[15] = 0.0
+    w[27] = 0.0
+    let piece = spawn(mut w,CANNON,0.0,-20.0,0.0)
+    let tower = spawn(mut w,8.0,1.0,0.0,0.0)
+    aux[IDS] = piece.to_f64()
+    assert issue(mut w,mut aux,0.0,2,1,tower.to_u32(),0.0,0.0,0.0) == 1.0
+    let began: f64 = 0.0
+    let fired: f64 = 0.0
+    for n in 0..1200u64 {
+        advance(mut w,mut aux,mut g,0.05)
+        if w[piece+22] == 0.0 && w[piece+18] == 1.0 { began = w[1] }
+        if fired == 0.0 && w[piece+18] == 3.0 { fired = w[1] }
+    }
+    assert fired-began >= UNLIMBER-0.1 && fired-began < UNLIMBER+0.2
+    assert w[tower] == 0.0 && w[piece+4] == w[piece+5]
+    assert w[piece+2] < -8.0
+    // Three men shoulder to shoulder fall to the same ball; a far one does not.
+    aux[IDS] = 1.0
+    deploy(mut w,aux)
+    w[15] = 0.0
+    w[27] = 0.0
+    piece = spawn(mut w,CANNON,0.0,0.0,0.0)
+    for x in [9.0f64,9.6f64,10.2f64,14.5f64] { spawn(mut w,2.0,1.0,x,0.0) }
+    for n in 0..30u64 { advance(mut w,mut aux,mut g,0.05) }
+    let hurt: f64 = 0.0
+    for n in 0..4u64 { if w[56+24*n+4] < w[56+24*n+5] { hurt += 1.0 } }
+    assert hurt == 3.0
+}
+test "Nobody is safer than right next to a gun, and one rider takes it" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    aux[IDS] = 1.0
+    deploy(mut w,aux)
+    w[15] = 0.0
+    w[27] = 0.0
+    spawn(mut w,CANNON,0.0,0.0,0.0)
+    let rider = spawn(mut w,4.0,1.0,12.0,0.0)
+    aux[IDS] = rider.to_f64()
+    issue(mut w,mut aux,1.0,2,1,32,0.0,0.0,0.0)
+    for n in 0..600u64 { advance(mut w,mut aux,mut g,0.05) }
+    assert w[32] == 0.0 && w[rider] == 4.0
+    assert w[2] == 2.0
+}
+test "Told to hold fire it does not shoot, and it never leaves after anybody" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    for mood in 0..4u64 {
+        aux[IDS] = 1.0
+        deploy(mut w,aux)
+        w[15] = 0.0
+        w[27] = 0.0
+        let piece = spawn(mut w,CANNON,0.0,0.0,0.0)
+        let foe = spawn(mut w,2.0,1.0,11.0,0.0)
+        w[foe+4] = 100000.0
+        w[foe+12] = 3.0
+        aux[IDS] = piece.to_f64()
+        issue(mut w,mut aux,0.0,11,1,0,mood.to_f64(),0.0,0.0)
+        for n in 0..200u64 { advance(mut w,mut aux,mut g,0.05) }
+        assert (w[foe+4] < 100000.0) == (mood != 3)
+        w[foe+2] = 25.0
+        for n in 0..200u64 { advance(mut w,mut aux,mut g,0.05) }
+        assert std.f64.abs(w[piece+2]) < 0.1
+        // Guns do not open nor close ranks.
+        assert issue(mut w,mut aux,0.0,12,1,0,1.0,0.0,0.0) < 0.0
+    }
+}
+test "On paper guns open a city, do little against riders and stay with whoever wins" {
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS+13] = 1.0
+    aux[IDS+22] = 6.0
+    aux[IDS+4] = 40.0
+    aux[IDS+10] = 36.0
+    aux[IDS+11] = 10.0
+    assert reckon(mut aux,0.5,0.5,0.5) == 0.0
+    aux[IDS+GUNS] = 3.0
+    assert reckon(mut aux,0.5,0.5,0.5) == 1.0
+    assert aux[IDS+SERVED] >= 1.0 && aux[IDS+SERVED] <= 3.0 && aux[IDS+SERVED+1] == 0.0
+    // The price of the guns in riders does better in the open.
+    aux[IDS+13] = 0.0
+    aux[IDS+4] = 0.0
+    aux[IDS+10] = 0.0
+    aux[IDS+11] = 0.0
+    aux[IDS+12] = 9.0
+    assert reckon(mut aux,0.5,0.5,0.5) == 1.0 || aux[IDS+27] == 0.0
+    aux[IDS+12] = 13.0
+    assert reckon(mut aux,0.5,0.5,0.5) == 0.0
+    assert aux[IDS+SERVED] == 0.0 && aux[IDS+SERVED+1] == 0.0
+    assert aux[IDS+28] == 0.0
+    // Guns alone that win a battle do not make up a caudillo.
+    aux[IDS+12] = 1.0
+    assert reckon(mut aux,0.5,0.5,0.5) == 1.0
+    assert aux[IDS+28] == 0.0 && aux[IDS+SERVED] == 3.0
+}
+test "A gun costs what six lancers do and slows down the whole column" {
+    let gun_price: f64 = 0.0
+    let lancer: f64 = 0.0
+    for r in 0..5u64 { gun_price += recruit(CANNON,r,0.0); lancer += recruit(2.0,r,0.0) }
+    assert gun_price > PIECE*lancer && gun_price < (PIECE+1.0)*lancer
+    for k in 2..6u64 { assert march_pace(CANNON,0.0,0.0) > march_pace(k.to_f64(),0.0,0.0) }
+    assert burden(CANNON) == 0.0 && wage(CANNON) == GUNNERS && levy(CANNON) == GUNNERS
+    assert ordnance(280,0.0,0.0) == 0.0 && ordnance(280,3.0,0.0) == 3.0 && ordnance(280,20.0,0.0) == TOP
+    assert ordnance(282,0.0,0.0) == 0.0 && ordnance(282,1.0,0.0) == 1.0 && ordnance(282,5.0,0.0) == 3.0
+    assert ordnance(284,4.0,0.0) == 0.0 && ordnance(284,5.0,0.0) == 1.0
+}

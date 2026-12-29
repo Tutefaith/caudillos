@@ -28,6 +28,7 @@ fn distance(w: [f64], i: u64, j: u64) -> f64 {
 fn base(team: f64) -> u64 { if team == 1.0 { 16 } else { 4 } }
 
 fn size(k: f64) -> f64 {
+    if k == CANNON { return 0.55 }
     if k <= 4.0 { return if k == 4.0 { 0.41 } else { 0.29 } }
     if k == 5.0 { return 2.85 }
     if k == 6.0 { return 1.4 }
@@ -41,6 +42,7 @@ fn life(k: f64) -> f64 {
     if k == 1.0 { return 55.0 }
     if k == 2.0 { return 135.0 }
     if k == 3.0 { return 78.0 }
+    if k == CANNON { return 120.0 }
     if k == 4.0 { return 190.0 }
     if k == 5.0 { return 1800.0 }
     if k == 6.0 { return 360.0 }
@@ -335,7 +337,8 @@ fn impacts(mut w: [f64], dt: f64) {
     while p+8 <= w.len() && p < SEEN {
         if w[p] > 0.0 {
             w[p] -= dt
-            if w[p] <= 0.0 {
+            if w[p] <= 0.0 && w[p+1] < 0.0 { burst(mut w,p) }
+            else if w[p] <= 0.0 {
                 let j = w[p+1].to_u64()
                 if w[j] > 0.0 && w[p+2] == w[j+19] && sq(w[j+2]-w[p+3])+sq(w[j+3]-w[p+4]) <= sq(w[j+6]+0.24) {
                     w[j+4] -= w[p+5]
@@ -360,13 +363,14 @@ fn act(mut w: [f64], i: u64, dt: f64) {
     let h = base(w[i+1])
     let civ = w[h+4]
     let mobile = k <= 4.0
-    let ranged = k == 3.0 || k == 5.0 || k == 8.0
-    let reach: f64 = if k == 8.0 { 8.0 } else if ranged { 6.0 } else { w[i+6]+0.47 }
+    let ranged = k == 3.0 || k == 5.0 || k == 8.0 || k == CANNON
+    let reach: f64 = if k == CANNON { RANGE } else if k == 8.0 { 8.0 } else if ranged { 6.0 } else { w[i+6]+0.47 }
     w[i+18] = 0.0
     w[i+10] -= dt
     let j = w[i+7].to_u64()
     if j > 0 && w[j] == 0.0 { j = 0 }
     if !mobile { j = closest(w,i,reach,0.0) }
+    else if k == CANNON { j = lay(mut w,i) }
     else if k > 1.0 { j = quarry(mut w,i,j,reach) }
     if mobile && j == 0 && w[i+23] > 0.0 { j = w[i+23].to_u64() }
     w[i+7] = j.to_f64()
@@ -392,6 +396,12 @@ fn act(mut w: [f64], i: u64, dt: f64) {
                     w[j+4] -= amount
                 } else if w[j+4] < w[j+5] { w[j+4] = std.num.min(w[j+5],w[j+4]+dt*12.0) }
                 else { w[i+7] = 0.0 }
+            } else if k == CANNON {
+                if w[i+10] <= 0.0 && d-w[j+6] >= UNDER {
+                    fire(mut w,i,j,(if battle(w) { 0.6 } else { 1.0 })*plunge(w,i,j),d)
+                    w[i+10] = RELOAD
+                    w[i+18] = 3.0
+                }
             } else if !job && w[i+10] <= 0.0 {
                 let power: f64 = if k == 1.0 { 4.0 } else if k == 2.0 { 17.0 } else if k == 3.0 { 13.0 } else if k == 4.0 { 26.0 } else if k == 8.0 { 21.0 } else { 9.0 }
                 if (k == 4.0 && civ == 0.0) || (k == 3.0 && civ == 1.0) { power *= 1.35 }
@@ -417,7 +427,8 @@ fn act(mut w: [f64], i: u64, dt: f64) {
         let dx = w[i+20]-w[i+2]
         let dz = w[i+21]-w[i+3]
         let d = std.num.max(0.001,std.f64.sqrt(dx*dx+dz*dz))
-        let speed: f64 = if k == 4.0 { 4.6 } else if k == 1.0 { 2.45 } else { 2.9 }
+        if k == CANNON { w[i+10] = std.num.max(w[i+10],UNLIMBER) }
+        let speed: f64 = if k == 4.0 { 4.6 } else if k == CANNON { HAUL } else if k == 1.0 { 2.45 } else { 2.9 }
         if civ == 3.0 { speed *= 1.15 }
         if w[h+9] == 3.0 { speed *= 1.10 }
         if k > 1.0 && w[i+13] != 0.0 { speed *= 1.0+CLOSED_SLOW*std.num.min(0.0,formed(w[i+13])) }
@@ -593,7 +604,7 @@ pub fn advance(mut w: [f64], mut aux: [f64], mut g: [u16], dt: f64) -> f64 {
             let x = aux[i+2]
             let z = aux[i+3]
             if w[i] == 0.0 { report(mut aux,3.0,x,z,k) }
-            else if w[i+18] == 3.0 && k != 3.0 && k != 5.0 && k != 8.0 {
+            else if w[i+18] == 3.0 && k != 3.0 && k != 5.0 && k != 8.0 && k != CANNON {
                 let j = w[i+7].to_u64()
                 let e = report(mut aux,4.0,x,z,k)
                 aux[e+4] = w[j+2]

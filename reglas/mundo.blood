@@ -2,8 +2,9 @@
 /// holds. The server and the browser read these same rules, so neither can
 /// disagree with the other. Buildings: 0 comandancia, 1 chacra, 2 aserradero,
 /// 3 mina, 4 cantera, 5 galpón, 6 casas, 7 cuartel, 8 mangrullo, 9 mercado,
-/// 10 vaquería, 11 posta, 12 herrería. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
-/// Troops: 2 lancer, 3 rifleman, 4 rider, 5 settlers' cart.
+/// 10 vaquería, 11 posta, 12 herrería, 14 parque de artillería; 13 is kept for
+/// #25. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
+/// Troops: 2 lancer, 3 rifleman, 3.5 field gun, 4 rider, 5 settlers' cart.
 namespace dominios
 
 const TOP: f64 = 10.0
@@ -14,7 +15,7 @@ const EMPIRE: u64 = 24
 /// What the first level of each work costs, in food, wood, gold, stone and
 /// hides. A work of any of the first four gives the same, so together they ask
 /// for about as much of each: a little less food, which people also eat.
-const COST: [f64; 65] = [
+const COST: [f64; 75] = [
     110.0,140.0,80.0,130.0,0.0,
     30.0,70.0,50.0,50.0,0.0,
     50.0,40.0,40.0,50.0,0.0,
@@ -27,12 +28,14 @@ const COST: [f64; 65] = [
     80.0,90.0,120.0,60.0,30.0,
     50.0,0.0,80.0,80.0,0.0,
     60.0,90.0,60.0,50.0,30.0,
-    60.0,110.0,90.0,90.0,20.0
+    60.0,110.0,90.0,90.0,20.0,
+    0.0,0.0,0.0,0.0,0.0,
+    100.0,160.0,170.0,180.0,60.0
 ]
 /// Seconds that the first level takes.
-const WORK: [f64; 13] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0,70.0,100.0]
+const WORK: [f64; 15] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0,70.0,100.0,0.0,150.0]
 /// Comandancia level that each building asks for.
-const NEEDS: [f64; 13] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0,1.0,2.0]
+const NEEDS: [f64; 15] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0,1.0,2.0,99.0,5.0]
 
 /// The calendar of a season: ninety real days that go from May 1810 to February
 /// 1852, when Rosas falls. Each chapter of the chronicle has a historic date and
@@ -126,24 +129,26 @@ fn harvest(r: f64, level: f64, civ: f64, skill: f64, extra: f64) -> f64 {
 fn storage(level: f64) -> f64 { tidy(900.0*power(1.45,level),50.0) }
 fn hidden(level: f64) -> f64 { tidy(120.0*power(1.34,level),10.0) }
 fn housing(houses: f64, home: f64) -> f64 { 6.0+10.0*houses+4.0*home }
-fn ration(k: f64) -> f64 { if k == 4.0 { 4.0 } else if k == 5.0 { 6.0 } else { 2.0 } }
+fn ration(k: f64) -> f64 { if k == CANNON { 2.0*GUNNERS+FODDER } else if k == 4.0 { 4.0 } else if k == 5.0 { 6.0 } else { 2.0 } }
 fn recruit(k: f64, r: u64, civ: f64) -> f64 {
+    if k == CANNON { return PIECE_COST[r] }
     // Saddles, and the hides that cover a cart.
     if r == 4 { return if k == 4.0 { 60.0 } else if k == 5.0 { 200.0 } else { 0.0 } }
     if k == 5.0 { return 800.0 }
     price(k,r,civ)*2.0
 }
 fn drill(k: f64, barracks: f64) -> f64 {
-    let base: f64 = if k == 2.0 { 80.0 } else if k == 3.0 { 105.0 } else if k == 4.0 { 200.0 } else { return 1500.0 }
+    let base: f64 = if k == 2.0 { 80.0 } else if k == 3.0 { 105.0 } else if k == 4.0 { 200.0 } else if k == CANNON { 2700.0 } else { return 1500.0 }
     std.f64.floor(base*(1.0-0.06*std.num.max(0.0,barracks-1.0)))
 }
-/// Barracks level a troop asks for. The cart asks it of the comandancia.
-fn rank(k: f64) -> f64 { if k == 3.0 { 2.0 } else if k == 4.0 { 4.0 } else if k == 5.0 { 5.0 } else { 1.0 } }
-fn burden(k: f64) -> f64 { if k == 4.0 { 75.0 } else { 45.0 } }
+/// Barracks level a troop asks for. The cart asks it of the comandancia, and a
+/// gun of the parque.
+fn rank(k: f64) -> f64 { if k == CANNON { 1.0 } else if k == 3.0 { 2.0 } else if k == 4.0 { 4.0 } else if k == 5.0 { 5.0 } else { 1.0 } }
+fn burden(k: f64) -> f64 { if k == CANNON { 0.0 } else if k == 4.0 { 75.0 } else { 45.0 } }
 /// Seconds per cell on the march. A trade cart is kind 0 and a chasqui, who
 /// changes horses at every posta, 6.
 fn march_pace(k: f64, civ: f64, guide: f64) -> f64 {
-    let v: f64 = if k == 4.0 { 95.0 } else if k == 5.0 { 180.0 } else if k == 0.0 { 75.0 } else if k == 6.0 { 42.0 } else { 150.0 }
+    let v: f64 = if k == CANNON { 210.0 } else if k == 4.0 { 95.0 } else if k == 5.0 { 180.0 } else if k == 0.0 { 75.0 } else if k == 6.0 { 42.0 } else { 150.0 }
     if civ == 3.0 { v /= 1.15 }
     if guide == 3.0 { v /= 1.1 }
     v
@@ -390,10 +395,12 @@ fn might(aux: [f64], s: u64, o: u64) -> f64 {
     let foot = aux[o+3]+levies(aux,o)*NEIGHBOUR
     let guns = aux[o+4]*0.57
     let horse = (aux[o+5]+(if aux[o+2] > 0.0 { 1.13 } else { 0.0 }))*1.24
-    let all = std.num.max(1.0,foot+guns+horse)
+    let pieces = battery(aux,o)*PIECE
+    let all = std.num.max(1.0,foot+guns+horse+pieces)
     let v = (aux[s+3]+levies(aux,s)*NEIGHBOUR)*(1.0+0.2*horse/all)
     v += aux[s+4]*0.57*(1.0+1.2*foot/all)*(if civ == 1.0 { 1.26 } else { 1.0 })
-    v += (aux[s+5]+hero)*1.24*(1.0+0.4*guns/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
+    v += (aux[s+5]+hero)*1.24*(1.0+(0.4*guns+0.3*pieces)/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
+    v += battery(aux,s)*PIECE*(1.0+(0.6*foot-0.3*guns-0.4*horse)/all)
     if aux[s+2] > 0.0 && aux[s+1] == 2.0 { v *= 1.1 }
     v
 }
@@ -418,7 +425,7 @@ fn remain(mut aux: [f64], s: u64, t: u64, kept: f64, fate: f64) {
     if left+aux[t+3] > 0.0 { return }
     for k in 0..3u64 { if aux[s+3+k] > 0.0 { aux[t+k] = 1.0; return } }
     if called > 0.0 { aux[IDS+STANDING] = 1.0; return }
-    aux[t+3] = 1.0
+    if aux[s+2] > 0.0 { aux[t+3] = 1.0 }
 }
 /// A battle nobody came to lead. It reads the same setup as deploy and three
 /// rolls of luck from 0 to 1, and writes from slot 24 who won and who is left.
@@ -429,7 +436,9 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
     for n in 0..9u64 { aux[t+n] = 0.0 }
     aux[IDS+STANDING] = 0.0
     let attack = might(aux,IDS+1,IDS+7)*0.94*(0.85+0.3*luck)
-    let walls = if aux[IDS+13] > 0.0 { std.f64.ceil(aux[IDS+22]/2.0)*1.31 } else { 0.0 }
+    // Two guns are enough to silence the watchtowers.
+    let quiet = 1.0-std.num.min(1.0,aux[IDS+GUNS]/2.0)
+    let walls = if aux[IDS+13] > 0.0 { std.f64.ceil(aux[IDS+22]/2.0)*1.31*quiet } else { 0.0 }
     let defence = (might(aux,IDS+7,IDS+1)+walls)*(0.85+0.3*chance)
     let won = attack > defence
     let ratio = if won { attack/std.num.max(0.01,defence) } else { defence/std.num.max(0.01,attack) }
@@ -441,14 +450,18 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
         // A few of the attackers always find the way home.
         for k in 0..3u64 { aux[t+1+k] = std.f64.floor(aux[IDS+4+k]*0.06+0.4) }
     }
+    // Guns stay behind the rest: whoever wins keeps more of them than of men.
+    for n in 0..2u64 { aux[IDS+SERVED+n] = 0.0 }
+    let own = if won { 0u64 } else { 1u64 }
+    aux[IDS+SERVED+own] = std.f64.floor(aux[IDS+GUNS+own]*(0.55+0.45*kept)+0.5)
     aux[t] = if won { 1.0 } else { 0.0 }
     aux[t]
 }
 
 @export("rule")
 pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
-    if op == 1 { return if a < 13.0 && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
-    if op == 2 { return if a < 13.0 && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
+    if op == 1 { return if a < 15.0 && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
+    if op == 2 { return if a < 15.0 && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
     if op == 3 { return harvest(a,b,c,d,e) }
     if op == 4 { return storage(a) }
     if op == 5 { return hidden(a) }
@@ -466,7 +479,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 17 { return plunder(a) }
     if op == 18 { return scene(a,b) }
     if op == 220 { return battleground(a) }
-    if op == 19 { return if a < 13.0 { NEEDS[a.to_u64()] } else { 99.0 } }
+    if op == 19 { return if a < 15.0 { NEEDS[a.to_u64()] } else { 99.0 } }
     // What a mercado hands over for each unit, and what its carts can move.
     if op == 20 { return 0.5+0.03*a }
     if op == 21 { return 600.0*a }
@@ -540,6 +553,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 200 && op < 220 { return trade(op,a,b,c) }
     if op >= 250 && op < 260 { return arms(op,a,b,c) }
     if op >= 230 && op < 250 { return fame(op,a,b,c,d) }
+    if op >= 280 && op < 290 { return ordnance(op,a,b) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }
