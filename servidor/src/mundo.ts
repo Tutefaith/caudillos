@@ -154,6 +154,7 @@ import {
   type Land,
   lads,
   men,
+  novice,
   onlyLads,
   onlyMen,
   roomFor,
@@ -161,6 +162,7 @@ import {
   shunned,
   usual,
   WAGE,
+  warned,
 } from "./poblacion";
 import { appetite, type Load, leftover, outfit, quarter } from "./provisiones";
 import {
@@ -374,6 +376,8 @@ interface Town {
   /** The trade of each shop, under zero while it is closed. */
   shops: number[];
   troops: Army;
+  /** Until then it needs no firewood. */
+  warm: number;
   x: number;
   y: number;
 }
@@ -740,6 +744,7 @@ const HANDS = "hands TEXT NOT NULL DEFAULT '[0,0,0,0,0]'";
 const CALM = "calm INTEGER NOT NULL DEFAULT 0";
 const FOLK = "folk TEXT NOT NULL DEFAULT '[]'";
 const BARRED = "barred INTEGER NOT NULL DEFAULT 0";
+const WARM = "warm INTEGER NOT NULL DEFAULT 0";
 const TRIP = "trip TEXT NOT NULL DEFAULT '{}'";
 /** Whoever is asked for a part of the load instead of gold. */
 const TRADE = new Set<string>(["abasto", "comercio", "venta"]);
@@ -753,7 +758,7 @@ const FREE = new Set<string>(["chasqui", "vuelta"]);
 const POST = "post INTEGER NOT NULL DEFAULT 0";
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS player (id TEXT PRIMARY KEY, user TEXT NOT NULL, leader TEXT NOT NULL, shield INTEGER NOT NULL, home INTEGER NOT NULL, healed INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS town (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, name TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, city INTEGER NOT NULL, levels TEXT NOT NULL, res TEXT NOT NULL, at INTEGER NOT NULL, troops TEXT NOT NULL, rest INTEGER NOT NULL, ${LAND}, ${RIDERS}, ${PEOPLE}, ${HANDS}, ${CALM}, ${FOLK}, ${BARRED}, ${HERD}, UNIQUE (x, y));
+CREATE TABLE IF NOT EXISTS town (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, name TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, city INTEGER NOT NULL, levels TEXT NOT NULL, res TEXT NOT NULL, at INTEGER NOT NULL, troops TEXT NOT NULL, rest INTEGER NOT NULL, ${LAND}, ${RIDERS}, ${PEOPLE}, ${HANDS}, ${CALM}, ${FOLK}, ${BARRED}, ${HERD}, ${WARM}, UNIQUE (x, y));
 CREATE INDEX IF NOT EXISTS town_owner ON town (owner);
 CREATE TABLE IF NOT EXISTS job (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, kind TEXT NOT NULL, what INTEGER NOT NULL, qty INTEGER NOT NULL, start INTEGER NOT NULL, each INTEGER NOT NULL, done INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS job_done ON job (done);
@@ -1336,6 +1341,8 @@ export class Mundo {
   /** Before 2027 there were four goods and no lots in the country. Whatever is
    * still like that catches up, and the rest is left alone. */
   private modernize() {
+    // Bringing a town up to date takes knowing what time of the year it is.
+    this.dawn();
     // Works used to wait for whatever else was being built.
     this.sql.exec(
       `UPDATE job SET start=?1, done=?1+each WHERE kind='obra' AND start>?1
@@ -1382,9 +1389,25 @@ export class Mundo {
     this.lowerFog();
     this.peoples.begin(Date.now());
     this.church.begin(() => this.occupied());
+    if (!this.hasColumn("town", "warm")) {
+      this.foretell(Date.now());
+    }
     this.populate(Date.now());
     if (unherded) {
       this.giveHerds(Date.now());
+    }
+  }
+
+  /** Until the last days of 2026 nobody burned any wood. Whoever was here is
+   * told some days before it begins. */
+  private foretell(now: number) {
+    const from = now + warned() * HOUR;
+    this.sql.exec(`ALTER TABLE town ADD COLUMN ${WARM}`);
+    this.sql.exec("UPDATE town SET warm=?", from);
+    for (const { owner } of this.rows<{ owner: string }>(
+      "SELECT DISTINCT owner FROM town WHERE owner IS NOT NULL"
+    )) {
+      this.report(owner, now, { from, kind: "lena" });
     }
   }
 
@@ -1549,12 +1572,11 @@ export class Mundo {
         this.realm?.starts ?? (Number(this.env.DOMINIOS_MAYO) || Date.now());
       this.sql.exec("INSERT INTO era VALUES (?)", start);
     }
-    this.score.begin(Date.now());
   }
 
   /** The cities of the conquest, without a caudillo until someone claims them. */
   private seed() {
-    this.dawn();
+    this.score.begin(Date.now());
     if (this.rows("SELECT 1 FROM town WHERE city=?", CITIES).length) {
       return;
     }
@@ -1891,6 +1913,14 @@ export class Mundo {
     }
   }
 
+  /** The day when the hour that is running began, and how many hours are left
+   * from then before a town needs firewood. */
+  private fire({ warm }: Town, at: number): [number, number] {
+    const beat = HOUR / this.haste;
+    const begun = at - (at % beat);
+    return [this.dayAt(begun), (warm - begun) / beat];
+  }
+
   /** Brings a settlement up to a moment: its stores, its people and whoever left
    * because there was nothing to pay them with. */
   private grow(town: Town, at: number) {
@@ -1906,6 +1936,7 @@ export class Mundo {
       barred,
       calm,
       draw,
+      fire: this.fire(town, at),
       gone: [0, 0, 0, 0],
       lost: [0, 0, 0],
     };
@@ -1920,6 +1951,7 @@ export class Mundo {
       barred: (barred - town.at) / beat,
       bred: bredAt(town.x, town.y),
       clock: 1 - (town.at % beat) / beat,
+      fire: this.fire(town, town.at),
       folk: town.folk,
       guard: town.troops.slice(0, 3) as Troops,
       hands: town.hands,
@@ -2837,7 +2869,7 @@ export class Mundo {
       ? [750, 750, 600, 750, 200]
       : [500, 500, 400, 500, 150];
     const [{ id }] = this.rows<{ id: number }>(
-      "INSERT INTO town (owner,name,x,y,city,land,levels,res,at,troops,rest,people,calm,folk) VALUES (?,?,?,?,0,?,?,?,?,?,0,?,?,?) RETURNING id",
+      "INSERT INTO town (owner,name,x,y,city,land,levels,res,at,troops,rest,people,calm,folk,warm) VALUES (?,?,?,?,0,?,?,?,?,?,0,?,?,?,?) RETURNING id",
       owner,
       name,
       x,
@@ -2849,7 +2881,8 @@ export class Mundo {
       JSON.stringify(first ? BAND : army([])),
       headcount(folk),
       calm,
-      JSON.stringify(folk)
+      JSON.stringify(folk),
+      now + Math.round((novice() * HOUR) / this.haste)
     );
     this.picture = undefined;
     return { id, land };

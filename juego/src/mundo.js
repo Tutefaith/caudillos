@@ -183,6 +183,7 @@ const DEALT = [...GOODS, ...BEASTS.map((b) => b.tile)];
 /** What the board shows for the last place of the header. */
 const PEOPLE = GOODS.length;
 const FOOD = 0,
+  WOOD = 1,
   GOLD = 2,
   HIDES = 4;
 /** Something for each good. */
@@ -791,6 +792,7 @@ export function realm({
   // The indigenous nations, the same way.
   const home = household({
     clockTag,
+    day: () => age()?.day,
     fmt,
     goods: GOODS,
     has: (t, r) => has(t, r),
@@ -3591,6 +3593,7 @@ export function realm({
     const where = provinces[r.province];
     const theirs =
       settling.headline(r) ??
+      home.headline(r) ??
       allies.headline(r) ??
       folk.headline(r) ??
       larder.headline(r) ??
@@ -3660,6 +3663,7 @@ export function realm({
     if (r.kind !== "batalla")
       return (
         settling.detail(r) ||
+        home.detail(r, state.towns) ||
         allies.detail(r) ||
         folk.detail(r) ||
         parish.detail(r) ||
@@ -3798,7 +3802,7 @@ export function realm({
       el.classList.toggle("full", v >= limit);
       el.classList.toggle("falling", rate < 0);
       el.lastElementChild.style.transform = `scaleX(${clamp(v / limit, 0, 1)})`;
-      el.dataset.tip = `${wares[r]}\nEntran ${fmt(rate)} por hora${r === FOOD ? ", ya descontado lo que se come" : r === GOLD ? ", ya descontado lo que se paga" : ""}\nCapacidad ${fmt(limit)}${v >= limit ? ". Galpón lleno." : rate > 0 ? `, se llena en ${span(((limit - v) / rate) * 3600)}` : rate < 0 && v > 0 ? `, se termina en ${span((v / -rate) * 3600)}` : ""}`;
+      el.dataset.tip = `${wares[r]}\nEntran ${fmt(rate)} por hora${r === FOOD ? ", ya descontado lo que se come" : r === GOLD ? ", ya descontado lo que se paga" : r === WOOD && s.burnt ? ", ya descontada la leña" : ""}\nCapacidad ${fmt(limit)}${v >= limit ? ". Galpón lleno." : rate > 0 ? `, se llena en ${span(((limit - v) / rate) * 3600)}` : rate < 0 && v > 0 ? `, se termina en ${span((v / -rate) * 3600)}` : ""}`;
       el.setAttribute("aria-label", el.dataset.tip);
     });
   }
