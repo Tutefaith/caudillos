@@ -1,5 +1,12 @@
 import type { DurableObjectState, WebSocket } from "@cloudflare/workers-types";
-import { readOrder, SURRENDER, type Turn } from "./motor";
+import {
+  beforeSaving,
+  version as ours,
+  readOrder,
+  SAVE_EVERY,
+  SURRENDER,
+  type Turn,
+} from "./motor";
 
 declare const WebSocketPair: new () => { 0: WebSocket; 1: WebSocket };
 
@@ -11,7 +18,6 @@ const SILENCE = 25_000;
 const WAITING = 30 * 60_000;
 const LONGEST = 3 * 3_600_000;
 const EMPTY = 10 * 60_000;
-const SAVE_EVERY = 50;
 const PER_TURN = 20;
 
 interface Seat {
@@ -41,6 +47,9 @@ export class Sala {
   private room: Room | undefined;
   private log: [number, Turn][] = [];
   private pending: Turn = [];
+  private engine = "";
+  /** The last turn that a restart may have forgotten. */
+  private forgotten = 0;
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly heard = new Map<WebSocket, number>();
   private readonly hashes = new Map<number, [number, number]>();
@@ -48,10 +57,12 @@ export class Sala {
   constructor(ctx: DurableObjectState) {
     this.ctx = ctx;
     ctx.blockConcurrencyWhile(async () => {
+      this.engine = await ours();
       this.room = await ctx.storage.get<Room>("room");
       const turns = await ctx.storage.list<Turn>({ prefix: "t" });
       this.log = [...turns].map(([k, turn]) => [Number(k.slice(1)), turn]);
       if (this.room) {
+        this.forgotten = beforeSaving(this.room.turn);
         this.room.turn = Math.max(this.room.turn, this.log.at(-1)?.[0] ?? 0);
       }
     });
@@ -76,6 +87,12 @@ export class Sala {
     if (query.get("nueva")) {
       if (this.room) {
         return this.refuse(socket, "No se pudo crear la sala. Probá de nuevo.");
+      }
+      if (version !== this.engine) {
+        return this.refuse(
+          socket,
+          "Hay una versión nueva del juego. Recargá la página y creá la sala de nuevo."
+        );
       }
       this.room = {
         away: [0, 0],
@@ -121,7 +138,7 @@ export class Sala {
 
   private join(room: Room, socket: WebSocket, seen: number) {
     // After a restart the players may remember empty turns the room lost.
-    if (seen > room.turn && seen <= room.turn + 2 * SAVE_EVERY) {
+    if (seen > room.turn && seen <= this.forgotten) {
       room.turn = seen;
     }
     const first = !room.started;

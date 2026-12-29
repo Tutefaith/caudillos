@@ -1,10 +1,12 @@
 import type { DurableObjectState, WebSocket } from "@cloudflare/workers-types";
 import type { Bindings } from "./cuentas";
 import {
+  beforeSaving,
   command,
   Field,
   LEAVE,
   readOrder,
+  SAVE_EVERY,
   TAKE,
   type Turn,
   version,
@@ -22,7 +24,6 @@ const GRACE = 12_000;
 const SILENCE = 25_000;
 const LIMIT = 11 * 60_000;
 const KEEP = 60_000;
-const SAVE_EVERY = 50;
 const PER_TURN = 20;
 
 export interface Side {
@@ -63,11 +64,15 @@ export class Batalla {
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly heard = new Map<WebSocket, number>();
   private readonly missing: [number, number] = [0, 0];
+  private engine = "";
+  /** The last turn that a restart may have forgotten. */
+  private forgotten = 0;
 
   constructor(ctx: DurableObjectState, env: Bindings) {
     this.ctx = ctx;
     this.env = env;
     ctx.blockConcurrencyWhile(async () => {
+      this.engine = await version();
       this.room = await ctx.storage.get<Room>("room");
       const turns = await ctx.storage.list<Turn>({ prefix: "t" });
       this.log = [...turns].map(([k, turn]) => [Number(k.slice(1)), turn]);
@@ -75,7 +80,7 @@ export class Batalla {
       // The restart may bring a new engine, and the battle goes on with it: now
       // it is for whoever has that one, after reloading the page.
       if (this.room && !this.room.done) {
-        this.room.version = await version();
+        this.room.version = this.engine;
       }
     });
   }
@@ -96,6 +101,7 @@ export class Batalla {
     if (!room || room.done) {
       return;
     }
+    this.forgotten = beforeSaving(room.turn);
     room.turn = Math.max(room.turn, this.log.at(-1)?.[0] ?? 0);
     this.field = new Field(room.setup);
     const orders = new Map(this.log);
@@ -116,34 +122,38 @@ export class Batalla {
       decodeURIComponent(request.headers.get("x-seat") ?? "null")
     ) as { fight: Fight; player: string; team: number };
     const theirs = query.get("version") ?? "";
+    if (this.room?.done) {
+      return this.refuse(socket, "Esa batalla ya terminó.");
+    }
+    // Only the engine that runs here counts, whoever comes first.
+    if (theirs !== (this.room?.version ?? this.engine)) {
+      return this.refuse(
+        socket,
+        "Hay una versión nueva del juego. Recargá la página para entrar."
+      );
+    }
     if (!this.room) {
       this.room = {
         ...fight,
         done: false,
         manned: [false, false],
         turn: 0,
-        version: theirs,
+        version: this.engine,
       };
       this.field = new Field(fight.setup);
       this.ctx.storage.setAlarm(Date.now() + LIMIT);
       this.save();
     }
     const { room } = this;
-    if (room.done) {
-      return this.refuse(socket, "Esa batalla ya terminó.");
-    }
-    if (room.version !== theirs) {
-      return this.refuse(
-        socket,
-        "Hay una versión nueva del juego. Recargá la página para entrar."
-      );
-    }
     for (const other of this.seated(team)) {
       this.refuse(other, "Abriste esta batalla en otra pestaña.");
     }
     socket.serializeAttachment({ player, ready: false, team } satisfies Badge);
     this.heard.set(socket, Date.now());
-    const seen = Number(query.get("desde")) || 0;
+    // Turns the room forgot in a restart were empty for everyone. No other turn
+    // comes from a browser.
+    const said = Number(query.get("desde")) || 0;
+    const seen = said <= this.forgotten ? said : Math.min(said, room.turn);
     this.send(socket, {
       t: "inicio",
       log: this.log.filter(([n]) => n > seen),
@@ -153,8 +163,7 @@ export class Batalla {
       team,
       turn: Math.max(room.turn, seen),
     });
-    // Turns the room forgot in a restart were empty for everyone.
-    while (room.turn < seen && seen - room.turn <= 2 * SAVE_EVERY) {
+    while (room.turn < seen) {
       room.turn += 1;
       this.field?.turn([]);
     }

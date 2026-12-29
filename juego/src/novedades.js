@@ -7,15 +7,28 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-12",
+    id: "2026-12-29-13",
     title: "El respeto de tu caudillo",
     items: [
       {
         title: "Si te respetan, te siguen",
         text: "Tu caudillo ahora gana respeto: por pelear parejo, por tratar bien a los pueblos vecinos, por la limosna y por ayudar a las ciudades. No pega más fuerte, pero lo empieza a seguir una partida. Con 25 de respeto se le suman bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Son hasta 12, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel del pueblo. La idea salió del Discord.",
-        video: AT + "2026-12-29-12-respeto.mp4",
-        poster: AT + "2026-12-29-12-respeto.jpg",
+        video: AT + "2026-12-29-13-respeto.mp4",
+        poster: AT + "2026-12-29-13-respeto.jpg",
         alt: "En el panel del pueblo se toca al caudillo y se abre su ficha: la barra de respeto, los bandoleros y los jinetes que lo siguen, y sus batallas.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-12",
+    title: "El mangrullo cuenta a los que vienen",
+    items: [
+      {
+        title: "Para saber cuántos son, mirá desde arriba",
+        text: "Cuando viene un ejército, el aviso dice cuántos hombres trae solo si lo ves desde un mangrullo tuyo o de un aliado. Si no, sabés que vienen y cuándo llegan, pero no cuántos. Además, hay tres reglas más parejas para todos. Con un pueblo fundado, la habilidad del caudillo se cambia una vez cada 7 días, y el primer cambio es libre. La charla de tu facción es solo para quienes ya fundaron un pueblo. Y las denuncias de cuentas recién creadas no alcanzan para ocultar un mensaje.",
+        video: AT + "2026-12-29-12-mangrullo.mp4",
+        poster: AT + "2026-12-29-12-mangrullo.jpg",
+        alt: "Un ejército marcha hacia el pueblo y el aviso dice que con un mangrullo sabrías cuántos son. Termina la obra del mangrullo y el aviso pasa a decir 42 hombres.",
       },
     ],
   },

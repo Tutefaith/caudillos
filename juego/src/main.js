@@ -1614,6 +1614,7 @@ const edit = (host) =>
     tile,
     portrait,
     done: () => home(),
+    settled: realm.on && realm.leaderLocked,
     side:
       realm.on && (realm.leaderLocked || elective(accounts.realm))
         ? realm.faction
