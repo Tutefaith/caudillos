@@ -5036,6 +5036,10 @@ body:not(.reign) #taller {
 .army > label > span:first-child + input[type="text"] {
   grid-column: 3/-1;
 }
+.army .usual {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
 details.pass {
   margin: 6px 0;
   font-size: 13px;
@@ -5461,6 +5465,11 @@ details.pass summary {
 }
 .fold:hover {
   background: var(--alto);
+}
+.fold > .tile {
+  flex: none;
+  width: 26px;
+  height: 26px;
 }
 .fold > svg {
   flex: none;

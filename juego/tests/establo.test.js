@@ -6,6 +6,7 @@ import {
   breeding,
   favour,
   grass,
+  herdSlots,
   lostAnimals,
   STABLE,
   stable,
@@ -28,6 +29,9 @@ const levels = (level) => {
 const town = ([mares, horses, mules], more = {}) => ({
   id: 1,
   name: "Rincón",
+  // Beside Córdoba, that is not known for any animal.
+  x: rule(22, 5, 0),
+  y: rule(22, 5, 1),
   land: [0, 1, 2, 3, 4, 4],
   levels: levels(2),
   gives: [300, 80, 60, 80, 0],
@@ -58,6 +62,7 @@ const panel = (draft = {}) =>
   stable({
     draft: () => draft,
     fmt: (n) => String(Math.round(n)),
+    market: () => true,
     pace: () => 1,
     rule: () => rule,
     span: (s) => `${Math.round(s / 3600)} h`,
@@ -100,6 +105,18 @@ test("Con más yeguas nacen más seguido, y si no nacen se sabe por qué", () =>
     }).why,
     /Falta comida/,
   );
+});
+test("En el norte nacen más mulas, y la ventana lo dice", () => {
+  const herd = [20, 5, 5],
+    there = { x: rule(22, 8, 0), y: rule(22, 8, 1) };
+  assert.equal(herdSlots(rule, town(herd)).at(-1), 0);
+  assert.equal(
+    herdSlots(rule, town(herd, there)).at(-1),
+    rule(339, there.x, there.y),
+  );
+  assert.ok(rule(339, there.x, there.y) > 0);
+  assert.match(words(panel().window(town(herd, there))), /Tierra de mulas/);
+  assert.doesNotMatch(words(panel().window(town(herd))), /Tierra de/);
 });
 test("Las crías se reparten de a una parte y siempre suman cuatro", () => {
   assert.deepEqual(favour([2, 1, 1], 1), [1, 2, 1]);

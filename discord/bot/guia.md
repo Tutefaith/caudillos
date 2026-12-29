@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-30.
+Novedades incluidas hasta: 2026-12-29-32.
 
 # Qué es Caudillos
 
@@ -51,7 +51,7 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Producción por hora de cada obra según el nivel, con todos sus peones: nivel 1, 70; 2, 98; 3, 137; 4, 192; 5, 268; 6, 376; 7, 527; 8, 737; 9, 1033; 10, 1446. Nivel 0, 25.
 - Para producir más: subir de nivel, que no falten peones, conchabar gente (hasta 50 % más) y elegir bien la tierra del próximo pueblo.
 - El galpón limita cuánto guardás de cada recurso. Entre paréntesis, lo que esconde de los saqueos: sin galpón 900 (120); nivel 1, 1300 (160); 2, 1900 (220); 3, 2750 (290); 4, 4000 (390); 5, 5750 (520); 6, 8350 (690); 7, 12150 (930); 8, 17600 (1250); 9, 25500 (1670); 10, 37000 (2240). Lo que no entra se pierde.
-- Si falta madera: aserraderos, cambiar en el mercado, traer de otro pueblo tuyo o hacer un trato. Desde el 29 de diciembre las obras piden cosas más repartidas: la vaquería no lleva madera, y la chacra y el cuartel llevan menos.
+- Si falta madera: aserraderos, cambiar en el mercado, traer de otro pueblo tuyo o hacer un trato. La vaquería no lleva madera.
 
 # Gente
 
@@ -98,7 +98,9 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Los animales comen primero el pasto de la tierra del pueblo; las chacras y sobre todo las vaquerías dan más, y una sequía lo baja. Los que no tienen pasto comen 2 de alimento por hora cada uno. Si falta comida dejan de criar y se pierden un 2 % por hora.
 - Con menos de 5 caballos y pasto libre, la gente amansa un caballo cimarrón cada 12 horas, aunque no haya establo.
 - En una batalla, el que gana se queda con la mitad de los caballos de los caídos. También se pueden faenar animales: 10 de cueros y 10 de alimento cada uno.
-- Los pueblos que ya existían el 29 de diciembre recibieron una tropilla de regalo. Los jinetes de antes siguen con su caballo. No se pueden mandar animales solos de un pueblo a otro ni venderlos: los caballos pasan si la tropa va montada a ese pueblo.
+- En Tucumán, Salta, Catamarca y La Rioja, por cada dos mulas que nacen, nace una más.
+- Vender y mandar caballos y mulas: en el mercado. Mandar es para otro pueblo tuyo; Tratos, para otro jugador, desde el mercado 3 y tres veces más lejos que los recursos. Para la regla del doble, un caballo cuenta 60 y una mula 150. No ocupan carretas y el peaje se paga en oro. Las yeguas no se venden, y los envíos programados no llevan animales.
+- En ciudades: Corrientes vende caballos (172 a 131 de oro) y Salta mulas (429 a 327), 10 por día a cada uno, más barato con más reputación. Potosí compra mulas (105 a 138) y caballos (42 a 55). Con otro jugador conviene más.
 
 # Atacar y defender
 
@@ -111,6 +113,7 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Un ataque se puede cancelar mientras va en camino: la tropa vuelve y tarda lo que ya había viajado.
 - Cuando viene un ejército siempre te avisa y dice cuándo llega. Cuántos son, solo si lo ves desde un mangrullo tuyo o de un aliado.
 - Al mandar un ejército, o al ver venir uno, elegís si vas a dirigir la batalla. Las 2 horas para entrar corren desde que el ejército llega, y son un límite: si nadie marcó que la dirige, se resuelve al llegar; y si uno de los dos entra antes, la batalla empieza ahí, con la IA por el que falta.
+- El juego recuerda cómo mandaste la última tropa: si la batalla la dirigís vos o se resuelve sola, y si en los puestos del camino pagan o rodean. La próxima salida arranca así, y arriba del botón dice qué quedó de la última vez. Vale para atacar, perseguir un malón, mover tropa entre tus pueblos y mandar una guardia. Pelear con un puesto se elige siempre a mano, y las carretas empiezan siempre pagando. No recuerda cuánta tropa ni si va el caudillo. Se guarda en cada aparato, no en la cuenta.
 - Si nadie la dirige se calcula con la fuerza de cada bando, qué tropa llevó y algo de suerte (15 % para cada lado). De los que caen, una parte queda herida y vuelve; el resto se pierde. Una batalla dirigida dura 13 minutos como mucho.
 - Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no vuelve.
 - Respeto del caudillo: sube por pelear parejo, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja, por ejemplo, si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: con 25 se le suman bandoleros vencidos y con 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él. Se ve tocando al caudillo en el panel del pueblo.
@@ -185,7 +188,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Esconder tropa en los bosques. Alianzas entre jugadores, tropa de apoyo para amigos y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Esconder tropa en los bosques. Yerba, ponchos o pólvora de cada región. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
 
 # El Discord
 

@@ -177,8 +177,7 @@ export function outposts(on) {
       .map((p) => ({ ...p, asks: p.fee?.[trade ? 0 : 1] ?? 0 }))
       .filter((p) => p.asks);
   /** Those that they would rather not meet on the way to a place. */
-  const avoided = (trade, x, y) => {
-    const pass = on.draft.pass ?? "pagar";
+  const avoided = (trade, x, y, pass = "pagar") => {
     if (pass === "fuerza" && !trade) return [];
     return barriers(trade)
       .filter((p) => pass === "rodear" || p.asks === CLOSED)
@@ -194,7 +193,8 @@ export function outposts(on) {
   }
   /** The same, and what to do about them. */
   function passage(trade) {
-    const { pass = "pagar" } = on.draft,
+    // Carts always begin by paying: only soldiers go as they usually do.
+    const pass = trade ? (on.draft.pass ?? "pagar") : on.usual.pass(on.draft),
       met = crossed(trade);
     const words = { pagar: "Pagar", rodear: "Rodear", fuerza: "Pelear" };
     const choice = `<fieldset class="stance pass"><legend>${met.length ? "Qué hacen" : "Si alguien cobra peaje en el camino"}</legend>${Object.entries(
@@ -249,7 +249,7 @@ export function outposts(on) {
       price = ruin ? [0, 0, 0, 0, 0] : cost(kind);
     price[FOOD] += draft.food;
     const wait = lasting(rule, draft.food, troops, on.pace()),
-      seconds = kinds.length ? on.travel(kinds, x, y) : 0;
+      seconds = kinds.length ? on.march(kinds, x, y) : 0;
     return `<form data-form="levantar" class="army"><h3>${ruin ? "Volver a ocuparlo" : `Levantar un ${CALLED[kind]}`} desde ${safe(t.name)}</h3>
       <p>${
         kind === PUESTO
@@ -262,6 +262,7 @@ export function outposts(on) {
       ${on.priceTag(t, price)}
       ${kinds.length ? passage(false) : ""}
       <p class="why" data-check="levantar">${stop}</p>
+      ${on.usual.note(draft, { pass: kinds.length })}
       <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${kinds.length ? span(seconds) : "elegí la guardia"}</small></button></form>`;
   }
 
@@ -415,7 +416,7 @@ export function outposts(on) {
         troops: on.going(t).troops,
         food: draft.food,
         name: post?.name ?? draft.name,
-        paso: draft.pass,
+        paso: on.usual.pass(draft),
       };
     if (form === "reglas")
       return { op: "reglas", post: post.id, ...draft.rules };

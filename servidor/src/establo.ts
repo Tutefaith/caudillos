@@ -34,9 +34,15 @@ const FIRST: Herd = {
 };
 export const HERD = `herd TEXT NOT NULL DEFAULT '${JSON.stringify(FIRST)}'`;
 
-/** The numbers that the rules read, as they come one after another. */
+/** The numbers that the rules read, as they come one after another. `more` is
+ * the share of mules that are born besides where it stands. */
 export const herdOf = (
-  { herd, land, levels }: { herd: Herd; land: number[]; levels: number[] },
+  {
+    herd,
+    land,
+    levels,
+    more,
+  }: { herd: Herd; land: number[]; levels: number[]; more: number },
   // Six lots are all the grass there is. The outskirts have none to spare.
   lots = land.slice(0, 6)
 ) => [
@@ -48,7 +54,12 @@ export const herdOf = (
   rule(271, levels[STABLE] ?? 0),
   lots.reduce((all, kind) => all + rule(270, kind), 0),
   herd.owed[3],
+  // Those in the middle are for the rules to write.
+  ...[0, 0, 0, 0, 0],
+  more,
 ];
+/** Mules that are born besides in a place, for each of the others. */
+export const bredAt = (x: number, y: number) => rule(339, x, y);
 /** And the herd that they give back, from slot 96 of a settlement. */
 export function herdFrom(numbers: number[], { plan }: Herd): Herd {
   const [mares, horses, mules, a, b, c] = numbers;
@@ -80,6 +91,23 @@ export interface Drove {
   mounts?: number;
   mules?: number;
 }
+/** How a deal calls them, after the five goods. */
+export const [HORSE, MULE] = [5, 6];
+export const isBeast = (kind: number) => kind === HORSE || kind === MULE;
+/** So many of a kind. Of a good there are none. */
+export const drove = (kind: number, count: number): Drove => ({
+  horses: kind === HORSE ? count : undefined,
+  mules: kind === MULE ? count : undefined,
+});
+/** What one of anything counts as in a deal, in units of any good. */
+export const worthOf = (kind: number) => rule(331, kind);
+/** And all the animals of a load. */
+export const priceOf = ({ horses = 0, mules = 0 }: Drove) =>
+  horses * worthOf(HORSE) + mules * worthOf(MULE);
+/** What a load is made of, with its animals after the goods if it has any. */
+export const wholeLoad = (loot: number[], { horses = 0, mules = 0 }: Drove) =>
+  horses + mules ? [...loot, horses, mules] : loot;
+
 /** Takes some animals out of a town, or tells why not and takes none. While
  * they are away they are counted in the `trip` of the march or the battle. */
 export function lendHerd(

@@ -1,0 +1,97 @@
+/// Horses and mules that change hands: which provinces breed them, what one is
+/// worth in a deal, how far a mercado goes for them, and the few cities that
+/// sell or buy them. Where each of them comes from is told in docs/animales.md.
+///
+/// Nobody makes gold out of this: a city sells dearer than anybody may ask in a
+/// deal, and pays less than what one is worth.
+namespace dominios
+
+/// They are counted after the five goods wherever a deal says what it is about.
+const HORSE: f64 = 5.0
+const MULE: f64 = 6.0
+/// What each one counts as, in units of any good.
+const VALUE: [f64; 2] = [60.0,150.0]
+fn value_of(kind: f64) -> f64 { if kind == HORSE { VALUE[0] } else if kind == MULE { VALUE[1] } else { 1.0 } }
+
+/// What the land of a province is known for: 1 mules, in Tucumán, Salta,
+/// Catamarca and La Rioja, and 2 horses, on the pampa and along the rivers.
+const NORTH: [u64; 4] = [7,8,9,10]
+const PLAINS: [u64; 4] = [1,2,3,14]
+fn renowned(land: u64) -> f64 {
+    for n in 0..4u64 {
+        if NORTH[n] == land { return 1.0 }
+        if PLAINS[n] == land { return 2.0 }
+    }
+    0.0
+}
+/// The mules that are born there besides, for each of the others. The plains
+/// need nothing else: their grass already keeps almost twice as many animals.
+const MORE_MULES: f64 = 0.5
+
+/// Animals walk, so a mercado reaches this many times farther with them.
+const FARTHER: f64 = 3.0
+
+/// Corrientes sells horses, Salta sells mules and Potosí buys both.
+const HORSE_FAIR: f64 = 4.0
+const MULE_FAIR: f64 = 8.0
+const BUYER: f64 = 19.0
+/// How much dearer they are in a city, before what is said of the caudillo.
+const DEAR: f64 = 2.0
+fn asks(kind: f64, v: f64) -> f64 { std.f64.ceil(value_of(kind)*DEAR/deal_of(v)-DUST) }
+fn pays(kind: f64, v: f64) -> f64 { std.f64.floor(value_of(kind)*deal_of(v)+DUST) }
+/// Heads that a city sells to the same person in a day.
+const HEADS: f64 = 10.0
+fn stalls_left(left: f64, hours: f64) -> f64 { std.num.min(HEADS,left+HEADS*std.num.max(0.0,hours)/24.0) }
+
+fn droving(op: u32, a: f64, b: f64) -> f64 {
+    if op == 330 { return renowned(tract(a,b)%32) }
+    if op == 331 { return value_of(a) }
+    if op == 332 { return FARTHER }
+    if op == 333 { return if a == HORSE_FAIR { HORSE } else if a == MULE_FAIR { MULE } else { 0.0 } }
+    if op == 334 { return if a == BUYER { 1.0 } else { 0.0 } }
+    if op == 335 { return asks(a,b) }
+    if op == 336 { return pays(a,b) }
+    if op == 337 { return HEADS }
+    if op == 338 { return stalls_left(a,b) }
+    if op == 339 { return if renowned(tract(a,b)%32) == 1.0 { MORE_MULES } else { 0.0 } }
+    0.0
+}
+
+test "Each place is known for one thing, and the cities stand where it is" {
+    for n in 0..4u64 { assert renowned(NORTH[n]) == 1.0 && renowned(PLAINS[n]) == 2.0 }
+    assert renowned(0) == 0.0 && renowned(5) == 0.0 && renowned(31) == 0.0
+    let x = CITY_X[7].to_f64()
+    let y = CITY_Y[7].to_f64()
+    assert droving(330,x,y) == 1.0 && droving(339,x,y) == MORE_MULES
+    assert droving(339,CITY_X[0].to_f64(),CITY_Y[0].to_f64()) == 0.0
+}
+test "Nobody makes gold by buying and selling animals" {
+    let best = FAIR
+    for k in 0..2u64 {
+        let kind = HORSE+k.to_f64()
+        for r in 0..4u64 {
+            for q in 0..4u64 {
+                // The dearest that anybody may sell for in a deal is twice its worth.
+                assert asks(kind,RUNGS[r]) > 2.0*value_of(kind)
+                assert pays(kind,RUNGS[q]) < value_of(kind)
+                assert pays(kind,RUNGS[q]) < asks(kind,RUNGS[r])*0.5
+            }
+        }
+        // Nor as hides and meat, even if both are changed for the best price.
+        assert 2.0*CARCASS*best < pays(kind,0.0)
+    }
+}
+test "A city sells some every day, and not a whole drove at once" {
+    assert stalls_left(0.0,12.0) == HEADS/2.0 && stalls_left(4.0,999.0) == HEADS && stalls_left(3.0,-5.0) == 3.0
+}
+test "In the north more mules are born, and nothing else changes" {
+    let a = ranch(20.0,5.0,2.0,60.0)
+    let b = ranch(20.0,5.0,2.0,60.0)
+    a[HOURS] = 72.0
+    b[HOURS] = 72.0
+    b[BRED] = MORE_MULES
+    live(mut a)
+    live(mut b)
+    assert a[HERD] == b[HERD] && a[HERD+1] == b[HERD+1]
+    assert b[HERD+2]-2.0 > 1.3*(a[HERD+2]-2.0) && b[HERD+2]-2.0 < 1.7*(a[HERD+2]-2.0)
+}

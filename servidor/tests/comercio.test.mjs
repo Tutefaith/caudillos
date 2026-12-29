@@ -151,6 +151,7 @@ describe("Trade with the cities", { concurrency: 4 }, () => {
   test("A world that was already going on starts from nothing", async (t) => {
     const { ask } = await open(t);
     assert.deepEqual((await ask(0)).comercio, {
+      arreos: { 4: rule(337), 8: rule(337) },
       casas: [],
       fama: {},
       gobierno: [],

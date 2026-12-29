@@ -1,4 +1,14 @@
 import type { Fortune } from "./ciudades";
+import {
+  type Drove,
+  drove,
+  type Herd,
+  HORSE,
+  lendHerd,
+  MULE,
+  wholeLoad,
+  worthOf,
+} from "./establo";
 import { rule } from "./motor";
 import type { Host } from "./pueblos";
 
@@ -7,11 +17,13 @@ import type { Host } from "./pueblos";
 // charges. Its numbers live in reglas/comercio.blood.
 
 const HOUR = 3_600_000;
-/** `fama` is how well somebody is known in a city, `casa` a trading house and
- * `fisco` what its ruler decided, which only counts while they rule it. */
+/** `fama` is how well somebody is known in a city, `casa` a trading house,
+ * `fisco` what its ruler decided, which only counts while they rule it, and
+ * `arreos` the animals that a city still sells to somebody today. */
 export const TRADING = `CREATE TABLE IF NOT EXISTS fama (owner TEXT NOT NULL, city INTEGER NOT NULL, value REAL NOT NULL, peak REAL NOT NULL, at INTEGER NOT NULL, room REAL NOT NULL, aid REAL NOT NULL, PRIMARY KEY (owner, city));
 CREATE TABLE IF NOT EXISTS casa (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, city INTEGER NOT NULL, tier INTEGER NOT NULL, done INTEGER NOT NULL, told INTEGER NOT NULL, stock REAL NOT NULL, at INTEGER NOT NULL, town INTEGER NOT NULL, every INTEGER NOT NULL, next INTEGER NOT NULL, pass TEXT NOT NULL, why TEXT NOT NULL, seen INTEGER NOT NULL, took INTEGER NOT NULL, paid INTEGER NOT NULL, shut INTEGER NOT NULL, ruler TEXT NOT NULL, UNIQUE (owner, city));
-CREATE TABLE IF NOT EXISTS fisco (city INTEGER PRIMARY KEY, owner TEXT NOT NULL, tax INTEGER NOT NULL, got INTEGER NOT NULL);`;
+CREATE TABLE IF NOT EXISTS fisco (city INTEGER PRIMARY KEY, owner TEXT NOT NULL, tax INTEGER NOT NULL, got INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS arreos (owner TEXT NOT NULL, city INTEGER NOT NULL, room REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (owner, city));`;
 
 /** Terms of a house, in the order of the rules. */
 const [BUILD, FILL, NOTICE, BACK, TOP_TAX, TAX] = [0, 1, 2, 3, 4, 5];
@@ -19,6 +31,7 @@ const [BUILD, FILL, NOTICE, BACK, TOP_TAX, TAX] = [0, 1, 2, 3, 4, 5];
 const [ATTACK, SACK] = [0, 1];
 const TRUSTED = 2;
 const GOODS = 5;
+const GOLD = 2;
 const SHOP = 9;
 /** Hours between two carts that go on their own. */
 const EVERY = [4, 6, 8, 12, 24];
@@ -30,6 +43,7 @@ interface Place {
 /** What this needs to know about a settlement. */
 export interface Market extends Place {
   city: number;
+  herd: Herd;
   id: number;
   levels: number[];
   name: string;
@@ -37,10 +51,14 @@ export interface Market extends Place {
   res: number[];
 }
 export interface Errand {
+  /** The kind of animal it is about, if it is not about goods. */
+  animal?: number;
   city: number;
   /** Room kept in the carts that go for what a house has made. Those with
    * something to change have none. */
   hold?: number;
+  /** Gold for each one, agreed when they left, if they go to buy some. */
+  price?: number;
 }
 interface Fame {
   aid: number;
@@ -102,6 +120,8 @@ export interface World<T extends Market> extends Host {
   marching: (owner: string, spot: Place) => boolean;
   names: string[];
   note: (what: string, now: number) => void;
+  /** Gold that is on its way to buy animals in a city. */
+  offered: (owner: string, city: number) => { gold: number; price: number }[];
   pay: (town: T, price: number[]) => void;
   player: (id: string | null) => Someone | undefined;
   refuse: (why: string) => never;
@@ -111,7 +131,7 @@ export interface World<T extends Market> extends Host {
     town: T,
     trade: Errand,
     loot: number[],
-    trip: { auto?: boolean; pass: string },
+    trip: Drove & { auto?: boolean; pass: string },
     now: number
   ) => void;
   settle: (town: T, now: number) => T;
@@ -125,6 +145,8 @@ export interface World<T extends Market> extends Host {
   townsOf: (owner: string) => T[];
 }
 
+/** All that is kept here, each row with its owner. */
+const TABLES = ["casa", "fama", "fisco", "arreos"];
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const only = (which: number, amount: number) =>
   Array.from({ length: GOODS }, (_, r) => (r === which ? amount : 0));
@@ -158,7 +180,7 @@ export class Commerce<T extends Market> {
   begin(now: number) {
     this.drop();
     const { rows, write } = this.world;
-    for (const table of ["casa", "fama", "fisco"]) {
+    for (const table of TABLES) {
       if (rows(`SELECT 1 FROM ${table} LIMIT 1`).length) {
         write(
           `DELETE FROM ${table} WHERE owner NOT IN (SELECT id FROM player)`
@@ -680,6 +702,10 @@ export class Commerce<T extends Market> {
   /** Something that a city lacks goes there, to be changed for what it has. */
   trade(owner: string, town: T, order: Order, pass: string, now: number) {
     this.inTime(now);
+    if (order.animal !== undefined) {
+      this.droves(owner, town, order, pass, now);
+      return;
+    }
     const city = this.cityOf(order);
     const { amount, give } = order;
     if (!(whole(give, GOODS - 1) && rule(201, city, give))) {
@@ -695,6 +721,134 @@ export class Commerce<T extends Market> {
     this.haul(town, amount);
     this.world.pay(town, load);
     this.world.send(town, { city }, load, { pass }, now);
+  }
+
+  // Animals -------------------------------------------------------------------
+
+  /** How many a city still sells to somebody today, without those that they
+   * have already sent for. */
+  private heads(owner: string, city: number, now: number) {
+    const sent = this.world
+      .offered(owner, city)
+      .reduce((n, { gold, price }) => n + Math.floor(gold / price), 0);
+    return Math.max(0, Math.floor(this.unsold(owner, city, now)) - sent);
+  }
+
+  private unsold(owner: string, city: number, now: number) {
+    const [old] = this.world.rows<{ at: number; room: number }>(
+      "SELECT room, at FROM arreos WHERE owner=? AND city=?",
+      owner,
+      city
+    );
+    return old
+      ? rule(338, old.room, ((now - old.at) * this.world.haste) / HOUR)
+      : rule(337);
+  }
+
+  /** Some go on foot to a city that buys them, or gold goes to one that sells
+   * them. What each one costs is agreed before leaving. */
+  private droves(
+    owner: string,
+    town: T,
+    order: Order,
+    pass: string,
+    now: number
+  ) {
+    const city = this.cityOf(order);
+    const { animal, count } = order;
+    const { refuse } = this.world;
+    const sells = rule(333, city) === animal;
+    if (
+      !((animal === HORSE || animal === MULE) && (sells || rule(334, city)))
+    ) {
+      return refuse(`En ${this.name(city)} no se comercian esos animales.`);
+    }
+    if (!whole(count, 1000) || count < 1) {
+      return refuse("Elegí cuántos.");
+    }
+    if (this.ruler(city)?.owner === owner) {
+      refuse("Esa ciudad es tuya: no te hace falta comerciar con ella.");
+    }
+    if (!town.levels[SHOP]) {
+      refuse("Necesitás un mercado.");
+    }
+    if (!sells) {
+      const missing = lendHerd(town, drove(animal, count));
+      if (missing) {
+        refuse(missing);
+      }
+      // It costs nothing, but the town has to be kept without them.
+      this.world.pay(town, only(0, 0));
+      const trip = { ...drove(animal, count), pass };
+      this.world.send(town, { animal, city }, only(0, 0), trip, now);
+      return;
+    }
+    const left = this.heads(owner, city, now);
+    if (count > left) {
+      refuse(
+        left
+          ? `Hoy en ${this.name(city)} te venden ${left} más.`
+          : `Por hoy en ${this.name(city)} no te venden más. Probá más tarde.`
+      );
+    }
+    const price = rule(335, animal, this.value(owner, city, now));
+    this.haul(town, price * count);
+    this.world.pay(town, only(GOLD, price * count));
+    this.world.send(
+      town,
+      { animal, city, price },
+      only(GOLD, price * count),
+      { pass },
+      now
+    );
+  }
+
+  /** Those who went to buy or to sell animals get to a city. Says what they
+   * take back with them. */
+  herd(
+    { animal = 0, city, loot, owner, price }: Cargo,
+    walking: Drove,
+    now: number
+  ): { drove: Drove; loot: number[] } {
+    const told = { city, kind: "comercio", place: this.name(city) };
+    if (this.over(now)) {
+      this.world.report(owner, now, {
+        ...told,
+        loot: wholeLoad(loot, walking),
+        stage: "quieto",
+      });
+      return { drove: walking, loot };
+    }
+    let count = (animal === HORSE ? walking.horses : walking.mules) ?? 0;
+    let units = count * worthOf(animal);
+    let back = only(
+      GOLD,
+      count * rule(336, animal, this.value(owner, city, now))
+    );
+    if (price) {
+      // Whatever a toll took buys nothing.
+      count = Math.floor(loot[GOLD] / price);
+      units = count * price;
+      back = only(GOLD, loot[GOLD] - units);
+      this.world.write(
+        "INSERT INTO arreos (owner,city,room,at) VALUES (?1,?2,?3,?4) ON CONFLICT(owner,city) DO UPDATE SET room=?3, at=?4",
+        owner,
+        city,
+        Math.max(0, this.unsold(owner, city, now) - count),
+        now
+      );
+    }
+    const more = this.sold(owner, city, units, now);
+    const bought = price ? drove(animal, count) : {};
+    this.world.note(price ? "animales:comprados" : "animales:vendidos", now);
+    this.world.report(owner, now, {
+      ...told,
+      gave: price ? only(GOLD, units) : wholeLoad(only(0, 0), walking),
+      loot: wholeLoad(back, bought),
+      more: Math.round(more * 10) / 10,
+      stage: "trato",
+    });
+    return { drove: bought, loot: back };
   }
 
   private haul(town: T, load: number) {
@@ -840,7 +994,7 @@ export class Commerce<T extends Market> {
   // Whoever leaves, and what is seen ---------------------------------------------
 
   forget(owner: string) {
-    for (const table of ["casa", "fama", "fisco"]) {
+    for (const table of TABLES) {
       this.world.write(`DELETE FROM ${table} WHERE owner=?`, owner);
     }
     this.drop();
@@ -905,6 +1059,12 @@ export class Commerce<T extends Market> {
           };
         }),
       limite: this.allowed(towns),
+      // Heads that each city that sells animals would still sell today.
+      arreos: Object.fromEntries(
+        this.world.names.flatMap((_, n) =>
+          rule(333, n + 1) ? [[n + 1, this.heads(owner, n + 1, now)]] : []
+        )
+      ),
     };
   }
 }

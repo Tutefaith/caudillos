@@ -61,7 +61,7 @@ El triángulo de tropas no cambia: se comprobó con batallas completas en los cu
 
 ## Lo que queda para otra vuelta
 
-Que los colonos, los chasquis y la posta usen animales de la tropilla; mover animales entre pueblos y venderlos; y que los malones se lleven caballos.
+Que los colonos, los chasquis y la posta usen animales de la tropilla, y que los malones se lleven caballos. Mandarlos y venderlos ya se puede: está en [animales.md](animales.md).
 
 ## Cómo se ve
 

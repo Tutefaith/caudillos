@@ -1,6 +1,7 @@
 // Trading with other people: who is within reach, what fits in the carts and
 // what is missing for a deal, in words.
 import { wares } from "./game.js";
+import { BEASTS, drove, HORSE, isBeast } from "./establo.js";
 import { STORE, working } from "../../reglas/negocios.js";
 
 const SHOP = 9;
@@ -13,14 +14,16 @@ const fmt = (n) => number.format(Math.floor(n));
 const total = (goods) => goods.reduce((a, b) => a + b, 0);
 
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-/** How far a market can deal. Friends are reached from twice as far. */
-export const reach = (rule, { levels, shops = [] }, friend) =>
-  rule(49, levels[SHOP], friend ? 1 : 0) + working({ levels, shops }, STORE);
+/** How far a market can deal. Friends are reached from twice as far, and with
+ * animals everybody is much closer: they walk. */
+export const reach = (rule, { levels, shops = [] }, friend, herd = false) =>
+  rule(49, levels[SHOP], friend ? 1 : 0) * (herd ? rule(332) : 1) +
+  working({ levels, shops }, STORE);
 /** People a town can offer a deal to, the closest first. */
-export function partners(rule, from, towns, faction) {
+export function partners(rule, from, towns, faction, herd = false) {
   return towns
     .map((t) => ({ ...t, far: distance(from, t) }))
-    .filter((t) => t.far <= reach(rule, from, t.faction === faction))
+    .filter((t) => t.far <= reach(rule, from, t.faction === faction, herd))
     .sort((a, b) => a.far - b.far);
 }
 /** Those to choose from, friends apart: the closest and whoever is chosen. */
@@ -47,28 +50,63 @@ export function loading({ goods, has, carts, chosen = "elegiste" }) {
       : `En las carretas libres entran ${fmt(carts)}, y ${chosen} ${fmt(load)}.`;
   return "";
 }
-/** What stops an offer from being made, or nothing. */
-export function haggling({ give, given, ask, asked, has, carts, most }) {
+/** An amount of anything that changes hands: "120 de oro" or "3 mulas". */
+export const amountOf = (kind, n) =>
+  isBeast(kind)
+    ? drove(kind, Math.floor(n))
+    : `${fmt(n)} de ${wares[kind].toLowerCase()}`;
+/** What stops one side of a deal from leaving a town, or nothing. Animals go on
+ * foot and take no room in the carts. */
+function parting(kind, n, { has, ...more }) {
+  if (isBeast(kind))
+    return n > has[kind]
+      ? `En el pueblo tenés ${has[kind] ? drove(kind, has[kind]) : `cero ${BEASTS[kind - HORSE].many}`}.`
+      : "";
+  const goods = wares.map((_, r) => (r === kind ? n : 0));
+  return loading({ goods, has, ...more });
+}
+/** What stops an offer from being made, or nothing. `worth` is what one of each
+ * kind counts as. */
+export function haggling({
+  give,
+  given,
+  ask,
+  asked,
+  has,
+  carts,
+  most,
+  worth = () => 1,
+}) {
   if (give === ask) return "Pedí algo distinto de lo que das.";
   if (!(given >= 1) || !(asked >= 1)) return "Poné cuánto das y cuánto pedís.";
-  const load = wares.map((_, r) => (r === give ? given : 0));
-  const stop = loading({ goods: load, has, carts });
+  const stop = parting(give, given, { has, carts });
   if (stop) return stop;
-  if (asked > given * most)
-    return `Podés pedir hasta el doble de lo que das: ${fmt(given * most)}.`;
-  if (given > asked * most)
-    return `Estás regalando. Pedí por lo menos ${fmt(Math.ceil(given / most))}.`;
+  const mine = given * worth(give),
+    theirs = asked * worth(ask);
+  if (theirs > mine * most) {
+    const top = Math.floor((mine * most) / worth(ask));
+    return top
+      ? `Podés pedir hasta el doble de lo que das: ${isBeast(ask) ? drove(ask, top) : fmt(top)}.`
+      : `Es muy poco. Por ${drove(ask, 1)} ofrecé por lo menos ${amountOf(give, Math.ceil(worth(ask) / most / worth(give)))}.`;
+  }
+  if (mine > theirs * most) {
+    const least = Math.ceil(mine / most / worth(ask));
+    return `Estás regalando. Pedí por lo menos ${isBeast(ask) ? drove(ask, least) : fmt(least)}.`;
+  }
   return "";
 }
 /** What stops somebody from taking an offer, or nothing. */
 export function taking({ offer, has, carts, space }) {
-  const goods = wares.map((_, r) => (r === offer.ask ? offer.asked : 0));
-  const stop = loading({ goods, has, carts, chosen: "este trato pide" });
+  const stop = parting(offer.ask, offer.asked, {
+    has,
+    carts,
+    chosen: "este trato pide",
+  });
   if (stop) return { stop, note: "" };
   return {
     stop: "",
     note:
-      space < offer.given
+      !isBeast(offer.give) && space < offer.given
         ? `Ojo: hoy en tu galpón entran solo ${fmt(Math.max(0, space))}.`
         : "",
   };
