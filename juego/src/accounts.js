@@ -9,10 +9,12 @@ import {
 import { answered, invitation, invited as called, sender } from "./convite.js";
 import { civs, maps, safe } from "./game.js";
 import { meter } from "./medidor.js";
+import { stock } from "./motor.js";
 import { asked, chosen, keep, keepsake, kept, MAIN } from "./mundos.js";
 import { arrive, origin, settle } from "./origen.js";
 import { at, forgets, leaves, marked, plays, seen } from "./puerta.js";
 import { silence } from "./push.js";
+import { version } from "./version.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -131,28 +133,49 @@ export function playerAccounts({
         const version = Array.from(new Uint8Array(digest).slice(0, 8), (n) =>
           n.toString(16).padStart(2, "0"),
         ).join("");
-        return { version, module: await WebAssembly.compile(bytes) };
+        return {
+          version,
+          module: await stock(await WebAssembly.compile(bytes)),
+        };
       }
       const text = await response.text();
       size = text.length;
       result = JSON.parse(text);
       // A refused order is an answer too. Only the server failing counts.
       answered(response.status < 500);
-    } catch {
+    } catch (cause) {
       answered(false);
-      throw new Error(
+      // To the player it is the same. The panel tells a connection that went
+      // away from an answer that nobody could read.
+      const failure = new Error(
         "No se pudo conectar. Revisá tu conexión y volvé a intentarlo.",
+        { cause },
       );
+      failure.spot = `${action} ${response?.status ?? ""} ${cause?.name ?? ""}`;
+      throw failure;
     }
     if (response.status === 401) {
       // It ended while playing: to sign in again, not to the landing.
       forgets();
       location.replace("/login");
     }
-    // What is on screen belongs to a season that ended: from the start again.
-    if (result.turned) location.reload();
-    if (!response.ok)
-      throw new Error(result.error || "No se pudo completar la operación.");
+    // What is on screen belongs to a season that ended, or is a version that
+    // does not know the rules of today: from the start again.
+    version.hear(result.page);
+    if (result.turned) {
+      version.renew();
+      // Nobody has to be told that it failed: the page is on its way out.
+      if (!response.ok) return new Promise(() => {});
+    }
+    if (!response.ok) {
+      const refusal = new Error(
+        result.error || "No se pudo completar la operación.",
+      );
+      // The server said no, which is not a mistake of the game.
+      refusal.refused = response.status < 500;
+      refusal.spot = `${action} ${response.status}`;
+      throw refusal;
+    }
     if (!result.user && player) location.reload();
     if (refresh) {
       if (action === "session") {
@@ -482,7 +505,7 @@ export function playerAccounts({
         done();
       }),
     devices,
-    engine: () => request("engine", { name: player.user }),
+    engine: () => request("engine", { name: player.user, ...version.told }),
     world: (order) =>
       request(
         "mundo",

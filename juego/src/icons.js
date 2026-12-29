@@ -89,16 +89,25 @@ root.setProperty("--iconos", `url("${iconSrc}")`);
 const ready = new Set();
 // Dyed sheets for whoever paints with them outside the page styles.
 export const sheets = [];
+/** The file of a sheet. What comes instead of a missing one is not a picture. */
+export async function picture(src) {
+  const answer = await fetch(src);
+  if (!answer.ok) throw new Error(`Falta una lámina: ${answer.status}`);
+  return answer.blob();
+}
 let images;
 export async function dye(civ) {
   if (ready.has(civ)) return;
   ready.add(civ);
   images ??= Promise.all(
-    [iconSrc, maskSrc].map(async (s) =>
-      createImageBitmap(await (await fetch(s)).blob()),
-    ),
+    [iconSrc, maskSrc].map(async (s) => createImageBitmap(await picture(s))),
   );
-  const [art, mask] = await images;
+  const [art, mask] = await images.catch((err) => {
+    // Whoever asks later tries again, instead of finding the same failure.
+    images = undefined;
+    ready.delete(civ);
+    throw err;
+  });
   const layer = (img) => {
     const c = document.createElement("canvas");
     c.width = art.width;

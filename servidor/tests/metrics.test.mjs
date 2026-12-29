@@ -593,6 +593,47 @@ test("Only what the game knows is counted, and there is an end to the errors", a
     .prepare("SELECT COUNT(*) AS n, MAX(n) AS most FROM fault")
     .first();
   assert.deepEqual(kept, { most: 2, n: 200 });
+
+  // Where it failed, from the pages that say it and from those that do not.
+  // What nobody could have sent by playing is left empty.
+  await call(
+    "pulso",
+    {
+      pulse: {
+        errors: [
+          { scene: "mapa", spot: "reglas 21 < jugar-a1.js:1:20", text: "Ay" },
+          { scene: "https://otra", spot: 7, text: "Ay" },
+        ],
+        version: "2026-12-29 15:00 UTC",
+      },
+    },
+    cookie
+  );
+  await call(
+    "pulso",
+    { pulse: { errors: [{ text: "Ay" }], version: "Ana" } },
+    cookie
+  );
+  const { results: traces } = await db
+    .prepare(
+      "SELECT text, version, scene, spot, browser, n FROM trace ORDER BY text, version, scene"
+    )
+    .all();
+  const trace = { browser: "Otro", n: 1, scene: "", spot: "", version: "" };
+  const build = "2026-12-29 15:00 UTC";
+  assert.deepEqual(
+    traces.slice(0, 3).map(({ spot, ...rest }) => rest),
+    [
+      { browser: "Otro", n: 1, scene: "", text: "Ay", version: "" },
+      { browser: "Otro", n: 1, scene: "", text: "Ay", version: build },
+      { browser: "Otro", n: 1, scene: "mapa", text: "Ay", version: build },
+    ]
+  );
+  assert.equal(traces[2].spot, "reglas 21 < jugar-a1.js:1:20");
+  assert.deepEqual(traces.slice(3), [
+    { ...trace, text: "Error 7" },
+    { ...trace, text: "Otro más" },
+  ]);
 });
 
 test("Every order of the world can be counted", async () => {

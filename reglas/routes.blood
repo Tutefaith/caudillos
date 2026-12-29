@@ -153,11 +153,16 @@ fn head(mut w: [f64], mut g: [u16], i: u64, j: u64, tx: f64, tz: f64, around: bo
     let z = w[i+3]
     let shut = bar(w,i,around)
     let clear = true
+    let exact = loosed(w)
     let steps = std.f64.ceil(hypot(x-tx,z-tz)*3.0)
     let t: f64 = 1.0
     while clear && t <= steps {
-        let k = cell(x+(tx-x)*t/steps,z+(tz-z)*t/steps)
+        let px = x+(tx-x)*t/steps
+        let pz = z+(tz-z)*t/steps
+        let k = cell(px,pz)
         if g[CELLS+k] >= shut && (j == 0 || hypot(cell_x(k)-tx,cell_z(k)-tz) > w[j+6]+0.45) { clear = false }
+        // A cell by a bridge may be open and the corner of the bank be on the way.
+        if exact && px < 7.0 && px > -7.0 && hypot(px-tx,pz-tz) > 0.5 && !land(map_of(w),px,pz,0.03) { clear = false }
         t += 1.0
     }
     if clear {

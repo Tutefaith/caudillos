@@ -410,10 +410,11 @@ test("An army that cannot be paid goes home, and it is told once", async (t) => 
   // The carts are of those who are leaving to settle somewhere else.
   assert.equal(town.troops[3], 1);
   assert.deepEqual(calm.troops, [10, 4, 2, 1, 0]);
-  // Besides the one about the firewood, for whoever comes from an old world.
+  // Besides those about the firewood and the mines, for whoever comes from an
+  // old world.
   const told = read((await dump()).report)
     .map(({ data }) => (typeof data === "string" ? JSON.parse(data) : data))
-    .filter(({ kind }) => kind !== "lena");
+    .filter(({ kind }) => !["lena", "mina"].includes(kind));
   assert.equal(told.length, 1);
   assert.deepEqual([told[0].kind, told[0].place], ["partida", "Pueblo 1"]);
   assert.equal(sum(told[0].gone), 200 - left);

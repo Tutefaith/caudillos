@@ -14,7 +14,27 @@ export function quantile(buckets, share) {
   return buckets.length - 1;
 }
 
+/** Where in the code something failed, without a single address: the first line
+ * of the rules, if it was there, and the first of the game. To read it, build
+ * that version again with source maps. */
+export function spotOf(error) {
+  if (error?.spot) return tidy(error.spot);
+  const lines = String(error?.stack ?? "").split("\n"),
+    rules = lines.find((l) => /wasm/.test(l) && /\[\d+\]/.test(l)),
+    ours = lines.find((l) => /\/[\w.-]+\.js:\d+/.test(l));
+  const [, number] = /\[(\d+)\]/.exec(rules ?? "") ?? [],
+    [, file, at] = /\/([\w.-]+\.js):(\d+(?::\d+)?)/.exec(ours ?? "") ?? [];
+  return tidy(
+    [number && `reglas ${number}`, file && `${file}:${at}`]
+      .filter(Boolean)
+      .join(" < "),
+  );
+}
+const tidy = (text) => String(text).replace(/\s+/g, " ").trim().slice(0, 80);
+
 export class Meter {
+  /** What is on screen, for whoever wants to know where it failed. */
+  place = () => "";
   constructor() {
     this.gaps = new Float32Array(RING);
     this.works = new Float32Array(RING);
@@ -113,9 +133,11 @@ export class Meter {
     const text = String(error?.message ?? error)
       .replace(/https?:\/\/\S+/g, "…")
       .slice(0, 160);
-    if (!text || this.known.has(text) || this.known.size > 30) return;
-    this.known.add(text);
-    this.faults.push(text);
+    const spot = spotOf(error),
+      key = text + spot;
+    if (!text || this.known.has(key) || this.known.size > 30) return;
+    this.known.add(key);
+    this.faults.push({ text, spot, scene: this.place() });
   }
   /** Empties what was gathered to send it. Nothing in it says who plays. */
   harvest(least = 5) {
@@ -137,6 +159,19 @@ export class Meter {
   }
 }
 const round = (n) => Math.round(n * 10) / 10;
+
+/** Does something that others can do without. If it fails it is counted like any
+ * other error, and gives `instead`: one part missing must not keep anybody out
+ * of the game. */
+export function attempt(task, instead, on = meter) {
+  try {
+    return task();
+  } catch (err) {
+    console.error(err);
+    on.fault(err);
+    return instead;
+  }
+}
 
 /** "ANGLE (Intel, Mesa Intel(R) UHD (0x9b41), OpenGL 4.6)" says too much. */
 export function cardName(text = "") {

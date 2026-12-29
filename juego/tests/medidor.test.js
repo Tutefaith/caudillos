@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Meter, cardName, quantile } from "../src/medidor.js";
+import { Meter, attempt, cardName, quantile, spotOf } from "../src/medidor.js";
 
 test("El medidor cuenta cuadros, tirones y descansos", () => {
   const m = new Meter();
@@ -31,8 +31,14 @@ test("La muestra que se envía es corta, se vacía y no dice quién juega", () =
   m.answered("estado", 90, true, 2048);
   m.fault(new Error("Falló https://caudillos.xyz/?sala=AAAAA algo"));
   m.fault("Falló … algo");
+  m.fault("Falló … algo");
   const { scenes, errors, gpu } = m.harvest();
-  assert.deepEqual(errors, ["Falló … algo"]);
+  // Once from each place.
+  assert.deepEqual(
+    errors.map((e) => e.text),
+    ["Falló … algo", "Falló … algo"],
+  );
+  assert.ok(!JSON.stringify(errors).includes("sala"));
   assert.equal(gpu, "");
   assert.equal(scenes.length, 1);
   assert.deepEqual(Object.keys(scenes[0]).sort(), [
@@ -72,4 +78,44 @@ test("El nombre de la placa queda legible", () => {
     "NVIDIA GeForce GTX 1650",
   );
   assert.equal(cardName("Apple GPU"), "Apple GPU");
+});
+
+test("Lo que falla solo falta, y queda contado", (t) => {
+  t.mock.method(console, "error", () => {});
+  const m = new Meter();
+  assert.equal(
+    attempt(() => 7, 0, m),
+    7,
+  );
+  const broken = () => attempt(() => undefined.levels, "", m);
+  assert.equal(broken() + broken(), "");
+  const { errors } = m.harvest();
+  assert.equal(errors.length, 1);
+  assert.match(errors[0].text, /levels/);
+});
+
+test("Cada error dice dónde falló, sin una sola dirección", () => {
+  const chrome = {
+      stack: `RuntimeError: unreachable
+    at wasm://wasm/0004a1f2:wasm-function[212]:0x9a1
+    at raise (https://caudillos.xyz/assets/jugar-B1x_9.js?mundo=2:7:4121)
+    at open (https://caudillos.xyz/assets/jugar-B1x_9.js:9:1)`,
+    },
+    safari = {
+      stack: `<?>.wasm-function[212]@[wasm code]
+raise@https://caudillos.xyz/assets/jugar-B1x_9.js:7:4121`,
+    };
+  assert.equal(spotOf(safari), "reglas 212 < jugar-B1x_9.js:7:4121");
+  assert.match(spotOf(chrome), /^reglas 212 < jugar-B1x_9\.js/);
+  assert.equal(spotOf("Script error."), "");
+  assert.equal(
+    spotOf({ spot: "mundo 502  SyntaxError" }),
+    "mundo 502 SyntaxError",
+  );
+  const m = new Meter();
+  m.place = () => "mapa";
+  m.fault(Object.assign(new Error("Ay https://x.y/?clave=1"), safari));
+  assert.deepEqual(m.harvest().errors, [
+    { text: "Ay …", spot: "reglas 212 < jugar-B1x_9.js:7:4121", scene: "mapa" },
+  ]);
 });

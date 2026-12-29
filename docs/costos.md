@@ -7,7 +7,7 @@ Mejorar una obra que da un recurso no pide ese recurso. La chacra no pide alimen
 ## Por qué
 
 - Así se lee solo: si te falta oro, mejorás la mina.
-- Quien se queda sin un recurso siempre puede levantar lo que lo da. Antes, con cero de oro no se podía mejorar la mina.
+- Quien se queda sin un recurso puede mejorar lo que lo da, salvo una veta agotada. Antes, con cero de oro no se podía mejorar la mina.
 
 ## Los números
 

@@ -8,19 +8,63 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-40",
+    id: "2026-12-29-43",
     title: "Cada obra sin lo que da",
     items: [
       {
         title: "La mina ya no pide oro",
-        text: "Mejorar una obra del campo ya no pide el recurso que da: la chacra no pide alimento, el aserradero no pide madera, la mina no pide oro y la cantera no pide piedra. Si te quedás sin algo, siempre podés mejorar lo que lo da. La idea salió del Discord.",
-        video: AT + "2026-12-29-40-costos.mp4",
-        poster: AT + "2026-12-29-40-costos.jpg",
+        text: "Mejorar una obra del campo ya no pide el recurso que da: la chacra no pide alimento, el aserradero no pide madera, la mina no pide oro y la cantera no pide piedra. Si te quedás sin algo, podés mejorar lo que lo da, mientras no sea una veta agotada. La idea salió del Discord.",
+        video: AT + "2026-12-29-43-costos.mp4",
+        poster: AT + "2026-12-29-43-costos.jpg",
         alt: "En el campo de San Lorenzo se tocan la mina, la chacra y el aserradero. En el panel, el precio de la mina no tiene oro, el de la chacra no tiene alimento y el del aserradero no tiene madera.",
       },
       {
         title: "Cuestan lo mismo en total",
         text: "Lo que se saca se reparte entre los otros recursos, así que en general vas a usar un poco más de piedra y un poco menos de oro. Las obras que ya estaban en marcha siguen igual.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-42",
+    title: "Un arreglo en las batallas",
+    items: [
+      {
+        title: "Nadie se traba en la orilla",
+        text: "En el campo con río, un cañón o un soldado podía quedar trabado en la orilla, cerca de un puente, y no avanzar más. Ya no pasa. Las batallas que ya habían empezado terminan como estaban.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-41",
+    title: "El juego se pone al día solo",
+    items: [
+      {
+        title: "Las novedades llegan sin recargar",
+        text: "Cuando sale una versión nueva y tenés el juego abierto, se carga sola en un momento tranquilo: nunca en una batalla ni mientras escribís. Antes, una página vieja podía mostrar errores o no dejarte entrar. Lo avisaron en el Discord.",
+      },
+      {
+        title: "También en navegadores más viejos",
+        text: "Hay versiones viejas de Chrome donde el mundo no abría. Ahora entran.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-40",
+    title: "Las minas y canteras se agotan",
+    items: [
+      {
+        title: "Cada veta tiene un final",
+        text: "Las minas y canteras de tu pueblo dan para semanas, y después no dan más nada. Las que ya tenías están enteras: empiezan a contar hoy. En la sierra duran el doble que en la pampa. Tocá una y mirá cuánto queda. Antes de ampliarla ves cuánto más saca y cuánto antes se termina.",
+        video: AT + "2026-12-29-40-queda.mp4",
+        poster: AT + "2026-12-29-40-queda.jpg",
+        alt: "Se toca una mina de San Lorenzo. El panel dice que queda el 60 por ciento de la veta y en cuántos días se agota. Más abajo, qué cambia si se amplía al nivel 6.",
+      },
+      {
+        title: "Después, a comerciar",
+        text: "Cuando se acaban el oro y la piedra, salen del comercio: cambiá lo que te sobra en tu mercado, vendé a otros caudillos y a las ciudades, o mandá gente a una veta del mapa. Los peones quedan libres. Te avisa un parte cuando queda un cuarto y otra vez cuando faltan pocos días. La madera, los campos y el ganado no se agotan.",
+        video: AT + "2026-12-29-40-agotada.mp4",
+        poster: AT + "2026-12-29-40-agotada.jpg",
+        alt: "Se toca la mina agotada de San Lorenzo. El panel dice que ya no da nada y que sus peones quedaron libres. Con un botón se va al mercado, donde se cambia un recurso por otro.",
       },
     ],
   },

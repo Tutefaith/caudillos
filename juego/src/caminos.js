@@ -1,5 +1,6 @@
 // The ways across the country: the same search the server does, so what the map
 // shows before sending somebody is what they will do.
+import { start } from "./motor.js";
 import { lines, stops } from "./postas.js";
 
 const ZONES = 282_720,
@@ -11,7 +12,7 @@ const ZONES = 282_720,
 /** Finds ways with the rules of the world: `find(from, to)` gives the cost, in
  * cells of open ground, and the turns as [x, y, share]*. */
 export function pathfinder(module) {
-  const blood = new WebAssembly.Instance(module).exports,
+  const blood = start(module),
     page = blood.memory.grow(Math.ceil((SIZE * 8) / 65_536)) * 65_536,
     known = new Map();
   return (from, to, around = []) => {
