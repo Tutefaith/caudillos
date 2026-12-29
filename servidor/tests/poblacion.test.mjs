@@ -424,8 +424,9 @@ test("An army that cannot be paid goes home, and it is told once", async (t) => 
   assert.equal(sum(told[0].gone), 200 - left);
   assert.ok(told[0].dead > 0, "And hunger is told in the same report");
   assert.equal(state.reports[0].kind, "partida");
-  // There is no longer a way of feeding an army with nothing.
-  assert.ok(town.rates[0] >= 0 && town.rates[2] >= 0);
+  // There is no longer a way of feeding an army with nothing. A child who
+  // grows up may eat a little more than what comes in, until the next hour.
+  assert.ok(town.rates[0] > -rule(88) && town.rates[2] >= 0);
 });
 
 test("Newcomers keep their people while they are protected", async (t) => {
