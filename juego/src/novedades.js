@@ -8,6 +8,16 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-46",
+    title: "Lo que da cada obra, bien contado",
+    items: [
+      {
+        title: "El panel ya descuenta los peones que faltan",
+        text: "Cuando faltaban peones, la chacra, el aserradero, la mina, la cantera y la vaquería decían que daban más de lo que entraba. Ahora dicen lo que dan de verdad, y también lo que va a dar el próximo nivel con la gente que tenés. Tu pueblo produce lo mismo que antes: solo estaba mal el número.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-45",
     title: "La zanja se nota en cada nivel",
     items: [
