@@ -6,6 +6,7 @@ import { census, grow, luck } from "./barrio.js";
 import { random } from "./game.js";
 import {
   beside,
+  COMMONS,
   face,
   FIELDS,
   FORGE,
@@ -125,12 +126,7 @@ const LOADING = {
 const MILL = 0.75;
 
 // Open country beyond the houses, for the animals that lose their place.
-const MEADOWS = [
-  [8, -20],
-  [21, -23],
-  [32, -17],
-  [-34, 27],
-];
+const MEADOWS = COMMONS.map(([x, z]) => [x, z]);
 
 // A heap of [cost, cell], the cheapest first.
 function push(heap, item) {
@@ -211,7 +207,7 @@ export class Life {
     // Nor in front of the smithy, where they would hide it.
     if (levels[FORGE]) this.clearings.push([...spot(2.6, 19.4), 4.2]);
     this.drove = o.herd;
-    this.path = paths(levels, 1, this.lots, hood.streets);
+    this.path = paths(levels, 1, this.lots, hood.streets, map);
     /** What the ground is painted from. It is only painted again when `key`
      * changes, and that takes a moment. */
     this.plan = {
@@ -262,8 +258,7 @@ export class Life {
           land(this.map, x, z, 0.9) ||
           // The planks of the bridge, and nobody by the rail.
           (this.map === 0 &&
-            bridge(z + Math.sign(z - 14) * 0.5) &&
-            z > 0 &&
+            bridge(z + Math.sign(z * z - 196) * Math.sign(z) * 0.5) &&
             land(0, x, z))
         )
           this.cost[j * WIDE + i] = this.ground(x, z) ? 1 : 2.4;
@@ -1224,7 +1219,7 @@ export class Life {
       } else {
         const cloth = (n) =>
           CLOTH[Math.floor(luck(p.x, p.z, n) * CLOTH.length)];
-        p.team ??= /^(posta|herreria)/.test(p.name)
+        p.team ??= /^(posta|herreria|parque)/.test(p.name)
           ? this.tint
           : p.name === "parral"
             ? SKIN // leaves have no cloth to dye

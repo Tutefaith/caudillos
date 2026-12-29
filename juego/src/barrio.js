@@ -2,7 +2,15 @@
 // settlement. The whole of it is laid out once for each place, in the order in
 // which it fills, and what is shown is only how far it got. That way a new
 // house never moves the others. It is all scenery and the rules know nothing.
-import { FIELDS, plot, roadway, SITES, spot, streetway } from "./plano.js";
+import {
+  COMMONS,
+  FIELDS,
+  plot,
+  roadway,
+  SITES,
+  spot,
+  streetway,
+} from "./plano.js";
 import { land, shore } from "./shore.js";
 
 /** People under each roof, and the most houses there will ever be. */
@@ -67,7 +75,7 @@ const FIRST = [
   [-12.2, -4.8],
   [6.4, 5.2],
   [-0.9, -9.4],
-  [-17.7, 5.2],
+  [-17.6, 9.3],
   [5.6, -9.2],
   [-17.7, 0.2],
   [-12.2, -9.6],
@@ -115,12 +123,13 @@ const TAKEN = [
   [-9.2, -16.7, 1.2],
   [1.9, 16.3, 2], // the smithy
   [-2, 15.2, 2], // the hospital
+  [-17.7, 5.4, 2.1], // the park of artillery
 ];
 /** Whether a street may go through here. */
 function open(map, x, z) {
   if (Math.abs(x) > 37.4 || z > 29.4) return false;
   // The country begins there.
-  if (z < (x < -4 ? -1.5 : -15)) return false;
+  if (z < (x < -4 ? -1.5 : -10)) return false;
   return land(map, x, z, 0.95);
 }
 
@@ -216,11 +225,11 @@ function layout(map, seed) {
     }
   }
 
-  const roads = roadway(),
+  const roads = roadway(map),
     lots = [];
   const fits = (u, v, r) => {
     const [x, z] = spot(u, v);
-    if (Math.abs(x) > 37.6 || z > 28.6 || z < (x < -4 ? -0.4 : -14.5))
+    if (Math.abs(x) > 37.6 || z > 28.6 || z < (x < -4 ? -0.4 : -9.4))
       return false;
     if (!land(map, x, z, r + 0.7) || shore(map, x, z) < r + 0.7) return false;
     if (old.some((s) => segment(u, v, s) < r * 0.8 + s[4])) return false;
@@ -238,6 +247,8 @@ function layout(map, seed) {
             .some((p, i) => segment(x, z, [...by.line[i], ...p]) < r + by.w),
       )
     )
+      return false;
+    if (COMMONS.some(([a, b, c]) => Math.hypot(x - a, z - b) < c + r))
       return false;
     for (const n of FIELDS)
       if (Math.hypot(x - SITES[n][0], z - SITES[n][1]) < 5.4 + r) return false;

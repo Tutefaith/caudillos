@@ -47,9 +47,11 @@ const NAMES = [
   "yegua",
   "establo",
   "hospital",
+  "parque",
+  "canon",
 ];
 export const COLS = 6,
-  ROWS = 7;
+  ROWS = 8;
 const KINDS = [
   "",
   "peon",
@@ -69,6 +71,8 @@ const KINDS = [
   "galpon",
   "pulperia",
 ];
+// Between a rifleman and a rider, as in the rules.
+KINDS[3.5] = "canon";
 const root = document.documentElement.style;
 root.setProperty("--retratos", `url("${portraitSrc}")`);
 root.setProperty("--iconos", `url("${iconSrc}")`);

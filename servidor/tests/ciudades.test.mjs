@@ -230,7 +230,7 @@ describe("The cities", { concurrency: 4 }, () => {
   });
 
   test("Whoever loses a city in trouble does not lose those who did not fight", async (t) => {
-    const troops = [10, 5, 0, 0];
+    const troops = [10, 5, 0, 0, 0];
     const { ask, reopen } = await open(t, { ruler: 1, troops });
     const now = Date.now();
     await reopen(crisis(MUTINY, ON, now - HOUR, now + DAY));
@@ -259,7 +259,7 @@ describe("The cities", { concurrency: 4 }, () => {
     // They are on their way to the town that is left.
     const [home] = loser.marches;
     assert.equal(home.kind, "vuelta");
-    assert.deepEqual(home.troops, [...battle.apart, 0]);
+    assert.deepEqual(home.troops, [...battle.apart, 0, 0]);
     assert.deepEqual([home.x, home.y], cells[1]);
     // It goes on under another caudillo.
     assert.equal(at(winner, 4).city, CITY);

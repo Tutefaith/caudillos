@@ -1,6 +1,7 @@
 // Soldiers who learn something else, and those who take horses of the town for
 // an errand. The numbers are in reglas/montados.blood, and the server has the
 // last word (servidor/src/montados.ts).
+import { GUNS, kindOf } from "./artilleria.js";
 import { herdOf, STABLE } from "./establo.js";
 
 const LANCER = 2;
@@ -16,7 +17,9 @@ export const paceOf = (troops, mounts) => {
   const ridden = mounts > 0 && mounts >= onFoot(troops);
   return [
     ...new Set(
-      troops.flatMap((n, i) => (n ? [ridden && i < 2 ? RIDER : i + 2] : [])),
+      troops.flatMap((n, i) =>
+        n ? [ridden && i < 2 ? RIDER : kindOf(i)] : [],
+      ),
     ),
   ];
 };
@@ -39,14 +42,15 @@ export function horsemen(on) {
     const shown = foot ? mounts : Math.min(on.draft.horses, horses);
     return `<label>${tile("caballo")}<span>Caballos</span><input type="number" name="horses" min="0" max="${horses}" value="${shown}"><button type="button" data-horses="${horses}">de ${fmt(horses)}</button></label>${foot ? told(all, mounts, attack) : ""}`;
   }
-  function told([lancers, riflemen], mounts, attack) {
-    const foot = lancers + riflemen,
+  function told(all, mounts, attack) {
+    const [lancers, riflemen] = all,
+      foot = lancers + riflemen,
       ride = on.rule(323, lancers, mounts);
     if (!mounts)
-      return '<p class="riding">Con un caballo para cada uno de a pie, van más rápido.</p>';
+      return `<p class="riding">${all[GUNS] ? "Con cañones, los caballos no apuran la marcha." : "Con un caballo para cada uno de a pie, van más rápido."}</p>`;
     const pace =
       mounts >= foot
-        ? "Van todos a caballo, al paso de los jinetes."
+        ? `Van todos a caballo, al paso de los ${all[GUNS] ? "cañones" : "jinetes"}.`
         : `${fmt(mounts)} a caballo y ${fmt(foot - mounts)} a pie: van al paso de los de a pie.`;
     const fight = [
       ride &&

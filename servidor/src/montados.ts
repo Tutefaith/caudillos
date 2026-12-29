@@ -5,23 +5,9 @@ import { type Outcome, rule } from "./motor";
 // on horseback and how well is said in reglas/montados.blood, which the browser
 // reads too. The horses are counted in `trip.mounts` until they are back.
 
-/** Slots of the setup, up to the lancers of the attack who ride and what is left
- * of them. */
-const RIDING = 44;
-
 /** Lancers mount first, because they fight on horseback. */
 export const riding = (troops: number[], mounts = 0) =>
   rule(323, troops[0], mounts);
-/** The setup of a battle with the lancers who come on horseback. */
-export const withRiders = (setup: number[], troops: number[], mounts = 0) =>
-  riding(troops, mounts)
-    ? [
-        ...setup,
-        ...new Array(RIDING - setup.length).fill(0),
-        riding(troops, mounts),
-      ]
-    : setup;
-
 const onFoot = ([lancers, riflemen]: number[]) => lancers + riflemen;
 /** Whether nobody has to walk, so they go as fast as riders. */
 export const everyoneRides = (troops: number[], mounts = 0) =>

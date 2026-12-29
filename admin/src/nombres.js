@@ -15,6 +15,8 @@ export const WORKS = [
   "Vaquería",
   "Posta",
   "Herrería",
+  "Hospital",
+  "Parque de artillería",
 ];
 WORKS[20] = "Establo";
 export const ORDERS = {
@@ -24,6 +26,7 @@ export const ORDERS = {
   desistir: "Cerrar un pedido de ayuda",
   pedir: "Pedir ayuda a un grupo",
   acopiar: "Traer de una casa de comercio",
+  cabildo: "Responder un asunto del Cabildo",
   cambiar: "Cambiar en el mercado",
   cerrarcasa: "Cerrar una casa de comercio",
   comerciar: "Comerciar con una ciudad",
@@ -46,6 +49,7 @@ export const ORDERS = {
   ofrecer: "Ofrecer en el mercado",
   parlamentar: "Parlamentar",
   partida: "Manejar la partida del caudillo",
+  piezas: "Encargar cañones",
   postura: "Elegir si dirige",
   pozos: "Cavar pozos",
   programar: "Programar un envío",

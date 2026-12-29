@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { LOTS, PLACES } from "../../reglas/lugares.js";
 import { Game } from "../src/game.js";
 import {
   COUNTRY,
+  EAST,
   FIELDS,
   paths,
   pieces,
@@ -19,7 +21,7 @@ const engine = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 const levels = (n) => new Array(10).fill(n);
-const everywhere = (n) => new Array(16).fill(n);
+const everywhere = (n) => new Array(PLACES.length).fill(n);
 const KINDS = [0, 1, 2, 3, 4]; // chacra, aserradero, mina, cantera, vaquería
 const village = (map, l, troops = [12, 8, 3]) =>
   Game.village(engine, { map, civ: 3, hero: true, troops, levels: l });
@@ -41,10 +43,11 @@ test("Los edificios están donde dice el plano, en los cuatro terrenos", () => {
     const game = village(map, levels(1), [0, 0, 0]),
       { w } = game,
       places = game.all(0).map((i) => [w[i + 2], w[i + 3]]);
-    for (const [n, [x, z]] of Object.entries(SITES).map(([n, at]) => [
-      +n,
-      at,
-    ])) {
+    for (const [n, at] of SITES.entries()) {
+      // Numbers that are kept for something else have no place.
+      assert.equal(!!at, !!PLACES[n], `lugar ${n}`);
+      if (!at) continue;
+      const [x, z] = at;
       assert(land(map, x, z, 0.5), `obra ${n} en el mapa ${map}`);
       if (FIELDS.includes(n) || n === 8 || n >= 16) continue;
       assert(
@@ -88,7 +91,7 @@ test("Nadie camina sobre el agua ni se pierde", () => {
 test("Cada lugar del campo muestra lo que hay y crece con el nivel", () => {
   for (const kind of KINDS)
     for (const n of FIELDS) {
-      const lots = new Array(6).fill(kind),
+      const lots = new Array(LOTS).fill(kind),
         only = (k) => everywhere(0).map((_, i) => (i === n ? k : 0)),
         own = (k) =>
           pieces(1, only(k), lots).filter(
@@ -116,10 +119,10 @@ test("Los caminos llegan solo a los lugares trabajados", () => {
   for (const n of FIELDS.filter((n) => n !== 15))
     assert(one(...SITES[n]) > 1, `obra ${n}`);
 });
-test("Los diez lugares entran en el encuadre y no se pisan", () => {
-  const [x1, z1, x2, z2] = COUNTRY;
+test("Cada lado del campo entra en su encuadre y ningún lugar pisa a otro", () => {
   for (const n of FIELDS) {
-    const [x, z] = SITES[n];
+    const [x, z] = SITES[n],
+      [x1, z1, x2, z2] = COUNTRY[EAST.includes(n) ? 1 : 0];
     assert(x - 3 > x1 && x + 3 < x2 && z - 3 > z1 && z + 2 < z2, `obra ${n}`);
     for (const m of FIELDS)
       if (m !== n)
@@ -130,7 +133,7 @@ test("Cualquier trabajo sirve en cualquier lugar, en los cuatro terrenos", () =>
   for (const map of [0, 1, 2, 3])
     for (const kind of KINDS)
       for (const level of [3, 10]) {
-        const lots = new Array(6).fill(kind),
+        const lots = new Array(LOTS).fill(kind),
           name = `tierra ${kind}, mapa ${map}, nivel ${level}`,
           place = life(map, everywhere(level), { lots, busy: [0, 10] });
         for (const n of FIELDS) {
@@ -163,7 +166,7 @@ test("Cualquier trabajo sirve en cualquier lugar, en los cuatro terrenos", () =>
       }
 });
 test("La tierra sin trabajar se despeja cuando empieza la obra", () => {
-  const lots = [2, 1, 4, 3, 0, 4],
+  const lots = [2, 1, 4, 3, 0, 4, 1, 1, 0, 0, 0, 2, 3, 2],
     near = (l, n) => l.pieces.filter((p) => p.wild === n);
   const before = life(1, everywhere(0), { lots }),
     during = life(1, everywhere(0), { lots, busy: [0, 10, 11] });
@@ -173,6 +176,19 @@ test("La tierra sin trabajar se despeja cuando empieza la obra", () => {
   const beasts = (l) => l.agents.filter((a) => a.kind === "vaca").length;
   assert(
     beasts(before) >
-      beasts(life(1, everywhere(0), { lots: [2, 1, 2, 3, 0, 0] })),
+      beasts(
+        life(1, everywhere(0), { lots: [2, 1, 2, 3, 0, 0, ...lots.slice(6)] }),
+      ),
   );
+});
+
+test("Las afueras no cambian en nada una batalla", () => {
+  // Whatever stands to the east, the armies find the same ten buildings.
+  for (const map of [0, 1, 2, 3]) {
+    const some = levels(6),
+      full = [...some, ...everywhere(8).slice(10)],
+      [a, b] = [village(map, some), village(map, full)];
+    for (let n = 0; n < 40; n++) for (const g of [a, b]) g.advance(0.05);
+    assert.deepEqual([...a.w], [...b.w], `mapa ${map}`);
+  }
 });

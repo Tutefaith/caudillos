@@ -101,7 +101,7 @@ svg {
   width: 100%;
   aspect-ratio: 1;
   background-repeat: no-repeat;
-  background-size: 600% 700%;
+  background-size: 600% 800%;
 }
 .retrato {
   background-image: var(--retratos);
@@ -1684,6 +1684,21 @@ kbd {
     display: none;
   }
 }
+/* Eight orders, when an army brings guns, still fit in the width of a phone. */
+@media (max-width: 480px) {
+  #console {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #commands button {
+    min-width: 0;
+    padding: 4px 0 6px;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  #commands button > span {
+    width: 100%;
+  }
+}
 @media (max-width: 620px) {
   #stance:not([hidden]) {
     flex-direction: column;
@@ -2256,6 +2271,15 @@ kbd {
   background: #171411a0;
   color: #d3c9b5;
 }
+/* A place that waits for a bigger comandancia */
+#plots .shut b {
+  background: none;
+  color: inherit;
+  padding-right: 0;
+}
+#plots .shut:not(:hover, .chosen) {
+  opacity: 0.78;
+}
 #plots button:hover,
 #plots .chosen {
   z-index: 1;
@@ -2708,6 +2732,24 @@ kbd {
 }
 .alarm.event.dry {
   background: #54401c;
+}
+/* What the neighbours ask, with its two answers */
+.council button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  background: #ffffff14;
+  font-size: 14px;
+  text-align: left;
+}
+.council button:hover {
+  background: #ffffff24;
 }
 /* A place that is taking root */
 .alarm.event.roots {

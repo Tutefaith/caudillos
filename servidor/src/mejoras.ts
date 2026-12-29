@@ -1,4 +1,4 @@
-import { rule } from "./motor";
+import { type Kit, rule } from "./motor";
 import type { Host } from "./pueblos";
 
 // What the smithy of each town has improved: what its soldiers carry and the
@@ -20,15 +20,7 @@ export const CRAFTS = [
 const MANY = 2000;
 
 /** Levels of the arms and of the clothing that an army set out with. */
-export type Kit = [arms: number, clothes: number];
-/** Where the two kits go in the setup of a battle. */
-const KIT = 35;
 export const BARE: Kit = [0, 0];
-/** The setup of a battle with what each side carries. */
-export const withKits = (setup: number[], mine = BARE, theirs = BARE) =>
-  mine.some(Boolean) || theirs.some(Boolean)
-    ? [...setup, ...new Array(KIT - setup.length).fill(0), ...mine, ...theirs]
-    : setup;
 
 /** What the next level of something costs, takes and asks for, if there is one. */
 export function nextCraft(what: number, level: number) {

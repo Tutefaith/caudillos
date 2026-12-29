@@ -1,6 +1,6 @@
 // The land of a settlement in words and numbers: which works it has room for,
 // what they give together and what a free place could turn out to be.
-import { FIELDS, FIRST_LAND, workOf } from "./plano.js";
+import { EAST, FIELDS, FIRST_LAND, workOf } from "./plano.js";
 
 /** The five kinds of land. Each one gives the good of the same number. */
 export const KINDS = [
@@ -36,9 +36,37 @@ export const placesOf = (kind, land) =>
   FIELDS.filter((n) => kindOf(n, land) === kind);
 export const built = (kind, land, levels) =>
   placesOf(kind, land).filter((n) => levels[n] > 0);
-/** Where to go on with a kind of work: the first empty place, or the lowest. */
-export const nextPlace = (kind, land, levels) =>
-  placesOf(kind, land).sort((a, b) => levels[a] - levels[b] || a - b)[0];
+/** Where to go on with a kind of work: the first empty place, or the lowest.
+ * Those that are still `shut` wait until there is nothing else. */
+export const nextPlace = (kind, land, levels, shut = () => false) =>
+  placesOf(kind, land).sort(
+    (a, b) => shut(a) - shut(b) || levels[a] - levels[b] || a - b,
+  )[0];
+/** What nobody works yet, in words, for each kind of land. */
+export const LYING = [
+  "Tierra negra y llana, buena para el trigo y el maíz.",
+  "Monte cerrado: hay madera para años.",
+  "Una veta asoma entre las piedras.",
+  "Piedra a la vista, lista para cortar.",
+  "Pasto alto y ganado cimarrón suelto.",
+];
+/** The outskirts open as the comandancia grows, and each caudillo chooses which
+ * of their places to work: how many are taken, how many may be, the level that
+ * gives another one, or 0 if there are no more, and which are shut. `busy` are
+ * the places where something is being built. */
+export function outskirts(rule, levels, busy = []) {
+  const works = (n) => levels[n] > 0 || busy.includes(n),
+    taken = EAST.filter(works).length,
+    limit = rule(300, levels[0]);
+  let next = levels[0] + 1;
+  while (next <= 10 && rule(300, next) <= taken) next++;
+  return {
+    taken,
+    limit,
+    next: next > 10 ? 0 : next,
+    shut: (n) => EAST.includes(n) && !works(n) && taken >= limit,
+  };
+}
 
 const list = (words) =>
   words.length > 1

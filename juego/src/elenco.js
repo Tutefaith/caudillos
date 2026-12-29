@@ -8,6 +8,8 @@ const TROOP = [
   { rider: "fusilero" },
   { rider: "jinete", mount: "caballo" },
 ];
+/** The kind of a field gun in the rules. */
+export const CANNON = 3.5;
 /** Soldiers on a battlefield are a little larger than life, to tell them
  * apart, but no longer taller than the doors. */
 export const TROOPER = 0.8;
@@ -48,7 +50,47 @@ const TEAMS = {
     ],
   }),
 };
-const linen = (seed) => LINEN[Math.floor(seed * 13) % LINEN.length];
+// A field gun, seen from the muzzle: two who serve it, one with the rammer, and
+// the mules that brought it, behind and looking the other way.
+const GUNNERS = [
+  ["fusilero", 0.86, -0.5],
+  ["peon", -0.84, 0.2],
+  ["fusilero", -0.5, -1.7],
+];
+const MULES = [
+  [0.4, -3.05, [0.5, 0.42, 0.36]],
+  [-0.4, -3.05, [0.62, 0.54, 0.46]],
+];
+/** Wheels the team round: it pulls ahead, and leaves the gun in front. */
+function battery(o, going, dt, dead) {
+  const goal = going ? 1 : 0;
+  o.wheel ??= goal;
+  o.wheel += Math.max(-dt / 1.6, Math.min(dt / 1.1, goal - o.wheel));
+  const about = Math.PI * o.wheel * o.wheel * (3 - 2 * o.wheel);
+  return {
+    cart: "canon",
+    gun: true,
+    about,
+    crew: [
+      ...GUNNERS.map(([model, ...at]) => ({
+        model,
+        at,
+        angle: o.angle,
+        coat: linen(o.seed + at[0]),
+        dead,
+      })),
+      ...(dead
+        ? []
+        : MULES.map(([x, z, coat]) => ({
+            model: "caballo",
+            at: [x, z],
+            angle: o.angle + about + Math.PI,
+            coat,
+          }))),
+    ],
+  };
+}
+const linen = (seed) => LINEN[Math.floor(Math.abs(seed) * 13) % LINEN.length];
 // How nimble each one is: larger settles sooner.
 const NIMBLE = {
   4: 9,
@@ -59,6 +101,7 @@ const NIMBLE = {
   nandu: 9,
   carro: 4,
   arado: 4,
+  [CANNON]: 4,
 };
 
 /** Takes a unit to where the rules put it, without jerks. */
@@ -94,7 +137,11 @@ export function soldier(figures, o, game, dt, lag, tint) {
   const cheer =
     (w[2] > 0 && w[2] - 1 === o.team) ||
     (o.fought > 0.7 && o.fought < 2.4 && o.seed < 0.5 && !w[i + 7]);
-  return figures.add(o, dressed(o, tint), {
+  const gun = k === CANNON,
+    who = gun
+      ? { ...uniform(o, tint), ...battery(o, state === 1, dt) }
+      : dressed(o, tint);
+  return figures.add(o, who, {
     dt,
     moved: o.moved,
     pace: o.pace,
@@ -102,7 +149,8 @@ export function soldier(figures, o, game, dt, lag, tint) {
     work: state === 2,
     due,
     engaged,
-    struck,
+    // Bringing up the team also makes a gun wait.
+    struck: struck && (!gun || state === 3),
     hurt,
     cheer,
   });
@@ -113,7 +161,11 @@ export function fallen(figures, o, dt, tint, alpha) {
     o.fall = (o.seed * 7) % 1;
     o.spin = o.lean = o.pitch = 0;
   }
-  return figures.add(o, dressed(o, tint), { dt, dead: true, pace: 0 }, alpha);
+  const who =
+    o.k === CANNON
+      ? { ...uniform(o, tint), ...battery(o, false, 0, true) }
+      : dressed(o, tint);
+  return figures.add(o, who, { dt, dead: true, pace: 0 }, alpha);
 }
 const dressed = (o, tint) =>
   o.warrior && !o.leader ? warrior(o, tint) : uniform(o, tint);

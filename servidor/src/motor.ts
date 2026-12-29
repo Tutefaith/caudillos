@@ -11,12 +11,19 @@ const IDS = 9001;
  * reckon leaves how many are left. See reglas/milicia.blood. */
 const CALLED = 33;
 const STANDING = 34;
-/** Slots of a setup, up to the lancers who ride: montados.blood. */
-const SLOTS = 46;
-/** Where reckon leaves how many lancers still ride: montados.blood. */
+/** What each side carries: its arms and its clothing. See herreria.blood. */
+const KIT = 35;
+export type Kit = [arms: number, clothes: number];
+/** The same for the guns of each side. See reglas/artilleria.blood. */
+const GUNS = 40;
+const SERVED = 42;
+const CANNON = 3.5;
+/** The lancers of the attack who ride, and those left. See montados.blood. */
+const RIDING = 44;
 const RODE = 45;
-const LIGHT = -2;
+/** What slot 11 of a soldier says of a neighbour and of a lancer who rides. */
 const LEVY = -1;
+const LIGHT = -2;
 
 type Call = (...values: number[]) => number;
 const engine = () =>
@@ -97,6 +104,8 @@ export type Troops = [number, number, number];
 export interface Outcome {
   foe: Troops;
   foeHero: boolean;
+  /** Guns of each side that still have who serves them. */
+  guns: [number, number];
   hero: boolean;
   left: Troops;
   /** How many are left of the neighbours who came out. */
@@ -105,24 +114,55 @@ export interface Outcome {
   riding: number;
   won: boolean;
 }
-/** The setup of a battle with the neighbours who defend their town. */
-export const withMilitia = (setup: number[], militia: number) =>
-  militia
-    ? [...setup, ...new Array(CALLED - setup.length).fill(0), militia]
-    : setup;
+/** The setup of a battle with whatever came later: the neighbours who defend
+ * their town, what each side carries, the guns of both and who rides. */
+export function withMore(
+  setup: number[],
+  {
+    guns: [ours, theirs],
+    kits,
+    militia,
+    riding,
+  }: {
+    guns: number[];
+    kits: (Kit | undefined)[];
+    militia: number;
+    riding: number;
+  }
+) {
+  const more = [
+    [CALLED, militia],
+    ...kits.flatMap((kit, side) =>
+      (kit ?? []).map((level, n) => [KIT + side * 2 + n, level])
+    ),
+    [GUNS, ours],
+    [GUNS + 1, theirs],
+    [RIDING, riding],
+  ].filter(([, n]) => n);
+  if (!more.length) {
+    return setup;
+  }
+  const last = more.at(-1)?.[0] ?? 0;
+  const all = [...setup, ...new Array(last + 1 - setup.length).fill(0)];
+  for (const [slot, n] of more) {
+    all[slot] = n;
+  }
+  return all;
+}
 /** A battle nobody came to lead: strength on paper and three rolls of luck. */
 export function reckon(setup: number[]): Outcome {
   shared ??= engine();
   page ||= shared.memory.grow(Math.ceil((AUX * 8) / 65_536)) * 65_536;
   const aux = new Float64Array(shared.memory.buffer, page, AUX);
   // Most setups are shorter, and must not find what the last one left.
-  aux.fill(0, IDS, IDS + SLOTS);
+  aux.fill(0, IDS, IDS + RODE + 1);
   aux.set(setup, IDS);
   shared.reckon(page, AUX, Math.random(), Math.random(), Math.random());
   const [won, l, f, j, hero, fl, ff, fj, foeHero] = aux.subarray(IDS + 24);
   return {
     foe: [fl, ff, fj],
     foeHero: foeHero > 0,
+    guns: [aux[IDS + SERVED], aux[IDS + SERVED + 1]],
     hero: hero > 0,
     left: [l, f, j],
     militia: aux[IDS + STANDING],
@@ -270,6 +310,7 @@ export class Field {
     return {
       foe,
       foeHero,
+      guns: [this.count(CANNON, 0), this.count(CANNON, 1)],
       hero,
       left,
       militia,

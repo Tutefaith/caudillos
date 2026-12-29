@@ -1,5 +1,6 @@
 import { clamp, random } from "./game.js";
 import { HIGH } from "./lomas.js";
+import { EAST, SITES, workOf } from "./plano.js";
 import { river, shore, bridge, land } from "./shore.js";
 
 const samples = Float32Array.from({ length: 65536 }, random(442));
@@ -118,6 +119,25 @@ export function chartCanvas(map, data, relief) {
 export const WILDS = [76, 110];
 // Things are looked for by patches this wide.
 const PATCH = 6;
+// What grows around each kind of land of the outskirts: tall things, low
+// things, how many of the first and their size.
+const OUTDOORS = {
+  1: [["frutales", "mata1"], ["flor1", "flor2", "flor3", "pasto1"], 0.12, 0.8],
+  2: [
+    ["arbol1", "arbol2", "arbol4", "arbol5", "arbol6", "arbol2"],
+    ["mata1", "mata2", "mata3", "pasto2"],
+    0.8,
+    0.95,
+  ],
+  3: [["cerro1", "roca2", "cerro3"], ["roca1", "roca3", "seco1"], 0.6, 0.5],
+  4: [["cerro2", "roca3", "cerro3"], ["roca1", "roca2", "roca3"], 0.6, 0.5],
+  10: [
+    ["cortadera1", "cortadera2"],
+    ["paja1", "paja2", "seco1", "seco2", "pasto1"],
+    0.3,
+    0.85,
+  ],
+};
 // Scenery that never moves and never blocks. Sprites come from the baked atlas.
 export function scenery(game) {
   const { map, w } = game,
@@ -303,6 +323,51 @@ export function scenery(game) {
         z,
         0.5 + r() * 0.6,
       );
+  }
+  // The outskirts show from afar what they are good for: a thick wood, a hill
+  // of bare rock, a green plain or tall grass for the cattle.
+  for (let i = 0; game.plan && i < 2600; i++) {
+    own(i + 40000);
+    const x = 5 + r() * 34,
+      z = -31 + r() * 22;
+    if (shore(map, x, z) < 1.5 || trodden(x, z) < 1.3) continue;
+    let site = null,
+      far = 7.6;
+    for (const n of EAST) {
+      const d = Math.hypot(x - SITES[n][0], z - SITES[n][1]);
+      if (d < far) [site, far] = [n, d];
+    }
+    if (site === null) continue;
+    const [tall, low, chance, size] =
+      OUTDOORS[workOf(site, game.life?.lots)] ?? [];
+    if (!tall) continue;
+    const high = r() < chance,
+      name = pick(high ? tall : low);
+    if (near(x, z, high ? 1.1 : 0.5)) continue;
+    if (high) {
+      // Never on top of a work, nor right in front of one.
+      if (
+        EAST.some((n) => {
+          const [a, b] = [x - SITES[n][0], z - SITES[n][1]];
+          return (
+            Math.hypot(a, b) < 4.3 || (Math.abs(a) < 3.6 && b > 0 && b < 6)
+          );
+        }) ||
+        near(x, z - 2.4, 1.2)
+      )
+        continue;
+      const room = name.startsWith("cerro") ? 2.6 : 1.7;
+      if (
+        props.some(
+          (p) =>
+            !p.low &&
+            Math.abs(p.x - x) < room &&
+            Math.hypot(p.x - x, p.z - z) < room,
+        )
+      )
+        continue;
+    } else if (r() > 0.55) continue;
+    add(name, x, z, size * (high ? 0.8 + r() * 0.45 : 0.8 + r() * 0.4));
   }
   // Clumps that grow together: reeds on the shore, tall straw on the dry
   // ground and flowers on the good one.

@@ -1,4 +1,5 @@
 import type { SqlStorage } from "@cloudflare/workers-types";
+import { workAt } from "../../reglas/lugares.js";
 
 // What the world tells about itself to whoever runs the game. Everything here
 // reads; the few counters are written while the world does something else.
@@ -39,30 +40,16 @@ export interface Folk {
   troops: number;
 }
 
-/** The first ten places of a settlement are always the same. What is in the
- * rest depends on its land, once settlements have it. */
-const FIXED = 10;
-const OUTER = [1, 2, 3, 4, 10];
-/** Posta, smithy and establo, which came later and have a place of their own.
- * Written here because this file is also read outside of the server. */
-const LATER: Record<number, number> = { 16: 11, 17: 12, 32: 20 };
-function workAt(town: Ground, place: number) {
-  if (place < FIXED) {
-    return place;
-  }
-  if (LATER[place]) {
-    return LATER[place];
-  }
-  const land =
-    typeof town.land === "string" ? JSON.parse(town.land) : town.land;
-  return OUTER[land?.[place - FIXED]] ?? -1;
-}
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+
+/** Settlements from before there was any land have none. */
+const landOf = ({ land }: Ground): number[] =>
+  typeof land === "string" ? JSON.parse(land) : (land ?? []);
 
 /** The works of a settlement with their levels, whatever its shape. */
 const works = (town: Ground) =>
   town.levels.flatMap((level, place): [number, number][] => {
-    const work = workAt(town, place);
+    const work = workAt(place, landOf(town));
     return level && work >= 0 ? [[work, level]] : [];
   });
 

@@ -147,7 +147,7 @@ test("Far away they load food and mules, and what is left comes back", async (t)
   // Nothing was taken by an order that did not go through.
   let state = await look();
   assert.equal(state.towns[0].herd.mules, mules + 5);
-  assert.deepEqual(state.towns[0].troops, [50, 20, 10, 0]);
+  assert.deepEqual(state.towns[0].troops, [50, 20, 10, 0, 0]);
 
   await edit("UPDATE town SET res='[5000,0,5000,0,0]'");
   const before = await look();

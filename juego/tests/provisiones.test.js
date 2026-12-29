@@ -52,6 +52,15 @@ test("Cerca van con lo puesto y nada los frena", () => {
   assert.doesNotMatch(html, /\[mula\]|faltan/);
 });
 
+test("Cerca, los cañones igual necesitan sus mulas", () => {
+  const going = { all: [10, 0, 0, 0, 2], troops: [10, 0, 0] };
+  const { html, stop } = panels().pack(town(0, 5), going, HOUR / 2);
+  assert.equal(stop, true);
+  assert.match(plain(html), /No hace falta comida.*8 mulas Tenés 5/);
+  assert.match(plain(html), /faltan 3 mulas.*Podés llevar menos cañones/);
+  assert.equal(panels().pack(town(0, 8), going, HOUR / 2).stop, false);
+});
+
 test("Lejos dice cuánta comida y cuántas mulas, y lo que hay", () => {
   const { food, mules, extra, people } = outfit(rule, [40, 0, 8], 6, false);
   const { html, stop } = panels().pack(
