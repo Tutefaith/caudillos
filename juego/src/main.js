@@ -2388,11 +2388,12 @@ function turn(t) {
     }
   }
   if (link?.lost) {
-    // Drifted from the server's battle. Start again from its log.
-    const { id } = game;
+    // Drifted from what the server has. Start again from its log.
+    const { battle, id } = game;
     link.close();
     game = w = null;
-    siege(id);
+    if (battle) siege(id);
+    else openRoom(link);
     return;
   }
   if (!mode || link) {

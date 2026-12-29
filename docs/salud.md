@@ -9,6 +9,7 @@ Qué se averiguó, qué se decidió y cómo se midió. **[T]** es una fuente de 
 - Los heridos siguen siendo gente del pueblo. Comen, pero no cobran, no pelean, no marchan y no trabajan. Al reponerse, el soldado vuelve a la tropa y el vecino a su trabajo.
 - Los que caen lejos están en su pueblo desde el momento de la batalla y nadie los puede atacar en el camino. El viaje se cuenta en lo que tardan en reponerse.
 - Si una ciudad cambia de manos, los heridos que había ahí se pierden con ella.
+- Quien iba en la partida del caudillo y se salva vuelve como soldado de su pueblo, no a la partida.
 - Vale para todos, también en contra de bandoleros y malones. No cuenta para los malones mismos, los bandoleros ni las ciudades sin dueño.
 
 ## Los números

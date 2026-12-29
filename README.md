@@ -66,7 +66,7 @@ El cálculo de las batallas sin nadie tiene en cuenta lo mismo.
 
 Al tocar un lugar en el mapa ves cuánto se tarda en llegar. Un ataque se puede cancelar mientras va en camino: la tropa vuelve sin pelear y tarda lo que llevaba de viaje.
 
-Entre tus pueblos y ciudades la tropa se mueve desde el panel del pueblo, con **Mandar tropa** y **Traer tropa**. Puede ir tu caudillo. Queda ahí, come de ese pueblo y sale a pelear desde ahí. Mientras va en camino también la podés hacer volver.
+Entre tus pueblos y ciudades la tropa se mueve desde el panel del pueblo, con **Mandar tropa** y **Traer tropa**. Puede ir tu caudillo. Queda ahí, come de ese pueblo y sale a pelear desde ahí. Mientras va en camino también la podés hacer volver. Lo mismo con las carretas entre tus pueblos: vuelven con toda la carga y tardan lo que llevaban de viaje. Lo que ya acordaste con otro caudillo llega igual.
 
 Desde que el ejército llega hay dos horas para entrar. Si te vas en el medio, la IA sigue por vos. Los que caen, caen de verdad: el parte cuenta quiénes quedaron y qué se llevaron. Si cae tu caudillo, se repone en seis horas.
 
@@ -146,7 +146,9 @@ Los jugadores hablan en **Mundo**, en su **Facción**, en **grupos** cerrados o 
 
 En **Ajustes de la charla** cada uno elige si participa en Mundo, si lo pueden nombrar ahí y quién le escribe en privado: todos, solo aliados o nadie. Un aliado es alguien de la misma facción o alguien a quien ya le escribió en los últimos 30 días. El servidor hace cumplir esas reglas. Los mensajes se borran a los 30 días.
 
-Un **grupo** es una charla cerrada, de hasta 20 personas. Quien lo arma le pone nombre e invita por nombre de usuario, y nadie entra sin aceptar. Solo quienes están adentro saben que existe y leen lo que se dice, cada uno desde que entró. Vale en todos los mundos y admite gente de cualquier facción, como los mensajes privados, y una invitación llega solo a quien recibiría un mensaje privado de esa persona. Quien lo lleva puede cambiar el nombre, sacar gente y cerrarlo; si se va, pasa a quien entró primero. Un grupo no comparte nada del juego: ni el mapa, ni los partes, ni los recursos. Los límites son constantes en [charla.ts](servidor/src/charla.ts).
+Un **grupo** es una charla cerrada, de hasta 20 personas. Quien lo arma le pone nombre e invita por nombre de usuario, y nadie entra sin aceptar. Solo quienes están adentro saben que existe y leen lo que se dice, cada uno desde que entró. Vale en todos los mundos y admite gente de cualquier facción, como los mensajes privados, y una invitación llega solo a quien recibiría un mensaje privado de esa persona. Quien lo lleva puede cambiar el nombre, sacar gente y cerrarlo; si se va, pasa a quien entró primero. Un grupo no comparte el mapa ni los partes. Los límites son constantes en [charla.ts](servidor/src/charla.ts).
+
+Desde un grupo se puede **pedir ayuda**: qué recurso, cuánto y para qué pueblo. El pedido queda en la charla como una tarjeta, que leen solo los de la misma facción en ese mundo, y ellos mandan desde ahí lo que quieran con las carretas de su mercado. Dice dónde queda ese pueblo porque su dueño lo pide, y nada más del mapa. Dura dos días y hay uno por pueblo. En un día se puede recibir hasta lo que los pueblos propios producen en seis horas, y 1.500 como mínimo, sumando a todos los que mandan. Quien está bajo la protección de principiante puede pedir, pero no mandar. Está en [apoyo.ts](servidor/src/apoyo.ts) y [apoyo.js](juego/src/apoyo.js).
 
 ### Avisos en el celular
 
@@ -360,7 +362,9 @@ Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudfla
 
 Quien administra y las cuentas de prueba no suman en ningún número; una cuenta se aparta desde su ficha. Cada comparación espera a que el período anterior se haya contado entero. El panel pregunta quién está en línea cada 20 segundos y el resto cada 5 minutos, y nada mientras está escondido. Los nombres de los bienes, las obras y las órdenes están en [admin/src/nombres.js](admin/src/nombres.js); el contorno del mapa se rehace con `node admin/tools/pais.mjs`.
 
-Para sumar a alguien: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
+Quien lleva la charla es **admin**, un rol aparte que se da y se quita desde la ficha de cada jugador en el panel. Un admin puede escribir `@todos` o `@all` en Mundo, en su facción y en sus grupos para que el mensaje le llegue como mención a cada uno. No abre el panel ni saca a nadie de los números.
+
+Para sumar a alguien al panel: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
 
 ## Desarrollo
 
@@ -431,7 +435,20 @@ node discord/armar.js --aplicar
 node discord/foro.js                       # quién espera respuesta en #ideas y #errores
 node discord/foro.js responder HILO texto.md  # contesta en ese hilo
 node discord/foro.js marcar HILO Hecha     # le pone la etiqueta de cómo va
-node discord/escucha.js                    # contesta al momento a quien nombra al bot
+node discord/ensayo.js                     # prueba qué contestaría el bot, sin tocar Discord
+```
+
+**El bot que contesta:** es un Worker aparte, `caudi-bot`, en [discord/bot](discord/bot/wrangler.jsonc). No tiene dirección pública ni llega a los datos del juego.
+
+- **Cómo escucha.** Una vez por minuto mira qué canales e hilos cambiaron, lee solo esos y contesta a quien lo nombró. Lo que tiene que recordar está en un Durable Object: hasta dónde leyó, a quién le contestó en el último día y cuánto gastó. El texto de un mensaje no se guarda, y el de una respuesta se borra al publicarla. Está en [ronda.js](discord/bot/ronda.js).
+- **Qué sabe.** Solo [guia.md](discord/bot/guia.md), que va entera en cada pregunta. Con cada novedad hay que actualizarla: una prueba falla si la última no está. Lo que no sabe, lo dice, y deja la pregunta en #moderación.
+- **Con qué piensa.** Un modelo de Workers AI, sin nombres ni números de nadie. Las reglas y la lectura de lo que contesta están en [pensar.js](discord/bot/pensar.js).
+- **Cuánto gasta.** Cloudflare regala 10.000 neuronas por día a toda la cuenta. El bot para en 8.000, avisa una vez a cada persona y sigue al otro día. Contesta hasta 6 veces por hora a cada una.
+- **Prenderlo.** Se publica apagado. Contesta solo con `CAUDI_PRENDIDO` en `si`, y arranca desde ese momento: lo que se dijo antes no lo contesta. El token va en el secret `DISCORD_BOT_TOKEN`.
+
+```sh
+cd discord
+bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
 ```
 
 ## Cómo está hecho
