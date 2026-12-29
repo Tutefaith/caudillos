@@ -56,11 +56,11 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 # Gente
 
-- La gente vive en el lugar que hay. Cada nivel de casas da lugar para 40 personas y cada nivel de comandancia para 16; cada nivel de obra del campo suma 2.
-- No llega de golpe: por hora entra cerca del 4 % del lugar que hay, hasta que se llena. Tocá la gente, arriba, para ver cuánta llega y qué suma cada cosa.
-- Los hombres y muchachos que se pierden en la guerra vuelven más despacio que las familias: cerca de un 1 % por hora de los que el pueblo debería tener. Si solo faltan ellos, el panel de la gente lo dice y cuenta cuántos llegan por día.
+- Lugar para la gente: cada nivel de casas da 40, cada nivel de comandancia 16 y cada nivel de obra del campo 2.
+- No llega de golpe: por hora entra cerca del 4 % del lugar, hasta llenarse. Tocá la gente, arriba, para ver cuánta llega y por qué.
+- Los hombres perdidos en la guerra vuelven más lento: cerca de 1 % por hora de los que debería haber.
 - Cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
-- Trabajan hombres y mujeres de 14 a 49 años. Los niños y los mayores no trabajan, pero comen. Cada obra del campo pide 3 peones por nivel y los toma sola. Si faltan, rinde menos (mínimo 25 %).
+- Trabajan hombres y mujeres de 14 a 49 años; los demás solo comen. Cada obra del campo pide 3 peones por nivel y los toma sola. Si faltan, rinde menos (mínimo 25 %).
 - Si faltan peones, el contador de gente se marca: tocalo y dice en cuánto se completan o si faltan casas. También sirve licenciar soldados.
 - Conchabados: gente que tomás por un sueldo mayor para que una obra rinda hasta 50 % más. Hasta 2 por nivel de la obra. Solo a quien sobra tras cubrir los peones.
 - Sueldos en oro por hora: peón 1, conchabado 4, lancero y fusilero 1, jinete 2. Cada vecino deja 0,4 de oro por hora en compras e impuestos.
