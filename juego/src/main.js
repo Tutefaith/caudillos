@@ -48,6 +48,7 @@ import {
   Globe,
   ListOrdered,
   Shield,
+  Star,
   Sword,
   Pin,
   Ban,
@@ -969,7 +970,9 @@ function update() {
         ? "Grupo · " + selected.length
         : isLeader
           ? "Caudillo"
-          : unitName(k, civ);
+          : w[i + 11] < 0
+            ? "Vecino armado"
+            : unitName(k, civ);
     const squad = $("#squad");
     squad.hidden = selected.length < 2;
     if (!squad.hidden) {
@@ -1032,7 +1035,7 @@ function update() {
     const making = k > 4 && w[i + 12];
     const progress = making
       ? 1 - w[i + 13] / game.cmd(4, w[i + 12])
-      : w[i + 11]
+      : w[i + 11] > 0
         ? 1 - w[i + 11] / game.cmd(4, k)
         : null;
     $(".life").hidden = game.known(i) < 2;
@@ -1086,7 +1089,7 @@ function bars() {
       w[i] > 9 ||
       game.known(i) < 2 ||
       ((w[i + 4] === w[i + 5] || w[i] === 9) &&
-        !w[i + 11] &&
+        !(w[i + 11] > 0) &&
         !(previewIds ?? selected).includes(i) &&
         i !== hover)
     ) {
@@ -1111,7 +1114,9 @@ function bars() {
     el.firstChild.style.background =
       w[i + 1] === game.me ? "#a9c26a" : "#d2452f";
     el.firstChild.style.transform =
-      "scaleX(" + clamp(w[i + 11] ? o.grow : w[i + 4] / w[i + 5], 0, 1) + ")";
+      "scaleX(" +
+      clamp(w[i + 11] > 0 ? o.grow : w[i + 4] / w[i + 5], 0, 1) +
+      ")";
   }
   pin.hidden = !found;
 }
@@ -1360,7 +1365,7 @@ window.onpointerup = (e) => {
     touch &&
     (producer(w, selected[0], game.me) ||
       selected.some((i) => w[i + 1] === game.me && w[i] <= 4)) &&
-    (!j || w[j + 1] !== game.me || w[j] >= 9 || w[j + 11])
+    (!j || w[j + 1] !== game.me || w[j] >= 9 || w[j + 11] > 0)
   )
     order(j, tx, tz);
   else if (e.shiftKey && j && w[j] < 5 && w[j + 1] === game.me) {
@@ -2034,6 +2039,7 @@ function rules() {
  <p>${icon(ChevronRight)} Con la flecha del borde escondés el panel y ves más pueblo o más mapa. Con teclado, es la P. Vuelve solo cuando tocás algo, y si te atacan la flecha te avisa.</p>
  <p>${icon(Flag)} En el mapa, tocá bandoleros, pueblos o ciudades para atacar. La tropa tarda en llegar y puede volver con recursos. Desde el panel del pueblo la mandás a otro tuyo o la traés, y salís desde ahí.</p>
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
+ <p>${icon(Star)} Tu caudillo gana respeto peleando parejo, tratando bien a los vecinos y ayudando a las ciudades. No pega más fuerte: con 25 de respeto lo empieza a seguir una partida de bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Se cuentan con la tropa del pueblo, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel para ver cómo le va.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
  <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
  ${command()}

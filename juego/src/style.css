@@ -2751,6 +2751,34 @@ kbd {
   width: 62px;
   flex-shrink: 0;
 }
+button.chief {
+  width: 100%;
+  padding: 10px 0;
+  text-align: left;
+}
+button.chief:hover {
+  background: var(--alto);
+}
+#board header .retrato {
+  flex: none;
+  width: 62px;
+}
+/* From nobody knows them to everybody follows them */
+.bond.fame {
+  margin: 6px 0 14px;
+  background: linear-gradient(90deg, #5b5145, #b98a3e);
+}
+.bond.fame u {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: var(--apagado);
+}
+.stand:has(+ .fame) span {
+  max-width: 30%;
+}
 .recruit {
   display: grid;
   grid-template-columns: 48px 1fr;
@@ -5496,6 +5524,7 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   gap: 4px;
 }
 .parts i {
+  flex: none;
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -5505,21 +5534,24 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   background: var(--hueso);
   box-shadow: none;
 }
-.fold {
+.tuck {
   padding: 4px 0;
   border-top: 1px solid var(--linea);
 }
-.fold summary {
+.tuck summary {
   min-height: 40px;
   padding: 10px 0;
   color: var(--apagado);
   cursor: pointer;
 }
-.fold form {
+.tuck form {
   display: grid;
   grid-template-columns: 1fr 80px auto;
   align-items: end;
   gap: 8px;
+}
+.tuck .go {
+  margin: 0;
 }
 .mounts {
   display: flex;

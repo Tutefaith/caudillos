@@ -41,8 +41,7 @@ const NAMES = [
   "lanza",
   "mision",
   "ruinas",
-  // The last cell of the sixth row is for the smithy.
-  "",
+  "herreria",
   "caballo",
   "mula",
   "yegua",

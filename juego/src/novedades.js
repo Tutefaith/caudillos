@@ -7,6 +7,32 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-14",
+    title: "La herrería",
+    items: [
+      {
+        title: "Tus vecinos salen a defender el pueblo",
+        text: "Hay un edificio nuevo, la herrería, que se abre con la comandancia en nivel 2. Ahí forjás lanzas, cinco por nivel. Cuando atacan el pueblo, cada hombre que está en casa toma una y pelea al lado de tu tropa, estés o no conectado. No cobran y siguen trabajando, pero valen la mitad que un lancero y no marchan. De los que caen, la mitad muere y la otra vuelve herida. Si preferís que se queden en su casa, lo elegís ahí mismo. La idea salió del Discord.",
+        video: AT + "2026-12-29-14-herreria.mp4",
+        poster: AT + "2026-12-29-14-herreria.jpg",
+        alt: "En el pueblo, el herrero trabaja en la fragua con humo en la chimenea. Se abre la herrería, se piden cinco lanzas y quedan en la fragua con su reloj.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-13",
+    title: "El respeto de tu caudillo",
+    items: [
+      {
+        title: "Si te respetan, te siguen",
+        text: "Tu caudillo ahora gana respeto: por pelear parejo, por tratar bien a los pueblos vecinos, por la limosna y por ayudar a las ciudades. No pega más fuerte, pero lo empieza a seguir una partida. Con 25 de respeto se le suman bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Son hasta 12, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel del pueblo. La idea salió del Discord.",
+        video: AT + "2026-12-29-12-respeto.mp4",
+        poster: AT + "2026-12-29-12-respeto.jpg",
+        alt: "En el panel del pueblo se toca al caudillo y se abre su ficha: la barra de respeto, los bandoleros y los jinetes que lo siguen, y sus batallas.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-13",
     title: "Pedile ayuda a tu grupo",
     items: [

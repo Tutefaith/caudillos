@@ -13,6 +13,8 @@ export const WORKS = [
   "Mangrullo",
   "Mercado",
   "Vaquería",
+  "Posta",
+  "Herrería",
 ];
 WORKS[20] = "Establo";
 export const ORDERS = {
@@ -34,8 +36,10 @@ export const ORDERS = {
   feriar: "Mandar carretas a una feria",
   fundacion: "Fundar el primer pueblo",
   gobernar: "Impuesto o cierre de casas de comercio",
+  lanzas: "Encargar lanzas en la herrería",
   licenciar: "Licenciar tropa",
   marchar: "Marchar",
+  milicia: "Decidir si los vecinos salen a defender",
   nombrar: "Poner nombre",
   ofrecer: "Ofrecer en el mercado",
   parlamentar: "Parlamentar",
