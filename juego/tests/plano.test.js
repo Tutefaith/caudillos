@@ -181,3 +181,14 @@ test("La tierra sin trabajar se despeja cuando empieza la obra", () => {
       ),
   );
 });
+
+test("Las afueras no cambian en nada una batalla", () => {
+  // Whatever stands to the east, the armies find the same ten buildings.
+  for (const map of [0, 1, 2, 3]) {
+    const some = levels(6),
+      full = [...some, ...everywhere(8).slice(10)],
+      [a, b] = [village(map, some), village(map, full)];
+    for (let n = 0; n < 40; n++) for (const g of [a, b]) g.advance(0.05);
+    assert.deepEqual([...a.w], [...b.w], `mapa ${map}`);
+  }
+});
