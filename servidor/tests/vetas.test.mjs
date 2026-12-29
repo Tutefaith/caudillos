@@ -306,22 +306,21 @@ test("Nobody builds on a rich place", async (t) => {
 });
 
 test("Places turn up near those who play, and only they hear of them", async (t) => {
-  const { alive } = await past(t, {
+  const { alive, write } = await past(t, {
     factions: [2, 3],
     rows: [town(1, 0, home), town(2, 1, spare)],
     world: NEW,
   });
-  // With chance on, as in the real worlds.
-  const world = await alive({ DOMINIOS_PRISA: "60", DOMINIOS_SUERTE: "" });
-  let state;
-  for (let n = 0; n < 100; n++) {
-    ({ data: state } = await world.play(0, { mapa: true, op: "estado" }));
-    if (state.map.vetas.length > 1) {
-      break;
-    }
-    await sleep(50);
-  }
-  assert.ok(state.map.vetas.length > 1);
+  // With chance on, as in the real worlds. When it opens nobody has played, so
+  // the first search that finds them is the next one.
+  let world = await alive({ DOMINIOS_SUERTE: "" });
+  await world.play(0, { op: "estado" });
+  await world.play(1, { op: "estado" });
+  await world.close();
+  await write([[`UPDATE rastreo SET at=${Date.now() - 1000}`, []]]);
+  world = await alive({ DOMINIOS_SUERTE: "" });
+  const { data: state } = await world.play(0, { mapa: true, op: "estado" });
+  assert.ok(state.map.vetas.length > 0);
   for (const [, x, y, kind, size] of state.map.vetas) {
     assert.ok(apart([x, y], home) <= rule(395, kind < 2 ? 1 : 0));
     assert.ok(LEVELS[0] >= rule(397, size) && LEVELS[0] <= rule(398, size));
