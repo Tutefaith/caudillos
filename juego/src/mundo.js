@@ -98,6 +98,7 @@ import { favour, herdOf, lostAnimals, STABLE, stable } from "./establo.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { church, SAID } from "./iglesia.js";
 import { horsemen, paceOf, saddled } from "./montados.js";
+import { habits } from "./costumbre.js";
 import { provisions } from "./provisiones.js";
 import { defence, smithy } from "./herreria.js";
 import {
@@ -211,7 +212,6 @@ const nothing = () => ({
   goods: each(() => 0),
   horses: 0,
   count: 1,
-  play: true,
 });
 const TROOPS = [
   "",
@@ -497,7 +497,7 @@ export function realm({
     );
   };
   /** Seconds that it takes to get to a place, by the best way. */
-  const travel = (kinds, x, y, hero, t = town()) => {
+  const travel = (kinds, x, y, hero, t = town(), pass = draft.pass) => {
     const { cost, route } = ways(
         [t.x, t.y],
         [x, y],
@@ -506,12 +506,16 @@ export function realm({
           kinds[0] === 0 || (kinds[0] === CART && !t.troops[3]),
           x,
           y,
+          pass,
         ),
       ),
       seconds = cost * slowness(kinds, hero, t);
     heading = { x, y, route, seconds };
     return seconds;
   };
+  /** The same for soldiers, who treat the outposts as they usually do. */
+  const march = (kinds, x, y, hero, t = town()) =>
+    travel(kinds, x, y, hero, t, usual.pass(draft));
   /** Carts to somebody who offers something, also if nobody knows where. */
   const drive = (o) =>
     o.x === null ? o.far * slowness([0]) : travel([0], o.x, o.y);
@@ -539,7 +543,7 @@ export function realm({
     const row = (seconds, note) =>
       `<div class="step road"><span>Viaje desde ${safe(t.name)}<small>${note}</small></span><b>${span(seconds)}</b></div>${reason(MARCHES)}`;
     if (kinds.length) {
-      const seconds = travel(kinds, x, y, hero);
+      const seconds = march(kinds, x, y, hero);
       return row(
         seconds,
         `Con la tropa elegida, llega ${day(now() + seconds * 1000)}.`,
@@ -549,18 +553,18 @@ export function realm({
       there = [2, 3, 4].filter((k) => spare[k - 2]);
     if (!there.length)
       return ready(t)
-        ? row(travel([4], x, y, true), "Si va solo tu caudillo.")
-        : row(travel([2], x, y), "Lo que tardarían unos lanceros.");
+        ? row(march([4], x, y, true), "Si va solo tu caudillo.")
+        : row(march([2], x, y), "Lo que tardarían unos lanceros.");
     // Everyone goes at the pace of the slowest.
     const [slow] = there.sort(
       (a, b) => rule(12, b, me().faction, 0) - rule(12, a, me().faction, 0),
     );
     const riders =
       slow !== 4 && there.includes(4)
-        ? ` Solo jinetes: ${span(travel([4], x, y))}.`
+        ? ` Solo jinetes: ${span(march([4], x, y))}.`
         : "";
     return row(
-      travel([slow], x, y),
+      march([slow], x, y),
       `Al paso de tus ${TROOPS[slow].toLowerCase()}.${riders}`,
     );
   }
@@ -710,6 +714,7 @@ export function realm({
   }
 
   // Chasquis and mangrullos: their panels know the board through this.
+  const usual = habits();
   const camp = outposts({
     get rule() {
       return rule;
@@ -721,6 +726,8 @@ export function realm({
       return draft;
     },
     army: (...a) => army(...a),
+    march: (...a) => march(...a),
+    usual,
     carts: (t) => room(rule, t, SHOP),
     clockTag,
     fmt,
@@ -854,7 +861,8 @@ export function realm({
     priceTag,
     short,
     span,
-    stance: () => stance("play", draft.play),
+    stance: () => stance("play", usual.play(draft)),
+    usual: () => usual.note(draft, { play: true }),
     tile,
     town,
   });
@@ -2258,7 +2266,7 @@ export function realm({
     if (!rides) draft.horses = 0;
     const chosen = going(t),
       { all, hero, kinds, mounts, troops } = chosen;
-    const seconds = kinds.length ? travel(kinds, x, y, hero) : 0;
+    const seconds = kinds.length ? march(kinds, x, y, hero) : 0;
     if (heading) heading.hostile = attack;
     // Only those who go to fight take anything with them.
     const { html, stop } = attack
@@ -2269,11 +2277,12 @@ export function realm({
       ${rule(15, x, y) && !rule(14, x, y) ? "" : guns.hitch(t)}
       ${commander(t)}
       ${kinds.length ? camp.passage(false) : ""}
-      ${attack ? stance("play", draft.play) : ""}
+      ${attack ? stance("play", usual.play(draft)) : ""}
       ${attack && state.shield > now() && !rule(15, x, y) ? '<p class="why">Si atacás a otra persona se termina tu protección de recién llegado.</p>' : ""}
       ${to ? burden(to, t) : ""}
       ${attack ? trades.warning(x, y) : ""}
       ${html}
+      ${usual.note(draft, { play: attack, pass: kinds.length })}
       ${leave(attack ? "Marchar" : "Mandar", seconds, stop)}</form>`;
   }
   /** The button of an army, with how long it takes once somebody is chosen. */
@@ -2318,7 +2327,7 @@ export function realm({
     const { from, to, other, others } = trip,
       bring = from === other,
       { all, hero, kinds } = going(from);
-    const seconds = kinds.length ? travel(kinds, to.x, to.y, hero, from) : 0;
+    const seconds = kinds.length ? march(kinds, to.x, to.y, hero, from) : 0;
     const some = sum(from.troops.slice(0, 3)) || ready(from);
     return `<div class="counter troop">${tabs}<form data-form="mover" class="army">
       <select name="mto" aria-label="${bring ? "De qué pueblo" : "A qué pueblo"}">${others
@@ -2332,6 +2341,7 @@ export function realm({
           ? `${muster(from)}${cavalry.row(from, going(from))}${guns.hitch(from)}${commander(from)}
       ${kinds.length ? camp.passage(false) : ""}
       ${burden(to, from)}
+      ${usual.note(draft, { pass: kinds.length })}
       ${leave(bring ? "Traer" : "Mandar", seconds, guns.stuck(from, all))}`
           : `<p>No tenés tropa en ${safe(from.name)}.</p>`
       }</form></div>`;
@@ -2783,7 +2793,12 @@ export function realm({
         ? `<button class="coords" data-copy="${spell(...focus.cell)}" aria-label="Copiar X ${focus.cell[0]}, Y ${focus.cell[1]}">X ${focus.cell[0]} · Y ${focus.cell[1]}</button>`
         : "") +
       `<div>${html}</div>`;
-    if (name && kept.type !== "radio" && kept.type !== "checkbox") {
+    // Whoever chooses with the arrows goes on from there.
+    if (name && kept.type === "radio")
+      board
+        .querySelector(`[name="${name}"]:checked`)
+        ?.focus({ preventScroll: true });
+    else if (name && kept.type !== "checkbox") {
       const input = board.querySelector(`[name="${name}"]`);
       input?.focus();
       if (input?.type === "text") input.setSelectionRange(99, 99);
@@ -2844,7 +2859,7 @@ export function realm({
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|guns|hero|horses|partida|demas|food|pass|sto|oto|mto|every|beast|heads)$/.test(
+      /^(t\d|guns|hero|horses|partida|demas|food|pass|play|sto|oto|mto|every|beast|heads)$/.test(
         name,
       )
     )
@@ -3013,9 +3028,10 @@ export function realm({
           march: draft.chase,
           ...going(t),
           caballos: going(t).mounts,
-          play: draft.play,
+          play: usual.play(draft),
         },
         () => {
+          usual.sent(draft, true);
           draft = nothing();
           show();
           notice("La tropa salió a cortarles el paso.");
@@ -3034,6 +3050,7 @@ export function realm({
     }
     if (kind === "levantar" || kind === "abastecer")
       return send(camp.order(kind, [x, y]), () => {
+        if (kind === "levantar") usual.sent(draft, false);
         look(null);
         notice(
           kind === "levantar" ? "La guardia salió." : "Salieron las carretas.",
@@ -3054,9 +3071,10 @@ export function realm({
           hero: !!hero,
           caballos: mounts,
           partida: draft.partida !== false,
-          paso: draft.pass,
+          paso: usual.pass(draft),
         },
         () => {
+          usual.sent(draft, false);
           draft = nothing();
           show();
           // Up there is what is on the way, with how to call them back.
@@ -3077,12 +3095,15 @@ export function realm({
         hero: !!draft.hero,
         caballos: going(t).mounts,
         partida: draft.partida !== false,
-        play: draft.play,
+        // Only an attack asks who leads.
+        play: kind === "ataque" ? usual.play(draft) : true,
         name: draft.name,
-        paso: draft.pass,
+        // Families who go to settle were not asked about the outposts.
+        paso: kind === "fundar" ? draft.pass : usual.pass(draft),
         demas: !!draft.demas,
       },
       () => {
+        if (kind !== "fundar") usual.sent(draft, kind === "ataque");
         look(null);
         notice(
           kind === "fundar"
