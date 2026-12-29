@@ -48,6 +48,7 @@ import {
   Globe,
   ListOrdered,
   Shield,
+  Star,
   Sword,
   Pin,
   Ban,
@@ -2034,6 +2035,7 @@ function rules() {
  <p>${icon(ChevronRight)} Con la flecha del borde escondés el panel y ves más pueblo o más mapa. Con teclado, es la P. Vuelve solo cuando tocás algo, y si te atacan la flecha te avisa.</p>
  <p>${icon(Flag)} En el mapa, tocá bandoleros, pueblos o ciudades para atacar. La tropa tarda en llegar y puede volver con recursos. Desde el panel del pueblo la mandás a otro tuyo o la traés, y salís desde ahí.</p>
  <p>${icon(Swords)} Cada batalla se puede dirigir en persona. Tenés dos horas para entrar desde que llegan. Si va uno solo, la IA maneja al otro. Si no va nadie, se resuelve por la fuerza de cada uno y un poco de suerte.</p>
+ <p>${icon(Star)} Tu caudillo gana respeto peleando parejo, tratando bien a los vecinos y ayudando a las ciudades. No pega más fuerte: con 25 de respeto lo empieza a seguir una partida de bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Se cuentan con la tropa del pueblo, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel para ver cómo le va.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
  <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
  ${command()}
@@ -2382,11 +2384,12 @@ function turn(t) {
     }
   }
   if (link?.lost) {
-    // Drifted from the server's battle. Start again from its log.
-    const { id } = game;
+    // Drifted from what the server has. Start again from its log.
+    const { battle, id } = game;
     link.close();
     game = w = null;
-    siege(id);
+    if (battle) siege(id);
+    else openRoom(link);
     return;
   }
   if (!mode || link) {

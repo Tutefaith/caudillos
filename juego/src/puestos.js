@@ -236,7 +236,8 @@ export function outposts(on) {
     if (draft.guard !== kind) {
       // The smallest garrison, with food for a week or so.
       draft.guard = kind;
-      const first = [0, 1, 2].findIndex((i) => t.troops[i] >= least);
+      const spare = on.spare(t),
+        first = [0, 1, 2].findIndex((i) => spare[i] >= least);
       draft.troops = [0, 1, 2].map((i) => (i === first ? least : 0));
       draft.food = Math.min(
         rule(55, kind, 3),

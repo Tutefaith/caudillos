@@ -241,6 +241,62 @@ test("Help is only for who asked for it", async (t) => {
   assert.deepEqual(await cards(after.ask, 1, id), []);
 });
 
+test("Help can turn round, and it is missing again", async (t) => {
+  const { ask, close, wake, write } = await open(
+    t,
+    [2, 2, 2],
+    [town(1, 0), town(2, 1), town(3, 2)],
+    1
+  );
+  let state = await ask(0, plea(1));
+  const { left } = state.apoyo;
+  const [{ id }] = state.apoyo.open;
+  await ask(2, help(3, id, 100));
+  await ask(1, help(2, id, 150));
+  state = await ask(1, help(2, id, 250));
+  assert.equal((await cards(ask, 0, id))[0].open, false, "all of it is coming");
+  const back = (march) => ({ march, op: "volver" });
+  const { id: out } = state.marches.find((m) => m.loot[1] === 250);
+  await ask(0, back(out), "no es tuya");
+  state = await ask(1, back(out));
+  const home = state.marches.find((m) => m.loot[1] === 250);
+  assert.deepEqual(
+    [home.kind, home.ayuda, home.x, home.y],
+    ["comercio", undefined, ...PLACES[1]]
+  );
+  assert.equal(state.towns[0].carts, CARTS - 400);
+  await ask(1, back(out), "ya llegó");
+  await ask(1, back(home.id), "Ya están volviendo");
+  let [card] = await cards(ask, 0, id);
+  assert.deepEqual([card.open, card.sent], [true, 250]);
+  assert.deepEqual(card.gave, [
+    { n: 100, user: "Persona2" },
+    { n: 150, user: "Persona1" },
+  ]);
+  state = await ask(0, { op: "estado" });
+  assert.equal(state.apoyo.left, left);
+  assert.equal(state.incoming.length, 2);
+
+  // The rest of theirs too, and then nobody says that they gave anything.
+  state = await ask(1, { op: "estado" });
+  await ask(1, back(state.marches.find((m) => m.ayuda).id));
+  [card] = await cards(ask, 0, id);
+  assert.deepEqual(card.gave, [{ n: 100, user: "Persona2" }]);
+  // Their carts are still busy.
+  await ask(1, help(2, id, 201), "pueden llevar 200 más");
+  await ask(1, help(2, id, 200));
+  await close();
+  await write([["UPDATE march SET depart=depart-9e7, arrive=depart-8e7", []]]);
+  const after = await wake();
+  const wood = async (n) =>
+    Math.round((await after.ask(n, { op: "estado" })).towns[0].res[1] / 20) *
+    20;
+  assert.deepEqual(
+    [await wood(0), await wood(1), await wood(2)],
+    [STOCK + 300, STOCK - 200, STOCK - 100]
+  );
+});
+
 test("In the group only those of the same faction and world see it", async (t) => {
   const { enter } = await plaza(t);
   const rosa = await enter("Rosa", 1);

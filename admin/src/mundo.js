@@ -235,6 +235,8 @@ const EVENTS = {
   "evento:socorrida": "Crisis cortadas con ayuda",
   conquista: "Ciudades conquistadas",
   partida: "Pueblos que perdieron gente por no pagarle",
+  "partida:bandoleros": "Bandoleros que siguieron a un caudillo",
+  "partida:despedida": "Partidas despedidas",
   oferta: "Ofertas en el mercado",
   "trato:cerrado": "Tratos cerrados",
   pedido: "Pedidos de ayuda",
