@@ -109,7 +109,6 @@ async function orders(t) {
   let state = await until(play, (s) => s.towns[0].levels[FORGE] === 1);
   assert.deepEqual(state.towns[0].forge, { lances: 0, out: true });
   for (const count of [0, -1, 1.5, "2", rule(250, 1) + 1]) {
-    // biome-ignore lint/performance/noAwaitInLoops: one order after another
     const bad = await play(0, { count, op: "lanzas", town: 1 });
     assert.ok(bad.status >= 400, `${count} went through`);
   }
