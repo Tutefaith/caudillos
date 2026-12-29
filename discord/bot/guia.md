@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-54.
+Novedades incluidas hasta: 2026-12-29-55.
 
 # Qué es Caudillos
 
@@ -144,6 +144,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 - Cambiar: por cada 100 que das recibís 53 con mercado 1, 65 con nivel 5 y 80 con nivel 10.
 - Mandar: carretas con recursos a otro pueblo tuyo, una vez o solas cada 1, 2, 3, 4, 6, 8, 12 o 24 horas, o a una hora fija. Hasta 5 envíos programados por mercado. Cada nivel de mercado permite llevar 600 en total.
+- En camino, en el panel del pueblo, separa lo que viene a atacarte, lo que llega, lo que vuelve y lo que va, cada cosa con su flecha o ícono, y muestra si es tropa o son carretas. Lo que mandás de un pueblo tuyo a otro figura en Llegan cuando mirás el que lo recibe, y en Van desde los demás. Los chasquis están más abajo, en Puestos y chasquis, y en la posta.
 - Las carretas a otro pueblo tuyo se pueden hacer volver con toda la carga: En camino, Que vuelvan. También la ayuda a un amigo, los colonos, los víveres y quienes van a levantar un mangrullo o un puesto. Lo que al volver no entra en el galpón se pierde. Lo acordado con otro jugador en un trato no vuelve.
 - Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. Para regalar recursos está Pedir ayuda, en los grupos de la charla.
 - Ciudades: cada una compra lo que le falta y vende algo suyo. Tu reputación en cada ciudad va de 0 a 100 y arranca en 10. Por cada 100 te dan 70; con 25 de reputación, 78; con 60, 86; con 85, 92. Sube hasta 6 por día comerciando y al ayudar en una crisis; baja 30 si la atacás. Con 60 abrís una casa de comercio (2400 de madera, 1200 de oro, 1800 de piedra y 600 de cueros la primera), que junta 260 por hora del producto de esa ciudad. Una con mercado 3, dos con 6, tres con 9. La perdés si atacás esa ciudad.
