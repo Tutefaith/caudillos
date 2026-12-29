@@ -37,7 +37,7 @@ export const SITES = [
   // The smithy, below the market, away from the straw of the roofs.
   spot(1.9, 16.3),
   // Where the sick will be looked after. Nobody can build it yet.
-  spot(-6.9, -0.2),
+  spot(-2, 15.2),
   // The park of artillery, on the other side of the barracks.
   spot(-17.7, 5.4),
 ];
