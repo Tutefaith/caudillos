@@ -506,6 +506,13 @@ interface Convoy {
   /** What kept the last one from taking everything. */
   why: "" | "carretas" | "galpon" | "lleno";
 }
+/** A town with what it is known to give and to need now. */
+type TownToday = Town & {
+  gives: number[];
+  jobs: Job[];
+  mouths: number;
+  rates: number[];
+};
 interface Job {
   done: number;
   each: number;
@@ -2884,30 +2891,30 @@ export class Mundo {
 
   /** The town where the neighbours bring their matters: the first of all, if it
    * has grown enough. A second one brings no more. */
-  private seat(id: string) {
-    const town = this.townsOf(id).find((t) => !(t.city || this.roots.of(t.id)));
+  private seat<T extends Town>(towns: T[]) {
+    const town = towns.find((t) => !(t.city || this.roots.of(t.id)));
     return town && isHeard(town.levels) ? town : undefined;
   }
 
-  private affairs(town: Town, player: Player, now: number): Affairs {
-    const { gives } = this.tilled(town, player);
-    const { mouths } = this.dependents(town);
-    const works = this.jobs(town.id, "obra").filter((j) => j.start <= now);
+  /** Only from what is already known of the town: this is told every time that
+   * somebody looks. */
+  private affairs(town: TownToday, player: Player, now: number): Affairs {
+    const works = town.jobs.filter((j) => j.kind === "obra" && j.start <= now);
     return {
       fame: this.renown.left(player.id, now),
       hasBarracks: town.levels[BARRACKS] > 0,
       hasMarket: town.levels[SHOP] > 0,
       hurried:
         (Math.max(0, ...works.map((j) => j.done - now)) * this.haste) / HOUR,
-      made: sum(gives),
+      made: sum(town.gives),
       men: men(town.folk),
-      room: roomOf(town) - mouths - town.people,
-      spare: this.grow({ ...town }, now).rates[0],
+      room: roomOf(town) - town.mouths - town.people,
+      spare: town.rates[0],
     };
   }
 
-  private hearing(player: Player, now: number) {
-    const town = this.seat(player.id);
+  private hearing(player: Player, towns: TownToday[], now: number) {
+    const town = this.seat(towns);
     return (
       town && {
         ...this.council.view(player.id, this.affairs(town, player, now), now),
@@ -2918,14 +2925,17 @@ export class Mundo {
 
   /** An answer to the neighbours. Nothing of it can be taken back. */
   private resolve(player: Player, order: Record<string, unknown>, now: number) {
-    const town = this.seat(player.id);
+    const town = this.seat(this.townsOf(player.id));
     if (!town) {
       return refuse("Todavía no hay asuntos para tratar.");
     }
     this.settle(town, now);
+    const today = { ...town };
+    const life = this.grow(today, now);
+    const jobs = this.jobs(town.id, "obra");
     const favour = this.council.answer(
       player.id,
-      this.affairs(town, player, now),
+      this.affairs({ ...today, ...life, jobs }, player, now),
       { kind: order.asunto, which: order.fallo },
       now
     );
@@ -8818,7 +8828,7 @@ export class Mundo {
       })),
       reach: this.reach(id),
       reports: this.told(id),
-      cabildo: player && this.hearing(player, now),
+      cabildo: player && this.hearing(player, towns, now),
       respeto: player && this.renown.view(id, now),
       restaurador: player && this.power(player, now),
       // Chasquis on their way home with news, and how many are left.
