@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-13",
+    title: "Que vuelvan las carretas",
+    items: [
+      {
+        title: "¿Las mandaste al pueblo equivocado?",
+        text: "Las carretas que van de un pueblo tuyo a otro ahora se pueden hacer volver. En la lista En camino, tocá Que vuelvan: traen toda la carga y tardan lo que llevaban de viaje. También sirve para los colonos, para los víveres y para quienes van a levantar un mangrullo o un puesto. Un envío programado sigue saliendo a su hora. Lo que ya acordaste con otro en el mercado llega igual. La idea salió del Discord.",
+        video: AT + "2026-12-29-13-vuelta.mp4",
+        poster: AT + "2026-12-29-13-vuelta.jpg",
+        alt: "Una carreta va por el mapa de San Lorenzo a La Aguada. Se toca Que vuelvan, se confirma, y la carreta pega la vuelta a mitad de camino.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-12",
     title: "El mangrullo cuenta a los que vienen",
     items: [
