@@ -27,6 +27,7 @@ import maskSrc from "../art/divisas.webp";
 import sueloSrc from "../art/suelo.webp";
 import aireSrc from "../art/aire.webp";
 import { Turf } from "./cesped.js";
+import { COLS, ROWS, Veil, veilFS } from "./bruma.js";
 
 // The camera never rotates, so the battlefield is drawn from ray-traced sprites.
 // One quad paints the ground, one instanced call paints everything on it and
@@ -93,6 +94,7 @@ const coats = [
 const GREY = [1.22, 1.2, 1.16],
   LEAF = [1, 0.99, 0.95];
 const SHADOW = 0.59; // how dark, as in the sprites
+const MIST = 8; // the unit of its texture
 
 const shared = `#version 300 es
 precision highp float;
@@ -379,6 +381,7 @@ export class World {
     this.land = program(gl, groundVS, groundFS(SPAN));
     this.sprites = program(gl, spriteVS, spriteFS(this.light));
     this.sun = program(gl, lightVS, lightFS);
+    this.mist = program(gl, groundVS, veilFS);
     this.turf = this.light ? new Turf(gl, program) : null;
     const texture = (unit, target, filter, wrap) => {
       const t = gl.createTexture();
@@ -456,6 +459,8 @@ export class World {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, aire);
     gl.generateMipmap(gl.TEXTURE_2D);
     texture(3, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
+    texture(MIST, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG8, COLS, ROWS);
     // Bytes on the card, with their reduced copies.
     this.vram =
       tropa.width * tropa.height * 4 * 3 * 1.33 +
@@ -479,6 +484,7 @@ export class World {
       return vao;
     };
     this.landVAO = corner(this.land);
+    this.mistVAO = corner(this.mist);
     this.lightVAO = gl.createVertexArray();
     this.spriteVAO = corner(this.sprites);
     this.buffer = gl.createBuffer();
@@ -505,6 +511,10 @@ export class World {
     gl.useProgram(this.sun.p);
     gl.uniform1i(this.sun.u.tile, 2);
     gl.uniform1f(this.sun.u.grain, GRAIN);
+    gl.useProgram(this.mist.p);
+    gl.uniform1i(this.mist.u.mist, MIST);
+    gl.uniform1i(this.mist.u.tile, 2);
+    gl.uniform1f(this.mist.u.grain, GRAIN);
     try {
       this.figures ??= new Figures(gl, program);
     } catch {
@@ -516,6 +526,7 @@ export class World {
   upload() {
     if (!this.ready) return;
     this.turf?.forget();
+    this.blind = true;
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE3);
     gl.texImage2D(
@@ -535,6 +546,7 @@ export class World {
     if (game.life) this.furnish().catch(() => {});
     else this.strip();
     this.objects = new Map();
+    this.veil = game.foggy ? new Veil(game) : null;
     this.fx = [];
     this.remains = [];
     this.soil = { splat: null, size: [W, H], span: SPAN };
@@ -851,9 +863,12 @@ export class World {
     ]);
   }
   sync(selection, hover, dt, alpha) {
-    const { w, map, skins, previous: old } = this.game;
+    const { game } = this,
+      { w, map, skins, previous: old } = game;
     for (const [i, o] of this.objects)
-      if (!w[i] || o.id !== w[i + 19]) {
+      // Who goes into the fog is gone, and leaves nothing behind.
+      if (w[i] && o.id === w[i + 19] && !game.known(i)) this.objects.delete(i);
+      else if (!w[i] || o.id !== w[i + 19]) {
         this.objects.delete(i);
         if (o.k <= 4) this.remains.push({ ...o, t: 0, life: 9 });
         else if (o.k <= 8 || o.k > 14) {
@@ -876,8 +891,10 @@ export class World {
             );
         }
       }
-    for (const i of this.game.all()) {
+    for (const i of game.shown()) {
       const k = w[i],
+        // Of a building out of sight one only remembers how it was.
+        seen = game.known(i) > 1,
         unit = k <= 4,
         t = unit && old[i + 19] === w[i + 19] ? alpha : 1;
       let x = mix(old[i + 2], w[i + 2], t),
@@ -927,7 +944,7 @@ export class World {
             ride ? 0.4 : 0.22,
           );
         }
-      } else if (k <= 8 && w[i + 11] <= 0 && dt) {
+      } else if (k <= 8 && w[i + 11] <= 0 && dt && seen) {
         o.smoke -= dt;
         const hurt = w[i + 4] / w[i + 5];
         if (o.smoke < 0 && (hurt < 0.55 || k === 5)) {
@@ -952,8 +969,9 @@ export class World {
       o.x = x;
       o.z = z;
       o.y = ground(map, x, z);
-      o.grow =
-        w[i + 11] > 0 ? clamp(1 - w[i + 11] / this.game.cmd(4, k), 0, 1) : 1;
+      if (seen || o.grow === undefined)
+        o.grow =
+          w[i + 11] > 0 ? clamp(1 - w[i + 11] / game.cmd(4, k), 0, 1) : 1;
       o.ring = selection.includes(i) ? 2 : hover === i ? 1 : 0;
       o.i = i;
     }
@@ -1293,6 +1311,7 @@ export class World {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.count * STRIDE);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
     if (!this.light) this.shine();
+    if (this.veil) this.shroud();
     if (timed) gl.endQuery(this.watching.TIME_ELAPSED_EXT);
   }
   ground() {
@@ -1318,6 +1337,32 @@ export class World {
     gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR);
     gl.drawArrays(gl.TRIANGLES, 0, LIGHT);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+  /** The fog, over everything. Its texture only changes when somebody looks. */
+  shroud() {
+    const { gl, veil, mist } = this;
+    gl.useProgram(mist.p);
+    if (veil.look(performance.now()) || this.blind) {
+      this.blind = false;
+      gl.activeTexture(gl.TEXTURE0 + MIST);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        0,
+        COLS,
+        ROWS,
+        gl.RG,
+        gl.UNSIGNED_BYTE,
+        veil.pair,
+      );
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    }
+    gl.bindVertexArray(this.mistVAO);
+    this.view(mist);
+    gl.uniform1f(mist.u.share, veil.share);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   view({ u }) {
     const gl = this.gl;

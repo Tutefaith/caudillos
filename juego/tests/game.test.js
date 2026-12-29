@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Game, maps, civs } from "../src/game.js";
+import { Game, battleground, civs, maps, rulebook } from "../src/game.js";
 
 const engine = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
@@ -70,7 +70,13 @@ test("La edad desbloquea la caballería y no se puede comprar dos veces", () => 
   advance(g, 13);
   assert(g.all(0).some((i) => w[i] === 4));
 });
-for (const [m, [name]] of maps.entries()) {
+const rule = rulebook(engine);
+// Every map as it was before the fog, and as it is now.
+const fields = maps.flatMap(([name], m) => [
+  [m, name],
+  [battleground(rule, m), name + " con niebla"],
+]);
+for (const [m, name] of fields) {
   test(name + " · Inicio en tierra firme y derrota por inactividad", () => {
     const g = new Game(engine, 0, m, 1, (m % 3) + 1),
       w = g.w;

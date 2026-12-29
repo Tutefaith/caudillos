@@ -1,0 +1,242 @@
+/// Fog of war. Each side sees around its people and buildings, and nobody goes
+/// for whom his side does not see. Old battles have none: header slot 28 says so,
+/// with the map plus one and, on top of that, 10 if there is fog.
+///
+/// The fog a person sees is drawn by the browser. Both of them hold the whole
+/// battle, so a modified one could show it all: that is the price of running the
+/// same engine everywhere.
+namespace dominios
+
+/// One slot per entity, from here: how the other side knows it. 0 is nothing, 1
+/// a building seen before, 2 in sight.
+const SEEN: u64 = 7936
+/// When each side last had somebody to fight in sight.
+const MET: u64 = 8184
+/// Turns the fog is looked at again: five times per second.
+const LOOK: u64 = 4
+/// Who leaves is lost a little farther than where he was found.
+const LAG: f64 = 1.0
+/// In a battle, whoever goes this long without seeing anybody finds the dust
+/// that the others raise, for these seconds. So two armies always meet.
+const LOST: f64 = 45.0
+const DUSTY: f64 = 6.0
+
+fn ground_of(w: [f64]) -> u64 { if w[28] < 1.0 { 0 } else { w[28].to_u64()-1 } }
+fn map_of(w: [f64]) -> f64 { (ground_of(w)%10).to_f64() }
+fn foggy(w: [f64]) -> bool { ground_of(w)/10%2 == 1 }
+/// Whether the match began with these rules. The older ones go on as they were,
+/// to the last bit: a room that restarts plays them again from the first turn.
+fn recent(w: [f64]) -> bool { ground_of(w) >= 10 }
+/// The ground of every new battle on a map, as slot 28 wants it, less one.
+fn battleground(map: f64) -> f64 { map+10.0 }
+
+/// How far somebody sees. The rider scouts, and towers are for that.
+fn eyes(w: [f64], i: u64) -> f64 {
+    let k = w[i]
+    if w[i+11] > 0.0 { return 4.0 }
+    if k == 1.0 { return 9.0 }
+    if k == 2.0 || k == 3.0 { return 11.0 }
+    if k == 4.0 || k == 8.0 { return 16.0 }
+    if k == 5.0 { return 15.0 }
+    8.0
+}
+fn mark(i: u64) -> u64 { SEEN+(i-32)/24 }
+/// Whether the other side has j in sight, and whether it knows where it is.
+fn spotted(w: [f64], j: u64) -> bool { !foggy(w) || w[j+1] > 1.0 || w[mark(j)] == 2.0 }
+fn located(w: [f64], j: u64) -> bool { !foggy(w) || w[j+1] > 1.0 || w[mark(j)] > 0.0 }
+fn dangerous(k: f64) -> bool { (k > 1.0 && k <= 4.0) || k == 8.0 }
+fn astir(w: [f64], team: f64) -> bool { battle(w) && w[1]-w[MET+team.to_u64()] >= LOST }
+
+/// Everybody knows where a comandancia is.
+fn unveil(mut w: [f64]) {
+    if !foggy(w) { return }
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if w[i] == 5.0 { w[mark(i)] = 1.0 }
+        i += 24
+    }
+    look(mut w)
+}
+/// Looks at the whole field for both sides.
+fn look(mut w: [f64]) {
+    let end = w[0].to_u64()
+    let met = [false,false]
+    let dust = [astir(w,0.0),astir(w,1.0)]
+    let j: u64 = 32
+    while j < end {
+        if w[j] > 0.0 && w[j+1] < 2.0 {
+            let n = mark(j)
+            let by = 1-w[j+1].to_u64()
+            let now = watching(w,j)
+            if now && dangerous(w[j]) { met[by] = true }
+            if now || (dust[by] && w[j] <= 4.0) { w[n] = 2.0 }
+            else if w[n] == 2.0 {
+                if w[j] > 4.0 { w[n] = 1.0 } else { w[n] = 0.0; lose(mut w,j) }
+            }
+        }
+        j += 24
+    }
+    for t in 0..2u64 {
+        if met[t] || w[1]-w[MET+t] >= LOST+DUSTY { w[MET+t] = w[1] }
+    }
+}
+/// Whether somebody of the other side has j within sight.
+fn watching(w: [f64], j: u64) -> bool {
+    let slack = if w[mark(j)] == 2.0 { LAG } else { 0.0 }
+    let foe = 1.0-w[j+1]
+    let x = w[j+2]
+    let z = w[j+3]
+    let end = w[0].to_u64()
+    let i: u64 = 32
+    while i < end {
+        if w[i+1] == foe && w[i] > 0.0 {
+            let dx = w[i+2]-x
+            let dz = w[i+3]-z
+            // Nobody sees as far as this in one axis alone.
+            if dx < 24.0 && dx > -24.0 && dz < 24.0 && dz > -24.0 {
+                if dx*dx+dz*dz < sq(eyes(w,i)+slack) { return true }
+            }
+        }
+        i += 24
+    }
+    false
+}
+/// Someone went out of sight. Who pursued him goes to where he was last seen,
+/// ready to fight, and who only defends his post returns to it.
+fn lose(mut w: [f64], j: u64) {
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        let told = w[i+23] == j.to_f64()
+        if w[i] > 0.0 && w[i+1] != w[j+1] && (told || w[i+7] == j.to_f64()) {
+            if soldier(w,i) && (told || (w[i+12] == 0.0 && w[i+22] == 0.0)) { assail(mut w,i,w[j+2],w[j+3]) }
+            else {
+                w[i+7] = 0.0
+                if told {
+                    // The recruits of a barracks gather there instead.
+                    w[i+23] = 0.0
+                    w[i+8] = w[j+2]
+                    w[i+9] = w[j+3]
+                }
+            }
+        }
+        i += 24
+    }
+}
+
+/// Enemies of a side that it has in sight.
+fn sighted(w: [f64], team: f64) -> f64 {
+    let n: f64 = 0.0
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if soldier(w,i) && w[i+1] != team && spotted(w,i) { n += 1.0 }
+        i += 24
+    }
+    n
+}
+/// Where to look for the others when nobody is in sight: where their line
+/// forms, their camp and then the rest of their half, some seconds for each.
+fn hunt(w: [f64], team: f64) -> (f64, f64) {
+    let spots = [(LINE_X,LINE_Z),(13.0f64,-14.0f64),(27.0f64,-21.0f64),(24.0f64,3.0f64),(6.0f64,-25.0f64)]
+    let turn = ((w[1]-w[MET+team.to_u64()])/9.0).to_u64()
+    let s = 1.0-2.0*team
+    for n in 0..5u64 {
+        let (x,z) = spots[(turn+n)%5]
+        if land(map_of(w),s*x,s*z,0.6) { return (s*x,s*z) }
+    }
+    (s*13.0,s*-14.0)
+}
+
+test "Nobody goes for whom his side does not see, and the old battles see it all" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for ground in [1.0f64,battleground(1.0)] {
+        for slot in mut w { slot = 0.0 }
+        w[0] = 32.0
+        w[8] = 1.0
+        w[20] = 1.0
+        w[28] = ground+1.0
+        w[30] = 1000.0
+        w[31] = -1.0
+        assert map_of(w) == 1.0
+        let i = spawn(mut w,2.0,0.0,0.0,0.0)
+        let rider = spawn(mut w,4.0,1.0,14.0,0.0)
+        let tower = spawn(mut w,8.0,1.0,0.0,-18.0)
+        let home = spawn(mut w,5.0,1.0,30.0,20.0)
+        unveil(mut w)
+        // The rider sees farther than the lancer.
+        assert spotted(w,rider) == (ground == 1.0)
+        assert spotted(w,i)
+        assert !dangerous(5.0) && located(w,home)
+        assert located(w,tower) == (ground == 1.0)
+        for j in [rider,tower,home] {
+            aux[IDS] = i.to_f64()
+            assert (issue(mut w,mut aux,0.0,2,1,j.to_u32(),0.0,0.0,0.0) == 1.0) == (ground == 1.0 || j == home)
+        }
+        assert (sighted(w,0.0) == 1.0) == (ground == 1.0)
+        assert sighted(w,1.0) == 1.0
+        // A building that was seen is remembered, and a soldier is not.
+        w[i+3] = -9.0
+        w[rider+3] = -9.0
+        w[rider+2] = 8.0
+        look(mut w)
+        assert spotted(w,tower) && spotted(w,rider)
+        w[rider+2] = 11.5
+        look(mut w)
+        assert spotted(w,rider)
+        w[rider+2] = 13.0
+        w[i+3] = 9.0
+        look(mut w)
+        assert spotted(w,tower) == (ground == 1.0) && located(w,tower)
+        assert located(w,rider) == (ground == 1.0)
+    }
+}
+test "Who loses sight of his prey goes to where he saw it last" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    for mood in 0..4u64 {
+        for slot in mut w { slot = 0.0 }
+        w[0] = 32.0
+        w[8] = 1.0
+        w[20] = 1.0
+        w[28] = battleground(1.0)+1.0
+        w[30] = 1000.0
+        w[31] = -1.0
+        let i = spawn(mut w,2.0,0.0,-20.0,0.0)
+        let rider = spawn(mut w,4.0,1.0,-10.0,0.0)
+        w[rider+12] = 3.0
+        w[i+12] = mood.to_f64()
+        unveil(mut w)
+        aux[IDS] = i.to_f64()
+        assert issue(mut w,mut aux,0.0,2,1,rider.to_u32(),0.0,0.0,0.0) == 1.0
+        send(mut w,rider,0,35.0,0.0,true)
+        for n in 0..60u64 { advance(mut w,mut aux,mut g,0.05) }
+        assert !located(w,rider) && w[i+7] == 0.0 && w[i+23] == 0.0 && w[i+22] == 2.0
+        for n in 0..400u64 { advance(mut w,mut aux,mut g,0.05) }
+        assert w[i+22] == 0.0 && w[i+2] > -10.0 && w[i+2] < 10.0
+    }
+}
+test "Two armies always meet, however well one hides" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    let corners = [(36.0f64,28.0f64),(-36.0f64,-28.0f64),(36.0f64,-28.0f64)]
+    for map in 0..4u64 { for (x,z) in corners {
+        for slot in mut aux { slot = 0.0 }
+        aux[IDS] = battleground(map.to_f64())
+        aux[IDS+4] = 14.0
+        aux[IDS+6] = 4.0
+        aux[IDS+10] = 3.0
+        deploy(mut w,aux)
+        // A person hides them in a corner and does nothing else.
+        issue(mut w,mut aux,1.0,8,0,0,0.0,0.0,0.0)
+        let i: u64 = 32
+        while i < w[0].to_u64() {
+            if w[i+1] == 1.0 { w[i+2] = x; w[i+3] = z+(i%72).to_f64()/48.0; post(mut w,i) }
+            i += 24
+        }
+        let step: u64 = 0
+        while step < 9700 && w[2] == 0.0 { advance(mut w,mut aux,mut g,0.05); step += 1 }
+        assert w[2] == 1.0 && w[1] < 240.0
+    } }
+}

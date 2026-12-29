@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
-import { Game, random } from "../../juego/src/game.js";
+import { Game, random, rulebook } from "../../juego/src/game.js";
 
 const ENGINE = "../../reglas/engine.wasm";
 // The room as it is written, without its network: the engine as Workers hand it
@@ -83,7 +83,7 @@ test("Un navegador sólo puede mandar las órdenes permitidas", () => {
     assert.equal(readOrder([12, [32], 0, formation]), null);
   }
 });
-test("El navegador y el servidor dan lo mismo con posturas, formaciones y avances", () => {
+const same = (setup) => {
   const field = new Field(setup);
   const game = Game.battle(engine, setup, 0);
   const rand = random(11);
@@ -117,6 +117,16 @@ test("El navegador y el servidor dan lo mismo con posturas, formaciones y avance
     }
   }
   assert.ok(checks > 3);
+  assert.ok(field.over);
+};
+test("El navegador y el servidor dan lo mismo con posturas, formaciones y avances", () => {
+  same(setup);
+});
+test("También con niebla, en los cuatro campos", () => {
+  const rule = rulebook(engine);
+  for (let map = 0; map < 4; map++) {
+    same([rule(220, map), ...setup.slice(1)]);
+  }
 });
 
 /** A room kept in a map, that a restart finds again. */

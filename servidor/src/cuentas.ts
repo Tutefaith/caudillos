@@ -218,7 +218,8 @@ function validSave(save: Snapshot | undefined): save is Snapshot {
       return false;
     }
   }
-  for (let i = 6000; i + 8 <= data.length; i += 8) {
+  // From 7936 on it is what each side sees.
+  for (let i = 6000; i < 7936; i += 8) {
     if (
       data[i] > 0 &&
       !(validTarget(data[i + 1]) && validTarget(data[i + 6]))
