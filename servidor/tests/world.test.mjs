@@ -195,9 +195,11 @@ test("The world of Caudillos on the compiled worker", async (t) => {
     { op: "entrenar", town: t1, what: 2, count: 1 },
     "cuartel en nivel 1"
   );
+  // Against what there was just before: here an hour goes by in no time.
+  const [{ res: had }] = (await ana.ask({ op: "estado" })).towns;
   state = await ana.ask({ op: "construir", town: t1, what: 0 });
   assert.equal(state.towns[0].jobs.length, 1);
-  assert.ok(state.towns[0].res[2] < 600);
+  assert.ok(state.towns[0].res[2] < had[2]);
   await raise(ana, t1, [2, 3, 7, 6, 1, 3, 4, 5, 1, 3, 1, 0, 9]);
   await when(ana, { op: "cambiar", town: t1, give: 1, take: 0, amount: 100 });
   await when(ana, { op: "entrenar", town: t1, what: 2, count: 2 });
