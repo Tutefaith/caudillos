@@ -13,6 +13,16 @@ import {
   workAt,
   ZONES,
 } from "../../reglas/lugares.js";
+import {
+  counters,
+  STORE as EMPORIUM,
+  STALLS,
+  stallAt,
+  street,
+  TRADES,
+  tradeAt,
+  working,
+} from "../../reglas/negocios.js";
 import { type Plea, SUPPORT, Support } from "./apoyo";
 import { type Notice, notify } from "./avisos";
 import type { Fight, Side } from "./batalla";
@@ -277,6 +287,8 @@ interface Town {
   rest: number;
   /** Chasquis who live in it, also those who are away. */
   riders: number;
+  /** The trade of each shop, under zero while it is closed. */
+  shops: number[];
   troops: Army;
   x: number;
   y: number;
@@ -426,6 +438,7 @@ interface Stall extends Happening {
   leader: Leader;
   levels: number[];
   name: string;
+  shops: number[];
   user: string;
 }
 /** Goods that leave for another town of the same person again and again. */
@@ -571,6 +584,7 @@ const roomOf = (town: Pick<Town, "land" | "levels">) =>
 const LAND = "land TEXT NOT NULL DEFAULT '[0,1,2,3,4,4]'";
 const RIDERS = "riders INTEGER NOT NULL DEFAULT 0";
 const PEOPLE = "people INTEGER NOT NULL DEFAULT 0";
+const SHOPS = "shops TEXT NOT NULL DEFAULT '[0,0,0,0]'";
 const HANDS = "hands TEXT NOT NULL DEFAULT '[0,0,0,0,0]'";
 const CALM = "calm INTEGER NOT NULL DEFAULT 0";
 const FOLK = "folk TEXT NOT NULL DEFAULT '[]'";
@@ -1066,6 +1080,7 @@ export class Mundo {
         "chest",
         "hands",
         "folk",
+        "shops",
       ]) {
         if (typeof row[field] === "string") {
           row[field] = JSON.parse(row[field]);
@@ -1101,7 +1116,7 @@ export class Mundo {
 
   private store(town: Town) {
     this.sql.exec(
-      "UPDATE town SET owner=?, name=?, levels=?, res=?, at=?, troops=?, rest=?, riders=?, people=?, hands=?, folk=?, barred=? WHERE id=?",
+      "UPDATE town SET owner=?, name=?, levels=?, res=?, at=?, troops=?, rest=?, riders=?, people=?, hands=?, folk=?, barred=?, shops=? WHERE id=?",
       town.owner,
       town.name,
       JSON.stringify(town.levels),
@@ -1114,6 +1129,7 @@ export class Mundo {
       JSON.stringify(town.hands),
       JSON.stringify(town.folk),
       town.barred,
+      JSON.stringify(town.shops),
       town.id
     );
   }
@@ -1148,6 +1164,9 @@ export class Mundo {
     );
     if (!this.hasColumn("town", "land")) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${LAND}`);
+    }
+    if (!this.hasColumn("town", "shops")) {
+      this.sql.exec(`ALTER TABLE town ADD COLUMN ${SHOPS}`);
     }
     if (!this.hasColumn("town", "riders")) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${RIDERS}`);
@@ -1635,6 +1654,7 @@ export class Mundo {
       people: town.people,
       room: roomOf(town),
       stock: town.res,
+      street: street(town, rule(305, town.x, town.y)),
     });
     town.res = now.stock;
     town.people = now.people;
@@ -1778,7 +1798,7 @@ export class Mundo {
         kind: "obra",
         owner: town.owner,
         tag: `obra-${town.id}`,
-        title: `${WORK_NAMES[workAt(job.what, town.land)]} de ${town.name}: obra terminada`,
+        title: `${TRADES[tradeAt(town.shops, job.what)] || WORK_NAMES[workAt(job.what, town.land)]} de ${town.name}: obra terminada`,
       });
     }
   }
@@ -1976,6 +1996,9 @@ export class Mundo {
         break;
       case "construir":
         this.build(mine(), order, now);
+        break;
+      case "negocio":
+        this.keepShop(mine(), order);
         break;
       case "entrenar":
         this.train(player, mine(), order, now);
@@ -2482,6 +2505,9 @@ export class Mundo {
     if (level > TOP) {
       refuse("Ya está en el nivel máximo.");
     }
+    if (stallAt(what) >= 0) {
+      return this.fitOut(town, what, level, order.trade, now);
+    }
     const work = workAt(what, town.land);
     if (town.levels[HOME] < rule(19, work)) {
       refuse(`Necesitás la comandancia en nivel ${rule(19, work)}.`);
@@ -2504,6 +2530,74 @@ export class Mundo {
         this.weather(WORKING, town.x, town.y, now),
       now
     );
+  }
+
+  /** Opens a shop, or makes it bigger. The trade is chosen the first time. */
+  private fitOut(
+    town: Town,
+    what: number,
+    level: number,
+    trade: unknown,
+    now: number
+  ) {
+    const stall = stallAt(what);
+    if (level === 1) {
+      if (!(natural(trade, TRADES.length - 1) && trade)) {
+        return refuse("Elegí qué negocio poner.");
+      }
+      const open = STALLS.filter(
+        (n) => town.levels[n] || this.fitting(town, n)
+      );
+      if (open.length >= rule(303, town.levels[SHOP])) {
+        refuse("Para otro negocio hay que subir el mercado.");
+      }
+      if (open.some((n) => tradeAt(town.shops, n) === trade)) {
+        refuse("Ese negocio ya está en el pueblo.");
+      }
+      if (town.levels[HOME] < rule(304, trade)) {
+        refuse(`Necesitás la comandancia en nivel ${rule(304, trade)}.`);
+      }
+      town.shops[stall] = trade;
+    }
+    this.pay(
+      town,
+      [0, 1, 2, 3, 4].map((r) => rule(301, 0, level, r))
+    );
+    this.queue(
+      town.id,
+      "obra",
+      what,
+      1,
+      rule(302, 0, level, town.levels[HOME]) *
+        this.weather(WORKING, town.x, town.y, now),
+      now
+    );
+  }
+  private fitting(town: Town, place: number) {
+    return this.jobs(town.id, "obra").some((j) => j.what === place);
+  }
+
+  /** Opens or closes a shop for a while, or leaves it for good. */
+  private keepShop(town: Town, order: Record<string, unknown>) {
+    const { que, what } = order;
+    const stall = natural(what, PLACES.length - 1) ? stallAt(what) : -1;
+    if (!(stall >= 0 && town.levels[STALLS[stall]])) {
+      return refuse("Ahí no hay ningún negocio.");
+    }
+    const place = STALLS[stall];
+    const trade = tradeAt(town.shops, place);
+    if (que === "abrir" || que === "cerrar") {
+      town.shops[stall] = que === "abrir" ? trade : -trade;
+    } else if (que === "dejar") {
+      if (this.fitting(town, place)) {
+        refuse("Hay una obra en ese negocio.");
+      }
+      town.shops[stall] = 0;
+      town.levels[place] = 0;
+    } else {
+      return refuse("Orden desconocida.");
+    }
+    this.store(town);
   }
 
   /** Settlements a caudillo may hold, cities aside. */
@@ -4859,10 +4953,11 @@ export class Mundo {
       this.dayAt(now),
       this.reign.customs(player, now)
     );
+    const better = rule(308, usual, working(town, EMPORIUM));
     const rate =
       this.fortunes.on(town.city)?.kind === FAIR
-        ? Math.max(usual, rule(167))
-        : usual;
+        ? Math.max(better, rule(167))
+        : better;
     this.pay(town, only(give, amount));
     town.res[take] = Math.max(
       town.res[take],
@@ -4900,12 +4995,13 @@ export class Mundo {
 
   /** Whether the carts of a market go as far as another town. */
   private near(
-    from: { faction: number; level: number; x: number; y: number },
+    from: Pick<Town, "levels" | "shops" | "x" | "y"> & { faction: number },
     town: Town,
     faction: number
   ) {
     const far = Math.hypot(from.x - town.x, from.y - town.y);
-    return far <= rule(49, from.level, Number(from.faction === faction));
+    const reach = rule(49, from.levels[SHOP], Number(from.faction === faction));
+    return far <= reach + working(from, EMPORIUM);
   }
 
   private dealer(town: Town) {
@@ -4983,8 +5079,7 @@ export class Mundo {
       return refuse("Elegí el pueblo de otro caudillo.");
     }
     const { faction } = player.leader;
-    const from = { faction, level: town.levels[SHOP], x: town.x, y: town.y };
-    if (!this.near(from, target, other.leader.faction)) {
+    if (!this.near({ ...town, faction }, target, other.leader.faction)) {
       refuse(`${target.name} queda demasiado lejos para tu mercado.`);
     }
     if (target.levels[SHOP] < DEALER) {
@@ -5017,8 +5112,7 @@ export class Mundo {
     if (offer.level === KIN && faction !== player.leader.faction) {
       refuse("Ese trato es solo para otra facción.");
     }
-    const stall = { faction, level: from.levels[SHOP], x: from.x, y: from.y };
-    if (!this.near(stall, town, player.leader.faction)) {
+    if (!this.near({ ...from, faction }, town, player.leader.faction)) {
       refuse(`${from.name} queda demasiado lejos.`);
     }
     const [give, given, ask, asked] = offer.terms;
@@ -5186,7 +5280,7 @@ export class Mundo {
   /** The open offers with whoever makes them. */
   private market() {
     this.stalls ??= this.rows<Stall>(
-      "SELECT happening.*, town.name, town.levels, player.user, player.leader FROM happening JOIN town ON town.id=happening.town JOIN player ON player.id=happening.owner WHERE happening.kind='oferta' ORDER BY happening.until"
+      "SELECT happening.*, town.name, town.levels, town.shops, player.user, player.leader FROM happening JOIN town ON town.id=happening.town JOIN player ON player.id=happening.owner WHERE happening.kind='oferta' ORDER BY happening.until"
     );
     return this.stalls;
   }
@@ -5203,11 +5297,11 @@ export class Mundo {
     }
     return this.market().flatMap((stall) => {
       const { id, leader, level: to, levels, name, town, until, user } = stall;
-      const { x, y } = stall;
+      const { shops, x, y } = stall;
       const { faction } = leader;
       const own = stall.owner === player.id;
       const kin = faction === player.leader.faction;
-      const from = { faction, level: levels[SHOP], x, y };
+      const from = { faction, levels, shops, x, y };
       const takers = markets
         .filter(
           (t) =>
@@ -6067,8 +6161,10 @@ export class Mundo {
     }
     const safe = town ? rule(5, town.levels[STORE]) : 0;
     const kept = post && add(only(0, post.food), post.chest);
-    const loose = (town?.res ?? kept ?? nothing()).map((v) =>
-      Math.max(0, Math.floor(v - safe))
+    // The gold of the shops is on every counter, for anybody to see.
+    const sight = town ? rule(306, counters(town.levels)) : 1;
+    const loose = (town?.res ?? kept ?? nothing()).map((v, r) =>
+      Math.max(0, Math.floor(v - safe * (r === GOLD ? sight : 1)))
     );
     const carry =
       sum(outcome.left.map((n, i) => n * rule(11, i + 2))) +
@@ -7682,6 +7778,7 @@ export class Mundo {
         dry: this.happening("sequia", "province", province(town.x, town.y))
           ?.until,
         room: roomOf(town),
+        traffic: rule(305, town.x, town.y),
         wells: this.happening("pozos", "town", town.id) !== undefined,
       };
     });

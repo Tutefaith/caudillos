@@ -7,10 +7,11 @@
 // towns that already exist get a zero for each new one. Where a place stands is
 // in juego/src/plano.js, and what the land of `lot` n is, in reglas/mundo.blood.
 
-/** @typedef {{ work: number } | { lot: number } | null} Place */
+/** @typedef {{ work: number } | { lot: number } | { shop: number } | null} Place */
 
 const work = (/** @type {number} */ n) => ({ work: n });
 const lot = (/** @type {number} */ n) => ({ lot: n });
+const shop = (/** @type {number} */ n) => ({ shop: n });
 
 /** @type {Place[]} */
 export const PLACES = [
@@ -24,6 +25,7 @@ export const PLACES = [
   null, // 19: artillery
   // 20 to 27: the outskirts, to the east. Three zones: a wood, a plain and a hill.
   ...[6, 7, 8, 9, 10, 11, 12, 13].map(lot),
+  ...[0, 1, 2, 3].map(shop), // 28 to 31: shops. See reglas/negocios.js.
 ];
 /** Places that a battle hears about. */
 export const FIXED = 10;
@@ -51,7 +53,8 @@ export function lotAt(place) {
 export function workAt(place, land) {
   const p = PLACES[place];
   if (!p) return -1;
-  return "work" in p ? p.work : (LANDS[land[p.lot]] ?? -1);
+  if ("work" in p) return p.work;
+  return "lot" in p ? (LANDS[land[p.lot]] ?? -1) : -1;
 }
 /** Places with a lot of the outskirts, which are opened little by little. */
 export const OUTER = PLACES.flatMap((_, n) =>

@@ -63,9 +63,9 @@ fn traffic(x: f64, y: f64) -> f64 {
 /// Gold that a storehouse can no longer hide, because it is on every counter:
 /// what is left of what it hid, for all the levels of the shops.
 fn on_sight(levels: f64) -> f64 { std.num.max(0.4,1.0-0.015*levels) }
-/// What the general store does for the mercado: a better change and more reach.
-fn assorted(level: f64) -> f64 { 0.01*level }
-fn known_far(level: f64) -> f64 { std.f64.floor(level) }
+/// What the general store does for the mercado: a better change, never beyond the
+/// best there is, and a cell more of reach for each level.
+fn assorted(change: f64, level: f64) -> f64 { std.num.max(change,std.num.min(FAIR,change+0.01*level)) }
 
 /// The shops as `live` reads them: all their levels, those of each trade in
 /// order, and for the inn how many go by.
@@ -117,8 +117,8 @@ fn shops(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 305 { return traffic(a,b) }
     if op == 306 { return on_sight(a) }
     if op == 307 { return CLERKS }
-    if op == 308 { return assorted(a) }
-    if op == 309 { return known_far(a) }
+    if op == 308 { return assorted(a,b) }
+    if op == 309 { return FEW }
     0.0
 }
 
@@ -177,6 +177,7 @@ test "Looking often changes nothing in a town with shops" {
     }
 }
 test "The places open with the mercado, and a rich street hides less" {
+    assert assorted(0.95,10.0) == FAIR && assorted(0.5,0.0) == 0.5
     assert stalls(0.0) == 0.0 && stalls(1.0) == 0.0 && stalls(2.0) == 1.0
     assert stalls(8.0) == STALLS && stalls(10.0) == STALLS && STALLS < TRADES
     assert on_sight(0.0) == 1.0 && on_sight(40.0) >= 0.4 && on_sight(20.0) < 0.75

@@ -53,6 +53,8 @@ export interface Household extends Dependents, Land {
   people: number;
   room: number;
   stock: Five;
+  /** The shops, as reglas/negocios.js tells them. */
+  street: number[];
 }
 
 const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
@@ -158,6 +160,8 @@ export function dwell(h: Household) {
     // Whoever is not known by age yet, or was counted by somebody who did not
     // know about ages, is given the usual one.
     ...h.folk,
+    ...new Array(128 - 64 - h.folk.length).fill(0),
+    ...h.street,
   ]);
   return {
     folk: a.slice(64, 64 + 2 * GROUPS),
