@@ -109,6 +109,7 @@ import {
   STABLE,
   stable,
 } from "./establo.js";
+import { reports } from "./partes.js";
 import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { ends, isOver, manned, mines, pending } from "./minas.js";
 import { CAMP, veins } from "./vetas.js";
@@ -143,7 +144,6 @@ import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
 import { ranks, spareRanks } from "./limite.js";
 import { homebound, isCart, recallable, stores } from "./reservas.js";
-import { isRaid, raid } from "./naciones.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
 import { support } from "./apoyo.js";
@@ -657,6 +657,7 @@ export function realm({
     const fresh = await accounts.world({
       ...order,
       pedidos,
+      minas: true,
       tropa: true,
       mapa: wantsMap || !countryAt,
       en: tab,
@@ -1209,6 +1210,24 @@ export function realm({
     town,
     travel: (...a) => travel(...a),
     wares,
+  });
+  const { facing, gang, headline, knows, the } = reports({
+    provinces,
+    safe,
+    // The first one that has a title for a report gives it.
+    tellers: [
+      lodes,
+      settling,
+      home,
+      pits,
+      allies,
+      mounted,
+      folk,
+      larder,
+      parish,
+      turmoil,
+      trades,
+    ],
   });
 
   // The settlement --------------------------------------------------------------
@@ -3694,103 +3713,12 @@ export function realm({
   };
 
   // News ------------------------------------------------------------------------
-  const outlaws = {
-    Bandoleros: "los bandoleros",
-    "Patrulla imperial": "la patrulla imperial",
-    Contrabandistas: "los contrabandistas",
-  };
-  // Those who come without a caudillo: a malón or a gang.
-  const gang = (name) => name === "Bandoleros";
-  const the = (name) =>
-    gang(name) ? "Los bandoleros" : safe(name).replace(/^M/, "El m");
-  const facing = (place) =>
-    isRaid(place)
-      ? raid(place).replace(/^el/, "al")
-      : "a " + (outlaws[place] ?? safe(place));
-  const versus = (place) =>
-    isRaid(place)
-      ? `contra ${raid(place)}`
-      : outlaws[place]
-        ? `contra ${outlaws[place]}`
-        : `en ${place}`;
-  /** Whether a report tells of animals and nothing else. */
-  const flock = ({ loot = [] }) =>
-    loot.length > HORSE && !sum(loot.slice(0, HORSE));
-  function headline(r) {
-    const place = safe(r.place ?? "");
-    const lode = lodes.headline(r);
-    if (lode) return lode;
-    if (r.kind === "batalla") {
-      if (r.side === 0)
-        return r.won
-          ? r.conquered
-            ? `${place} es tuya`
-            : r.post
-              ? `Quemaste ${place}`
-              : `Ganaste ${versus(place)}`
-          : `Perdiste ${versus(place)}`;
-      if (r.raid)
-        return r.won
-          ? `Rechazaste ${gang(r.name) ? "a los bandoleros" : safe(r.name).replace(/^M/, "al m")} en ${place}`
-          : `${the(r.name)} ${gang(r.name) ? "saquearon" : "saqueó"} ${place}`;
-      if (r.post && !r.won) return `${safe(r.name)} quemó ${place}`;
-      return r.won
-        ? `Rechazaste a ${safe(r.name)} en ${place}`
-        : r.conquered
-          ? `${safe(r.name)} te quitó ${place}`
-          : `${safe(r.name)} saqueó ${place}`;
-    }
-    const where = provinces[r.province];
-    const theirs =
-      settling.headline(r) ??
-      home.headline(r) ??
-      pits.headline(r) ??
-      allies.headline(r) ??
-      mounted.headline(r) ??
-      folk.headline(r) ??
-      larder.headline(r) ??
-      parish.headline(r) ??
-      turmoil.headline(r) ??
-      trades.headline(r);
-    if (theirs) return theirs;
-    return {
-      malon: `${the(r.name ?? "")} ${gang(r.name) ? "van" : "va"} hacia ${place}`,
-      pacto: `${the(r.name ?? "")} ${gang(r.name) ? "cobraron y se fueron" : "aceptó tus raciones y se volvió"}`,
-      trato: `Hay contrabandistas cerca de ${place}`,
-      sequia: `Sequía en ${where}: las chacras rinden la mitad`,
-      lluvia: `Volvió a llover en ${where}`,
-      llegada: `Fundaste ${place}`,
-      fundar: `Fundaste ${place}`,
-      ocupado: `El lugar para ${place} ya estaba ocupado. Los colonos vuelven.`,
-      comercio: `${flock(r) ? "Llegaron animales" : "Llegaron recursos"} a ${place}`,
-      venta: `Llegó a ${place} ${flock(r) ? "el arreo" : `la ${r.ayuda ? "ayuda" : "mercadería"}`} de ${safe(r.user ?? "")}`,
-      oferta: `${safe(r.user ?? "")} le propone un trato a ${place}`,
-      vencida: `Nadie tomó tu trato. Lo que ofrecías volvió a ${place}.`,
-      refuerzo: `Llegaron refuerzos a ${place}`,
-      vacio: "Tu ejército no encontró a nadie y vuelve",
-      levantado: `${place} ya está en pie`,
-      partida: r.back
-        ? `Volvió gente de ${place}`
-        : r.dead
-          ? `Hambre en ${place}`
-          : sum(r.gone ?? [])
-            ? `Se fue gente de ${place}`
-            : `Se perdieron animales en ${place}`,
-      escasez: `En ${place} se están quedando sin comida`,
-      abandono: `Sin víveres, la guardia dejó ${place}`,
-      quemado: `Quemaste ${place}, que estaba vacío`,
-      peaje: `Pagaste peaje en ${r.tolls?.length === 1 ? safe(r.tolls[0].place) : "dos puestos"}`,
-      cerrado: `No te dejaron pasar por ${place}. Se vuelven.`,
-      protegido: `${place} no se puede atacar. Tu ejército vuelve.`,
-      sincanones: `${place} recién empieza y no se le tiran cañonazos. Tu ejército vuelve.`,
-      paz: "La guerra terminó en Caseros. Tu ejército vuelve.",
-    }[r.kind];
-  }
   const loot = (goods) =>
     goods && sum(goods)
       ? `<div class="party">${goods.map((v, r) => (v ? `<span>${tile(DEALT[r])}${fmt(v)}</span>` : "")).join("")}</div>`
       : "";
   function detail(r) {
+    if (!knows(r)) return "";
     if (r.kind === "oferta") {
       const [give, given, ask, asked] = r.terms;
       return `<p>Desde ${safe(r.from ?? "")} te dan ${amountOf(give, given)} y piden ${amountOf(ask, asked)}. Se acepta en el mercado.</p>`;

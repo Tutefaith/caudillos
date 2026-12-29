@@ -1,0 +1,106 @@
+// The titles of the reports. Every kind the server sends is in
+// reglas/partes.js, and each one has its title here or in the module it is about.
+import { isRaid, raid } from "./naciones.js";
+
+/** A page left open while the game changes may be sent a kind it does not know. */
+export const UNKNOWN =
+  "Hay una novedad en el juego. Recargá la página para verla.";
+const GOODS = 5;
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+
+export function reports({ provinces, safe, tellers }) {
+  const first = (r) => {
+    for (const { headline } of tellers) {
+      const said = headline(r);
+      if (said) return said;
+    }
+  };
+  const outlaws = {
+    Bandoleros: "los bandoleros",
+    "Patrulla imperial": "la patrulla imperial",
+    Contrabandistas: "los contrabandistas",
+  };
+  // Those who come without a caudillo: a malón or a gang.
+  const gang = (name) => name === "Bandoleros";
+  const the = (name) =>
+    gang(name) ? "Los bandoleros" : safe(name).replace(/^M/, "El m");
+  const facing = (place) =>
+    isRaid(place)
+      ? raid(place).replace(/^el/, "al")
+      : "a " + (outlaws[place] ?? safe(place));
+  const versus = (place) =>
+    isRaid(place)
+      ? `contra ${raid(place)}`
+      : outlaws[place]
+        ? `contra ${outlaws[place]}`
+        : `en ${place}`;
+  /** Whether a report tells of animals and nothing else. */
+  const flock = ({ loot = [] }) =>
+    loot.length > GOODS && !sum(loot.slice(0, GOODS));
+  function title(r) {
+    const place = safe(r.place ?? "");
+    const theirs = first(r);
+    if (theirs) return theirs;
+    if (r.kind === "batalla") {
+      if (r.side === 0)
+        return r.won
+          ? r.conquered
+            ? `${place} es tuya`
+            : r.post
+              ? `Quemaste ${place}`
+              : `Ganaste ${versus(place)}`
+          : `Perdiste ${versus(place)}`;
+      if (r.raid)
+        return r.won
+          ? `Rechazaste ${gang(r.name) ? "a los bandoleros" : safe(r.name).replace(/^M/, "al m")} en ${place}`
+          : `${the(r.name)} ${gang(r.name) ? "saquearon" : "saqueó"} ${place}`;
+      if (r.post && !r.won) return `${safe(r.name)} quemó ${place}`;
+      return r.won
+        ? `Rechazaste a ${safe(r.name)} en ${place}`
+        : r.conquered
+          ? `${safe(r.name)} te quitó ${place}`
+          : `${safe(r.name)} saqueó ${place}`;
+    }
+    const where = provinces[r.province];
+    return {
+      malon: `${the(r.name ?? "")} ${gang(r.name) ? "van" : "va"} hacia ${place}`,
+      pacto: `${the(r.name ?? "")} ${gang(r.name) ? "cobraron y se fueron" : "aceptó tus raciones y se volvió"}`,
+      trato: `Hay contrabandistas cerca de ${place}`,
+      sequia: `Sequía en ${where}: las chacras rinden la mitad`,
+      lluvia: `Volvió a llover en ${where}`,
+      llegada: `Fundaste ${place}`,
+      fundar: `Fundaste ${place}`,
+      ocupado: `El lugar para ${place} ya estaba ocupado. Los colonos vuelven.`,
+      comercio: `${flock(r) ? "Llegaron animales" : "Llegaron recursos"} a ${place}`,
+      venta: `Llegó a ${place} ${flock(r) ? "el arreo" : `la ${r.ayuda ? "ayuda" : "mercadería"}`} de ${safe(r.user ?? "")}`,
+      oferta: `${safe(r.user ?? "")} le propone un trato a ${place}`,
+      vencida: `Nadie tomó tu trato. Lo que ofrecías volvió a ${place}.`,
+      refuerzo: `Llegaron refuerzos a ${place}`,
+      vacio: "Tu ejército no encontró a nadie y vuelve",
+      levantado: `${place} ya está en pie`,
+      partida: r.back
+        ? `Volvió gente de ${place}`
+        : r.dead
+          ? `Hambre en ${place}`
+          : sum(r.gone ?? [])
+            ? `Se fue gente de ${place}`
+            : `Se perdieron animales en ${place}`,
+      escasez: `En ${place} se están quedando sin comida`,
+      abandono: `Sin víveres, la guardia dejó ${place}`,
+      quemado: `Quemaste ${place}, que estaba vacío`,
+      peaje: `Pagaste peaje en ${r.tolls?.length === 1 ? safe(r.tolls[0].place) : "dos puestos"}`,
+      cerrado: `No te dejaron pasar por ${place}. Se vuelven.`,
+      protegido: `${place} no se puede atacar. Tu ejército vuelve.`,
+      sincanones: `${place} recién empieza y no se le tiran cañonazos. Tu ejército vuelve.`,
+      paz: "La guerra terminó en Caseros. Tu ejército vuelve.",
+    }[r.kind];
+  }
+  return {
+    facing,
+    gang,
+    headline: (r) => title(r) ?? UNKNOWN,
+    /** Whether this page has words for it. */
+    knows: (r) => title(r) !== undefined,
+    the,
+  };
+}

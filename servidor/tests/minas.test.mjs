@@ -54,7 +54,8 @@ async function open(t, rows) {
   });
   let world = await alive({});
   const ask = async (order = { op: "estado" }, refused = undefined, n = 0) => {
-    const { data, status } = await world.play(n, order);
+    // As a page that knows that mines end.
+    const { data, status } = await world.play(n, { minas: true, ...order });
     assert.equal(status, refused ? 409 : 200, JSON.stringify([order, data]));
     if (refused) {
       assert.ok(data.error.includes(refused), data.error);
@@ -105,6 +106,12 @@ test("In a world from before every mine is whole, and its owner is told", async 
     other.towns[0].minas[MINE] - Date.now() > 1.6 * (minas[MINE] - Date.now())
   );
   assert.equal(told(await ask(), 0).length, 1);
+  // A page from before has no words for it: it waits until they load again,
+  // and reading the rest does not count as having read this one.
+  const old = await ask({ minas: undefined, op: "leer" });
+  assert.equal(told(old, 0).length, 0);
+  assert.equal(told(await ask(), 0)[0].seen, 0);
+  assert.equal(told(await ask({ op: "leer" }), 0)[0].seen, 1);
 });
 
 test("A mine ends at its hour, however long nobody looks", async (t) => {

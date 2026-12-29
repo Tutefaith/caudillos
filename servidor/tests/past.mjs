@@ -145,12 +145,10 @@ export async function past(t, { factions = [], rows, warned = false, world }) {
         { order, seat: seats[n] },
         name
       );
-      // Everybody who comes from an old world is told about the firewood and
-      // that mines end. Only lena.test.mjs and minas.test.mjs are about that.
+      // Everybody who comes from an old world is told about the firewood. Only
+      // lena.test.mjs is about that.
       if (!warned && data?.reports) {
-        data.reports = data.reports.filter(
-          (r) => r.kind !== "lena" && !(r.kind === "mina" && !r.stage)
-        );
+        data.reports = data.reports.filter((r) => r.kind !== "lena");
       }
       return { data, status };
     };

@@ -90,15 +90,61 @@ La cuenta no mira ataques, tratos ni cambios en el mercado, y supone que nadie m
 
 ## Las minas de adentro del pueblo
 
-Hoy no se agotan. Se midió qué pasaría si cada mina y cada cantera tuviera 300.000 adentro y, al terminarse, siguiera rindiendo la mitad. Es el mismo pueblo parejo, que entra cuatro veces por día, con tierra de pampa y con tierra de sierra:
+También se agotan, y del todo. Lo decidió Ata: «cuando se agota el oro y la piedra, solo queda recurrir al comercio, no queda de otra». La primera recomendación había sido no hacerlo, y después dejar que rindieran la mitad. No va ninguna de las dos.
 
-| Tierra | Día | Minas y canteras agotadas | Oro y piedra juntados | Producción total |
-| ------ | --- | ------------------------- | --------------------- | ---------------- |
-| Pampa  | 30  | 0                         | igual                 | igual            |
-| Pampa  | 90  | 4                         | −43 %                 | −11 %            |
-| Sierra | 30  | 0                         | igual                 | igual            |
-| Sierra | 90  | 10                        | −43 %                 | −28 %            |
+### Cómo se juega
 
-Con 600.000 por mina, al día 90 baja a −36 % de oro y piedra en las dos. La producción total cae 9 % en la pampa y 24 % en la sierra.
+- Cada mina y cada cantera tiene su propia veta, también las de las afueras. Mientras hay gente trabajando se gasta, aunque el galpón esté lleno.
+- Al terminarse no da más nada. La obra dice «Agotada», sus peones quedan libres, y un botón lleva al mercado. El lugar para vivir que daba no cambia.
+- El panel dice cuánto queda y cuándo se agota. Antes de ampliar dice cuánto duraría y cuánto más sale en total, y avisa si es menos de lo que cuesta la obra. Si se agota antes de terminar, no se puede empezar.
+- Un parte avisa cuando queda un cuarto, otro cuando faltan tres días y otro al final. No se mandan avisos al teléfono.
+- La madera, los campos y el ganado del pueblo no se agotan.
+- **Los pueblos que ya estaban** empezaron con todo entero el día de la publicación, y un parte se los contó.
 
-Con esas cuentas habíamos recomendado no hacerlo. Ata decidió que se agoten, y sale en la entrega siguiente con otras cuentas.
+### Los números
+
+Son decisiones nuestras.
+
+| Tierra | Nivel 1  | Nivel 5 | Nivel 10 |
+| ------ | -------- | ------- | -------- |
+| Pampa  | 70 días  | 48 días | 30 días  |
+| Sierra | 140 días | 96 días | 59 días  |
+
+- Al pie de la sierra dura algo intermedio. Cada veta tiene además algo de suerte, hasta un 12 % para arriba o para abajo. En el mundo rápido, la mitad de tiempo.
+- Cada nivel la gasta un 10 % más rápido y saca un 40 % más, así que ampliar rinde siempre que quede veta para pagarlo.
+- Los picos de la herrería y los conchabados sacan más de la misma veta sin gastarla antes.
+- Un pueblo de la pampa que arranca con la temporada se queda sin minas entre el día 32 y el 71, según cuánto entre su caudillo. Uno de la sierra, desde el 61, o nunca.
+
+### ¿Se puede vivir del comercio?
+
+Se simularon los 90 días con las reglas del juego: un pueblo parejo con tierra de primer pueblo, sin otros jugadores cerca, que cambia en su propio mercado. Producción total y niveles comparados con minas que no se terminan.
+
+| Entra cada | Tierra | Se agotan el día | Oro y piedra sacados | Producción total | Niveles al día 90 |
+| ---------- | ------ | ---------------- | -------------------- | ---------------- | ----------------- |
+| 1 hora     | Pampa  | 32               | −68 %                | −6 %             | 310 de 310        |
+|            | Sierra | 61 a 62          | −33 %                | −3 %             | 310 de 310        |
+| 6 horas    | Pampa  | 40 a 41          | −71 %                | −6 %             | 310 de 310        |
+|            | Sierra | 70 a 71          | −28 %                | −3 %             | 310 de 310        |
+| 12 horas   | Pampa  | 49 a 51          | −76 %                | −10 %            | 298 de 310        |
+|            | Sierra | 81 a 82          | −17 %                | −2 %             | 310 de 310        |
+| 1 día      | Pampa  | 57 a 60          | −59 %                | −14 %            | 180 de 180        |
+|            | Sierra | No llegan        | igual                | igual            | 180 de 180        |
+| 2 días     | Pampa  | 64 a 71          | −40 %                | −12 %            | 92 de 92          |
+|            | Sierra | No llegan        | igual                | igual            | 92 de 92          |
+
+Y el caso más duro, un pueblo que **nunca** tuvo mina ni cantera:
+
+| Entra cada | Con negocios: niveles | Producción | Horas sin oro | Sin negocios: niveles | Horas sin oro |
+| ---------- | --------------------- | ---------- | ------------- | --------------------- | ------------- |
+| 1 hora     | 270 de 310            | −15 %      | 0             | 230 de 310            | 1.718         |
+| 6 horas    | 270 de 310            | −10 %      | 0             | 230 de 310            | 1.543         |
+| 12 horas   | 270 de 310            | −3 %       | 0             | 230 de 310            | 1.152         |
+| 1 día      | 180 de 180            | −1 %       | 0             | 180 de 180            | 337           |
+| 2 días     | 92 de 92              | −13 %      | 0             | 92 de 92              | 0             |
+
+- **Nadie se queda sin salida.** Con negocios, el oro alcanza para los sueldos toda la temporada, y no se va nadie. Sin ninguno hay horas sin oro: los peones trabajan a media máquina, pero tampoco se va nadie.
+- **Hay que comerciar.** Quien se queda sin minas y no cambia nada produce de 23 a 40 % menos si entra una o dos veces por día.
+- **La piedra no traba a nadie.** El mercado propio cambia cualquier recurso por piedra, sin tope por día. También se puede ir a una veta de piedra del mapa, que pide 50 de madera, 4 personas y 2 soldados.
+- No hizo falta tocar precios ni cupos. La regla de que nadie saca oro de lo que llega de afuera sigue igual.
+
+La cuenta supone a alguien que decide bien cada vez que entra. No mira ataques, sequías, bloqueos ni lo que se trae de las vetas del mapa.

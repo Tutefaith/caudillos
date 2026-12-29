@@ -23,6 +23,7 @@ import {
   tradeAt,
   working,
 } from "../../reglas/negocios.js";
+import type { Report } from "../../reglas/partes.js";
 import { type Plea, SOLDIERS, SUPPORT, Support } from "./apoyo";
 import {
   type Army,
@@ -976,10 +977,10 @@ interface Due {
   t: number;
 }
 
-interface Told {
+type Told = Report & {
   at: number;
   id: number;
-}
+};
 
 /** What is known of a post and since when, 0 if it is in sight. */
 const dated = (
@@ -2251,8 +2252,7 @@ export class Mundo {
     const gone = [...left.slice(0, 3), 0];
     const [dead, back] = home === undefined ? [left[3], 0] : [0, left[3]];
     const [last] = this.told(owner).filter((r) => {
-      const { kind, town: of } = r as Told & { kind: string; town: number };
-      return kind === "partida" && of === town.id;
+      return r.kind === "partida" && r.town === town.id;
     }) as (Told & {
       animals?: number[];
       back?: number;
@@ -2672,7 +2672,12 @@ export class Mundo {
       }
       case "leer":
         this.news.delete(id);
-        this.sql.exec("UPDATE report SET seen=1 WHERE owner=? AND seen=0", id);
+        this.sql.exec(
+          `UPDATE report SET seen=1 WHERE owner=? AND seen=0${
+            order.minas === true ? "" : " AND data->>'kind'<>'mina'"
+          }`,
+          id
+        );
         break;
       case "postura":
         this.stance(id, order, now);
@@ -2761,6 +2766,11 @@ export class Mundo {
     this.notice(id, now);
     const state = {
       ...this.view(id, now, order.mapa === true),
+      // Pages opened before the mines ended have no words for it. They are told
+      // once they load again.
+      ...(order.minas !== true && {
+        reports: this.told(id).filter((r) => r.kind !== "mina"),
+      }),
       // Only for whoever has a card in front.
       ...(Array.isArray(order.pedidos) && {
         tarjetas: this.support
@@ -4589,7 +4599,7 @@ export class Mundo {
       troops,
     });
     const news = {
-      kind: "auxilio",
+      kind: "auxilio" as const,
       place: target.name,
       que: "llegada",
       troops,
@@ -4707,7 +4717,13 @@ export class Mundo {
       now
     );
     const host = this.player(town.owner);
-    const news = { kind: "auxilio", place, que: "vuelta", troops, why };
+    const news = {
+      kind: "auxilio" as const,
+      place,
+      que: "vuelta",
+      troops,
+      why,
+    };
     this.report(lender.id, now, { ...news, side: 0, user: host?.user });
     if (host && why !== "pueblo") {
       this.report(host.id, now, { ...news, side: 1, user: lender.user });
@@ -6049,7 +6065,7 @@ export class Mundo {
   private pitch(player: Player, march: March, now: number) {
     const { name, trip, x, y } = march;
     const vein = this.veins.at(x, y);
-    const told = { kind: "sinlugar", place: name, x, y };
+    const told = { kind: "sinlugar" as const, place: name, x, y };
     let why = "";
     if (!vein) {
       why = "agotada";
@@ -6167,7 +6183,7 @@ export class Mundo {
   }
 
   /** Everybody goes home, with what they had ready. */
-  private breakCamp(post: Post, now: number, why = "") {
+  private breakCamp(post: Post, now: number, why?: "agotada" | "dejada") {
     const player = this.player(post.owner);
     const { folk, vein } = this.veins.of(post.id) ?? {};
     const origin = this.base(post)?.id ?? 0;
@@ -8879,7 +8895,7 @@ export class Mundo {
       foeLeft: outcome.foe,
       hero: battle.hero > 0,
       heroFell: battle.hero > 0 && !outcome.hero,
-      kind: "batalla",
+      kind: "batalla" as const,
       // The attackers first, like everything else here.
       kits:
         battle.trip.kit || battle.trip.foekit
@@ -10069,7 +10085,7 @@ export class Mundo {
   }
 
   /** Brings a whole province up to date and tells its caudillos why. */
-  private settleLand(land: number, now: number, news: object) {
+  private settleLand(land: number, now: number, news: Report) {
     const told = new Set<string>();
     for (const town of this.rows<Town>(
       "SELECT * FROM town WHERE owner IS NOT NULL"
@@ -10145,7 +10161,7 @@ export class Mundo {
     const news = {
       city,
       cut: need > 0 && got >= need,
-      kind: "ciudad",
+      kind: "ciudad" as const,
       place: CITY_NAMES[city - 1],
       since,
       stage: ["anuncio", "empieza", "termina"][stage],
@@ -10327,7 +10343,11 @@ export class Mundo {
       left = this.thank(player, fortune, march.loot, now);
     } else {
       const city = rule(14, march.x, march.y);
-      const news = { city, kind: "ciudad", place: CITY_NAMES[city - 1] };
+      const news = {
+        city,
+        kind: "ciudad" as const,
+        place: CITY_NAMES[city - 1],
+      };
       const isOpen = fair && fortune?.stage === ON;
       if (isOpen) {
         const value = Math.floor(sum(march.loot) * rule(167));
@@ -10443,7 +10463,7 @@ export class Mundo {
     });
   }
 
-  private report(owner: string, at: number, data: unknown) {
+  private report(owner: string, at: number, data: Report) {
     this.news.delete(owner);
     this.sql.exec(
       "INSERT INTO report (owner,at,data,seen) VALUES (?,?,?,0)",
