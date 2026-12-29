@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-4",
+    title: "La charla se lee mejor",
+    items: [
+      {
+        title: "Mensajes separados y una marca en los nuevos",
+        text: "Una línea fina separa los mensajes, y si alguien manda varios seguidos, su nombre va una sola vez. Cuando volvés a una charla, un papel con sello de lacre te marca dónde dejaste de leer. Se queda ahí mientras leés y se va cuando contestás o salís. La idea fue de un jugador, en Discord.",
+        video: AT + "2026-12-29-4-charla.mp4",
+        poster: AT + "2026-12-29-4-charla.jpg",
+        alt: "Al volver a la charla, una tira de papel viejo con un sello de lacre dice Mensajes nuevos, y debajo están los cuatro que faltaba leer. Al contestar, la marca se va.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-3",
     title: "Escondé el panel y mirá más pueblo",
     items: [

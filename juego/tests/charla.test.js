@@ -323,3 +323,75 @@ test("Los grupos van después de la facción y cuentan lo suyo", (t) => {
   assert.equal(talk.yours, 0);
   assert.equal(talk.rooms.get("faccion").messages.length, 1);
 });
+
+test("La marca queda donde se dejó de leer aunque ya cuente como leído", (t) => {
+  const { talk, lines } = start(t);
+  const [line] = lines;
+  const messages = [
+    message(1, "faccion"),
+    message(2, "faccion", { user: "Ana", mine: true }),
+    message(3, "faccion"),
+    message(4, "faccion"),
+  ];
+  line.hear(
+    full([
+      { room: "mundo", messages: [message(9, "mundo")], seen: 0 },
+      { room: "faccion", messages, seen: 1 },
+    ]),
+  );
+  assert.equal(talk.pin("mundo"), false, "nunca la leyó: nada es novedad");
+  assert.equal(talk.firstNew("mundo"), undefined);
+  assert.equal(talk.pin("faccion"), true);
+  assert.equal(talk.firstNew("faccion"), 3, "lo propio no es nuevo");
+  talk.read("faccion");
+  assert.equal(talk.unread("faccion"), 0);
+  line.hear({ t: "mensaje", message: message(10, "faccion") });
+  assert.equal(talk.firstNew("faccion"), 3, "lo que llega no la mueve");
+  assert.equal(talk.firstNew("mundo"), undefined, "es de una sola sala");
+  // Coming back with nothing new leaves it, and a new line does not lose it.
+  talk.read("faccion");
+  assert.equal(talk.pin("faccion"), false);
+  line.hear(full([{ room: "faccion", messages, seen: 10 }]));
+  assert.equal(talk.firstNew("faccion"), 3);
+  // Without the message below it goes to the next one, never to later ones.
+  line.hear({ t: "borrado", id: 3 });
+  assert.equal(talk.firstNew("faccion"), 4);
+  line.hear({ t: "borrado", id: 4 });
+  line.hear({ t: "mensaje", message: message(11, "faccion") });
+  assert.equal(talk.firstNew("faccion"), undefined);
+});
+
+test("La marca se va al contestar en esa sala y no en otra", (t) => {
+  const { talk, lines } = start(t);
+  const [line] = lines;
+  const own = (id, room) => message(id, room, { user: "Ana", mine: true });
+  line.hear(
+    full([
+      { room: "mundo", messages: [], seen: 1 },
+      { room: "faccion", messages: [message(3, "faccion")], seen: 1 },
+    ]),
+  );
+  talk.pin("faccion");
+  line.hear({ t: "mensaje", message: own(4, "mundo") });
+  assert.equal(talk.firstNew("faccion"), 3);
+  line.hear({ t: "mensaje", message: own(5, "faccion") });
+  assert.equal(talk.firstNew("faccion"), undefined);
+});
+
+test("Si lo último leído ya no está cargado, todo lo que se ve es nuevo", (t) => {
+  const { talk, lines } = start(t);
+  const [line] = lines;
+  const other = { user: "Benicio", name: "Benicio Paz", faction: 1 },
+    messages = Array.from({ length: 60 }, (_, n) => message(100 + n, "mundo"));
+  line.hear(
+    full([
+      { room: "mundo", messages, seen: 7 },
+      { room: "@Benicio", other, messages: [message(5, "@Benicio")], seen: 0 },
+    ]),
+  );
+  assert.ok(talk.pin("mundo"));
+  assert.equal(talk.firstNew("mundo"), 100);
+  assert.ok(talk.pin("@Benicio"), "la primera carta es nueva entera");
+  assert.equal(talk.firstNew("@Benicio"), 5);
+  assert.equal(talk.firstNew("mundo"), undefined, "hay una sola marca");
+});

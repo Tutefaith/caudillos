@@ -3598,6 +3598,10 @@ button.line b {
   padding: 14px 24px;
   touch-action: pan-y;
 }
+#talk .lines {
+  /* The page itself keeps in place what is being read. */
+  overflow-anchor: none;
+}
 #talk .lines > :first-child {
   margin-top: auto;
 }
@@ -3611,14 +3615,49 @@ button.line b {
   gap: 0 16px;
   width: 100%;
   max-width: 760px;
-  padding: 5px 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--linea);
+  /* Whole pixels: the place being read is not lost bit by bit. */
+  line-height: 20px;
   position: relative;
+}
+#talk .line:first-child,
+#talk :is(.unread, .rule) + .line {
+  border-top: 0;
+}
+/* The same person goes on: a shorter line, and the name is not repeated. The
+   keyboard still finds it there. */
+#talk .line.same {
+  padding-top: 6px;
+  border-top: 0;
+}
+#talk .line.same::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  width: 44px;
+  height: 1px;
+  background: var(--linea);
+}
+#talk .line:has(+ .same) {
+  padding-bottom: 6px;
+}
+#talk .line.same :is(.flag, .laurel, p > b),
+#talk .line.same .who:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 #talk .line.can {
   cursor: pointer;
 }
 /* Your name was called here. */
 #talk .line.named {
+  margin: 0;
   padding-left: 10px;
   border-left: 3px solid var(--divisa);
 }
@@ -3674,7 +3713,7 @@ button.line b {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 5px 0 2px;
+  padding: 6px 0 2px 16px;
 }
 #talk .chips button {
   min-width: 44px;
@@ -3700,7 +3739,7 @@ button.line b {
   justify-self: start;
   max-width: 100%;
   min-height: 30px;
-  margin-top: 3px;
+  margin: 5px 0 0 16px;
   padding-left: 10px;
   border-left: 2px solid var(--linea);
   font-size: 13px;
@@ -3739,12 +3778,65 @@ button.line b {
   height: 1px;
   background: var(--linea);
 }
+/* Where reading stopped: a slip of old paper, its wax seal and its thread. */
+#talk .unread {
+  display: flex;
+  align-items: center;
+  flex: none;
+  max-width: 760px;
+  padding: 7px 0;
+}
+#talk .unread::after {
+  content: "";
+  flex: 1;
+  height: 4px;
+  border-block: 1px solid #a8503f;
+}
+#talk .unread svg {
+  z-index: 1;
+  margin-right: -13px;
+}
+#talk .unread .wax {
+  fill: #8f2a1f;
+  stroke: #5f1710;
+}
+#talk .unread .rim {
+  fill: #7c2118;
+  stroke: #b9503f;
+}
+#talk .unread .sun {
+  fill: #b9503f;
+}
+#talk .unread span {
+  padding: 3px 18px 3px 21px;
+  background:
+    radial-gradient(circle at 82% 15%, #9c743a4d, transparent 30%),
+    radial-gradient(circle at 34% 110%, #9c743a40, transparent 26%),
+    linear-gradient(#ddcca6, #d6c49c);
+  /* Cut by hand. */
+  clip-path: polygon(
+    0 4%,
+    31% 0,
+    66% 5%,
+    99% 0,
+    97% 22%,
+    100% 41%,
+    97.5% 63%,
+    99.5% 100%,
+    70% 95%,
+    38% 100%,
+    0 96%
+  );
+  color: #33230f;
+  font: 700 16px/1.25 var(--titulo);
+}
 #talk .line p {
   min-width: 0;
+  padding-left: 16px;
   overflow-wrap: anywhere;
 }
 #talk .line .flag {
-  margin-right: 7px;
+  margin: 0 7px 0 -16px;
 }
 #talk .line :is(b, .who) {
   margin-right: 4px;
@@ -3755,7 +3847,9 @@ button.line b {
   text-underline-offset: 3px;
 }
 #talk .line p span {
+  display: block;
   color: #d3c9b5;
+  font-size: 14px;
   user-select: text;
   -webkit-user-select: text;
 }
@@ -3768,6 +3862,9 @@ button.line b {
   font-size: 12px;
   color: var(--apagado);
   white-space: nowrap;
+}
+#talk .line time {
+  padding-right: 0;
 }
 #talk .kinds {
   display: grid;
@@ -4422,6 +4519,21 @@ button.line b {
   }
   #talk .lines {
     padding-block: 6px;
+  }
+  /* The arrow of the board hangs over this edge. */
+  #realm:not(.folded) #talk .lines {
+    padding-right: 34px;
+  }
+  /* Few lines fit: the name goes in the first one. */
+  #talk .line,
+  #talk .line:has(+ .same) {
+    padding-block: 5px;
+  }
+  #talk .line p span {
+    display: inline;
+  }
+  #talk .unread {
+    padding-block: 2px;
   }
   #talk form {
     padding-block: 6px 10px;
