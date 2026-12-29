@@ -158,7 +158,8 @@ import { peoples } from "./pueblos.js";
 import { encounters } from "./encuentro.js";
 import { support } from "./apoyo.js";
 import { alone, auxiliaries, camped } from "./auxiliares.js";
-import { crowd, guests } from "./auxilio.js";
+import { crowd, guests, sendBack } from "./auxilio.js";
+import { envelope } from "./recado.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
 import { ambience, say, setMood } from "./sonido.js";
@@ -676,14 +677,9 @@ export function realm({
     const from = accounts.place,
       pedidos =
         tab === "charla" && help.wanted.length ? [...help.wanted] : undefined;
-    const fresh = await accounts.world({
-      ...order,
-      pedidos,
-      minas: true,
-      tropa: true,
-      mapa: wantsMap || !countryAt,
-      en: tab,
-    });
+    const fresh = await accounts.world(
+      envelope(order, { pedidos, mapa: wantsMap || !countryAt, en: tab }),
+    );
     // They went to another world meanwhile: this is no longer what they see.
     if (from !== accounts.place) return state;
     const first = !state;
@@ -4065,9 +4061,7 @@ export function realm({
       draft.lent = Number(d.lent);
       show();
     } else if (d.dismiss)
-      send({ op: "devolver", tropa: Number(d.dismiss) }, () =>
-        notice("Se van para su pueblo."),
-      );
+      send(sendBack(d.dismiss), () => notice("Se van para su pueblo."));
     else if (d.halt || "keep" in d) {
       draft.recall = Number(d.halt);
       show();

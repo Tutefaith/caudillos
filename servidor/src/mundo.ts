@@ -4868,7 +4868,11 @@ export class Mundo {
     order: Record<string, unknown>,
     now: number
   ) {
-    const guest = this.lent.find(order.tropa);
+    // Pages from before lost which ones on the way here. They load again.
+    if (order.prestada === undefined) {
+      outdated();
+    }
+    const guest = this.lent.find(order.prestada);
     const town = guest && this.town(guest.town);
     if (
       !(guest && town) ||

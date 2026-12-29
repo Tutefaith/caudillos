@@ -32,6 +32,8 @@ export function crowd(troops, fmt = String) {
     .filter(Boolean)
     .join(" y ");
 }
+/** The order to send some of them back, from either side. */
+export const sendBack = (id) => ({ op: "devolver", prestada: Number(id) });
 /** Why they went home, for whoever lent them and for whoever had them. */
 const WHY = {
   bando: ["Ya no son de la misma facción.", "Ya no son de la misma facción."],
