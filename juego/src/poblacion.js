@@ -43,13 +43,20 @@ const soldiers = (t) => t.mouths - (t.wagons ?? 0);
 /** Makes the sums of a settlement as it is now, or as it would be with other
  * `hands`, with `recruits` of each kind [lancers, riflemen, riders, carts], who
  * are men unless they are `lads`, and with those who are still in `training`
- * already at their posts. */
+ * already at their posts. With `wait` it also lets up to so many hours go by, as
+ * the server would, until all the peons are there. */
 export function ledger(module) {
   const { memory, live, rule } = start(module),
     page = memory.grow(1) * 65_536;
   return (
     t,
-    { hands, lads = false, recruits = [0, 0, 0, 0], training = false } = {},
+    {
+      hands,
+      lads = false,
+      recruits = [0, 0, 0, 0],
+      training = false,
+      wait = 0,
+    } = {},
   ) => {
     const queued = [0, 0, 0, 0];
     if (training)
@@ -83,6 +90,7 @@ export function ledger(module) {
       t.wages,
     ]);
     a[35] = (t.wagons ?? 0) + recruits[3];
+    a[36] = sum(t.draw ?? []);
     a.set(folk, 64);
     // Every new rider takes a horse out of the herd.
     a.set(herdSlots(rule, t, recruits[2]), 96);
@@ -97,7 +105,7 @@ export function ledger(module) {
       // Whoever looks after a shop is not in the country.
       clerks = a[128] * rule(307, 0, 0, 0, 0, 0) * a[140],
       left = a[84] - clerks;
-    return {
+    const result = {
       people,
       /** What comes in, and what is left after eating and paying. */
       gross: [...a.slice(40, 45)],
@@ -133,6 +141,18 @@ export function ledger(module) {
       clerks,
       shops: { gold: a[137], [FOOD]: a[138], [HIDES]: a[139] },
     };
+    if (!wait) return result;
+    const short = () =>
+      a[84] - a[128] * rule(307, 0, 0, 0, 0, 0) * a[140] < a[55];
+    let hours = 0;
+    while (short() && hours < wait) {
+      // One hour in which nobody leaves: this is only about who comes.
+      a[31] = 1;
+      a[33] = 2;
+      live(page, LIFE);
+      hours++;
+    }
+    return { ...result, wait: short() ? Infinity : hours };
   };
 }
 /** How many people would fit with a work at another level. */
@@ -156,25 +176,21 @@ export function brigade(sums, t, levels = t.levels) {
     share: s.share,
   };
 }
-/** When the peons who are missing will be there: the hours it takes with those
- * who come now, which are endless if nobody comes. It is `cramped` if the town
- * would not have them even when full. */
-export function relief(rule, t, sums) {
+/** Whether the town would not have the peons it needs even when full. */
+export function cramped(rule, t, sums) {
   const s = sums(t),
-    missing = s.needed - s.able + s.clerks;
-  if (missing <= 0) return { cramped: false, hours: 0 };
-  const adults = (g) => rule(125, g, t.room);
+    adults = (g) => rule(125, g, t.room);
   const full =
     adults(YOUNG) +
     adults(LADS) +
     adults(WOMEN) +
     Math.max(0, adults(MEN) - soldiers(t));
-  const more = full - s.able,
-    { come } = arriving(rule, t, s);
-  if (more < missing) return { cramped: true, hours: Infinity };
-  const hours = ((missing / more) * (t.room - t.people - t.mouths)) / come;
-  return { cramped: false, hours };
+  return s.needed + s.clerks > Math.max(full, s.able);
 }
+/** Hours until the peons who are missing are there, which are endless if they
+ * are not in ten days. Men take much longer than families, so the rules
+ * themselves tell it, hour by hour. */
+export const relief = (t, sums) => sums(t, { wait: 240 }).wait;
 /** Peons that the works of a good need. */
 export const peonsFor = (rule, t, good) => rule(124, crops(t, manned(t))[good]);
 /** Hired hands that fit in the works of a good. */
@@ -208,22 +224,37 @@ export function draws(rule, t, sums) {
   ];
 }
 /** People who come to live in an hour, and children who are born: nobody if
- * there is no room, or nothing for them to eat. */
+ * there is no room, or nothing for them to eat. Families only come while some of
+ * them are missing. The men and boys the war took come back little by little, as
+ * `settle_in` does in the rules, and `only` tells which when nobody else is
+ * missing. */
 export function arriving(rule, t, sums) {
-  if (t.res[FOOD] <= 0 && sums.net[FOOD] < 0) return { come: 0, born: 0 };
+  if (t.res[FOOD] <= 0 && sums.net[FOOD] < 0)
+    return { come: 0, born: 0, only: [] };
   const bread = Math.max(
     sums.needed - sums.able,
     Math.floor(sums.net[FOOD] / rule(88) + 1e-6),
   );
   const most = Math.max(0, Math.min(bread, t.room - t.people - t.mouths)),
-    come = Math.min(rule(83, t.room, sum(draws(rule, t, sums))), most);
+    more = Math.min(rule(83, t.room, sum(draws(rule, t, sums))), most);
+  const usual = t.folk.slice(0, GROUPS).map((_, g) => rule(125, g, t.room)),
+    lack = usual.map((n, g) =>
+      Math.max(0, n - t.folk[g] - (g === MEN ? soldiers(t) : 0)),
+    );
+  const places = sum(lack) - lack[MEN] - lack[LADS],
+    normal = (g) => rule(125, g, 1000) / 1000,
+    families = Math.min(more, places / (1 - normal(MEN) - normal(LADS)));
+  const back = [MEN, LADS].map((g) =>
+    Math.min(lack[g], families * normal(g) + usual[g] * rule(133)),
+  );
   const cradles = [0, 1].some((g) => t.folk[g] < rule(125, g, t.room));
   return {
-    come,
+    come: Math.min(more, places + sum(back)),
+    only: places ? [] : [MEN, LADS].filter((g) => lack[g]),
     born: cradles
       ? Math.min(
           rule(135, t.folk[WOMEN]) * (1 + chill(rule, sums)),
-          most - come,
+          most - more,
         )
       : 0,
   };
@@ -276,17 +307,17 @@ export function household({
   const row = (name, value, note = "") =>
     `<div class="step"><span>${name}${note ? `<small>${note}</small>` : ""}</span><b>${value}</b></div>`;
   /** Whether nothing but another level of the houses would bring the peons. */
-  const cramped = (t) =>
+  const packed = (t) =>
     t.levels[HOUSES] < 10 &&
     !t.jobs.some((j) => j.kind === "obra" && j.what === HOUSES) &&
-    relief(rule(), t, sums()).cramped;
+    cramped(rule(), t, sums());
   /** When there will be enough peons, or what it takes. */
   const until = (t) => {
-    if (cramped(t))
+    if (packed(t))
       return "<p>Aunque se llene el pueblo, no alcanzan: hacen falta más casas.</p>";
     // While nobody can come, the panel tells why by itself.
     if (t.barred > now()) return "";
-    const hours = Math.ceil(relief(rule(), t, sums()).hours / pace());
+    const hours = Math.ceil(relief(t, sums()) / pace());
     return hours && hours < 1000
       ? `<p>Con la gente que llega, se completan en ${hours === 1 ? "una hora" : hours < 48 ? `unas ${hours} horas` : `unos ${Math.round(hours / 24)} días`}.</p>`
       : "";
@@ -308,7 +339,7 @@ export function household({
   function counsel(t) {
     const n = missing(t),
       many = n === 1 ? "Falta un peón" : `Faltan ${fmt(n)} peones`;
-    return n && cramped(t)
+    return n && packed(t)
       ? [
           HOUSES,
           `${many} y todo el pueblo rinde menos. ${t.levels[HOUSES] ? "Ampliá las casas" : "Hacé casas"} para que venga más gente.`,
@@ -359,8 +390,14 @@ export function household({
       return `${plague?.(t) ? "Por la epidemia" : "Por la leva de muchachos"} no viene nadie hasta dentro de ${clockTag(t.barred)}.`;
     if (t.people + t.mouths >= t.room)
       return "Está lleno. Para que venga más gente, ampliá las casas.";
+    if (n && hour.only.length) {
+      const who = hour.only.map((g) => (g === MEN ? "hombres" : "muchachos")),
+        many = Math.max(1, Math.round(n * 24));
+      return `Solo faltan ${who.join(" y ")}, y llegan de a poco: ${many === 1 ? "uno" : `unos ${fmt(many)}`} por día, mientras haya lugar y comida.`;
+    }
+    const many = Math.max(1, Math.round(n));
     return n
-      ? `${n === 1 ? "Llega una persona" : `Llegan ${fmt(n)} personas`} por hora${born ? ` y ${births(born)}` : ""}, mientras haya lugar y comida.`
+      ? `${many === 1 ? "Llega una persona" : `Llegan ${fmt(many)} personas`} por hora${born ? ` y ${births(born)}` : ""}, mientras haya lugar y comida.`
       : "No viene nadie más: no alcanza el alimento.";
   };
   /** Children, by the hour or, where there are few women, by the day. */
@@ -554,7 +591,7 @@ export function household({
   function roomier(t) {
     const level = t.levels[HOUSES],
       more = roomAt(rule(), t, HOUSES, level + 1) - t.room;
-    if (level >= 10 || (t.room - t.people - t.mouths >= more && !cramped(t)))
+    if (level >= 10 || (t.room - t.people - t.mouths >= more && !packed(t)))
       return "";
     const fit = [4, 5, 6, 7].reduce((n, g) => n + rule()(125, g, more), 0);
     return `<button class="houses" data-site="${HOUSES}"><b>Ir a las casas</b><small>Un nivel más da lugar a ${fmt(more)} personas: unas ${fmt(fit)} pueden trabajar.</small></button>`;

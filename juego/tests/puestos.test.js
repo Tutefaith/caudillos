@@ -49,6 +49,7 @@ function posta({ marches = [], rides = [], riders = 0, towns } = {}) {
     glances: {
       errand: () => ({ what: "2 chasquis", how: "Van a mirar con disimulo" }),
     },
+    mark: (way) => `(${way})`,
     name: (x, y) => `${x}:${y}`,
     now: () => NOW,
     pace: () => 1,
@@ -117,6 +118,10 @@ test("La posta dice qué hace cada chasqui y cuánto le falta", () => {
   assert.match(row(6), /Correo a .*Descansa\. Sale en \[30\]/);
   assert.match(row(7), /Vuelve sin haber llegado/);
   assert.match(rows[0], /Chasqui a 50:10.*Salió solo.*volviendo a 7:7.*\[1\]/);
+  // La marca de cada uno dice lo mismo que el texto.
+  const ways = [1, 2, 5, 6, 7].map((id) => row(id).match(/\((\w+)\)/)[1]);
+  assert.deepEqual(ways, ["va", "vuelve", "vuelve", "espera", "vuelve"]);
+  assert.match(rows[0], /\(llega\)/);
   assert.match(html, /Libres.*podés mandar 0<.*1 de 6/);
   assert(!html.includes("data-whistle"));
 });

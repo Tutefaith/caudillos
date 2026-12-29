@@ -8,6 +8,28 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-55",
+    title: "Qué va y qué vuelve",
+    items: [
+      {
+        title: "En camino, por rumbo",
+        text: "La lista En camino ahora junta lo que viene a atacarte, lo que llega, lo que vuelve y lo que va, cada cosa con su flecha o ícono. Al lado ves si es tropa o son carretas, y de dónde salieron. Que vuelvan queda dentro de cada renglón, así no hay dudas de a quién llamás. Lo que un pueblo tuyo le manda a otro figura en Llegan cuando mirás el que lo recibe. Los chasquis y los paneles del mapa usan las mismas flechas. La idea salió del Discord.",
+        poster: AT + "2026-12-29-55-camino.jpg",
+        alt: "La misma lista antes y ahora. Antes todas las filas tenían una banderita. Ahora están separadas en Vienen a atacar, Llegan, Vuelven y Van, con un ícono distinto en cada una y Que vuelvan debajo de su viaje.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-54",
+    title: "Los hombres que faltan, bien contados",
+    items: [
+      {
+        title: "Cuántos llegan y cuánto tardan",
+        text: "Cuando solo faltaban hombres, por ejemplo después de perder tropa, el panel de la gente prometía muchos más de los que llegan. Ahora dice cuántos vienen por día y en cuánto se completan los peones. La gente llega igual que antes: solo estaba mal el número.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-53",
     title: "El chasqui cuenta lo que encontró",
     items: [
