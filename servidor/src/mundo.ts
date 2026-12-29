@@ -73,18 +73,26 @@ import { Commerce, TRADING, type Errand as Trading } from "./comercio";
 import type { Bindings } from "./cuentas";
 import {
   BARN,
+  bredAt,
   bringHerd,
   caught,
   type Drove,
   dowry,
+  drove,
   HERD,
   type Herd,
+  HORSE,
+  isBeast,
   lendHerd,
   lendMules,
+  MULE,
   openStable,
+  priceOf,
   readPlan,
   STABLE,
   slaughter,
+  wholeLoad,
+  worthOf,
 } from "./establo";
 import { SMITHY, Smithy, type Toll } from "./herreria";
 import { Church, FAITHFUL, type Mission } from "./iglesia";
@@ -248,6 +256,8 @@ const OFFERS = 5;
  * has this id, so the offers from before still mean the same. */
 const KIN = -1;
 const OPEN = 48 * HOUR;
+/** Cells from which a deal about animals is counted as one between regions. */
+const REMOTE = 30;
 /** Loads that each market may have going out on their own. */
 const CONVOYS = 5;
 /** Hours between two of them. The last one goes out at the same time every day. */
@@ -306,7 +316,8 @@ const HAULS = new Set<string>([
   "puesto",
   "venta",
 ]);
-/** What is given, how much, what is asked for and how much. */
+/** What is given, how much, what is asked for and how much. After the goods come
+ * the horses and the mules. */
 type Terms = [number, number, number, number];
 type Row = Record<string, SqlStorageValue>;
 interface Leader {
@@ -397,7 +408,8 @@ interface March {
   trip: Load & {
     /** The trouble of a city that this load is meant for. */
     aid?: number;
-    /** Horses without a rider that go with it, and mules that carry its food. */
+    /** Horses without a rider that go with it, and mules that carry its food, or
+     * those that somebody sends or sells. */
     horses?: number;
     mules?: number;
     /** One of the loads that leave again and again. Nobody is told of each. */
@@ -612,6 +624,16 @@ const own = (foe: Troops, aids: Aid[] = []) =>
   together(aids).map((n, k) => foe[k] - n) as Troops;
 const only = (which: number, amount: number) =>
   goods((r) => (r === which ? amount : 0));
+/** Units of anything that take room in the carts. Animals walk. */
+const freight = (kind: number, amount: number) => (isBeast(kind) ? 0 : amount);
+/** Horses and mules of a load, or nothing if there are none. */
+const beasts = ({ horses = 0, mules = 0 }: Drove) =>
+  horses + mules ? [horses, mules] : undefined;
+/** So many of anything, as a march takes it. */
+const loadOf = (kind: number, amount: number) => ({
+  loot: isBeast(kind) ? nothing() : only(kind, amount),
+  trip: drove(kind, amount),
+});
 const cost = (building: number, level: number) =>
   goods((r) => rule(1, building, level, r));
 /** How big a settlement looks from outside. The outer works do not count: they
@@ -1689,8 +1711,26 @@ export class Mundo {
     }
   }
 
+  /** Animals of a town that are on the road and will come back to it. Those that
+   * somebody bought, or that go to live in another town, will not. */
+  private afield(town: Town) {
+    const all = this.away(town)
+      .filter(
+        ({ kind, x, y }) =>
+          !(kind && TRADE.has(kind)) || (x === town.x && y === town.y)
+      )
+      .map(({ trip }) => trip);
+    return {
+      horsesAway: sum(all.map((t) => (t?.horses ?? 0) + (t?.mounts ?? 0))),
+      mulesAway: sum(all.map((t) => t?.mules ?? 0)),
+    };
+  }
+
   /** Its soldiers on the march, in battle and with friends. */
-  private away(town: Town): { troops: Army; trip?: March["trip"] }[] {
+  private away(
+    town: Town
+  ): (Pick<March, "troops"> &
+    Partial<Pick<March, "kind" | "trip" | "x" | "y">>)[] {
     return [
       ...this.departed(town.id).filter((m) => m.owner === town.owner),
       ...this.rows<{ trip?: March["trip"]; troops: Army }>(
@@ -1876,6 +1916,7 @@ export class Mundo {
       ...land,
       ...dependents,
       barred: (barred - town.at) / beat,
+      bred: bredAt(town.x, town.y),
       clock: 1 - (town.at % beat) / beat,
       folk: town.folk,
       guard: town.troops.slice(0, 3) as Troops,
@@ -5315,7 +5356,7 @@ export class Mundo {
       return enough ? 0 : rule(60, 0);
     }
     // Empty carts have nothing to leave.
-    const isEmpty = laden(march) && !sum(march.loot);
+    const isEmpty = laden(march) && !(sum(march.loot) + priceOf(march.trip));
     return fee > 0 && (enough || isEmpty) ? 0 : fee;
   }
 
@@ -5421,10 +5462,28 @@ export class Mundo {
   }
 
   /** Tells what was paid, once they get somewhere. */
-  private account({ owner, trip: { tolls } }: March, now: number) {
-    if (tolls) {
+  private account(
+    { owner, trip: { tolls } }: March,
+    now: number,
+    matters = true
+  ) {
+    if (tolls && owner && matters) {
       this.report(owner, now, { kind: "peaje", tolls });
     }
+  }
+
+  /** Animals pay the same as any load, in gold of the town they left: as much of
+   * what they are worth. Nobody turns back for want of it. */
+  private driven(march: March, fee: number, now: number) {
+    const owed = Math.floor((priceOf(march.trip) * fee) / 100);
+    const town = owed ? this.town(march.origin) : undefined;
+    if (town?.owner !== march.owner) {
+      return 0;
+    }
+    this.settle(town, now);
+    const gold = Math.min(owed, Math.floor(town.res[GOLD]));
+    this.pay(town, only(GOLD, gold));
+    return gold;
   }
 
   /** Merchants leave a part of the load. The town of an army pays for it. */
@@ -5432,6 +5491,7 @@ export class Mundo {
     let loot = march.loot.map((v) => Math.floor((v * fee) / 100)) as Goods;
     if (laden(march)) {
       march.loot = march.loot.map((v, r) => v - loot[r]) as Goods;
+      loot[GOLD] += this.driven(march, fee, now);
     } else {
       const town = this.town(march.origin);
       loot = only(GOLD, fee * (heads(march.troops) + march.hero));
@@ -6052,10 +6112,18 @@ export class Mundo {
           Math.max(YIELDS.length, order.goods.length)
         )
       : [];
-    if (!(naturals(load, YIELDS.length, 1e6) && sum(load))) {
+    const { horses = 0, mules = 0 } = order;
+    if (
+      !(
+        naturals(load, YIELDS.length, 1e6) &&
+        natural(horses, 1000) &&
+        natural(mules, 1000) &&
+        sum(load) + horses + mules
+      )
+    ) {
       return refuse("Elegí cuánto mandar.");
     }
-    return { load: load as Goods, target };
+    return { animals: { horses, mules }, load: load as Goods, target };
   }
 
   private trade(
@@ -6064,9 +6132,27 @@ export class Mundo {
     order: Record<string, unknown>,
     now: number
   ) {
-    const { load, target } = this.cargo(player, town, order);
+    const { animals, load, target } = this.cargo(player, town, order);
+    if (!town.levels[SHOP]) {
+      refuse("Necesitás un mercado.");
+    }
     this.haul(town, sum(load));
-    this.ship(player, town, target, load, { pass: readPass(order.paso) }, now);
+    this.lendOut(town, animals);
+    const trip = { ...animals, pass: readPass(order.paso) };
+    this.ship(player, town, target, load, trip, now);
+    if (priceOf(animals)) {
+      this.note("animales:enviados", now);
+    }
+  }
+
+  /** Some animals leave a town, which is kept without them. Those that went with
+   * an expedition are not in it any more, so nobody can take them twice. */
+  private lendOut(town: Town, animals: Drove) {
+    const missing = lendHerd(town, animals);
+    if (missing) {
+      refuse(missing);
+    }
+    this.store(town);
   }
 
   private ship(
@@ -6134,6 +6220,13 @@ export class Mundo {
         ).length > 0,
       names: CITY_NAMES,
       note: (what, now) => this.note(what, now),
+      offered: (owner, city) =>
+        this.marchesOf(owner).flatMap(({ kind, loot, trip }) => {
+          const { city: to, price } = trip.trade ?? {};
+          return kind === "abasto" && to === city && price
+            ? [{ gold: loot[GOLD], price }]
+            : [];
+        }),
       pay: (town, price) => this.pay(town, price),
       player: (id) => this.player(id),
       refuse,
@@ -6176,7 +6269,10 @@ export class Mundo {
     order: Record<string, unknown>,
     now: number
   ) {
-    const { load, target } = this.cargo(player, town, order);
+    const { animals, load, target } = this.cargo(player, town, order);
+    if (priceOf(animals)) {
+      refuse("Los animales se mandan de a una vez.");
+    }
     const { every, first = now } = order;
     if (!EVERY.some((n) => n === every)) {
       return refuse("Elegí cada cuánto mandar.");
@@ -6306,7 +6402,9 @@ export class Mundo {
       0,
       rule(21, town.levels[SHOP]) -
         sum(away.map((m) => Math.max(sum(m.loot), m.trip.trade?.hold ?? 0))) -
-        sum(this.offersOf(town.id).map(({ terms }) => terms[1]))
+        sum(
+          this.offersOf(town.id).map(({ terms: [kind, n] }) => freight(kind, n))
+        )
     );
   }
 
@@ -6388,15 +6486,28 @@ export class Mundo {
     this.stalls = undefined;
   }
 
-  /** Whether the carts of a market go as far as another town. */
+  /** Whether a market goes as far as another town. With animals, on whichever
+   * side of the deal, it goes much farther. */
   private near(
     from: Pick<Town, "levels" | "shops" | "x" | "y"> & { faction: number },
     town: Town,
-    faction: number
+    faction: number,
+    [give, , ask]: number[]
   ) {
     const far = Math.hypot(from.x - town.x, from.y - town.y);
     const reach = rule(49, from.levels[SHOP], Number(from.faction === faction));
-    return far <= reach + working(from, EMPORIUM);
+    const times = isBeast(give) || isBeast(ask) ? rule(332) : 1;
+    return far <= reach * times + working(from, EMPORIUM);
+  }
+
+  /** One side of a deal leaves a town: goods in its carts, or animals. */
+  private hand(town: Town, kind: number, amount: number) {
+    if (isBeast(kind)) {
+      this.lendOut(town, drove(kind, amount));
+      return;
+    }
+    this.haul(town, amount);
+    this.pay(town, only(kind, amount));
   }
 
   private dealer(town: Town) {
@@ -6414,8 +6525,8 @@ export class Mundo {
     const { ask, asked, give, given } = order;
     if (
       !(
-        natural(give, HIDES) &&
-        natural(ask, HIDES) &&
+        natural(give, MULE) &&
+        natural(ask, MULE) &&
         give !== ask &&
         natural(given, 1e6) &&
         natural(asked, 1e6) &&
@@ -6426,17 +6537,22 @@ export class Mundo {
       return refuse("Elegí qué das y qué pedís.");
     }
     this.dealer(town);
-    if (Math.max(given / asked, asked / given) > rule(50)) {
-      refuse(`Un trato es, como mucho, de ${rule(50)} a uno.`);
+    const [mine, theirs] = [given * worthOf(give), asked * worthOf(ask)];
+    if (Math.max(mine / theirs, theirs / mine) > rule(50)) {
+      const beast = [give, ask].some(isBeast);
+      refuse(
+        `Un trato es, como mucho, de ${rule(50)} a uno${beast ? `, contando cada caballo como ${worthOf(HORSE)} y cada mula como ${worthOf(MULE)}` : ""}.`
+      );
     }
     if (this.offersOf(town.id).length >= OFFERS) {
       refuse(`Ese mercado ya tiene ${OFFERS} tratos ofrecidos.`);
     }
     const { to = 0 } = order;
     const target =
-      to === 0 || to === KIN ? undefined : this.client(player, town, to, now);
-    this.haul(town, given);
-    this.pay(town, only(give, given));
+      to === 0 || to === KIN
+        ? undefined
+        : this.client(player, town, order, now);
+    this.hand(town, give, given);
     const terms: Terms = [give, given, ask, asked];
     this.put({
       kind: "oferta",
@@ -6463,7 +6579,13 @@ export class Mundo {
   }
 
   /** The town of somebody else that an offer is meant for. */
-  private client(player: Player, town: Town, to: unknown, now: number) {
+  private client(
+    player: Player,
+    town: Town,
+    { ask, give, to }: Record<string, unknown>,
+    now: number
+  ) {
+    const terms = [Number(give), 0, Number(ask)];
     const target = natural(to, 1e9) ? this.town(to) : undefined;
     const other = this.player(target?.owner ?? null);
     if (
@@ -6474,7 +6596,7 @@ export class Mundo {
       return refuse("Elegí el pueblo de otro caudillo.");
     }
     const { faction } = player.leader;
-    if (!this.near({ ...town, faction }, target, other.leader.faction)) {
+    if (!this.near({ ...town, faction }, target, other.leader.faction, terms)) {
       refuse(`${target.name} queda demasiado lejos para tu mercado.`);
     }
     if (target.levels[SHOP] < DEALER) {
@@ -6507,15 +6629,20 @@ export class Mundo {
     if (offer.level === KIN && faction !== player.leader.faction) {
       refuse("Ese trato es solo para otra facción.");
     }
-    if (!this.near({ ...from, faction }, town, player.leader.faction)) {
+    if (
+      !this.near({ ...from, faction }, town, player.leader.faction, offer.terms)
+    ) {
       refuse(`${from.name} queda demasiado lejos.`);
     }
     const [give, given, ask, asked] = offer.terms;
-    this.haul(town, asked);
-    this.pay(town, only(ask, asked));
+    this.hand(town, ask, asked);
     this.take(offer);
-    this.sell(seller, from, town, only(give, given), now);
-    this.sell(player, town, from, only(ask, asked), now);
+    this.sell(seller, from, town, loadOf(give, given), now);
+    this.sell(player, town, from, loadOf(ask, asked), now);
+    if (isBeast(give) || isBeast(ask)) {
+      const far = Math.hypot(from.x - town.x, from.y - town.y) > REMOTE;
+      this.note(far ? "trato:animales:lejos" : "trato:animales", now);
+    }
     // Whoever deals with somebody learns where they live.
     this.meet(seller.id, town, now);
     this.meet(player.id, from, now);
@@ -6590,7 +6717,7 @@ export class Mundo {
     seller: Player,
     from: { id: number; x: number; y: number },
     to: { x: number; y: number },
-    loot: Goods,
+    { loot, trip }: { loot: Goods; trip: Drove },
     now: number
   ) {
     this.depart(
@@ -6604,6 +6731,7 @@ export class Mundo {
         origin: from.id,
         owner: seller.id,
         play: 0,
+        trip,
         troops: army([]),
         x: to.x,
         y: to.y,
@@ -6629,11 +6757,12 @@ export class Mundo {
       return;
     }
     const [give, given] = offer.terms;
-    const loot = only(give, given);
+    const { loot, trip } = loadOf(give, given);
     this.settle(town, now);
     town.res = add(town.res, loot);
+    bringHerd(town, trip);
     this.store(town);
-    return { loot, place: town.name };
+    return { loot: wholeLoad(loot, trip), place: town.name };
   }
 
   private expire(offer: Happening, now: number) {
@@ -6648,7 +6777,9 @@ export class Mundo {
   private withdraw(town: Town) {
     for (const offer of this.offersOf(town.id)) {
       const [give, given] = offer.terms;
-      town.res[give] += given;
+      const { loot, trip } = loadOf(give, given);
+      town.res = add(town.res, loot);
+      bringHerd(town, trip);
       this.take(offer);
     }
   }
@@ -6657,17 +6788,20 @@ export class Mundo {
    * only for who asked for it. */
   private deliver(march: March, target: Town | undefined, now: number) {
     const seller = this.player(march.owner);
-    const { gift } = march.trip;
+    const { gift, horses, mules } = march.trip;
+    // The goods tell by themselves what was left on the way.
+    this.account(march, now, priceOf(march.trip) > 0);
     if (target && (!gift || target.owner === gift)) {
       this.settle(target, now);
       target.res = add(target.res, march.loot);
+      bringHerd(target, { horses, mules });
       this.store(target);
       if (target.owner) {
         const own = target.owner === march.owner;
         this.report(target.owner, now, {
           ayuda: gift ? true : undefined,
           kind: own ? "comercio" : "venta",
-          loot: march.loot,
+          loot: wholeLoad(march.loot, march.trip),
           place: target.name,
           ...(own
             ? { troops: march.troops }
@@ -6681,7 +6815,8 @@ export class Mundo {
     const home = towns.find((t) => t.id === march.origin) ?? towns[0];
     if (seller && home) {
       const from = { id: home.id, x: march.x, y: march.y };
-      this.sell(seller, from, home, march.loot, now);
+      const { loot } = march;
+      this.sell(seller, from, home, { loot, trip: { horses, mules } }, now);
     }
   }
 
@@ -6715,7 +6850,7 @@ export class Mundo {
           (t) =>
             !own &&
             (!to || to === t.id || (to === KIN && kin)) &&
-            this.near(from, t, player.leader.faction)
+            this.near(from, t, player.leader.faction, stall.terms)
         )
         .map((t) => t.id);
       if (!(own || takers.length)) {
@@ -6891,9 +7026,10 @@ export class Mundo {
       (march.kind === "comercio" && !march.trip.auto) ||
       march.kind === "refuerzo"
     ) {
+      const isLoad = march.kind === "comercio";
       this.report(player.id, now, {
         kind: march.kind,
-        loot: march.loot,
+        loot: isLoad ? wholeLoad(march.loot, march.trip) : march.loot,
         place: town.name,
         troops: march.troops,
       });
@@ -9152,6 +9288,23 @@ export class Mundo {
     const { aid, auto, fair, trade } = march.trip;
     const fortune = this.fortunes.find(aid ?? fair?.event);
     let left = march.loot;
+    if (trade?.animal) {
+      const cargo = { ...trade, loot: march.loot, owner: player.id };
+      const back = this.commerce.herd(cargo, march.trip, now);
+      const trip = { ...march.trip, horses: undefined, mules: undefined };
+      if (sum(back.loot) + priceOf(back.drove)) {
+        this.turnBack(
+          player,
+          {
+            ...march,
+            loot: back.loot as Goods,
+            trip: { ...trip, ...back.drove },
+          },
+          now
+        );
+      }
+      return;
+    }
     if (trade) {
       const cargo = { ...trade, loot: march.loot, owner: player.id };
       left = this.commerce.arrive(cargo, auto === true, now) as Goods;
@@ -9483,12 +9636,7 @@ export class Mundo {
         ...life,
         carts: this.carts(town),
         // Animals on the road, which come back.
-        horsesAway: sum(
-          this.away(town).map(
-            ({ trip }) => (trip?.horses ?? 0) + (trip?.mounts ?? 0)
-          )
-        ),
-        mulesAway: sum(this.away(town).map(({ trip }) => trip?.mules ?? 0)),
+        ...this.afield(town),
         jobs: this.rows<Job>(
           "SELECT * FROM job WHERE town=? ORDER BY id",
           town.id
@@ -9540,6 +9688,8 @@ export class Mundo {
         // Horses that some of the soldiers on foot ride.
         montados: trip.mounts,
         mail: trip.mail,
+        // Animals that somebody sends or sells.
+        animales: laden({ ...m, trip }) ? beasts(trip) : undefined,
         // What they carry to eat, how much of it an hour, and who with.
         viveres:
           trip.food === undefined && !trip.guests
@@ -9646,6 +9796,7 @@ export class Mundo {
       .map(({ march: m, seen }) => ({
         ...seen,
         ayuda: m.trip.gift ? true : undefined,
+        animales: beasts(m.trip),
         loot: m.loot,
         troops: isLent(m) ? m.troops.slice(0, 3) : undefined,
         user: this.player(m.owner)?.user ?? m.name,

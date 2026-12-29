@@ -38,6 +38,8 @@ export interface Dependents {
 export interface Household extends Dependents, Land {
   /** Hours in which nobody comes to live there. */
   barred: number;
+  /** Mules that are born there besides, for each of the others. */
+  bred: number;
   /** Hours left of the one that is going by. */
   clock: number;
   folk: Folk;
@@ -144,7 +146,12 @@ export function formerly(
 
 /** Lets the time go by in a settlement. */
 export function dwell(h: Household) {
-  const herd = herdOf({ herd: h.herd, land: h.land, levels: h.works });
+  const herd = herdOf({
+    herd: h.herd,
+    land: h.land,
+    levels: h.works,
+    more: h.bred,
+  });
   const a = live([
     ...h.gives,
     ...h.levels,

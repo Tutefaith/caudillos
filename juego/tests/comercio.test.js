@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
 import { commerce } from "../src/comercio.js";
 import { FAIR } from "../src/crisis.js";
+import { HORSE, MULE } from "../src/establo.js";
 import { RUNGS, TYPICAL } from "../src/trato.js";
 
 const rule = rulebook(
@@ -41,6 +42,7 @@ const house = (more) => ({
 });
 /** The panels over a small town with a market, an hour away from everything. */
 function board({
+  arreos = {},
   carts = 3000,
   casas = [],
   draft = {},
@@ -68,7 +70,7 @@ function board({
     rule,
     state: {
       ciudades: events,
-      comercio: { casas, fama, gobierno, limite },
+      comercio: { arreos, casas, fama, gobierno, limite },
       marches,
       towns: [t],
     },
@@ -90,6 +92,7 @@ function board({
     side: () => "Federales",
     span: (s) => `${s / 3600} h`,
     town: () => t,
+    tile: () => "",
     travel: () => far,
     wares,
   });
@@ -272,6 +275,47 @@ test("El mercado junta las casas, dónde te conocen y qué hay cerca", () => {
   assert.match(said, /Paraná Cal\. 1000 de 6240 guardados cada 6 h/);
   assert.match(said, /Donde te conocen Paraná De confianza\./);
   assert.match(said, /Otras cerca de Rincón Ciudad/);
+});
+test("Salta vende mulas, y Potosí compra las que sobran", () => {
+  const [SALTA, POTOSI] = [8, 19],
+    draft = { fold: "arreo", heads: 3 },
+    price = rule(335, MULE, rule(202));
+  // Nothing of this in the other cities.
+  assert.doesNotMatch(plain(board().card(CITY)), /mulas|caballos/);
+  const salta = (more) => board({ arreos: { [SALTA]: 10 }, draft, ...more });
+  const card = plain(salta().card(SALTA));
+  assert.match(card, new RegExp(`Venden mulas A ${price} de oro.*quedan 10`));
+  assert.match(card, new RegExp(`Pagás ${3 * price} de oro`));
+  assert.equal(salta().check("arrear", SALTA), "");
+  assert.match(salta({ has: 100 }).check("arrear", SALTA), /tenés 100/);
+  assert.match(salta({ carts: 200 }).check("arrear", SALTA), /entran 200/);
+  assert.match(salta({ arreos: { 8: 2 } }).check("arrear", SALTA), /2 más/);
+  assert.match(salta({ shop: 0 }).check("arrear", SALTA), /mercado/);
+  assert.deepEqual(salta().order("arrear", SALTA)[0], {
+    op: "comerciar",
+    animal: MULE,
+    city: SALTA,
+    count: 3,
+    paso: undefined,
+    town: 1,
+  });
+  const potosi = board({ draft: { ...draft, beast: HORSE }, has: 2 });
+  assert.match(plain(potosi.card(POTOSI)), /Compran caballos y mulas/);
+  assert.match(potosi.check("arrear", POTOSI), /tenés 2 caballos/);
+  assert.match(
+    plain(board().summary({ x: X, y: Y, name: "R" })),
+    /Compra caballos y mulas/,
+  );
+  assert.match(
+    board().headline({
+      kind: "comercio",
+      stage: "trato",
+      place: "Salta",
+      gave: [0, 0, 9, 0, 0],
+      loot: [0, 0, 0, 0, 0, 0, 3],
+    }),
+    /Compraste animales en Salta/,
+  );
 });
 test("Los partes cuentan cada cosa", () => {
   const at = board();

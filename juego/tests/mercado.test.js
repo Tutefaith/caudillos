@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
+import { HORSE, MULE } from "../src/establo.js";
 import {
+  amountOf,
   arranging,
   circles,
   clockOf,
@@ -100,6 +102,51 @@ test("Un trato no pasa de dos a uno, para ningún lado", () => {
   assert.match(deal(0, 200), /Poné cuánto/);
   assert.match(deal(200, NaN), /Poné cuánto/);
   assert.match(deal(200, 200, { ask: 0 }), /algo distinto/);
+});
+test("Los animales cuentan por lo que valen y no ocupan carretas", () => {
+  const stock = [...has, 2, 6];
+  const bid = (more) =>
+    haggling({
+      give: MULE,
+      given: 4,
+      ask: 2,
+      asked: 600,
+      has: stock,
+      carts: 0,
+      most: rule(50),
+      worth: (kind) => rule(331, kind),
+      ...more,
+    });
+  assert.equal(bid(), "");
+  assert.match(bid({ given: 7, asked: 1000 }), /tenés 6 mulas/);
+  assert.match(bid({ give: HORSE, given: 3, asked: 200 }), /tenés 2 caballos/);
+  assert.match(bid({ asked: 1201 }), /hasta el doble de lo que das: 1\.200/);
+  assert.match(bid({ asked: 299 }), /por lo menos 300/);
+  // Gold for a mule: half of what it counts as is the least.
+  const buy = { give: 2, ask: MULE, asked: 1, carts: 5000 };
+  assert.equal(bid({ ...buy, given: 75 }), "");
+  assert.match(bid({ ...buy, given: 74 }), /Por 1 mula .* 75 de oro/);
+  assert.match(bid({ ...buy, given: 190, asked: 3 }), /das: 2 mulas/);
+  assert.match(
+    bid({ give: HORSE, given: 1, has: [...has, 0, 0] }),
+    /cero caballos/,
+  );
+  assert.equal(amountOf(MULE, 1), "1 mula");
+  assert.equal(amountOf(2, 1200), "1.200 de oro");
+});
+test("Con animales el mercado llega tres veces más lejos", () => {
+  const near = reach(rule, at(OPENS), false);
+  assert.equal(reach(rule, at(OPENS), false, true), rule(332) * near);
+  const from = { ...at(OPENS), x: 0, y: 0 },
+    other = { id: 9, x: 2 * near, y: 0, faction: 1 };
+  assert.deepEqual(partners(rule, from, [other], 2), []);
+  assert.equal(partners(rule, from, [other], 2, true).length, 1);
+  // Whoever takes a deal gives the animals, and no store limits those they get.
+  const offer = { give: MULE, given: 3, ask: HORSE, asked: 2 };
+  const take = (horses) =>
+    taking({ offer, has: [...has, horses, 0], carts: 0, space: 0 });
+  assert.deepEqual(take(2), { stop: "", note: "" });
+  assert.match(take(1).stop, /tenés 1 caballo\./);
 });
 test("Aceptar pide la mercadería y las carretas, y avisa si no entra", () => {
   const offer = { give: 3, given: 500, ask: 1, asked: 400 };
