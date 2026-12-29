@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-30.
+Novedades incluidas hasta: 2026-12-29-31.
 
 # Qué es Caudillos
 
@@ -108,6 +108,7 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Un ataque se puede cancelar mientras va en camino: la tropa vuelve y tarda lo que ya había viajado.
 - Cuando viene un ejército siempre te avisa y dice cuándo llega. Cuántos son, solo si lo ves desde un mangrullo tuyo o de un aliado.
 - Al mandar un ejército, o al ver venir uno, elegís si vas a dirigir la batalla. Las 2 horas para entrar corren desde que el ejército llega, y son un límite: si nadie marcó que la dirige, se resuelve al llegar; y si uno de los dos entra antes, la batalla empieza ahí, con la IA por el que falta.
+- El juego recuerda cómo mandaste la última tropa: si la batalla la dirigís vos o se resuelve sola, y si en los puestos del camino pagan o rodean. La próxima salida arranca así, y arriba del botón dice qué quedó de la última vez. Vale para atacar, perseguir un malón, mover tropa entre tus pueblos y mandar una guardia. Pelear con un puesto se elige siempre a mano, y las carretas empiezan siempre pagando. No recuerda cuánta tropa ni si va el caudillo. Se guarda en cada aparato, no en la cuenta.
 - Si nadie la dirige se calcula con la fuerza de cada bando, qué tropa llevó y algo de suerte (15 % para cada lado). De los que caen, una parte queda herida y vuelve; el resto se pierde. Una batalla dirigida dura 13 minutos como mucho.
 - Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no vuelve.
 - Respeto del caudillo: sube por pelear parejo, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja, por ejemplo, si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: con 25 se le suman bandoleros vencidos y con 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él. Se ve tocando al caudillo en el panel del pueblo.
@@ -181,7 +182,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Esconder tropa en los bosques. Alianzas entre jugadores, tropa de apoyo para amigos y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Esconder tropa en los bosques. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
 
 # El Discord
 

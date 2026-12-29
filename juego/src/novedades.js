@@ -8,6 +8,18 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-31",
+    title: "Tus ataques salen como siempre",
+    items: [
+      {
+        title: "El juego recuerda cómo los mandás",
+        text: "Si la última batalla dejaste que se resuelva sola, o tu tropa rodeó los puestos del camino, la próxima salida ya arranca así. Antes de mandar dice qué quedó elegido, y lo cambiás cuando quieras. También vale para perseguir un malón y para mover tropa entre tus pueblos. Pelear con un puesto se elige siempre a mano. Queda guardado en cada aparato. La idea salió del Discord.",
+        poster: AT + "2026-12-29-31-recordar.jpg",
+        alt: "El mapa con un ataque por salir de San Lorenzo. En el panel está marcado que la batalla se resuelva sola y, arriba del botón Marchar, dice: Como la última vez, la batalla se resuelve sola y rodean los puestos.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-30",
     title: "Chasquis con algo que contar",
     items: [
