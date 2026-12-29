@@ -38,16 +38,31 @@ export function circles(near, faction, chosen, most = 60) {
 export const room = (rule, town, shop) =>
   town.carts ?? rule(21, town.levels[shop]);
 
+/** Why a load does not fit, and what to do about it. The carts are those of the
+ * market: some may be away or keep what is on offer. `fleet` is what all of
+ * them take, and `need` says what the load is. A price is `fixed`: nobody can
+ * send less. */
+export function crammed({ carts, load, fleet, need = "", fixed }) {
+  const asks = need && `, y ${need} ${fmt(load)}`;
+  if (load > fleet)
+    return `Todas las carretas de tu mercado juntas llevan ${fmt(fleet)}${asks}. ${fixed ? "Ampliá" : "Mandá menos o ampliá"} el mercado.`;
+  return carts < 1
+    ? "Todas las carretas de tu mercado están de viaje o guardan lo que ofreciste. Esperá que vuelvan, retirá una oferta o ampliá el mercado."
+    : `En las carretas libres de tu mercado entran ${fmt(carts)}${asks}. Las otras viajan o guardan lo que ofreciste: esperá que vuelvan, retirá una oferta o ampliá el mercado.`;
+}
 /** What stops a load from leaving, or nothing. */
-export function loading({ goods, has, carts, chosen = "elegiste" }) {
+export function loading({
+  goods,
+  has,
+  carts,
+  fleet = Infinity,
+  chosen = "elegiste",
+}) {
   const lack = goods.findIndex((v, r) => v > has[r]);
   if (lack >= 0)
     return `Tenés ${fmt(has[lack])} de ${wares[lack].toLowerCase()}.`;
   const load = total(goods);
-  if (load > carts)
-    return carts < 1
-      ? "Todas tus carretas están en camino o en tratos."
-      : `En las carretas libres entran ${fmt(carts)}, y ${chosen} ${fmt(load)}.`;
+  if (load > carts) return crammed({ carts, load, fleet, need: chosen });
   return "";
 }
 /** An amount of anything that changes hands: "120 de oro" or "3 mulas". */
@@ -74,12 +89,13 @@ export function haggling({
   asked,
   has,
   carts,
+  fleet,
   most,
   worth = () => 1,
 }) {
   if (give === ask) return "Pedí algo distinto de lo que das.";
   if (!(given >= 1) || !(asked >= 1)) return "Poné cuánto das y cuánto pedís.";
-  const stop = parting(give, given, { has, carts });
+  const stop = parting(give, given, { has, carts, fleet });
   if (stop) return stop;
   const mine = given * worth(give),
     theirs = asked * worth(ask);
@@ -96,10 +112,11 @@ export function haggling({
   return "";
 }
 /** What stops somebody from taking an offer, or nothing. */
-export function taking({ offer, has, carts, space }) {
+export function taking({ offer, has, carts, fleet, space }) {
   const stop = parting(offer.ask, offer.asked, {
     has,
     carts,
+    fleet,
     chosen: "este trato pide",
   });
   if (stop) return { stop, note: "" };

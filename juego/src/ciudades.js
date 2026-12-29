@@ -4,6 +4,7 @@
 import { ShieldOff, Store, Thermometer, WheatOff } from "lucide";
 import { clamp, safe } from "./game.js";
 import { FAIR, HISTORY, TROUBLES } from "./crisis.js";
+import { crammed } from "./mercado.js";
 
 const ICONS = [null, WheatOff, Thermometer, ShieldOff, Store];
 const TINTS = ["", "#d98a3a", "#9fb08a", "#d8583f", "#e2c15a"];
@@ -153,7 +154,11 @@ export function cities(on) {
       return `En ${safe(t.name)} tenés ${fmt(on.has(t, good))}.`;
     if (own) return "";
     if (amount > on.carts(t))
-      return `En las carretas libres entran ${fmt(on.carts(t))}.`;
+      return crammed({
+        carts: on.carts(t),
+        load: amount,
+        fleet: on.rule(21, t.levels[SHOP]),
+      });
     return late(e, on.travel([0], ...spot(e.city)));
   }
   function bartering() {
@@ -170,7 +175,11 @@ export function cities(on) {
     if (amount > on.has(t, give))
       return `En ${safe(t.name)} tenés ${fmt(on.has(t, give))}.`;
     if (amount > on.carts(t))
-      return `En las carretas libres entran ${fmt(on.carts(t))}.`;
+      return crammed({
+        carts: on.carts(t),
+        load: amount,
+        fleet: on.rule(21, t.levels[SHOP]),
+      });
     return late(e, on.travel([0], ...spot(e.city)));
   }
 

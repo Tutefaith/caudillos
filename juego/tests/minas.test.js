@@ -55,6 +55,7 @@ const panels = (pace = 1) =>
     fmt: (n) => String(Math.round(n)),
     market: 9,
     now: () => NOW,
+    open: () => false,
     pace: () => pace,
     rule: () => rule,
     safe: (s) => s,
@@ -97,6 +98,23 @@ test("Subir de nivel saca más en total, y se dice cuánto antes se agota", () =
   assert.equal(panels().panel(town(), 1, 0), "");
 });
 
+test("La tabla dice cuánto da y cuánto dura cada nivel, y subir rinde más en total", () => {
+  for (let l = 1; l < 10; l++)
+    assert.ok(
+      gives(l + 1) / rule(398, l + 1) > gives(l) / rule(398, l),
+      `nivel ${l + 1}`,
+    );
+  const said = panels().panel(town(), MINE, GOLD, gives);
+  assert.match(said, /Nivel 5 \(hoy\)/);
+  assert.match(said, new RegExp(`Nivel 10.*${Math.round(gives(10))} por hora`));
+  assert.doesNotMatch(said, /Nivel 4/);
+  // Los días de otro nivel son los mismos que da la regla para lo que queda.
+  const { left } = life(rule, town(), MINE, NOW);
+  const ten = Math.round((left * rule(398, 5)) / rule(398, 10));
+  assert.match(said, new RegExp(`Nivel 10<small>unos ${ten} días`));
+  const fresh = town({ levels: town().levels.with(MINE, 0), minas: {} });
+  assert.match(panels().panel(fresh, MINE, GOLD, gives), /Nivel 1<small>/);
+});
 test("Agotada no pide peones ni conchabados, y la gente tiene el mismo lugar", () => {
   const before = town(),
     after = spent();
@@ -130,13 +148,13 @@ test("Agotada no pide peones ni conchabados, y la gente tiene el mismo lugar", (
 
 test("La ficha y los partes dicen qué pasa y qué se puede hacer", () => {
   const { detail, headline, panel, prospect } = panels();
-  assert.match(panel(town(), MINE, GOLD), /100 %/);
-  assert.doesNotMatch(panel(town(), MINE, GOLD), /Queda poco/);
-  const over = panel(spent(), MINE, GOLD);
+  assert.match(panel(town(), MINE, GOLD, gives), /100 %/);
+  assert.doesNotMatch(panel(town(), MINE, GOLD, gives), /Queda poco/);
+  const over = panel(spent(), MINE, GOLD, gives);
   assert.match(over, /Agotada/);
   assert.match(over, /data-site="9">Ir al mercado/);
   assert.match(
-    panel(spent({ levels: town().levels.with(9, 0) }), MINE, GOLD),
+    panel(spent({ levels: town().levels.with(9, 0) }), MINE, GOLD, gives),
     /Hacer un mercado/,
   );
   assert.match(prospect(x, y), /En la sierra duran el doble/);
