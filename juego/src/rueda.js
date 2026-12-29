@@ -925,6 +925,10 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
     refresh() {
       if (help.wanted.length || view === "ask" || view === "give") draw();
     },
+    /** Whether some conversation has words that were not sent. */
+    get writing() {
+      return !!input.value.trim() || [...drafts.values()].some((t) => t.trim());
+    },
     /** Opens what each one can choose, for a link from somewhere else. */
     settings: () => view !== "settings" && show("settings"),
     /** Gives back what the server did not take. */

@@ -4243,6 +4243,7 @@ export function realm({
     get engaged() {
       return (
         busy ||
+        page.writing ||
         [...root.querySelectorAll("input, textarea")].some(
           (el) =>
             /^(text|number)/.test(el.type) && el.value !== el.defaultValue,

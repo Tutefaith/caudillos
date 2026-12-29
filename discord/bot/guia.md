@@ -1,8 +1,8 @@
-Novedades incluidas hasta: 2026-12-29-45.
+Novedades incluidas hasta: 2026-12-29-46.
 
 # Qué es Caudillos
 
-Juego de estrategia en línea, gratis, por navegador (computadora o teléfono), en https://caudillos.xyz. Está en Alpha. Fundás un pueblo en un mapa que comparten todos, crece aunque no estés conectado, y dirigís las batallas en tiempo real. Época: guerras civiles del Río de la Plata. Hace falta un navegador con WebGL 2 y WebAssembly. Las versiones nuevas se cargan solas; si algo se ve raro, recargar. No hay aplicación de tienda.
+Juego de estrategia en línea, gratis, por navegador (computadora o teléfono), en https://caudillos.xyz. Está en Alpha. Fundás un pueblo en un mapa que comparten todos, crece aunque no estés conectado, y dirigís las batallas en tiempo real. Época: guerras civiles del Río de la Plata. Hace falta un navegador con WebGL 2 y WebAssembly. Las versiones nuevas se cargan solas; si algo se ve raro, menú, Recargar el juego (al final). No hay aplicación de tienda.
 
 # Empezar
 

@@ -1,11 +1,4 @@
-import {
-  CircleUserRound,
-  Cloud,
-  CloudUpload,
-  LogOut,
-  RefreshCw,
-  Copy,
-} from "lucide";
+import { CircleUserRound, Cloud, CloudUpload, LogOut, Copy } from "lucide";
 import { answered, invitation, invited as called, sender } from "./convite.js";
 import { civs, maps, safe } from "./game.js";
 import { meter } from "./medidor.js";
@@ -409,6 +402,25 @@ export function playerAccounts({
       },
     );
   }
+  /** What changed from another device is asked for on opening, without making
+   * anybody wait: what is known is already on screen. */
+  async function account() {
+    profile();
+    if (!player || busy) return;
+    const { user } = player,
+      seen = () =>
+        JSON.stringify([player.saved, player.google, player.keepsakes]),
+      before = seen(),
+      name = $("#player-name");
+    try {
+      await request("session");
+    } catch {
+      return;
+    }
+    if (player?.user !== user) return location.reload();
+    // Only if they are still there, and not in the middle of something.
+    if (name?.isConnected && !busy && seen() !== before) profile();
+  }
   function profile() {
     if (!player) {
       form();
@@ -426,7 +438,7 @@ export function playerAccounts({
       ${player.keepsakes.length ? `<div class="keepsakes"><h3>Tus temporadas</h3><ul>${player.keepsakes.map((k) => `<li>${keepsake(k, player.worlds)}</li>`).join("")}</ul></div>` : ""}
       ${player.google === false ? GOOGLE.replace("Continuar", "Vincular") : ""}
       <button id="logout">${icon(LogOut, 19)}Cerrar sesión</button>
-      <div class="links"><button id="reload-player">${icon(RefreshCw, 14)} Actualizar</button><button id="remove-player">Eliminar cuenta</button>${ALSO}</div>
+      <div class="links"><button id="remove-player">Eliminar cuenta</button>${ALSO}</div>
     `,
     );
     if ($("#google")) $("#google").onclick = () => toGoogle("vincular");
@@ -434,11 +446,6 @@ export function playerAccounts({
     if (locked()) $("#to-setup").onclick = lobby;
     if ($("#cloud-load")) $("#cloud-load").onclick = load;
     if ($("#cloud-save")) $("#cloud-save").onclick = save;
-    $("#reload-player").onclick = () =>
-      run(async () => {
-        await request("session");
-        profile();
-      });
     $("#remove-player").onclick = () => form("delete");
     $("#logout").onclick = () =>
       confirm(
@@ -458,7 +465,7 @@ export function playerAccounts({
     request("avisos", { name: player.user, ...body }, false);
   const realmAt = () =>
     player.worlds.find((w) => w.id === place) ?? { id: place, season: 1 };
-  badge.onclick = profile;
+  badge.onclick = account;
   setPlayer(null);
   return {
     async init() {
@@ -558,6 +565,8 @@ export function playerAccounts({
         body: JSON.stringify({ name: player.user, pulse: sample }),
       }).catch(() => {});
     },
+    /** Fails if the server does not answer. It also tells its version. */
+    reach: () => request("session", {}, false),
     async check() {
       if (busy || !player) return;
       const user = player.user;
@@ -581,7 +590,7 @@ export function playerAccounts({
     },
     bind() {
       const button = $("#account-menu");
-      if (button) button.onclick = () => profile();
+      if (button) button.onclick = account;
     },
   };
 }

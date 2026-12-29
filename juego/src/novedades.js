@@ -8,6 +8,20 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-46",
+    title: "Recargar sin cerrar el juego",
+    items: [
+      {
+        title: "Un botón en el menú",
+        text: "Al final del menú está Recargar el juego, para cuando lo abrís desde la pantalla de inicio del celular o la tableta. Si salió una versión nueva, el mismo botón te avisa. Las novedades se siguen cargando solas en un momento tranquilo. La idea salió del Discord.",
+      },
+      {
+        title: "Lo que estabas escribiendo se cuida",
+        text: "Con un mensaje sin mandar, el juego no se recarga solo, y el botón te pregunta antes. Si no hay conexión, se queda como está. Mi cuenta ahora se pone al día al abrirla.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-45",
     title: "La zanja se nota en cada nivel",
     items: [
