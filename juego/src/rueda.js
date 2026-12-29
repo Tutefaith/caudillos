@@ -118,10 +118,10 @@ function fill(box, items) {
 }
 
 /** The page of the chat. `day` writes a moment the way the rest of the game does. */
-export function talkPage({ root, talk, day, notice, faction }) {
+export function talkPage({ root, talk, day, notice, faction, help }) {
   root.innerHTML = `<div class="top"><nav aria-label="Conversaciones"></nav><button data-view="yours" aria-label="Para vos" title="Para vos">${icon(AtSign, 19)}<b hidden></b></button><button data-view="groups" aria-label="Grupos" title="Grupos">${icon(Users, 19)}<b hidden></b></button><button data-view="settings" aria-label="Ajustes de la charla" title="Ajustes de la charla">${icon(Settings, 19)}</button></div>
     <div class="bar" hidden><button>${icon(ChevronLeft)}Volver</button><h2></h2></div>
-    <button class="about" data-view="group" hidden></button>
+    <div class="about" hidden></div>
     <div class="lines" role="log" aria-live="polite" tabindex="0"></div>
     <div class="sheet" hidden></div>
     <p class="state" role="status" hidden>Reconectando…</p>
@@ -134,9 +134,10 @@ export function talkPage({ root, talk, day, notice, faction }) {
     input = form.elements.text;
   const drafts = new Map();
   let room = "mundo",
-    view = "", // "", "thread", "yours", "settings", "groups" or "group"
+    view = "", // "", "thread", "yours", "settings", "groups", "group", "ask" or "give"
     open = 0, // message with its actions in sight
     why = false,
+    aid = "", // the request being answered
     sure = "", // what was asked for in a group and waits to be confirmed
     wish = "", // a group to enter as soon as it is here
     seek = 0, // message to show as soon as it is here
@@ -212,7 +213,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
         talk.settings && !active
           ? `<div class="quick" aria-hidden="true"><button tabindex="-1" title="Reaccionar">${icon(SmilePlus)}</button>${view || letter() ? "" : `<button tabindex="-1" data-act="responder" title="Responder">${icon(MessageSquareReply)}</button>`}</div>`
           : ""
-      }${
+      }${m.aid && !m.quiet ? help.card(m.aid) : ""}${
         chips.length
           ? `<div class="chips">${chips.map((r) => `<button data-kind="${r.kind}" aria-pressed="${Boolean(r.mine)}" aria-label="${mood[r.kind]}, ${r.n}: ${faces(r)}" title="${faces(r)}">${face[r.kind]} ${r.n}</button>`).join("")}</div>`
           : ""
@@ -299,7 +300,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
             .join("")}`
         : ""
     }<h3>Armar un grupo</h3><form data-do="crear"><input name="title" maxlength="30" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Nombre del grupo" aria-label="Nombre del grupo"><button>Crear</button></form>
-      <p class="empty">Es una charla cerrada: la leen solo quienes acepten tu invitación. No comparte el mapa, los partes ni los recursos de nadie.</p>`;
+      <p class="empty">Es una charla cerrada: la leen solo quienes acepten tu invitación. No comparte el mapa ni los partes de nadie. Desde adentro podés pedirles ayuda a los de tu facción.</p>`;
   }
   function crew({ asked, name, people: all, room: id }) {
     const boss = all.find((p) => p.owner);
@@ -344,6 +345,11 @@ export function talkPage({ root, talk, day, notice, faction }) {
             : `<div class="ends"><button data-sure="salir">Salir del grupo</button>${asked ? `<button data-sure="cerrar">Cerrar el grupo</button>` : `<button data-sure="nombre ${id}">Denunciar el nombre</button>`}</div>`
     }`;
   }
+  /** How many others would read a request made here. */
+  const friends = () =>
+    (group()?.people ?? []).filter(
+      (p) => p.faction === faction() && p.user !== talk.user,
+    ).length;
   /** Whether they are in the group or already invited. */
   const known = (user) =>
     [...(group()?.asked ?? []), ...(group()?.people ?? []).map((p) => p.user)]
@@ -357,8 +363,20 @@ export function talkPage({ root, talk, day, notice, faction }) {
           ? groups()
           : view === "group"
             ? crew(group())
-            : choices();
+            : view === "ask"
+              ? help.ask(friends())
+              : view === "give"
+                ? help.give(aid)
+                : choices();
     if (sheet.source === html) return;
+    // Amounts change by themselves: the keyboard of a phone would close.
+    if (
+      (view === "ask" || view === "give") &&
+      sheet.source &&
+      sheet.contains(document.activeElement) &&
+      document.activeElement.name === "n"
+    )
+      return;
     // Something may arrive while a name is being written.
     const written = [...sheet.querySelectorAll("form input")].filter(
       (i) =>
@@ -427,7 +445,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
       open = 0;
       input.value = drafts.get(room) ?? "";
     }
-    if (view === "group" && !group()) leave();
+    if (["group", "ask", "give"].includes(view) && !group()) leave();
     const r = talk.rooms.get(room),
       page = Boolean(view) && view !== "thread",
       thread = view === "thread" && talk.thread,
@@ -441,11 +459,22 @@ export function talkPage({ root, talk, day, notice, faction }) {
     sheet.hidden = !page;
     bar.lastElementChild.textContent = thread
       ? `Hilo en ${r?.group?.name ?? (room === "mundo" ? "Mundo" : "Facción")}`
-      : ({ yours: "Para vos", groups: "Grupos", group: r?.group?.name }[view] ??
-        "Ajustes de la charla");
+      : ({
+          yours: "Para vos",
+          groups: "Grupos",
+          group: r?.group?.name,
+          ask: "Pedir ayuda",
+          give: "Mandar ayuda",
+        }[view] ?? "Ajustes de la charla");
     about.hidden = Boolean(view) || !r?.group;
     if (!about.hidden)
-      about.innerHTML = `<span>${people(r.group.people.length)}</span><b>${r.group.asked ? "Invitar y administrar" : "Ver el grupo"}</b>`;
+      fill(about, [
+        [
+          "group",
+          `<button data-view="group"><span>${people(r.group.people.length)}</span><b>${r.group.asked ? "Invitar y administrar" : "Ver el grupo"}</b></button>`,
+        ],
+        ["ask", `<button data-view="ask"><b>Pedir ayuda</b></button>`],
+      ]);
     if (!r) {
       rooms();
       return void lines.replaceChildren();
@@ -458,6 +487,7 @@ export function talkPage({ root, talk, day, notice, faction }) {
     const low = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 60,
       was = lines.scrollTop,
       all = thread ? (thread.messages ?? []) : r.messages;
+    help.want((thread?.root ? [thread.root] : all).flatMap((m) => m.aid ?? []));
     // Whoever is still going through what was new keeps the mark where it is.
     if (!talk.on && (!talk.mark || low)) came = true;
     news = !thread && came && talk.on && !document.hidden && talk.pin(room);
@@ -558,10 +588,11 @@ export function talkPage({ root, talk, day, notice, faction }) {
       .querySelector("[aria-current=true]")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-  function show(what) {
+  function show(what, key = "") {
     if (!view) back = bottom ? -1 : lines.scrollTop;
     leave();
     view = what;
+    aid = key;
     if (what === "yours") fresh = new Set(talk.newMentions.map((m) => m.id));
     sheet.replaceChildren();
     sheet.source = "";
@@ -664,10 +695,32 @@ export function talkPage({ root, talk, day, notice, faction }) {
     to?.scrollIntoView({ block: "nearest" });
     (to ?? bar.firstElementChild).focus({ preventScroll: true });
   }
+  /** Shows a request to the group, as one more message. */
+  function plead({ aid: key, text, stop }) {
+    if (stop) return notice(stop, 4000);
+    if (!key) return;
+    if (!talk.tell({ t: "decir", room, text, aid: key }))
+      return notice(
+        "El pedido quedó abierto, pero se cortó la charla. Mostralo de nuevo en unos segundos.",
+        5000,
+      );
+    enter(room);
+  }
+  async function lend(text) {
+    const { done, stop } = await help.help(aid, text);
+    if (stop) return notice(stop, 4000);
+    if (!done) return;
+    notice("Salieron las carretas.", 3000);
+    if (view === "give") close();
+  }
   sheet.onsubmit = (e) => {
     e.preventDefault();
-    const t = e.target.dataset.do,
-      [box] = e.target.elements,
+    const t = e.target.dataset.do;
+    if (!t) return;
+    const { n } = e.target.elements;
+    if (t === "pedir") return void help.plead(n.value).then(plead);
+    if (t === "mandar") return void lend(n.value);
+    const [box] = e.target.elements,
       text = box.value.trim();
     if (!text) return box.focus();
     // What was written stays until the server takes it.
@@ -680,12 +733,16 @@ export function talkPage({ root, talk, day, notice, faction }) {
   sheet.onclick = (e) => {
     const {
       hear,
+      tell,
+      close: shut,
       enter: into,
       jump: to,
       unfold: id,
       ...rest
     } = e.target.closest("button")?.dataset ?? {};
     if (hear) talk.tell({ t: "escuchar", who: hear });
+    else if (tell) plead(help.words(tell));
+    else if (shut) help.close(shut);
     else if (to) jump(talk.mentions.find((m) => m.id === Number(to)));
     else if (id) unfold(Number(id), talk.threads.get(Number(id)).room);
     else if (into) enter(into);
@@ -693,6 +750,10 @@ export function talkPage({ root, talk, day, notice, faction }) {
   };
   sheet.onchange = ({ target }) => {
     const { name, value, checked, type } = target;
+    if (view === "ask" || view === "give") {
+      help.choose(target);
+      return drawSheet();
+    }
     if (target.form) return;
     // Whatever the server answers is drawn again from the start.
     sheet.source = "";
@@ -704,6 +765,12 @@ export function talkPage({ root, talk, day, notice, faction }) {
   lines.onclick = (e) => {
     const b = e.target.closest("button"),
       line = e.target.closest(".line");
+    const { close: shut, give } = b?.dataset ?? {};
+    if (shut) return void help.close(shut);
+    if (give) {
+      show("give", give);
+      return;
+    }
     const m = line && find(Number(line.dataset.id));
     if (!m || (m.mine && !talk.settings)) return;
     const { act, kind, why: reason } = b?.dataset ?? {};
@@ -830,6 +897,10 @@ export function talkPage({ root, talk, day, notice, faction }) {
   return {
     draw,
     enter,
+    /** The world said something new, that only cards and their pages show. */
+    refresh() {
+      if (help.wanted.length || view === "ask" || view === "give") draw();
+    },
     /** Opens what each one can choose, for a link from somewhere else. */
     settings: () => view !== "settings" && show("settings"),
     /** Gives back what the server did not take. */
