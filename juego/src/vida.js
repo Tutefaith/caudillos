@@ -8,6 +8,7 @@ import {
   beside,
   face,
   FIELDS,
+  FORGE,
   FIRST_LAND,
   paths,
   pieces,
@@ -198,12 +199,15 @@ export class Life {
     ]);
     this.clearings.push([...spot(-11.5, 4.6), 3.6]);
     if (levels[16]) this.clearings.push([...spot(-6, 13.5), 4]);
+    // Nor in front of the smithy, where they would hide it.
+    if (levels[FORGE]) this.clearings.push([...spot(2.6, 19.4), 4.2]);
     this.path = paths(levels, 1, this.lots, hood.streets);
     /** What the ground is painted from. It is only painted again when `key`
      * changes, and that takes a moment. */
     this.plan = {
       key: [
         ...[map, this.stage, hood.key, levels[7] > 0, levels[16] > 0],
+        levels[FORGE] > 0,
         ...FIELDS.map((n) => (levels[n] ? workOf(n, this.lots) : 0)),
       ].join(),
       path: this.path,
