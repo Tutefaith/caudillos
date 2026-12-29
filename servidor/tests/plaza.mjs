@@ -14,7 +14,7 @@ export async function plaza(t, more = {}) {
     });
     return await res.json();
   };
-  const enter = async (user, faction = 1, at = "") => {
+  const enter = async (user, faction = 1, at = "", more = {}) => {
     const id = `id-${user.toLowerCase()}`;
     const seat = listen(
       await room.fetch("https://charla/", {
@@ -23,6 +23,9 @@ export async function plaza(t, more = {}) {
           "x-seat": encodeURIComponent(
             JSON.stringify({
               at,
+              born: Date.now() - 30 * 86_400_000,
+              settled: true,
+              ...more,
               caudillo: { faction, first: "Ana", last: user },
               id,
               user,

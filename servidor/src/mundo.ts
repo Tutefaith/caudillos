@@ -976,7 +976,10 @@ export class Mundo {
       case "cartel":
         return this.sign(now);
       case "bando":
-        return { faction: this.player(body.id)?.leader.faction ?? null };
+        return {
+          faction: this.player(body.id)?.leader.faction ?? null,
+          settled: this.townsOf(body.id).length > 0,
+        };
       case "salir":
         return this.distrust(body.id);
       case "entrar":
@@ -2811,12 +2814,15 @@ export class Mundo {
     return this.picture;
   }
 
-  /** From where a caudillo is looking at this moment. */
-  private eyes(id: string, towns = this.townsOf(id)): Eye[] {
+  /** From where a caudillo is looking at this moment. `counting` leaves only
+   * the places from which an army can be counted: mangrullos and allies. */
+  private eyes(id: string, towns = this.townsOf(id), counting = false): Eye[] {
     return [
-      ...towns.map((t): Eye => [t.x, t.y, rule(53, 0, t.levels[TOWER])]),
+      ...towns
+        .filter((t) => !counting || t.levels[TOWER])
+        .map((t): Eye => [t.x, t.y, rule(53, 0, t.levels[TOWER])]),
       ...this.postsOf(id)
-        .filter((p) => sum(p.troops))
+        .filter((p) => sum(p.troops) && (!counting || p.kind === LOOKOUT))
         .map((p): Eye => [p.x, p.y, rule(53, p.kind)]),
       ...this.peoples.eyes(id, Date.now()),
     ];
@@ -3137,7 +3143,7 @@ export class Mundo {
     for (const { what } of remembered) {
       cells.add(cellOf(what[1], what[2]));
     }
-    const lookouts = eyes.filter(([, , far]) => far >= rule(53, 0, 1));
+    const lookouts = this.eyes(id, towns, true);
     return {
       armies: [...this.marches().values()].flatMap((m) =>
         this.column(m, id, eyes, lookouts, now)
@@ -3713,7 +3719,9 @@ export class Mundo {
   private raise(player: Player, march: March, now: number) {
     const kind = POST_KINDS.indexOf(march.kind);
     const there = this.postAt(march.x, march.y);
-    const ruin = there && !sum(there.troops) ? there : undefined;
+    // While they are out there fighting for it, it is not one.
+    const ruin =
+      there && !(sum(there.troops) || this.besieged(there)) ? there : undefined;
     if (
       this.townAt(march.x, march.y) ||
       this.church.at(march.x, march.y) ||
@@ -4160,6 +4168,11 @@ export class Mundo {
         now,
         back
       );
+    }
+    // What was in a chest goes back into it.
+    const post = this.postAt(march.fx, march.fy);
+    if (!march.origin && post?.owner === player.id) {
+      this.storePost({ ...post, chest: add(post.chest, march.loot) });
     }
   }
 
@@ -7646,14 +7659,20 @@ export class Mundo {
       this.heading(post.x, post.y)
         .filter((m) => m.owner !== id && m.kind === "ataque")
         .sort(soon)
-        .map((m) => ({
-          ...approach(m),
-          place: post.name,
-          play: m.foeplay > 0,
-          post: post.id,
-          size: sum(m.troops) + m.hero,
-          user: this.player(m.owner)?.user ?? alias(m.owner),
-        }))
+        .map((m) => {
+          const seen = approach(m);
+          // An outpost gives warning, but only a mangrullo counts them.
+          const counts =
+            (post.kind === LOOKOUT && sum(post.troops)) || seen.seen?.counts;
+          return {
+            ...seen,
+            place: post.name,
+            play: m.foeplay > 0,
+            post: post.id,
+            size: counts ? sum(m.troops) + m.hero : null,
+            user: this.player(m.owner)?.user ?? alias(m.owner),
+          };
+        })
     );
     const threats = visitors
       .filter(({ march }) => march.kind === "ataque")

@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { origin, site } from "./site.mjs";
 
 const PHONE = "Mozilla/5.0 (Linux; Android 14) Mobile";
 const DAY = 86_400_000;
+const OBEYED = /case "([a-z]+)":/g;
+const LISTED = /"([a-z]+)"/g;
 const dayOf = (time) => new Date(time - DAY / 8).toISOString().slice(0, 10);
 
 test("The old addresses lead to the new ones", async (t) => {
@@ -263,6 +266,7 @@ test("Only the owner sees the numbers of the game", async (t) => {
   assert.equal(m.world.cells.length, 1);
   assert.equal(m.ages[0].from, 8);
   assert.ok(m.tallies.some((r) => r.what === "orden:fundacion" && r.n === 1));
+  assert.ok(!m.tallies.some((r) => r.what === "orden:inventada"));
   assert.ok(m.read.base > 0 && m.read.world > 0);
   const [speed] = m.speed;
   assert.equal(m.speed.length, 1);
@@ -550,4 +554,60 @@ test("The panel knows who is here, who plays most and what they did", async (t) 
   await call("delete", { password }, ana);
   const end = await call("metricas", fresh, owner);
   assert.equal(end.funnel.week.steps[2].n, 0);
+});
+
+test("Only what the game knows is counted, and there is an end to the errors", async (t) => {
+  const { db, mf } = await site(t);
+  const call = async (action, body, cookie = "") => {
+    const res = await mf.dispatchFetch(`${origin}/api/dominios/${action}`, {
+      body: JSON.stringify({ name: "Ana", ...body }),
+      headers: { "content-type": "application/json", cookie, origin },
+      credentials: "omit",
+      method: "POST",
+    });
+    await res.json();
+    return res;
+  };
+  const password = randomBytes(18).toString("hex");
+  const entered = await call("register", { password });
+  const cookie = entered.headers.get("set-cookie").split(";")[0];
+  await call("mundo", { order: { op: "inventada" } }, cookie);
+  await call("mundo", { order: { op: "fundacion" } }, cookie);
+  const counted = "SELECT what FROM tally WHERE what LIKE 'orden:%'";
+  for (let n = 0; n < 50 && !(await db.prepare(counted).first()); n++) {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  const { results } = await db.prepare(counted).all();
+  assert.deepEqual(results, [{ what: "orden:fundacion" }]);
+
+  const today = dayOf(Date.now());
+  await db.batch(
+    Array.from({ length: 200 }, (_, n) =>
+      db
+        .prepare("INSERT INTO fault (day,text,n,last) VALUES (?,?,1,0)")
+        .bind(today, `Error ${n}`)
+    )
+  );
+  await call("pulso", { pulse: { errors: ["Error 7", "Otro más"] } }, cookie);
+  const kept = await db
+    .prepare("SELECT COUNT(*) AS n, MAX(n) AS most FROM fault")
+    .first();
+  assert.deepEqual(kept, { most: 2, n: 200 });
+});
+
+test("Every order of the world can be counted", async () => {
+  const [world, numbers] = await Promise.all(
+    ["mundo", "metricas"].map((name) => readFile(`src/${name}.ts`, "utf8"))
+  );
+  const names = (text, from, to, each) => {
+    const start = text.indexOf(from);
+    const part = text.slice(start, text.indexOf(to, start));
+    return [...part.matchAll(each)].map((m) => m[1]).sort();
+  };
+  const obeyed = names(world, "private obey(", "default:", OBEYED);
+  assert.ok(obeyed.length > 30);
+  assert.deepEqual(
+    names(numbers, "export const ORDERS", "]);", LISTED),
+    obeyed.filter((op) => op !== "estado" && op !== "leer")
+  );
 });
