@@ -35,12 +35,19 @@ export const SITES = [
   // The posta, below the plaza, with room for its horses.
   spot(-5.6, 10.9),
 ];
+// The establo, where the town ends and the way to the country begins. The numbers
+// before it belong to nobody yet, so this list has holes: see PLACED.
+export const STABLE = 32;
+SITES[STABLE] = spot(-6.9, -16);
+/** The numbers of the places that there are. */
+export const PLACED = Object.keys(SITES).map(Number);
 /** Building that stands on a place: the first ten are always the same. */
 const LANDS = [1, 2, 3, 4, 10];
 const POSTA = 16;
+const KINDS = { [POSTA]: 11, [STABLE]: 20 };
 export const FIRST_LAND = [0, 1, 2, 3, 4, 4];
 export const workOf = (n, land = FIRST_LAND) =>
-  n < 10 ? n : n === POSTA ? 11 : LANDS[land[n - 10]];
+  n < 10 ? n : (KINDS[n] ?? LANDS[land[n - 10]]);
 export const FIELDS = [1, 2, 3, 4, 10, 11, 12, 13, 14, 15]; // out in the country
 /** What the camera has to fit to see the whole country: x, z, x, z. */
 export const COUNTRY = [-39.5, -33.5, -5, 0.5];
@@ -173,6 +180,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = []) {
   yard(0.3, 5.5, 3.6, 2.4);
   if (levels[7]) yard(-12.1, 5, 2.6, 1.6);
   if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
+  if (levels[STABLE]) yard(-7.2, -16.1, 2.9, 1.7);
   for (const [a, b, c, e, w, first] of STREETS)
     if (first <= s) line(...spot(a, b), ...spot(c, e), w);
   for (const road of reach(fields)) line(...road);
@@ -337,6 +345,8 @@ const ANNEX = [-11.6, 10.7];
 const HEAP = [-2.4, 9.6];
 const slim = (name) => /^(arbol|pasto|seco)/.test(name);
 
+/** Where the animals of the establo are, in the grid of the streets. */
+export const PEN = [-6.4, -15.9];
 /** Where the church stands, across the plaza. */
 export const CHURCH = spot(-6.6, 5.8);
 /** Everything that stands in the settlement besides the ten buildings and the
@@ -398,6 +408,11 @@ export function pieces(map, levels, lots = FIRST_LAND, chapel = 0) {
     add("palenque", at(-7, 13.3), 0.8);
     if (levels[POSTA] > 1) add("corral", at(-3.7, 12.1), 0.55);
     if (levels[POSTA] > 4) add("parva", at(-5.1, 14.5), 0.5);
+  }
+  if (levels[STABLE]) {
+    add("corral", at(...PEN), 0.66);
+    add("cobertizo", at(-9.2, -16.7), 0.5);
+    if (levels[STABLE] > 4) add("parva", at(-8.9, -18.3), 0.45);
   }
   if (s > 2)
     for (const [u, v] of [

@@ -70,7 +70,7 @@ async function open(t, { haste = 60, rows = [], troops = [50, 20, 10, 0] }) {
   };
   await look();
   await edit([
-    "UPDATE town SET mules=40, people=60, folk=?, barred=?, calm=? WHERE owner IS NOT NULL",
+    "UPDATE town SET herd=json_set(herd,'$.mules',40), people=60, folk=?, barred=?, calm=? WHERE owner IS NOT NULL",
     [JSON.stringify(men(60)), Date.now() + 9e9, Date.now() + 9e9],
   ]);
   /** Those who are on the way get there now, having walked all of it. */
@@ -115,7 +115,9 @@ function needs(to, troops) {
 
 test("Close by they go with what they have on them, even with nothing in store", async (t) => {
   const { ask, edit, hurry, wait } = await open(t, {});
-  await edit("UPDATE town SET mules=0, res='[0,0,0,0,0]'");
+  await edit(
+    "UPDATE town SET herd=json_set(herd,'$.mules',0), res='[0,0,0,0,0]'"
+  );
   assert.ok(needs(NEAR, [20, 0, 0]).hours < rule(292));
   let state = await ask(go(NEAR, [20, 0, 0]));
   const [march] = state.marches;
@@ -136,15 +138,15 @@ test("Far away they load food and mules, and what is left comes back", async (t)
   const troops = [50, 20, 10];
   const { food, mules } = needs(FAR, troops);
   assert.ok(mules > 2 && food > 400);
-  await edit(`UPDATE town SET mules=${mules - 1}`);
-  await ask(go(FAR, troops), `Necesitás ${mules} mulas`);
+  await edit(`UPDATE town SET herd=json_set(herd,'$.mules',${mules - 1})`);
+  await ask(go(FAR, troops), "Te falta una mula");
   await edit(
-    `UPDATE town SET mules=${mules + 5}, res='[${food - 90},0,0,0,0]'`
+    `UPDATE town SET herd=json_set(herd,'$.mules',${mules + 5}), res='[${food - 90},0,0,0,0]'`
   );
   await ask(go(FAR, troops), `Necesitan ${food} de alimento`);
   // Nothing was taken by an order that did not go through.
   let state = await look();
-  assert.equal(state.towns[0].mules, mules + 5);
+  assert.equal(state.towns[0].herd.mules, mules + 5);
   assert.deepEqual(state.towns[0].troops, [50, 20, 10, 0]);
 
   await edit("UPDATE town SET res='[5000,0,5000,0,0]'");
@@ -152,7 +154,7 @@ test("Far away they load food and mules, and what is left comes back", async (t)
   state = await ask(go(FAR, troops));
   let [here] = state.towns;
   const [march] = state.marches;
-  assert.equal(here.mules, 5);
+  assert.equal(here.herd.mules, 5);
   assert.equal(march.viveres.food, food);
   assert.equal(march.viveres.mules, mules);
   assert.equal(march.viveres.each, eats(troops));
@@ -190,7 +192,7 @@ test("Far away they load food and mules, and what is left comes back", async (t)
   await hurry();
   state = await wait((s) => !s.marches.length);
   [here] = state.towns;
-  assert.equal(here.mules, mules + 5);
+  assert.equal(here.herd.mules, mules + 5);
   assert.equal(here.people, people + report.guests);
   assert.deepEqual(here.troops.slice(0, 3), report.left);
   const got = here.res[0] - report.loot[0];
@@ -237,7 +239,9 @@ test("If nobody comes back, what they had is for whoever stood up to them", asyn
   const { ask, edit, hurry, wait } = await open(t, {
     rows: [town(2, 1, there, [60, 60, 20, 0]), town(3, 0, close, [0, 0, 0, 0])],
   });
-  await edit("UPDATE town SET mules=0, res='[0,0,9000,0,0]' WHERE id=2");
+  await edit(
+    "UPDATE town SET herd=json_set(herd,'$.mules',0), res='[0,0,9000,0,0]' WHERE id=2"
+  );
   await ask({ mapa: true, op: "estado" });
   const troops = [9, 9, 0];
   const { food, mules } = needs(there, troops);
@@ -253,9 +257,9 @@ test("If nobody comes back, what they had is for whoever stood up to them", asyn
   assert.deepEqual([report.won, report.side], [true, 1]);
   assert.ok(report.dropped.food > food / 2 - 3 && report.dropped.food < food);
   assert.equal(report.dropped.mules, mules);
-  assert.equal(state.towns[0].mules, mules);
+  assert.equal(state.towns[0].herd.mules, mules);
   assert.equal(
-    (await wait((s) => !s.marches.length)).towns[0].mules,
+    (await wait((s) => !s.marches.length)).towns[0].herd.mules,
     40 - mules
   );
 });
@@ -265,7 +269,7 @@ test("Those who were already on their way go on as they left", async (t) => {
   await ask(go(FAR, [50, 20, 10]));
   await edit(
     "UPDATE march SET trip=json_remove(trip,'$.food','$.mules')",
-    "UPDATE town SET mules=0, res='[3000,0,9000,0,0]'"
+    "UPDATE town SET herd=json_set(herd,'$.mules',0), res='[3000,0,9000,0,0]'"
   );
   let state = await look();
   assert.equal(state.towns[0].rations, eats([50, 20, 10]));
@@ -277,7 +281,7 @@ test("Those who were already on their way go on as they left", async (t) => {
   await hurry();
   state = await wait((s) => !s.marches.length);
   assert.deepEqual(state.towns[0].troops.slice(0, 3), report.left);
-  assert.equal(state.towns[0].mules, 0);
+  assert.equal(state.towns[0].herd.mules, 0);
 });
 
 test("With their home lost, the army and its load go to another town", async (t) => {
@@ -293,7 +297,7 @@ test("With their home lost, the army and its load go to another town", async (t)
   await hurry();
   const state = await wait((s) => !s.marches.length);
   assert.equal(state.towns.length, 1);
-  assert.equal(state.towns[0].mules, 40 + mules);
+  assert.equal(state.towns[0].herd.mules, 40 + mules);
 });
 
 test("In the hasty world the same trip takes the same food", async (t) => {

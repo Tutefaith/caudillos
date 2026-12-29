@@ -169,7 +169,7 @@ test("En camino se ve cuánta comida queda y para cuánto", () => {
   const march = { depart: 0, viveres: { each: 50, food: 400, mules: 5 } };
   assert.equal(
     plain(larder.line(march)),
-    "Les quedan 300 de alimento, para 360 min",
+    "Les quedan 300 de alimento, para 360 min de viaje",
   );
   march.viveres.guests = 8;
   assert.match(larder.line(march), /Vienen con ellos 8 personas/);

@@ -98,7 +98,7 @@ test("Con la parcela crece la iglesia del pueblo y nada se pisa", () => {
               Math.hypot(o.x - p.x, o.z - p.z) > (o.r + p.r) * 0.85,
               `${p.name} pisa ${o.name} en la etapa ${s}`,
             );
-        for (const [x, z] of SITES)
+        for (const [x, z] of Object.values(SITES))
           assert(Math.hypot(x - p.x, z - p.z) > p.r + 1.5, p.name);
       }
       const { x, z } = temple(up);

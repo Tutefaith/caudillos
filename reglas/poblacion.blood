@@ -214,7 +214,8 @@ const SHARE: u64 = 85
 const DAY: u64 = 86
 const HONEST: u64 = 87
 const DUTIES: u64 = 88
-const LIFE: u64 = 96
+/// And after them the animals: see establo.blood.
+const LIFE: u64 = 128
 /// Less than this is the dust of the sums.
 const DUST: f64 = 0.000001
 
@@ -286,6 +287,7 @@ fn balance(mut a: [f64]) {
     a[NET+2] += duties-a[PAID]-a[PAID+1]-a[DAY]
     // What is paid out of today's gold is exactly today's gold.
     if even { a[NET+2] = 0.0 }
+    graze(mut a)
 }
 fn lacks(a: [f64], r: u64) -> bool { a[STOCK+r] <= 0.0 && a[NET+r] < -DUST }
 
@@ -301,6 +303,7 @@ fn desert(mut a: [f64]) {
         a[GUARD+k] -= 1.0
         a[GONE+k] += 1.0
         a[MOUTHS] -= 1.0
+        if k == 2 { a[HERD+HORSES] += 1.0 }
         if a[PEOPLE]+a[MOUTHS] < a[ROOM] { a[FOLK+MEN] += 1.0; a[PEOPLE] += 1.0 }
         many -= 1.0
         balance(mut a)
@@ -416,7 +419,9 @@ priv fn strike(mut a: [f64], sheltered: bool, shunned: bool) {
     if !sheltered {
         if lacks(a,0) || lacks(a,2) { desert(mut a) }
         if lacks(a,0) { starve(mut a) }
+        stray(mut a)
     }
+    breed(mut a)
     if lacks(a,0) || shunned { return }
     settle_in(mut a)
 }
@@ -427,6 +432,7 @@ priv fn strike(mut a: [f64], sheltered: bool, shunned: bool) {
 @export("live")
 pub fn live(mut a: [f64]) -> f64 {
     for n in 0..4u64 { a[GONE+n] = 0.0 }
+    for n in 0..3u64 { a[ASTRAY+n] = 0.0 }
     // Whoever does not know the ages yet gets the usual ones.
     let known: f64 = 0.0
     for g in 0..GROUPS { known += a[FOLK+g] }

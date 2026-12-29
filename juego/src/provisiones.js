@@ -1,9 +1,9 @@
 // What an expedition takes to eat: how much, on how many mules, who can come
 // back with them and what is left. The numbers are in reglas/provisiones.blood
 // and the server has the last word (servidor/src/provisiones.ts).
+import { herdOf, STABLE } from "./establo.js";
+
 const KEY = "caudillos-provisiones";
-/** Where the establo of a town is. */
-export const STABLE = 32;
 const total = (list) => list.reduce((a, b) => a + b, 0);
 
 /** What the animals of an army eat in an hour: a horse for each rider. */
@@ -56,8 +56,6 @@ export function fewer(rule, { chosen, hours, more, party, stock }) {
 export function provisions(on) {
   const { fmt, plural, safe, span, tile } = on;
   const store = on.store ?? (() => localStorage);
-  /** Mules that are in a town now. */
-  const herd = (t) => t.herd?.mules ?? t.mules ?? 0;
   const mules = (n) => plural(n, "mula", "mulas");
   const people = (n) => plural(n, "persona", "personas");
   const known = () => {
@@ -94,7 +92,7 @@ export function provisions(on) {
       hours = (2 * seconds * on.pace()) / 3600,
       more = !!on.draft.demas,
       load = outfit(rule, all, hours, more),
-      stock = { food: Math.floor(on.has(t, 0)), mules: herd(t) };
+      stock = { food: Math.floor(on.has(t, 0)), mules: herdOf(t).mules };
     const lacks = {
       food: load.food > stock.food,
       mules: load.mules > stock.mules,
@@ -148,7 +146,7 @@ export function provisions(on) {
     const told = [
       food !== undefined &&
         each > 0 &&
-        `Les queda${left >= 1 && left < 2 ? "" : "n"} ${fmt(left)} de alimento, para ${span(((left / each) * 3600) / on.pace())}`,
+        `Les queda${left >= 1 && left < 2 ? "" : "n"} ${fmt(left)} de alimento, para ${span(((left / each) * 3600) / on.pace())} de viaje`,
       guests &&
         `${guests === 1 ? "Viene" : "Vienen"} con ellos ${people(guests)}`,
     ].filter(Boolean);
