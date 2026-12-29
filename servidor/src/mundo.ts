@@ -483,6 +483,8 @@ interface March {
     mules?: number;
     /** One of the loads that leave again and again. Nobody is told of each. */
     auto?: boolean;
+    /** Where the army that a chasqui is after has to go. Only to tell it. */
+    bid?: { x: number; y: number };
     /** What some chasquis are going to do in a town, and when they get there. */
     aim?: Aim & { at: number };
     /** What they saw. It is only told once they are back. */
@@ -3712,7 +3714,13 @@ export class Mundo {
     },
     plain: number,
     now: number,
-    back?: { aim?: Aim; lasts: number; mail?: boolean; route: Route }
+    back?: {
+      aim?: Aim;
+      bid?: { x: number; y: number };
+      lasts: number;
+      mail?: boolean;
+      route: Route;
+    }
   ) {
     const side = this.player(march.owner)?.leader.faction;
     const { crew: people } = march.trip ?? {};
@@ -3763,6 +3771,7 @@ export class Mundo {
         aim: back?.aim && { ...back.aim, at: Math.round(now + lasts / 2) },
         allied: allied || undefined,
         auto,
+        bid: back?.bid,
         camp,
         crew: people,
         fair,
@@ -5426,7 +5435,11 @@ export class Mundo {
     { x, y }: { x: number; y: number },
     mail: boolean,
     now: number,
-    { aim, count = 1 }: { aim?: Aim; count?: number } = {}
+    {
+      aim,
+      bid,
+      count = 1,
+    }: { aim?: Aim; bid?: { x: number; y: number }; count?: number } = {}
   ) {
     const { cost, route } = travel([town.x, town.y], [x, y]);
     this.depart(
@@ -5449,6 +5462,7 @@ export class Mundo {
       now,
       {
         aim,
+        bid,
         lasts: 2 * this.gallop(player, cost, now),
         mail: mail || undefined,
         route: roundTrip(route),
@@ -5541,7 +5555,7 @@ export class Mundo {
           : "No les alcanza la comida para ir hasta ahí y volver."
       );
     }
-    this.gallopTo(player, town, spot, false, now);
+    this.gallopTo(player, town, spot, false, now, { bid: { x, y } });
     const trip = { ...march.trip, word: { at: spot.at, x, y } };
     this.sql.exec(
       "UPDATE march SET trip=? WHERE id=?",
@@ -11032,6 +11046,11 @@ export class Mundo {
         // What some chasquis went to do. How it went is told when they are back.
         jinetes: trip.riders,
         mira: (trip.aim ?? trip.picture)?.manner,
+        // The order that one of them takes to an army.
+        orden: trip.bid && {
+          ...trip.bid,
+          to: label(trip.bid.x, trip.bid.y),
+        },
         // Animals that somebody sends or sells.
         animales: laden({ ...m, trip }) ? beasts(trip) : undefined,
         // What they carry to eat, how much of it an hour, and who with.

@@ -3152,6 +3152,21 @@ button.line {
 button.line:hover {
   background: var(--alto);
 }
+.afoot small time {
+  color: inherit;
+  font: inherit;
+}
+/* It opens somewhere on the map. */
+button.line[data-rider]::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px;
+  border: solid var(--apagado);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
 button.line b {
   font-variant-numeric: tabular-nums;
 }

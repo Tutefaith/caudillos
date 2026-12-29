@@ -1,6 +1,6 @@
 // Chasquis and mangrullos on the board: who goes to have a look, who stays on
 // watch and what they need. What each thing costs is in reglas/caminos.blood.
-import { entrance } from "./caminos.js";
+import { entrance, whereabouts } from "./caminos.js";
 import { ago } from "./niebla.js";
 import { safe } from "./game.js";
 import { LOOK, SPY } from "./miradas.js";
@@ -109,12 +109,77 @@ export function outposts(on) {
       ),
       full = t.riders + coming >= beds;
     return `<div class="step"><span>Chasquis</span><b>${t.riders} de ${beds}</b></div>
-      <p>Traen lo nuevo que ve tu tropa en el camino, y van a mirar adonde los mandes. ${riders() ? `Ahora hay ${plural(riders(), "libre", "libres")}.` : t.riders ? "Están todos en camino." : ""}</p>
+      ${free(t)}
+      <p>Traen lo nuevo que ve tu tropa en el camino, y van a mirar adonde los mandes.</p>
+      ${afoot()}
       ${
         full
           ? `<p class="why">${coming ? "Se están entrenando." : "No entra nadie más. Ampliá la posta."}</p>`
           : `${on.priceTag(t, price)}<button class="go" data-ride="hire">Entrenar un chasqui <small>${span(rule(59, 3) / on.pace())}</small></button><p class="why">${on.short(t, price)}</p>`
       }`;
+  }
+  /** How many are at home, of all of them and of this town. */
+  function free(t) {
+    const { towns, marches } = on.state,
+      all = total(towns.map((o) => o.riders ?? 0));
+    if (!all) return "";
+    const away = total(
+      marches
+        .filter((m) => m.kind === "chasqui" && m.origin === t.id)
+        .map((m) => m.jinetes ?? 1),
+    );
+    const here = Math.max(0, Math.min(riders(), t.riders - away));
+    return `<div class="step"><span>Libres${towns.length > 1 ? `<small>Entre todos tus pueblos. Desde ${safe(t.name)} podés mandar ${here}</small>` : ""}</span><b>${riders()} de ${all}</b></div>`;
+  }
+  /** All of mine who are away, also those who left on their own, and the way to
+   * see each of them on the map. The first one is the first to be back. */
+  function afoot() {
+    const { marches, rides = [], towns } = on.state;
+    const row = (key, title, said, at) =>
+      `<button class="line" data-rider="${key}">${tile("chasqui")}<span>${title}<small>${said}</small></span>${on.clockTag(at)}</button>`;
+    const lines = [
+      ...marches
+        .filter((m) => m.kind === "chasqui")
+        .map((m) => {
+          const { title, how, resting, back } = doing(m),
+            from = towns.length > 1 && towns.find((t) => t.id === m.origin);
+          return [
+            m.arrive,
+            row(
+              `m${m.id}`,
+              title,
+              `${how}${resting || back ? "" : `. ${m.jinetes > 1 ? "Llegan" : "Llega"} en ${on.clockTag((m.depart + m.arrive) / 2)}`}${from ? `. Es de ${safe(from.name)}` : ""}`,
+              m.arrive,
+            ),
+          ];
+        }),
+      ...rides.map((r) => {
+        const [x, y] = r.route.slice(-3);
+        return [
+          r.arrive,
+          row(
+            `r${r.depart},${r.arrive}`,
+            `Chasqui a ${on.name(x, y)}`,
+            `Salió solo: tu tropa vio algo nuevo${r.from ? ` ${r.from.back ? "volviendo" : "yendo"} a ${on.name(r.from.x, r.from.y)}` : ""}`,
+            r.arrive,
+          ),
+        ];
+      }),
+    ].sort(([a], [b]) => a - b);
+    return lines.length
+      ? `<section class="afoot"><h3>En camino</h3><p>A la derecha, cuánto falta para que esté de vuelta. Tocá uno para verlo en el mapa.</p>${lines.map(([, line]) => line).join("")}</section>`
+      : "";
+  }
+  /** Where one of those rows is at this moment, or nothing if it got home. */
+  function spot(key) {
+    const { marches, rides = [] } = on.state,
+      who =
+        key[0] === "m"
+          ? marches.find((m) => `m${m.id}` === key)
+          : rides.find((r) => `r${r.depart},${r.arrive}` === key);
+    if (!who || who.arrive <= on.now()) return null;
+    const { x, y } = whereabouts(who, on.now());
+    return [x, y];
   }
   /** Sends somebody to see how a place is. Of a town, also whose it is and what
    * is known of it, to spy on it or to visit it. */
@@ -180,14 +245,40 @@ export function outposts(on) {
         "",
       )}<p>Les lleva la orden un chasqui. Cambian de rumbo cuando los alcanza.</p></section>`;
   }
-  /** A line about a chasqui on his way, with what can be asked of him. */
-  function errand(m) {
+  /** What a chasqui is up to, in words. */
+  function doing(m) {
     const resting = m.depart > on.now(),
-      back = on.now() > (m.depart + m.arrive) / 2,
+      // Whoever was called back has his own town as the end of the way.
+      called = m.x === m.fx && m.y === m.fy,
+      back = called || on.now() > (m.depart + m.arrive) / 2,
+      many = m.jinetes > 1,
       { what, how } = m.mira
         ? on.glances.errand(m)
-        : { what: m.mail ? "Correo" : "Chasqui", how: "Va a mirar" };
-    return `<div class="line" data-go="${m.x},${m.y}">${tile("chasqui")}<span>${what} a ${on.name(m.x, m.y)}<small>${resting ? `Descansa. Sale en ${on.clockTag(m.depart)}` : back ? (m.jinetes > 1 ? "Vuelven con noticias" : "Vuelve con noticias") : how}</small></span>${resting ? "" : on.clockTag(m.arrive)}</div>${
+        : m.orden
+          ? {
+              what: "Chasqui",
+              how: `Lleva a tu tropa la orden de ir a ${safe(m.orden.to || on.name(m.orden.x, m.orden.y))}`,
+            }
+          : { what: m.mail ? "Correo" : "Chasqui", how: "Va a mirar" };
+    return {
+      back,
+      resting,
+      title: `${called && many ? `${on.fmt(m.jinetes)} chasquis` : what} a ${on.name(m.x, m.y)}`,
+      how: resting
+        ? `Descansa. Sale en ${on.clockTag(m.depart)}`
+        : called
+          ? `${many ? "Vuelven" : "Vuelve"} sin haber llegado`
+          : !back
+            ? how
+            : m.orden
+              ? "Vuelve de llevar una orden"
+              : `${many ? "Vuelven" : "Vuelve"} con noticias`,
+    };
+  }
+  /** A line about a chasqui on his way, with what can be asked of him. */
+  function errand(m) {
+    const { back, how, resting, title } = doing(m);
+    return `<div class="line" data-go="${m.x},${m.y}">${tile("chasqui")}<span>${title}<small>${how}</small></span>${resting ? "" : on.clockTag(m.arrive)}</div>${
       m.mail
         ? `<div class="orders"><button class="quiet" data-whistle="${m.id}">Cortar el correo</button></div>`
         : back
@@ -561,6 +652,7 @@ export function outposts(on) {
     redirect,
     ring,
     scout,
+    spot,
     stable,
     stale,
     theirs,

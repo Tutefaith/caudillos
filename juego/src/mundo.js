@@ -3553,6 +3553,11 @@ export function realm({
       switchTo("mapa");
       chart.go(...at, 15);
       look({ cell: at });
+    } else if (d.rider) {
+      const at = camp.spot(d.rider);
+      if (!at) return notice("Ya llegó.");
+      switchTo("mapa");
+      chart.go(...at, 15);
     } else if (d.tab) switchTo(d.tab);
     else if (d.good) look({ good: Number(d.good) });
     else if (d.everything) {

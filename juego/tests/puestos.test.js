@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { passers } from "../src/puestos.js";
+import { outposts, passers } from "../src/puestos.js";
 
 const on = {
   loot: (goods) => (goods.some(Boolean) ? `[${goods}]` : ""),
@@ -27,4 +27,129 @@ test("Un chasqui no se distingue de quien vuelve a su casa", () => {
   const [line] = lines([{ why: "vuelve" }]);
   assert.match(line, /<jinete><span>Jinetes de paso/);
   assert.match(line, /volvían a su casa o llevaban noticias/);
+});
+
+const NOW = 1e12,
+  MINUTE = 60_000;
+/** The posta of the first of two towns, with somebody on the way. */
+function posta({ marches = [], rides = [], riders = 0, towns } = {}) {
+  const state = {
+    marches,
+    posts: [],
+    rides,
+    riders,
+    towns: towns ?? [
+      { id: 1, name: "La Merced", x: 10, y: 10, riders: 4 },
+      { id: 2, name: "<b>Sauce", x: 50, y: 10, riders: 2 },
+    ],
+  };
+  const camp = outposts({
+    clockTag: (at) => `[${Math.round((at - NOW) / MINUTE)}]`,
+    fmt: String,
+    glances: {
+      errand: () => ({ what: "2 chasquis", how: "Van a mirar con disimulo" }),
+    },
+    name: (x, y) => `${x}:${y}`,
+    now: () => NOW,
+    pace: () => 1,
+    plural: (n, one, many) => `${n} ${n === 1 ? one : many}`,
+    priceTag: () => "",
+    rule: () => 4,
+    short: () => "",
+    span: String,
+    state,
+    tile: () => "",
+  });
+  const html = camp.stable({ ...state.towns[0], jobs: [], levels: [] });
+  return {
+    camp,
+    html,
+    rows: html.match(/<button class="line".*?<\/button>/g) ?? [],
+  };
+}
+/** Somebody who left the first town some minutes ago, for a trip of an hour. */
+const rider = (id, ago, more = {}) => ({
+  id,
+  kind: "chasqui",
+  origin: 1,
+  fx: 10,
+  fy: 10,
+  x: 30,
+  y: 10,
+  depart: NOW - ago * MINUTE,
+  arrive: NOW + (60 - ago) * MINUTE,
+  route: [10, 10, 0, 30, 10, 5000, 10, 10, 10_000],
+  ...more,
+});
+
+test("La posta dice qué hace cada chasqui y cuánto le falta", () => {
+  const { html, rows } = posta({
+    riders: 1,
+    marches: [
+      rider(1, 10),
+      rider(2, 40),
+      rider(3, 15, { mira: "espiar", jinetes: 2 }),
+      rider(4, 20, { orden: { x: 9, y: 9, to: "<i>Los Talas" } }),
+      rider(5, 45, { orden: { x: 9, y: 9, to: "Los Talas" } }),
+      rider(6, -30, { mail: true }),
+      rider(7, 5, { x: 10, y: 10 }),
+      rider(8, 1, { kind: "ataque" }),
+    ],
+    rides: [
+      {
+        arrive: NOW + MINUTE,
+        depart: NOW - MINUTE,
+        from: { back: true, x: 7, y: 7 },
+        route: [40, 10, 0, 50, 10, 10_000],
+      },
+    ],
+  });
+  assert.equal(rows.length, 8, "nobody else is in the list");
+  const row = (id) => rows.find((r) => r.includes(`data-rider="m${id}"`));
+  assert.match(
+    row(1),
+    /Chasqui a 30:10.*Va a mirar\. Llega en \[20\].*La Merced.*\[50\]/,
+  );
+  assert.match(row(2), /Vuelve con noticias.*\[20\]/);
+  assert.match(row(3), /2 chasquis a 30:10.*con disimulo\. Llegan en \[15\]/);
+  assert.match(row(4), /Lleva a tu tropa la orden de ir a &lt;i&gt;Los Talas/);
+  assert.match(row(5), /Vuelve de llevar una orden/);
+  assert.match(row(6), /Correo a .*Descansa\. Sale en \[30\]/);
+  assert.match(row(7), /Vuelve sin haber llegado/);
+  assert.match(rows[0], /Chasqui a 50:10.*Salió solo.*volviendo a 7:7.*\[1\]/);
+  assert.match(html, /Libres.*podés mandar 0<.*1 de 6/);
+  assert(!html.includes("data-whistle"));
+});
+test("Sin nadie en camino no hay lista, y con un solo pueblo no se lo nombra", () => {
+  const towns = [{ id: 1, name: "La Merced", x: 10, y: 10, riders: 4 }];
+  const calm = posta({ riders: 4, towns });
+  assert.equal(calm.rows.length, 0);
+  assert.doesNotMatch(calm.html, /En camino|La Merced/);
+  assert.match(calm.html, /Libres<\/span><b>4 de 4/);
+  assert.doesNotMatch(posta({ marches: [rider(1, 10)], towns }).html, /Es de/);
+});
+test("Tocar un renglón lleva adonde está ahora", () => {
+  const ride = {
+    arrive: NOW + MINUTE,
+    depart: NOW - MINUTE,
+    route: [40, 10, 0, 50, 10, 10_000],
+  };
+  const { camp, rows } = posta({
+    marches: [rider(1, 15), rider(2, 45), rider(3, 60)],
+    rides: [ride],
+  });
+  const at = (row) => camp.spot(row.match(/data-rider="([^"]+)"/)[1]);
+  const spots = Object.fromEntries(
+    rows.map((r) => [
+      r.match(/data-rider="(\w)/)[1] + (r.match(/"m(\d)/)?.[1] ?? ""),
+      at(r),
+    ]),
+  );
+  assert.deepEqual(spots, {
+    m3: null,
+    r: [45, 10],
+    m2: [20, 10],
+    m1: [20, 10],
+  });
+  assert.equal(camp.spot("m99"), null);
 });
