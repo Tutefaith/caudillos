@@ -91,12 +91,23 @@ export function lostAnimals(list = []) {
     : (parts[0] ?? "");
 }
 
+/** So many hours, the way people say them. */
+export function about(hours) {
+  const [n, one, many] =
+    hours < 1
+      ? [hours * 60, "minuto", "minutos"]
+      : hours < 48
+        ? [hours, "hora", "horas"]
+        : [hours / 24, "día", "días"];
+  const whole = Math.max(1, Math.round(n));
+  return whole === 1 ? one : `${whole} ${many}`;
+}
 /** The window of the establo. It knows the board through what it is given. */
-export function stable({ draft, fmt, pace, rule, span, sums, tile }) {
+export function stable({ draft, fmt, pace, rule, sums, tile }) {
   const step = (name, value, note = "") =>
     `<div class="step"><span>${name}${note ? `<small>${note}</small>` : ""}</span><b>${value}</b></div>`;
   const NOTES = ["Tienen las crías.", "Uno por cada jinete.", "Para cargar."];
-  const hours = (n) => span((n * 3600) / pace());
+  const hours = (n) => about(n / pace());
 
   function counts(t) {
     const all = heads(t),
@@ -131,10 +142,10 @@ export function stable({ draft, fmt, pace, rule, span, sums, tile }) {
       count = Math.max(1, Math.min(draft().heads ?? 1, all[kind] || 1)),
       gives = rule()(279, count);
     if (!total(all)) return "";
-    return `<details class="fold" data-fold="cull" ${draft().cull ? "open" : ""}><summary>Faenar animales</summary><p>Da cueros y carne. No se puede deshacer.</p>
+    return `<details class="tuck" data-fold="cull" ${draft().cull ? "open" : ""}><summary>Faenar animales</summary><p>Da cueros y carne. No se puede deshacer.</p>
       <form data-form="faenar"><label>Animal<select name="beast">${KINDS.map(({ name }, k) => `<option value="${k}" ${k === kind ? "selected" : ""}>${name}: ${fmt(all[k])}</option>`).join("")}</select></label>
       <label>Cuántos<input type="number" name="heads" min="1" max="${all[kind] || 1}" value="${count}"></label>
-      <button ${all[kind] ? "" : "disabled"}>Faenar</button></form><p>Te dan ${fmt(gives)} de cueros y ${fmt(gives)} de alimento.</p></details>`;
+      <button class="go" ${all[kind] ? "" : "disabled"}>Faenar</button></form><p>Te dan ${fmt(gives)} de cueros y ${fmt(gives)} de alimento.</p></details>`;
   }
   return {
     /** The whole window, for a town with an establo or without it. */
@@ -150,7 +161,7 @@ export function stable({ draft, fmt, pace, rule, span, sums, tile }) {
         : `<p class="${level ? "why" : ""}">${next.why}</p>`;
       return `${counts(t)}
         ${level ? `${birth}${feed(t)}${plan(t)}${slaughter(t)}` : `<p>Con el primer nivel llegan ${fmt(rule()(276))} yeguas y empiezan a nacer crías.</p>`}
-        <details class="fold" data-fold="how" ${draft().how ? "open" : ""}><summary>Cómo funciona</summary><p>Las yeguas crían. Vos elegís si las crías quedan como yeguas, se doman como caballos o son mulas. Cada nivel del Establo da lugar para ${fmt(rule()(271, 1))} más de cada una.</p>
+        <details class="tuck" data-fold="how" ${draft().how ? "open" : ""}><summary>Cómo funciona</summary><p>Las yeguas crían. Vos elegís si las crías quedan como yeguas, se doman como caballos o son mulas. Cada nivel del Establo da lugar para ${fmt(rule()(271, 1))} más de cada una.</p>
         <p>Primero comen pasto. Los que sobran comen ${fmt(rule()(272))} de alimento por hora cada uno. Si falta, dejan de criar y se pierden de a poco.</p>
         <p>Cada jinete nuevo usa un caballo, y si lo licenciás, el caballo vuelve al pueblo. En una batalla, el que gana se queda con la mitad de los caballos de los jinetes caídos.</p>
         <p>Si tenés menos de ${fmt(rule()(274))} caballos y hay pasto, tu gente amansa un cimarrón cada ${hours(1 / rule()(275))}, aunque no tengas Establo.</p></details>`;

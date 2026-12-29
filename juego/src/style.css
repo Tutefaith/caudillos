@@ -5637,6 +5637,7 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   gap: 4px;
 }
 .parts i {
+  flex: none;
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -5646,21 +5647,24 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   background: var(--hueso);
   box-shadow: none;
 }
-.fold {
+.tuck {
   padding: 4px 0;
   border-top: 1px solid var(--linea);
 }
-.fold summary {
+.tuck summary {
   min-height: 40px;
   padding: 10px 0;
   color: var(--apagado);
   cursor: pointer;
 }
-.fold form {
+.tuck form {
   display: grid;
   grid-template-columns: 1fr 80px auto;
   align-items: end;
   gap: 8px;
+}
+.tuck .go {
+  margin: 0;
 }
 .mounts {
   display: flex;

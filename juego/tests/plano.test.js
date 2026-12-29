@@ -5,6 +5,7 @@ import { Game } from "../src/game.js";
 import {
   COUNTRY,
   FIELDS,
+  FORGE,
   paths,
   pieces,
   SITES,

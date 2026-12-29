@@ -1,4 +1,5 @@
 import type { SqlStorage } from "@cloudflare/workers-types";
+import { BARN, STABLE } from "./establo";
 
 // What the world tells about itself to whoever runs the game. Everything here
 // reads; the few counters are written while the world does something else.
@@ -46,6 +47,9 @@ const OUTER = [1, 2, 3, 4, 10];
 function workAt(town: Ground, place: number) {
   if (place < FIXED) {
     return place;
+  }
+  if (place === STABLE) {
+    return BARN;
   }
   const land =
     typeof town.land === "string" ? JSON.parse(town.land) : town.land;

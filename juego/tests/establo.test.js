@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  about,
   breeding,
   favour,
   grass,
@@ -154,4 +155,11 @@ test("En el corral se ven más animales cuantos más hay, con un tope", () => {
     seen(herd(100, 100, 100)),
   ];
   assert.ok(few >= 1 && some > few && lots > some && lots <= 9, `${lots}`);
+});
+
+test("Los tiempos de la cría se dicen como habla la gente", () => {
+  assert.equal(about(5.95), "6 horas");
+  assert.equal(about(1), "hora");
+  assert.equal(about(0.5), "30 minutos");
+  assert.equal(about(72), "3 días");
 });
