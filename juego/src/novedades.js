@@ -13,10 +13,10 @@ export const UPDATES = [
     items: [
       {
         title: "Qué hace cada uno y cuánto le falta",
-        text: "Tocá la posta: ahora dice cuántos chasquis tenés libres y muestra los que están en camino. De cada uno ves a qué va, adónde, si ya vuelve y cuánto le falta. También están los que salieron solos a contar algo nuevo. Tocá uno y el mapa va adonde está ahora. La idea salió del Discord.",
+        text: "Tocá la posta: ahora dice cuántos chasquis tenés libres y muestra los que están en camino. De cada uno ves a qué va, adónde, si ya vuelve y cuánto le falta. También están los que salieron solos a contar algo nuevo. Tocá uno y lo ves marcado en el mapa, donde está ahora. La idea salió del Discord.",
         video: AT + "2026-12-29-51-chasquis.mp4",
         poster: AT + "2026-12-29-51-chasquis.jpg",
-        alt: "El panel de la posta con la lista En camino: un correo que vuelve, dos chasquis que van a mirar un pueblo y uno que salió solo, cada uno con su tiempo. Se toca uno y se abre el mapa donde está.",
+        alt: "El panel de la posta con la lista En camino: un correo que vuelve, dos chasquis que van a mirar un pueblo y uno que salió solo, cada uno con su tiempo. Se tocan los que van a mirar y el mapa los muestra marcados con un aro.",
       },
     ],
   },
