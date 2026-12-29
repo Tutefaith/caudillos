@@ -1,6 +1,14 @@
 // Gathers what browsers download. The game and the admin are built first, in
 // their own folders.
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { rules } from "./cabeceras.js";
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 rmSync(at("public"), { recursive: true, force: true });
@@ -10,16 +18,6 @@ cpSync(at("../juego/dist/portada"), at("public"), { recursive: true });
 cpSync(at("../juego/dist/index.html"), at("public/jugar.html"));
 cpSync(at("../admin/dist/index.html"), at("public/panel.html"));
 cpSync(at("../juego/dist/assets"), at("public/assets"), { recursive: true });
-// Their names, or the folder of the map, change with what they hold, so nobody
-// downloads them twice.
-writeFileSync(
-  at("public/_headers"),
-  ["/assets/*", "/caudillos/mapa/*"]
-    .map(
-      (at) => `${at}\n  Cache-Control: public, max-age=31536000, immutable\n`
-    )
-    .join("")
-);
 cpSync(at("../juego/public/caudillos"), at("public/caudillos"), {
   recursive: true,
 });
@@ -34,3 +32,7 @@ for (const file of [
 ]) {
   cpSync(at(`../juego/public/${file}`), at(`public/${file}`));
 }
+const pages = readdirSync(at("public"))
+  .filter((name) => name.endsWith(".html"))
+  .map((name) => readFileSync(at(`public/${name}`), "utf8"));
+writeFileSync(at("public/_headers"), rules(pages));

@@ -428,7 +428,20 @@ node discord/armar.js --aplicar
 node discord/foro.js                       # quién espera respuesta en #ideas y #errores
 node discord/foro.js responder HILO texto.md  # contesta en ese hilo
 node discord/foro.js marcar HILO Hecha     # le pone la etiqueta de cómo va
-node discord/escucha.js                    # contesta al momento a quien nombra al bot
+node discord/ensayo.js                     # prueba qué contestaría el bot, sin tocar Discord
+```
+
+**El bot que contesta:** es un Worker aparte, `caudi-bot`, en [discord/bot](discord/bot/wrangler.jsonc). No tiene dirección pública ni llega a los datos del juego.
+
+- **Cómo escucha.** Una vez por minuto mira qué canales e hilos cambiaron, lee solo esos y contesta a quien lo nombró. Lo que tiene que recordar está en un Durable Object: hasta dónde leyó, a quién le contestó en el último día y cuánto gastó. El texto de un mensaje no se guarda, y el de una respuesta se borra al publicarla. Está en [ronda.js](discord/bot/ronda.js).
+- **Qué sabe.** Solo [guia.md](discord/bot/guia.md), que va entera en cada pregunta. Con cada novedad hay que actualizarla: una prueba falla si la última no está. Lo que no sabe, lo dice, y deja la pregunta en #moderación.
+- **Con qué piensa.** Un modelo de Workers AI, sin nombres ni números de nadie. Las reglas y la lectura de lo que contesta están en [pensar.js](discord/bot/pensar.js).
+- **Cuánto gasta.** Cloudflare regala 10.000 neuronas por día a toda la cuenta. El bot para en 8.000, avisa una vez a cada persona y sigue al otro día. Contesta hasta 6 veces por hora a cada una.
+- **Prenderlo.** Se publica apagado. Contesta solo con `CAUDI_PRENDIDO` en `si`, y arranca desde ese momento: lo que se dijo antes no lo contesta. El token va en el secret `DISCORD_BOT_TOKEN`.
+
+```sh
+cd discord
+bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
 ```
 
 ## Cómo está hecho
