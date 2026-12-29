@@ -88,7 +88,7 @@ test("Cada lugar del campo muestra lo que hay y crece con el nivel", () => {
       const lots = new Array(6).fill(kind),
         only = (k) => everywhere(0).map((_, i) => (i === n ? k : 0)),
         own = (k) =>
-          pieces(1, only(k), 1, lots).filter(
+          pieces(1, only(k), lots).filter(
             (p) =>
               Math.hypot(p.x - SITES[n][0], p.z - SITES[n][1]) < 6.5 &&
               (p.wild === null || p.wild === n),

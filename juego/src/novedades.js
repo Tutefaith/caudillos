@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-7",
+    title: "Tu pueblo crece solo",
+    items: [
+      {
+        title: "Más gente, más casas, y todo se ve mejor de lejos y de cerca",
+        text: "Cuando llega gente se levantan casas nuevas y las calles se estiran: ranchos en las orillas, azoteas y tejas cerca de la plaza, con sus hornos, parrales y corrales. En la calle ves más vecinos, y a los chicos jugando. Si la gente se va, quedan casas vacías. Además podés alejarte más en el pueblo y acercarte más en el mapa. La idea del zoom salió del Discord.",
+        video: AT + "2026-12-29-7-barrio.mp4",
+        poster: AT + "2026-12-29-7-barrio.jpg",
+        alt: "El mismo pueblo pasa de 25 a 770 habitantes: aparecen casas y calles alrededor de la plaza mientras la vista se aleja.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-5",
     title: "Tu nombre trae gente",
     items: [

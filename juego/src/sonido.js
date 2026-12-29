@@ -473,8 +473,8 @@ export function ambience(life, eye, dt) {
           talk = (kind, clips, gain, odds, rest) =>
             offer(kind, clips, gain * g, odds, rest, a.x, { voice: true });
         if (a.kind === "peon") talk("peon", ["obra1", "obra2"], 0.24, 0.7, 110);
-        if (a.go !== "errand") continue;
-        if (a.scale < 0.8) talk("chicos", ["chicos"], 0.2, 0.7, 130);
+        if (a.inside || !/errand|play/.test(a.go)) continue;
+        if (a.child) talk("chicos", ["chicos"], 0.2, 0.7, 130);
         else {
           talk("saludo", ["saludo1", "saludo2", "saludo3"], 0.22, 0.8, 90);
           if (stage) talk("pregon", CRIES, 0.27, 0.5 + stage * 0.2, 110);

@@ -59,3 +59,15 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 ## Quién trabaja en el campo
 
 `vida.js` reparte a la gente por lugar y por tipo de obra: `workOf(lugar, tierra)` de [plano.js](../juego/src/plano.js) dice qué se trabaja en cada uno de los diez lugares. Con más de seis lugares trabajados, cada uno muestra menos manos, para que el campo lleno cueste casi lo mismo que antes. Los arrieros de la vaquería son la figura `jinete` con ropa de vecino (`go: "herd"`), no hay un modelo aparte.
+
+## El barrio
+
+El pueblo crece solo con su población. No hay reglas de por medio: ni el motor ni el servidor saben que existe.
+
+- [barrio.js](../juego/src/barrio.js) traza una sola vez, por mapa y por pueblo, todo lo que ese lugar podría llegar a ser: calles en damero, lotes y el orden en que se ocupan, de la plaza hacia afuera. Mostrar un pueblo es mostrar los primeros lotes de esa lista, así que una casa nueva nunca mueve a las demás. Cambiar el trazado mueve las casas de todos los pueblos que ya existen.
+- `census` pasa de números a lo que se ve. Hay un techo cada 6,5 personas, contando la tropa, hasta 121. Quedan en pie las casas de la población actual o las del 60 % del lugar que hay, lo que sea mayor; las que sobran se dibujan sin humo, sin gallinas y con yuyos en la puerta. En el río, la sierra y las lagunas entran menos casas (entre 83 y 88, contra 116 en el llano) y las últimas tienen más gente.
+- En la calle se ven hasta 116 vecinos con gráficos completos, 60 con livianos y 38 con mínimos. Cuántos son chicos, mayores, mujeres y hombres sale de las edades reales de ese pueblo. Cada uno tiene su casa, entra un rato y vuelve a salir. Los chicos juegan en grupos de cuatro.
+- Una casa que aparece mientras alguien mira se levanta en cinco segundos y medio. Con movimiento reducido aparece hecha.
+- `Life.plan` dice cómo se pinta el suelo. Su clave solo cambia cuando se abre un lote, porque pintarlo es lo más caro de armar un pueblo.
+- Las casas no son obstáculos en ninguna batalla: las batallas no usan `Life`. La gente del pueblo sí las rodea.
+- La cámara del pueblo se aleja hasta 0,46 (`FARTHEST` en `mundo.js`) y la de las batallas sigue en 0,62 (`LEAST` en `camara.js`). Alrededor hay campo dibujado hasta `WILDS`, en `terrain.js`, y de ahí sale hasta dónde se puede arrastrar.

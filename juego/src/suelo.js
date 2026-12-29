@@ -143,6 +143,13 @@ void main(){
  vec4 s=texture(splat,pos/SPAN+.5);
  vec4 far=grain(pos*.019),mid=grain(pos*.083+.31);
  float clump=grain(pos*vec2(.21,.27)+.17).a;
+ // The map ends there, but the country and its river go on.
+ vec2 past=abs(pos)-SPAN*.5;
+ float wild=smoothstep(-3.,-.5,max(past.x,past.y));
+ if(wild>0.){
+  s.rgb=mix(s.rgb,vec3(0.,clamp((far.b-.42)*1.6+.3,0.,1.),0.),wild);
+  if(past.y>-1.)s.a=river.w>.5?clamp((abs(pos.x-bed(pos.y))+1.25-.32*sin(pos.y*.7))/8.,0.,1.):mix(s.a,1.,wild);
+ }
  vec2 q=pos*SIZE;
  vec3 g=tex(0.,q),d=tex(1.,q*.94+.37),e=tex(2.,q*1.04+.11);
  // The same tile, turned to other numbers, hides that it repeats.

@@ -94,7 +94,7 @@ import { scoreboard } from "./marcador.js";
 import { newsroom } from "./novedades.js";
 import { phoneNotices } from "./push.js";
 import { noticeCard } from "./tarjeta.js";
-import { Rig } from "./camara.js";
+import { LEAST, Rig } from "./camara.js";
 import {
   World,
   loadArt,
@@ -320,6 +320,7 @@ function start(match, saved = false) {
   w = game.w;
   world.load(game);
   rig.stop();
+  rig.least = LEAST;
   setMood("batalla");
   selected = game.battle ? troops() : [game.bases[me]];
   groups = new Groups(game.id ?? link?.code);

@@ -2,6 +2,7 @@ import sys,json,time; sys.path.insert(0,__file__.rsplit('/',1)[0])
 from builds import *
 from units import pose,ANIMS,clear
 from pueblo import *
+from barrio import *
 PPU=60; UP=math.sin(math.atan2(41,38)) # screen height of one world unit of altitude = cos(elev)
 def maskmode(on):
     s=bpy.context.scene; s.cycles.use_denoising=not on; s.cycles.samples=6 if on else SAMPLES; s.view_settings.view_transform='Raw' if on else 'AgX'

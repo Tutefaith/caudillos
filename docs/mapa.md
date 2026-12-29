@@ -46,7 +46,7 @@ La salida va a `juego/public/caudillos/mapa/<número>/`. El navegador la guarda 
 
 ## Cómo se dibuja
 
-- **Cuadros** de 512 píxeles a 8, 16, 32 y 64 píxeles por casilla. Se elige el que alcanza para la nitidez de la pantalla. Los que son puro mar no existen y están anotados en `juego/art/mapa-faltan.json`.
+- **Cuadros** de 512 píxeles a 8, 16, 32 y 64 píxeles por casilla. Se elige el que alcanza para la nitidez de la pantalla. Lo más cerca que se llega es a 64 píxeles por casilla (`NEAREST` en `mapa.js`); de 40 en adelante también crecen los íconos, los ríos y los caminos. Los que son puro mar no existen y están anotados en `juego/art/mapa-faltan.json`.
 - **Líneas**: orillas, ríos y fronteras son curvas, no imagen, y se trazan a la resolución de cada pantalla. Hay tres juegos, de menos a más detalle.
 - **Bloques**: el fondo se arma una vez en bloques de 256 píxeles de pantalla. Mover el mapa sólo los copia, y quieto no se dibuja nada.
 

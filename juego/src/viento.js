@@ -40,6 +40,8 @@ const PLANTS = {
   flor1: 0.03,
   flor2: 0.03,
   flor3: 0.03,
+  sauce: 0.2,
+  parral: 0.03,
 };
 // Whole fields: waves that cross them, with their fences still.
 const CROPS = { granja: 0.055, maiz: 0.06, huerta: 0.02 };
@@ -54,7 +56,9 @@ const FLAGS = {
 };
 const LINES = { ropa: [0.165, 0.33, 0.66] };
 const STRAW = new Set(
-  "casa cuartel_b mangrullo pulperia cobertizo parva granja".split(" "),
+  "casa rancho1 rancho2 rancho3 cuartel_b mangrullo pulperia cobertizo parva granja".split(
+    " ",
+  ),
 );
 /** Ways of moving, as the sprite shader knows them. */
 const STILL = 0,

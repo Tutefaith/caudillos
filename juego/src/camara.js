@@ -11,9 +11,20 @@ const still = () =>
   typeof matchMedia === "function" &&
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** The least zoom of a battle. A town is seen from further, and says so. */
+export const LEAST = 0.62;
+
+/** How far from the middle the camera goes, across and down. In a town the more
+ * it sees at once the less it travels, so that the drawn country, `wilds`, never
+ * ends on the screen. In a battle there is no such country. */
+export const reach = (ex, ez, wilds) =>
+  wilds
+    ? [max(12, min(37, wilds[0] - 2 - ex)), max(12, min(29, wilds[1] - 2 - ez))]
+    : [37, 29];
+
 export class Rig {
   /** `touched` hears when a person takes the camera. */
-  constructor({ least = 0.62, most = 2.1, touched = () => {} } = {}) {
+  constructor({ least = LEAST, most = 2.1, touched = () => {} } = {}) {
     Object.assign(this, { least, most, touched });
     this.fingers = new Map();
     this.stop();

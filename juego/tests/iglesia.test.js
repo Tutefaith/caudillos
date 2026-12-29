@@ -73,7 +73,7 @@ test("Con la parcela crece la iglesia del pueblo y nada se pisa", () => {
       const all = levels(n),
         s = stage(all),
         [none, works, up] = [0, 1, 2].map((c) =>
-          pieces(map, all, 1, undefined, c),
+          pieces(map, all, undefined, c),
         );
       // Without a chapel everything is as it was.
       assert.deepEqual(none, pieces(map, all));

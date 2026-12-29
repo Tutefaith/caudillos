@@ -106,12 +106,21 @@ export function chartCanvas(map, data) {
   return canvas;
 }
 
+/** Half of the country that is drawn around a town, for who looks from afar. */
+export const WILDS = [76, 110];
+// Things are looked for by patches this wide.
+const PATCH = 6;
 // Scenery that never moves and never blocks. Sprites come from the baked atlas.
 export function scenery(game) {
   const { map, w } = game,
-    r = random(218),
     bases = game.bases.filter(Boolean),
     props = [];
+  let r = random(218);
+  // In a town each plant draws its own luck, so that a new house only takes
+  // away what was under it.
+  const own = (n) => {
+    if (game.plan) r = random(Math.imul(n ^ (n >>> 7), 2654435761) >>> 0);
+  };
   const add = (name, x, z, scale = 1, flat = false) =>
     props.push({
       name,
@@ -129,8 +138,23 @@ export function scenery(game) {
     .map((i) => [w[i + 2], w[i + 3], w[i + 6]]);
   const trodden = game.plan?.path ?? pathDistance;
   for (const p of game.life?.pieces ?? []) busy.push([p.x, p.z, p.r ?? 1]);
+  const patches = new Map(),
+    patch = (x, z) => Math.floor(x / PATCH) * 512 + Math.floor(z / PATCH);
+  for (const one of busy) {
+    const [x, z, c] = one,
+      far = c + 2;
+    for (let i = Math.floor((x - far) / PATCH); i * PATCH <= x + far; i++)
+      for (let j = Math.floor((z - far) / PATCH); j * PATCH <= z + far; j++) {
+        const at = i * 512 + j;
+        if (!patches.has(at)) patches.set(at, []);
+        patches.get(at).push(one);
+      }
+  }
+  // `m` is never over 2.
   const near = (x, z, m) =>
-    busy.some(([a, b, c]) => (a - x) ** 2 + (b - z) ** 2 < (c + m) ** 2);
+    !!patches
+      .get(patch(x, z))
+      ?.some(([a, b, c]) => (a - x) ** 2 + (b - z) ** 2 < (c + m) ** 2);
   const trees = [
     ["arbol2", "arbol4", "arbol2", "arbol5"],
     ["arbol1", "arbol2", "arbol3", "arbol1", "arbol2", "arbol6"],
@@ -158,6 +182,27 @@ export function scenery(game) {
       );
     }
   }
+  // And further away, groves with open fields between them.
+  if (game.plan)
+    for (let i = 0; i < 5200; i++) {
+      own(i + 20000);
+      const x = (r() - 0.5) * 2 * WILDS[0],
+        z = (r() - 0.5) * 2 * WILDS[1],
+        q = r();
+      if (Math.abs(x) < 48 && Math.abs(z) < 39) continue;
+      if (map !== 3 && shore(map, x, z) < 1.4) continue;
+      const wood = noise(x * 0.09 + 31, z * 0.09 + 12);
+      if (q > (wood > 0.6 ? 0.5 : 0.05)) continue;
+      if (map === 2 && r() < 0.3)
+        add(pick(["cerro1", "cerro2", "cerro3"]), x, z, 0.8 + r() * 0.6);
+      else
+        add(
+          pick(wood > 0.5 ? trees : ["mata1", "mata2", "arbol3"]),
+          x,
+          z,
+          0.8 + r() * 0.5,
+        );
+    }
   // Rock walls of the sierra follow the impassable cells.
   if (map === 2)
     for (let i = 0; i < 1100; i++) {
@@ -174,6 +219,7 @@ export function scenery(game) {
       );
     }
   for (let i = 0; i < 5200; i++) {
+    own(i + 1);
     const x = (r() - 0.5) * 78,
       z = (r() - 0.5) * 62,
       d = shore(map, x, z);
@@ -182,6 +228,19 @@ export function scenery(game) {
       q = r();
     if (d < 0.15) continue;
     if (d < 1.5 && !(map === 0 && bridge(z))) {
+      // Willows by the water of a town, never in front of a house.
+      if (
+        game.plan &&
+        map !== 2 &&
+        q > 0.93 &&
+        path > 1.6 &&
+        !near(x, z, 1.4) &&
+        !near(x, z - 3, 1.4) &&
+        !props.some(
+          (p) => p.name === "sauce" && Math.hypot(p.x - x, p.z - z) < 4,
+        )
+      )
+        add("sauce", x, z, 0.8 + r() * 0.35);
       if (map !== 2 && q < 0.5)
         add(
           q < 0.13 ? "cortadera2" : pick(["pasto1", "pasto2", "seco1"]),
@@ -235,22 +294,23 @@ export function scenery(game) {
   // ground and flowers on the good one.
   const wet = map === 0 || map === 3;
   for (let i = 0; i < 5600; i++) {
+    own(i + 10000);
     const x = (r() - 0.5) * 80,
       z = (r() - 0.5) * 64,
       d = shore(map, x, z),
-      patch = noise(x * 0.34 + 20, z * 0.34 + 70),
+      clump = noise(x * 0.34 + 20, z * 0.34 + 70),
       q = r();
     if (wet && d < 0.5 && d > -0.75) {
-      if (patch < 0.42 || (map === 0 && bridge(z)) || q > (patch - 0.36) * 6)
+      if (clump < 0.42 || (map === 0 && bridge(z)) || q > (clump - 0.36) * 6)
         continue;
       add(pick(["junco1", "junco2", "junco3"]), x, z, 0.7 + r() * 0.4);
       continue;
     }
     if (d < 1 || q > 0.4 || trodden(x, z) < 1.1 || near(x, z, 0.8)) continue;
     const fertile = noise(x * 0.22 + 60, z * 0.22);
-    if (patch > 0.7 && fertile > 0.45)
-      add("flor" + (1 + (Math.floor(patch * 40) % 3)), x, z, 0.7 + r() * 0.5);
-    else if (patch < 0.26 && fertile < 0.6 && (!game.plan || q < 0.15))
+    if (clump > 0.7 && fertile > 0.45)
+      add("flor" + (1 + (Math.floor(clump * 40) % 3)), x, z, 0.7 + r() * 0.5);
+    else if (clump < 0.26 && fertile < 0.6 && (!game.plan || q < 0.15))
       add(pick(["paja1", "paja2"]), x, z, 0.65 + r() * 0.45);
   }
   // Shade around each comandancia, clear of the working areas.
