@@ -8,6 +8,26 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-40",
+    title: "Las minas y canteras se agotan",
+    items: [
+      {
+        title: "Cada veta tiene un final",
+        text: "Las minas y canteras de tu pueblo dan para semanas, y después no dan más nada. Las que ya tenías están enteras: empiezan a contar hoy. En la sierra duran el doble que en la pampa. Tocá una y mirá cuánto queda. Antes de ampliarla ves cuánto más saca y cuánto antes se termina.",
+        video: AT + "2026-12-29-40-queda.mp4",
+        poster: AT + "2026-12-29-40-queda.jpg",
+        alt: "Se toca una mina de San Lorenzo. El panel dice que queda el 60 por ciento de la veta y en cuántos días se agota. Más abajo, qué cambia si se amplía al nivel 6.",
+      },
+      {
+        title: "Después, a comerciar",
+        text: "Cuando se acaban el oro y la piedra, salen del comercio: cambiá lo que te sobra en tu mercado, vendé a otros caudillos y a las ciudades, o mandá gente a una veta del mapa. Los peones quedan libres. Te avisa un parte cuando queda un cuarto y otra vez cuando faltan pocos días. La madera, los campos y el ganado no se agotan.",
+        video: AT + "2026-12-29-40-agotada.mp4",
+        poster: AT + "2026-12-29-40-agotada.jpg",
+        alt: "Se toca la mina agotada de San Lorenzo. El panel dice que ya no da nada y que sus peones quedaron libres. Con un botón se va al mercado, donde se cambia un recurso por otro.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-39",
     title: "Auxiliares por tratado",
     items: [

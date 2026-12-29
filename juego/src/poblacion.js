@@ -5,6 +5,7 @@
 import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
 import { chill, hearth } from "./lena.js";
+import { manned } from "./minas.js";
 import { street } from "../../reglas/negocios.js";
 import { placesOf } from "./tierra.js";
 
@@ -67,7 +68,7 @@ export function ledger(module) {
     a.fill(0);
     a.set([
       ...t.gives,
-      ...crops(t),
+      ...crops(t, manned(t)),
       ...(hands ?? t.hands),
       ...t.res,
       t.meat,
@@ -139,9 +140,9 @@ export function roomAt(rule, t, site, level) {
   return rule(82, levels[HOUSES], levels[HOME], sum(crops(t, levels)));
 }
 /** Peons that the works of a good need. */
-export const peonsFor = (rule, t, good) => rule(124, crops(t)[good]);
+export const peonsFor = (rule, t, good) => rule(124, crops(t, manned(t))[good]);
 /** Hired hands that fit in the works of a good. */
-export const jobsFor = (rule, t, good) => rule(84, crops(t)[good]);
+export const jobsFor = (rule, t, good) => rule(84, crops(t, manned(t))[good]);
 /** How many of a kind can be recruited: soldiers from among the men, and carts
  * from among the families. */
 export const recruitable = (rule, t, kind) =>

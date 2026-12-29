@@ -77,10 +77,10 @@ export const lode = ({ kind, size }: Pick<Vein, "kind" | "size">) =>
 /** Whether a size is for whoever has a comandancia of some level: under zero if
  * it is too much for them, over zero if they are too big for it. */
 export function fits(size: number, home: number) {
-  if (home < rule(397, size)) {
+  if (home < rule(396, size, 1)) {
     return -1;
   }
-  return home > rule(398, size) ? 1 : 0;
+  return home > rule(396, size, 2) ? 1 : 0;
 }
 /** So many grown people, women and men as there are of each. */
 export function hired(folk: Folk, count: number): Folk {
