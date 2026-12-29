@@ -53,7 +53,7 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - El galpón limita cuánto guardás de cada recurso. Entre paréntesis, lo que esconde de los saqueos: sin galpón 900 (120); nivel 1, 1300 (160); 2, 1900 (220); 3, 2750 (290); 4, 4000 (390); 5, 5750 (520); 6, 8350 (690); 7, 12150 (930); 8, 17600 (1250); 9, 25500 (1670); 10, 37000 (2240). Lo que no entra se pierde.
 - Si falta algo: mercado, traer de otro pueblo tuyo, un trato o un lugar rico.
 
-- Las minas y canteras del pueblo se agotan y no dan más nada. En la pampa duran 70 días a nivel 1 y 30 a nivel 10; en la sierra, el doble; en el mundo x2, la mitad. Al tocarlas ves cuánto queda, y avisa un parte. Después, oro y piedra salen del mercado, de tratos, de las ciudades o de vetas del mapa. Madera, campos y ganado no se agotan. Las que ya estaban empezaron enteras el 29/12/2026.
+- Las minas y canteras del pueblo se agotan y no dan más nada. En la pampa duran 70 días a nivel 1 y 30 a nivel 10; en la sierra, el doble; en el mundo x2, la mitad. Al tocarlas ves cuánto queda, y avisa un parte. Después, oro y piedra salen del mercado, de tratos, de las ciudades o de vetas del mapa. Madera, campos y ganado no se agotan. Las de antes empezaron enteras el 29/12/2026.
 
 # Gente
 
@@ -157,7 +157,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 - El mangrullo de campaña es otro: se levanta en el mapa y ve 14 casilleros. Pide comandancia 2, un mercado (la madera y la comida van en carretas), 250 de madera, comida para un día por lo menos (entran hasta 900) y de 2 a 12 soldados, a 45 casilleros como mucho. Podés tener uno cada 2 niveles de comandancia. Si se quedan sin comida, vuelven.
 - Lugares ricos: vetas de plata y de piedra, montes, hacienda y campos que aparecen en el mapa. Mandás gente de 18 a 49 años (4 a 10, 20 o 32 según el tamaño) y de 2 a 30 soldados, y cada 8 horas sale sola una carreta a tu pueblo. Uno por caudillo. Las vetas se acaban y aparece otra en otro lado; el resto vuelve a crecer ahí mismo. La sierra tiene más minerales. Otro lo puede atacar: si gana, se lleva lo listo y tiene 12 horas de prioridad; los que trabajan vuelven sanos.
 - Puesto de avanzada: sobre un camino, con comandancia 4, de 8 a 45 soldados, 500 de madera, 100 de oro y 350 de piedra, más la comida. Uno cada 4 niveles de comandancia. Puede dejar pasar, cobrar peaje o cerrar el paso.
-- Chasquis: se entrenan en la posta (60 de alimento y 30 de cueros, 2 minutos). Hay lugar para uno más que el nivel de la posta. Van a mirar un lugar, llevan noticias cada 6 horas y le cambian el rumbo a un ejército. Uno libre también sale solo a contar algo nuevo que vio tu tropa en el camino. Las carretas cuentan lo que vieron al llegar.
+- Chasquis: se entrenan en la posta (60 de alimento y 30 de cueros, 2 minutos). Hay lugar para uno más que el nivel de la posta. Miran un lugar, llevan noticias cada 6 horas y le cambian el rumbo a un ejército. Uno libre también sale solo a contar algo nuevo que vio tu tropa en el camino. Las carretas cuentan lo que vieron al llegar.
 - Por camino se viaja más rápido que a campo traviesa.
 - El buscador acepta coordenadas, como 120, 85, o el nombre de un lugar que ya conozcas. Tocá un casillero para copiarlas.
 
@@ -175,24 +175,24 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 
 # Temporada y mundos
 
-- El Mundo 1 empezó el 27 de diciembre de 2026 y la temporada dura 90 días, de 1810 a 1852. Cada dos o tres días se abre un capítulo de la Crónica, y casi todos cambian alguna regla mientras duran. Su línea de tiempo (tocando la fecha) dice qué rige, hasta cuándo y cuánto falta. Lo que viene es sorpresa.
+- El Mundo 1 empezó el 27 de diciembre de 2026 y la temporada dura 90 días, de 1810 a 1852. Cada dos o tres días se abre un capítulo de la Crónica, y casi todos cambian alguna regla mientras duran. Tocando la fecha ves qué rige y hasta cuándo. Lo que viene es sorpresa.
 - Gana la facción que más puntos junta gobernando ciudades. Está en Marcador. Desde el día 63 y medio, la que va primera es el Restaurador, y las demás pueden sumarse a la Coalición.
 - Pasado el día 90 no se ataca más. Una semana después empieza otra temporada con el mapa vacío. Quedan la cuenta, el caudillo y los mensajes privados; no los pueblos, la tropa ni los recursos.
 - El Mundo 2 va al doble de velocidad y dura 45 días. Todavía no abrió y no hay fecha anunciada.
 
 # Hablar con otros y ajustes
 
-- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Un grupo es para hasta 20 personas de cualquier facción: botón de las dos personas, ponés nombre e invitás por nombre de usuario. No comparte mapa ni tropa. Los mensajes se borran a los 30 días. Se puede silenciar o denunciar un mensaje tocándolo.
+- La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Un grupo es para hasta 20 personas de cualquier facción: botón de las dos personas, nombre, e invitás por usuario. No comparte mapa ni tropa. Los mensajes se borran a los 30 días. Se puede silenciar o denunciar un mensaje tocándolo.
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y para qué pueblo, y queda una tarjeta que ven solo los de tu facción. Cada uno manda lo que quiera con las carretas de su mercado. Dura 2 días y hay un pedido abierto de recursos por pueblo. En un día podés recibir hasta lo que tus pueblos producen en 6 horas, y 1500 como mínimo. Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda y comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Se quedan 48 horas, más si vuelve a pedir. Cualquiera de los dos los hace volver antes, salvo en plena batalla. Se van si falta comida u oro. Las bajas se reparten, y los heridos se curan en su pueblo. Quien los manda no ve ese pueblo.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca tuyo, hasta 10 casilleros. Da un título y laureles, nunca recursos.
 - Avisos en el celular: en el menú. Avisan ataques, obras terminadas y galpones llenos. En iPhone hace falta iOS 16.4 y agregar el juego a la pantalla de inicio.
 - Esconder el panel: la flecha del borde o la tecla P.
-- En el menú están el sonido (y la opción de que suene con el iPhone en silencio) y los gráficos: Completos, Livianos o Mínimos. Si anda lento, probá Mínimos.
+- En el menú están el sonido (y que suene con el iPhone en silencio) y los gráficos: Completos, Livianos o Mínimos. Si anda lento, probá Mínimos.
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora de cada región. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si alguien pide algo de esto, decile que hoy no está y que puede votarlo o proponerlo en #ideas. No digas que va a salir.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Si piden algo de esto, hoy no está y pueden votarlo o proponerlo en #ideas. No digas que va a salir.
 
 # El Discord
 
