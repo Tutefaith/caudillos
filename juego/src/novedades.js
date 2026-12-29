@@ -7,15 +7,28 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-11",
+    id: "2026-12-29-12",
     title: "El respeto de tu caudillo",
     items: [
       {
         title: "Si te respetan, te siguen",
         text: "Tu caudillo ahora gana respeto: por pelear parejo, por tratar bien a los pueblos vecinos, por la limosna y por ayudar a las ciudades. No pega más fuerte, pero lo empieza a seguir una partida. Con 25 de respeto se le suman bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Son hasta 20, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel del pueblo. La idea salió del Discord.",
-        video: AT + "2026-12-29-11-respeto.mp4",
-        poster: AT + "2026-12-29-11-respeto.jpg",
+        video: AT + "2026-12-29-12-respeto.mp4",
+        poster: AT + "2026-12-29-12-respeto.jpg",
         alt: "En el panel del pueblo se toca al caudillo y se abre su ficha: la barra de respeto, los bandoleros y los jinetes que lo siguen, y sus batallas.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-11",
+    title: "La madera ya no traba todo",
+    items: [
+      {
+        title: "Cada obra pide algo distinto",
+        text: "Casi todas las obras pedían más madera que otra cosa, y sin madera no podías hacer nada. Ahora está repartido: la vaquería no lleva madera, y la chacra y el cuartel llevan menos. A cambio, piden más oro y piedra. Ninguna obra cuesta más que antes en total, y lo que ya tenés no cambia. Si te sobran aserraderos, cambiá la madera en el mercado. La idea salió del Discord.",
+        video: AT + "2026-12-29-11-madera.mp4",
+        poster: AT + "2026-12-29-11-madera.jpg",
+        alt: "En el campo se abre una vaquería: pide alimento, oro y piedra, nada de madera. Al construirla queda en obra.",
       },
     ],
   },

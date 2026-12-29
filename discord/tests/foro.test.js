@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { print, read, reply } from "../foro.js";
+import { mark, print, read, reply } from "../foro.js";
 
 const said = (id, name, content, minute, more = {}) => ({
   author: { id, username: name, ...more },
@@ -23,7 +23,12 @@ function discord() {
   };
   const threads = [
     { id: "10", name: "Mercado", parent_id: "2" },
-    { id: "11", name: "Zoom", parent_id: "3" },
+    {
+      id: "11",
+      name: "Zoom",
+      parent_id: "3",
+      applied_tags: ["t1", "t2"],
+    },
     { id: "12", name: "Idea", parent_id: "3" },
     { id: "13", name: "Charla", parent_id: "4" },
   ];
@@ -34,11 +39,27 @@ function discord() {
     if (path.startsWith("/guilds"))
       return [
         { id: "2", name: "errores", type: 15 },
-        { id: "3", name: "ideas", type: 15 },
+        {
+          id: "3",
+          name: "ideas",
+          type: 15,
+          available_tags: [
+            { id: "t1", name: "Mapa" },
+            { id: "t2", name: "En estudio" },
+            { id: "t3", name: "Hecha" },
+          ],
+        },
         { id: "4", name: "general", type: 0 },
       ];
     const [, , id, list] = path.split("?")[0].split("/");
-    if (!list) return threads.find((t) => t.id === id);
+    if (!list && method === "GET") return threads.find((t) => t.id === id);
+    if (method === "PATCH") {
+      Object.assign(
+        threads.find((t) => t.id === id),
+        body,
+      );
+      return {};
+    }
     if (method === "POST") {
       posted.push([id, body]);
       messages[id].push(said("9", "caudi", body.content, "30", { bot: true }));
@@ -85,4 +106,23 @@ test("Contesta una sola vez, solo en los foros y sin nombrar a nadie", async () 
   await assert.rejects(reply(ask, "10", "a".repeat(2001)), /letras/);
   await assert.rejects(reply(ask, undefined, "Hola"), /número del hilo/);
   assert.equal(posted.length, 1);
+});
+
+test("Lo que se contestó de paso se vuelve a mirar", async () => {
+  const { ask } = discord();
+  const waiting = await read(ask, { noted: ["11"] });
+  assert.deepEqual(
+    waiting.map((t) => t.id),
+    ["11", "10"],
+  );
+  assert.match(print(waiting), /#ideas: Zoom \(En estudio\)/);
+});
+
+test("La marca de cómo va reemplaza a la anterior y deja las otras", async () => {
+  const { ask } = discord();
+  await mark(ask, "11", "Hecha");
+  const { applied_tags } = await ask("GET", "/channels/11");
+  assert.deepEqual(applied_tags, ["t3", "t1"]);
+  await assert.rejects(mark(ask, "11", "Mapa"), /no puede llevar/);
+  await assert.rejects(mark(ask, "13", "Hecha"), /no puede llevar/);
 });

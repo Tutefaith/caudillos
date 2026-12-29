@@ -426,7 +426,9 @@ Todas las noches el mundo deja una copia en la tabla `backup` de la base, y se g
 node discord/armar.js             # muestra los cambios sin hacerlos
 node discord/armar.js --aplicar
 node discord/foro.js                       # quién espera respuesta en #ideas y #errores
-node discord/foro.js responder HILO texto.md  # publica una respuesta ya aprobada
+node discord/foro.js responder HILO texto.md  # contesta en ese hilo
+node discord/foro.js marcar HILO Hecha     # le pone la etiqueta de cómo va
+node discord/escucha.js                    # contesta al momento a quien nombra al bot
 ```
 
 ## Cómo está hecho
