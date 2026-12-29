@@ -263,3 +263,21 @@ test("Cada oficio con su herramienta: hacha, pico o azada", () => {
     if (kind === 2) assert(hands.every((a) => a.tool === "chop"));
   }
 });
+test("Cada nivel de la mina se ve distinto, en cualquier lugar", () => {
+  for (const map of [0, 1, 2, 3])
+    for (const n of FIELDS) {
+      const lots = new Array(LOTS).fill(2);
+      if (workOf(n, lots) !== 3) continue; // it is always something else
+      const looks = Array.from({ length: 10 }, (_, i) => {
+        const only = everywhere(0).map((_, k) => (k === n ? i + 1 : 0)),
+          { mills } = life(map, only, { lots });
+        return JSON.stringify([
+          mills.length,
+          pieces(map, only, lots)
+            .filter((p) => p.wild === null)
+            .map((p) => [p.name, p.scale]),
+        ]);
+      });
+      assert.equal(new Set(looks).size, 10, `obra ${n}, mapa ${map}`);
+    }
+});

@@ -173,8 +173,12 @@ function pull(heap) {
 
 /** Seconds that a new house takes to go up, when somebody is looking. */
 const RAISE = 5.5;
-/** Chimneys of the shops: across, up and down from their feet. */
-const FLUES = { fonda: [1.5, 2.6, -0.9], tahona2: [1.3, 2.9, -0.9] };
+/** Chimneys of the shops and of the furnace of a mine: across, up and down from their feet. */
+const FLUES = {
+  fonda: [1.5, 2.6, -0.9],
+  tahona2: [1.3, 2.9, -0.9],
+  fundicion: [0, 2.4, -0.1],
+};
 /** What a step costs among the stakes or in the ditch. */
 const WORKS = 12;
 const HOUSE = /casa|teja|azotea|altos|rancho|toldo|posta/;
@@ -423,8 +427,9 @@ export class Life {
       path.push([X0 + (c % WIDE) + 0.5, Z0 + Math.floor(c / WIDE) + 0.5]);
     path.reverse();
     // Straighten: look ahead as far as the way stays clear and as good.
-    // Whoever is at a door first steps back into the street.
-    const out = this.cell(...from) === a ? [] : [path[0]];
+    // Whoever is at a door first steps back into the street, not to cut across
+    // the corner of that house.
+    const out = [];
     let i = 0;
     while (i < path.length - 1) {
       let j = Math.min(path.length - 1, i + 9);
@@ -432,6 +437,8 @@ export class Life {
       out.push(path[j]);
       i = j;
     }
+    if (this.cell(...from) !== a || (out.length && !this.clear(from, out[0])))
+      out.unshift(path[0]);
     return out;
   }
   clear(a, b) {
@@ -799,8 +806,7 @@ export class Life {
     // Close to the rock and half sideways, so that the pick is seen to land.
     this.crew(n, -1.2, -0.75, -2, -1.4, false, ORE);
     if (level > 1) this.crew(n, 1.95, -0.6, 1.1, -1.1, true, ORE);
-    if (level > 5) this.crew(n, -1.6, 0.8, -2.2, 1, true);
-    if (level > 7) this.crew(n, 3.0, -1.45, 2.2, -1.95, true, ORE);
+    if (level > 3) this.crew(n, -1.6, 0.8, -2.2, 1, true);
     const mill = millOf(n, level);
     if (mill) {
       const [x, z] = mill;
@@ -815,12 +821,17 @@ export class Life {
         }),
       );
     }
-    if (!this.few || n % 2)
-      this.add("peon", beside(n, 0.4, 1), {
+    // Those who carry: out of the mouth, to the trough and to the furnace. The
+    // trucks of the great mine reach further out, and nobody walks over them.
+    const carry = (a, b) =>
+      this.add("peon", beside(n, ...a), {
         go: "carry",
-        a: beside(n, 0.5, 0.4),
-        b: beside(n, -1.4, 1.3),
+        a: beside(n, ...a),
+        b: beside(n, ...b),
       });
+    if (!this.few || n % 2) carry([0.5, level > 6 ? 1.6 : 0.4], [-1.4, 1.4]);
+    if (level > 5 && !this.few) carry([1.3, 0.8], [0.9, 2.7]);
+    if (level > 7 && !this.few) carry([1.9, 0.3], [4.1, 0.1]);
   }
   quarry(n, level) {
     this.crew(n, -0.75, -0.95, -1.5, -1.6, false, STONE);

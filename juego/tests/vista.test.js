@@ -70,14 +70,12 @@ test("Hay vista previa solo donde algo se ve distinto", () => {
   assert(see(town(0), { site: 5, level: 1 }));
   // Each level of the ditch and the palisade is another drawing.
   for (let level = 1; level <= 10; level++) assert(steady(MOAT, level));
-  // The mill of a mine comes with its third level.
-  const mine = FIELDS.find((n) => workOf(n) === 3);
-  assert(steady(mine, 3));
-  assert.equal(steady(mine, 4), null);
-  // A sawmill has something new in every level.
-  const wood = FIELDS.find((n) => workOf(n) === 2);
-  for (let level = 1; level <= 10; level++)
-    assert(steady(wood, level), `aserradero ${level}`);
+  // A sawmill and a mine have something new in every level.
+  for (const kind of [2, 3]) {
+    const n = FIELDS.find((f) => workOf(f) === kind);
+    for (let level = 1; level <= 10; level++)
+      assert(steady(n, level), `obra ${kind}, nivel ${level}`);
+  }
 });
 test("En un lugar vacío siempre hay algo para mostrar, y la cámara lo encuadra", () => {
   for (const [site, p] of PLACES.entries()) {
