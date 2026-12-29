@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { PLACES } from "../../reglas/lugares.js";
 import { past, rules } from "./past.mjs";
 
 const HOUR = 3_600_000;
@@ -95,7 +96,7 @@ test("Whoever was playing gets a herd by the size of the army", async (t) => {
   );
   assert.deepEqual(count(towns[2]), [16, 20, 30]);
   assert.deepEqual(towns[1].troops, [30, 0, 20, 0, 0]);
-  assert.equal(towns[0].levels.length, STABLE + 1);
+  assert.equal(towns[0].levels.length, PLACES.length);
 
   // And it is given only once.
   await edit(`UPDATE town SET ${herd(1, 1, 1)} WHERE id=1`);
@@ -118,7 +119,7 @@ test("A town that was founded with carts keeps its land and its works", async (t
   // What is beyond it now does not change what it had.
   assert.deepEqual(colony.land.slice(0, own.length), own);
   assert.deepEqual(colony.levels.slice(0, works.length), works);
-  assert.equal(colony.levels.length, STABLE + 1);
+  assert.equal(colony.levels.length, PLACES.length);
   assert.ok(colony.levels.slice(works.length).every((n) => n === 0));
   assert.deepEqual(count(colony), [4, 3, 2]);
 });

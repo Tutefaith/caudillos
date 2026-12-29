@@ -627,8 +627,16 @@ export class World {
       chartCanvas(game.map, this.splat, this.relief),
       this.woods,
     );
+    // Who digs a ditch leaves no tree next to it, nor by a gate.
     this.props = plantWoods(scenery(game), game).filter(
-      (p) => !this.dug || this.dug(p.x, p.z) > (p.low || p.flat ? 1.2 : 1.9),
+      (p) =>
+        !this.dug ||
+        (p.low || p.flat
+          ? this.dug(p.x, p.z) > 1.2
+          : this.dug(p.x, p.z) > 2.7 &&
+            this.gates.every((g) =>
+              g.every(([x, z]) => Math.hypot(p.x - x, p.z - z) > 3.2),
+            )),
     );
     this.glade = new Glade(this.props);
     for (const p of this.props) {
@@ -1422,7 +1430,11 @@ export class World {
         queue.push([r.z - (r.t > 0.4 ? 0.6 : 0), item ? 9 : 2, item || r]);
       }
     }
-    for (const p of this.fence) queue.push([p.z, 10, p, p.y ?? 0]);
+    // Only those that the camera sees: there are hundreds.
+    const seen = (p) =>
+      Math.abs(p.x - this.x) < this.ex + 1 &&
+      Math.abs(p.z - this.z) * FLAT < this.ey + 3;
+    for (const p of this.fence) if (seen(p)) queue.push([p.z, 10, p, 0]);
     for (const [a, b] of this.gates) {
       const [p, q] = [a, b].map(([x, z]) => [x, this.floor(x, z), z]);
       for (const [x, y, z] of [p, q])
@@ -1446,7 +1458,10 @@ export class World {
         const light = o.ring ? 1.3 : 1;
         for (const [n, p] of o.posts.entries())
           // Those that gave way, before the whole stretch does.
-          if (hash(n * 3.7 + o.seed) < 0.62 + o.whole * 0.6)
+          if (
+            seen(p) &&
+            (o.whole >= 1 || hash(n * 3.7 + o.seed) < 0.62 + o.whole * 0.6)
+          )
             queue.push([p.z, 10, p, o.y, light]);
         if (o.ring) {
           const line = [o.a, o.b].map(([x, z]) => [

@@ -110,6 +110,7 @@ import {
   NOBODY,
 } from "./world.js";
 import { CANNON } from "./elenco.js";
+import { inBattle, STAKES, trench } from "./zanja.js";
 import { tile, portrait, plan, dye } from "./icons.js";
 import {
   Game,
@@ -1105,7 +1106,7 @@ function update() {
             (w[i + 14] && making
               ? "  +" + w.slice(i + 14, i + 18).filter(Boolean).length
               : "")
-          : (k >= 9 ? mineIcon : healthIcon) +
+          : (k >= 9 && k !== STAKES ? mineIcon : healthIcon) +
             Math.ceil(a) +
             " / " +
             Math.ceil(b);
@@ -1138,7 +1139,7 @@ function bars() {
     const existing = healthBars.get(i);
     if (
       !w[i] ||
-      w[i] > 9 ||
+      (w[i] > 9 && w[i] !== STAKES) ||
       game.known(i) < 2 ||
       ((w[i + 4] === w[i + 5] || w[i] === 9) &&
         !(w[i + 11] > 0) &&
@@ -1174,6 +1175,19 @@ function bars() {
 }
 function chartBase() {
   miniBg = world.chart;
+  if (!game?.works) return;
+  // The ditch, where it is dug.
+  const ink = miniBg.getContext("2d");
+  ink.strokeStyle = "#2b1d12";
+  ink.lineWidth = 7;
+  ink.beginPath();
+  for (const { a, b, out } of trench(inBattle(game.rule)))
+    for (const [n, [x, z]] of [a, b].entries())
+      ink[n ? "lineTo" : "moveTo"](
+        200 + (x + out[0] * 1.3) * 5,
+        160 + (z + out[1] * 1.3) * 5,
+      );
+  ink.stroke();
 }
 function chart() {
   mc.drawImage(miniBg, 0, 0);
@@ -1185,6 +1199,16 @@ function chart() {
       k = w[i],
       t = w[i + 1],
       own = t === game.me;
+    if (k === STAKES) {
+      const [half, dx, dz] = w.subarray(i + 15, i + 18);
+      mc.strokeStyle = "#d9b98a";
+      mc.lineWidth = 4;
+      mc.beginPath();
+      mc.moveTo(x - dx * half * 5, y - dz * half * 5);
+      mc.lineTo(x + dx * half * 5, y + dz * half * 5);
+      mc.stroke();
+      continue;
+    }
     if (t === 2) {
       mc.fillStyle = ["#c9762f", "#2f3d22", "#e2b13f", "#c4beb4"][k - 10];
       mc.fillRect(x - 4, y - 4, 8, 8);
@@ -1222,6 +1246,8 @@ function chart() {
 }
 function order(j, x, z) {
   if (paused) return notice("Reanudá la partida para dar órdenes");
+  // Your own stakes are ground like any other: whoever goes there, passes.
+  if (j && w[j] === STAKES && w[j + 1] === game.me) j = 0;
   const action = intent(game, selected, j, x, z);
   if (action.error) return notice(action.error);
   if (action.rally) {
@@ -1274,7 +1300,7 @@ function minimap(e) {
   if (e.button === 2) {
     const j = game
       .shown()
-      .filter((i) => w[i + 1] === 1 - game.me || w[i] >= 5)
+      .filter((i) => w[i] !== STAKES && (w[i + 1] === 1 - game.me || w[i] >= 5))
       .map((i) => [i, Math.hypot(w[i + 2] - x, w[i + 3] - z)])
       .filter(([i, d]) => d < Math.max(1.25, w[i + 6]))
       .sort((a, b) => a[1] - b[1])[0]?.[0];
@@ -1839,11 +1865,14 @@ async function takeField(id, { place, setup, sides, team }) {
   if (link.over) return;
   start(match);
   link.ready();
+  const fenced = match.works && match.works >= match.rule(370);
   notice(
     team
-      ? "Defendé " + place + "."
-      : "Vencé a toda la tropa de enfrente. Primero hay que encontrarla.",
-    3500,
+      ? `Defendé ${place}.${match.works ? " Los tuyos cruzan la zanja sin trabarse." : ""}`
+      : match.works
+        ? `Tienen ${fenced ? "palo a pique" : "zanja"} · Entrá por un portón${fenced ? " o abrí una brecha" : ""}`
+        : "Vencé a toda la tropa de enfrente. Primero hay que encontrarla.",
+    match.works ? 5000 : 3500,
   );
 }
 const preferences = () => `<div class="scale-control">
@@ -2090,6 +2119,11 @@ const command =
      ? ""
      : `
  <p>${icon(Trees)} <b>Monte.</b> Las manchas de árboles tupidos, oscuras en el minimapa. Adentro se ve y te ven recién a ${law(362)} pasos, pero quien tira o pega se delata. De a pie se marcha un ${slower(1)} % más lento, a caballo un ${slower(2)} % y con cañones un ${slower(3)} %. Sin lugar para la carga, los jinetes pegan un ${slower(4)} % menos. Solos no entran: rodean, salvo que los mandes. Los árboles sueltos son adorno.</p>`
+ }${
+   game && !game.works
+     ? ""
+     : `
+ <p>${tile("zanja")} <b>Zanja y palo a pique.</b> Rodean la comandancia de quien los hizo y dejan tres portones. Los de adentro pasan sin trabarse. El que ataca y se mete en la zanja queda lento y pega menos, sobre todo a caballo. Las estacas tapan parte de los tiros. Para abrir una brecha, mandá a la tropa o los cañones contra un tramo.</p>`
  }`;
 function guide() {
   if (realm.on || game?.battle) return rules();

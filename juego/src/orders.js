@@ -55,7 +55,7 @@ export function producer(w, i, me = 0) {
 
 function task(w, j, me) {
   if (!j) return "Mover";
-  if (w[j + 1] === 1 - me) return "Atacar";
+  if (w[j + 1] === 1 - me) return w[j] === 17 ? "Abrir brecha" : "Atacar";
   if (w[j + 11] > 0) return "Construir";
   if (w[j] >= 9) return w[j] === 9 ? "Cultivar" : "Recolectar";
   return "Reparar";

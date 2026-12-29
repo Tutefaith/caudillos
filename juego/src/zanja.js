@@ -200,6 +200,27 @@ export function depth(pieces) {
   };
 }
 
+const less = (part) => Math.round((1 - part) * 100);
+/** What the works do at a level, in a line. */
+export const worksAt = (rule, level) =>
+  !level
+    ? "Sin zanja"
+    : level < rule(370)
+      ? `La zanja frena un ${less(rule(372, 0, level))} % a pie y un ${less(rule(372, 1, level))} % a caballo`
+      : `El palo a pique tapa un ${less(rule(376, level))} % de los tiros y cada tramo aguanta ${rule(371, level)}`;
+/** And how that is fought, for its window. */
+export const worksPanel = (rule, level) =>
+  `<p>En la batalla rodea la comandancia y deja tres portones. Los tuyos pasan sin trabarse. Quien ataca entra por un portón o se mete en la zanja, y los jinetes son los que más la sufren.</p>
+  <p>${
+    level < rule(370)
+      ? `Desde el nivel ${rule(370)} suma estacas de palo a pique. A esas hay que abrirles una brecha, a mano o a cañonazos.`
+      : "Para entrar por otro lado hay que abrir una brecha. El cañón la abre rápido y a mano lleva su tiempo."
+  }${
+    level
+      ? ` Si nadie dirige la batalla, tu defensa rinde un ${Math.round(100 * rule(377, level))} % más.`
+      : ""
+  }</p>`;
+
 /** All that a town in peace shows of its works. `path` says how far a street is,
  * which is where the gates are, and `solid` what already stands there: the
  * stakes end against a wall, and against the water. */

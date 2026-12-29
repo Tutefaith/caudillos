@@ -62,9 +62,9 @@ export const SITES = [
   spot(-12.2, -9.5),
   // The establo, by the way to the country.
   spot(-6.9, -16),
-  // The ditch and the palisade go around it all. One asks about them at the
-  // gate that looks east.
-  [-4.4, 15.2],
+  // The ditch and the palisade go around it all. One asks about them by the
+  // gate of the way to the country.
+  [-17.4, -2.1],
 ];
 const POSTA = 16;
 /** The place of the smithy, which came after it. */
@@ -211,8 +211,6 @@ export const roadway = (map = 1) =>
   Object.values(ROADS[map])
     .filter(([from]) => from)
     .map(([from, to, w]) => [...ROADS[map][from][1], ...to, w]);
-/** From the plaza to the other side of the ditch, by the gate that looks east. */
-const EASTGATE = [-7.9, 15, -0.8, 15.2, 0.55];
 const reach = (places, map) => {
   const open = new Set(),
     roads = ROADS[map];
@@ -273,7 +271,6 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
   if (levels[7]) yard(-12.1, 5, 2.6, 1.6);
   if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
   if (levels[STABLE]) yard(-7.2, -16.1, 2.9, 1.7);
-  if (levels[MOAT]) line(...EASTGATE);
   if (levels[FORGE]) yard(1.9, 16.6, 2.3, 1.7);
   if (levels[HOSPITAL]) yard(-2, 15.9, 2.1, 1.3);
   if (levels[PARK]) yard(-17.7, 5.7, 2.2, 1.9);

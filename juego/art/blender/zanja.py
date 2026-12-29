@@ -1,5 +1,5 @@
 # The stakes of the palisade, standing and fallen, and the posts of its gates:
-# blender -b -P zanja.py    Then tools/zanja.mjs puts them in the sheet of aire.py.
+# blender -b -P zanja.py    Then tools/aire.mjs, with "suma", puts them in its sheet.
 import sys,os,json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
 from builds import bmats
@@ -41,3 +41,23 @@ def lying(turns):
 shot('caida1',2.6,1.9,.2,lying([(.55,-.1,1.9,1.5)]),True); shot('caida2',2.6,1.9,.2,lying([(-.3,.35,.5,1.45),(.5,.1,-2.2,1.2)]),True); shot('caida3',2.6,1.9,.2,lying([(.1,-.45,2.7,1.55)]),True)
 def post(m,P): stake(m[0],m[1],P,.185,2.35,60); lash(m[2],P,.18,2.02); lash(m[2],P,.18,1.9)
 shot('poste',2.4,2.9,1.0,post,True)
+# And its icon: a stretch of palisade behind its ditch. tools/zanja.mjs lays it
+# in the sheet of the others.
+def icon():
+    MATS.clear(); reset(96,sun=3.8,sky=1.0); s=bpy.context.scene; s.view_settings.exposure=.35; m=wood(); earth=tex('tierra','brown_mud_dry',.55,(1.1,.95,.8),1.4,val=1.35)
+    P=bpy.data.objects.new('g',None); s.collection.objects.link(P); P.rotation_euler=(0,0,-.38); g=random.Random(4)
+    # The ground, cut like a slice: the bank, the walls, the bottom and the brink.
+    cut=((.75,.02),(.35,.06),(-.1,.16),(-.32,.12),(-.52,-.12),(-.72,-.6),(-1.0,-.64),(-1.22,-.12),(-1.4,.04),(-1.75,.0)); n=26; L=1.72; vs=[]; fs=[]
+    for i in range(n+1):
+        for y,z in cut: vs.append((-L+2*L*i/n,y+g.uniform(-.03,.03),z+g.uniform(-.02,.02)))
+    for i in range(n):
+        for k in range(len(cut)-1): a=i*len(cut)+k; fs.append((a,a+len(cut),a+len(cut)+1,a+1)[::-1])
+    for i in(0,n):
+        q=[i*len(cut)+k for k in range(len(cut))]; b=len(vs); vs+=[(vs[q[0]][0],.75,-.8),(vs[q[0]][0],-1.75,-.8)]; fs.append(tuple(q)+(b+1,b))
+    b=len(vs); vs+=[(-L,-1.75,-.8),(L,-1.75,-.8)]; fs.append((len(cut)-1,n*len(cut)+len(cut)-1,b+1,b))
+    me=bpy.data.meshes.new('e'); me.from_pydata(vs,[],fs); me.validate(); me.update(); link(me,earth,P)
+    for k in range(12):
+        Q=bpy.data.objects.new('q',None); s.collection.objects.link(Q); Q.parent=P; Q.location=(-1.53+.278*k,.1+g.uniform(-.03,.03),-.05); stake(m[0],m[1],Q,g.uniform(.125,.145),g.uniform(1.62,1.86),k+70); k%4==1 and lash(m[2],Q,.13,1.2)
+    c=bpy.data.cameras.new('c'); c.type='ORTHO'; c.ortho_scale=4.5; o=bpy.data.objects.new('c',c); s.collection.objects.link(o); el=.52; d=Vector((0,-math.cos(el),math.sin(el))); o.location=Vector((-.18,-.3,.36))+d*60; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); s.camera=o; s.render.resolution_x=s.render.resolution_y=176
+    os.makedirs(OUT+'/i',exist_ok=True); render(f'{OUT}/i/zanja.png'); print('## icono',flush=True)
+icon()
