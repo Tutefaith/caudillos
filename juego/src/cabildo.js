@@ -25,7 +25,7 @@ export const MATTERS = [
   {
     title: "Vecinos que se ofrecen",
     text: "Quieren servir en la tropa, pero hay cosecha por levantar.",
-    say: ["Darles lanzas", "Que levanten la cosecha"],
+    say: ["Sumarlos a la tropa", "Que levanten la cosecha"],
   },
   {
     title: "Pleito por los bueyes",

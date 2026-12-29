@@ -180,8 +180,14 @@ export function scenery(game) {
     if (map === 2 && r() < 0.45)
       add(pick(["cerro1", "cerro2", "cerro3"]), x, z, 0.8 + r() * 0.5);
     else {
-      // Only bushes below the posta, or the wood would hide its front.
-      const low = game.life?.levels[16] && Math.hypot(x + 15.5, z - 33) < 7.5;
+      // Only bushes below the posta and the smithy, or the wood would hide
+      // their front.
+      const low = [
+        [16, -15.5, 33],
+        [17, -6.4, 35],
+      ].some(
+        ([n, a, b]) => game.life?.levels[n] && Math.hypot(x - a, z - b) < 7.5,
+      );
       add(
         pick(low ? ["mata1", "mata2", "mata3"] : trees),
         x,

@@ -2,7 +2,7 @@
 /// holds. The server and the browser read these same rules, so neither can
 /// disagree with the other. Buildings: 0 comandancia, 1 chacra, 2 aserradero,
 /// 3 mina, 4 cantera, 5 galpón, 6 casas, 7 cuartel, 8 mangrullo, 9 mercado,
-/// 10 vaquería, 11 posta. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
+/// 10 vaquería, 11 posta, 12 herrería. Goods: 0 food, 1 wood, 2 gold, 3 stone, 4 hides.
 /// Troops: 2 lancer, 3 rifleman, 4 rider, 5 settlers' cart.
 namespace dominios
 
@@ -14,7 +14,7 @@ const EMPIRE: u64 = 24
 /// What the first level of each work costs, in food, wood, gold, stone and
 /// hides. A work of any of the first four gives the same, so together they ask
 /// for about as much of each: a little less food, which people also eat.
-const COST: [f64; 60] = [
+const COST: [f64; 65] = [
     110.0,140.0,80.0,130.0,0.0,
     30.0,70.0,50.0,50.0,0.0,
     50.0,40.0,40.0,50.0,0.0,
@@ -26,12 +26,13 @@ const COST: [f64; 60] = [
     50.0,140.0,60.0,130.0,0.0,
     80.0,90.0,120.0,60.0,30.0,
     50.0,0.0,80.0,80.0,0.0,
-    60.0,90.0,60.0,50.0,30.0
+    60.0,90.0,60.0,50.0,30.0,
+    60.0,110.0,90.0,90.0,20.0
 ]
 /// Seconds that the first level takes.
-const WORK: [f64; 12] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0,70.0]
+const WORK: [f64; 13] = [100.0,60.0,60.0,75.0,70.0,70.0,50.0,120.0,110.0,130.0,60.0,70.0,100.0]
 /// Comandancia level that each building asks for.
-const NEEDS: [f64; 12] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0,1.0]
+const NEEDS: [f64; 13] = [0.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,2.0,2.0,0.0,1.0,2.0]
 
 /// The calendar of a season: ninety real days that go from May 1810 to February
 /// 1852, when Rosas falls. Each chapter of the chronicle has a historic date and
@@ -376,6 +377,8 @@ fn hideout(x: f64, y: f64, near: f64, far: f64, roll: f64) -> f64 {
     -1.0
 }
 
+/// The militia of one side, which only the defence has.
+fn levies(aux: [f64], s: u64) -> f64 { if s == IDS+7 { aux[IDS+CALLED] } else { 0.0 } }
 /// How strong one side is on paper. The numbers come from thousands of battles
 /// between lieutenants, so staying away is neither a penalty nor a trick. Each
 /// kind is worth more the larger the part of the enemy, from slot o, that it is
@@ -384,11 +387,11 @@ fn hideout(x: f64, y: f64, near: f64, far: f64, roll: f64) -> f64 {
 fn might(aux: [f64], s: u64, o: u64) -> f64 {
     let civ = aux[s]
     let hero = if aux[s+2] > 0.0 { 1.13 } else { 0.0 }
-    let foot = aux[o+3]
+    let foot = aux[o+3]+levies(aux,o)*NEIGHBOUR
     let guns = aux[o+4]*0.57
     let horse = (aux[o+5]+(if aux[o+2] > 0.0 { 1.13 } else { 0.0 }))*1.24
     let all = std.num.max(1.0,foot+guns+horse)
-    let v = aux[s+3]*(1.0+0.2*horse/all)
+    let v = (aux[s+3]+levies(aux,s)*NEIGHBOUR)*(1.0+0.2*horse/all)
     v += aux[s+4]*0.57*(1.0+1.2*foot/all)*(if civ == 1.0 { 1.26 } else { 1.0 })
     v += (aux[s+5]+hero)*1.24*(1.0+0.4*guns/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
     if aux[s+2] > 0.0 && aux[s+1] == 2.0 { v *= 1.1 }
@@ -397,8 +400,9 @@ fn might(aux: [f64], s: u64, o: u64) -> f64 {
 /// Survivors of the winning side, written from slot t: three troops and the
 /// leader. Lancers go first into the fight and pay for it.
 fn remain(mut aux: [f64], s: u64, t: u64, kept: f64, fate: f64) {
-    let total = aux[s+3]+aux[s+4]+aux[s+5]
-    let weight = aux[s+3]*1.4+(aux[s+4]+aux[s+5])*0.6
+    let called = levies(aux,s)
+    let total = aux[s+3]+aux[s+4]+aux[s+5]+called
+    let weight = (aux[s+3]+called)*1.4+(aux[s+4]+aux[s+5])*0.6
     let lost = if weight > 0.0 { (1.0-kept)*total/weight } else { 0.0 }
     let left: f64 = 0.0
     for k in 0..3u64 {
@@ -406,9 +410,14 @@ fn remain(mut aux: [f64], s: u64, t: u64, kept: f64, fate: f64) {
         aux[t+k] = std.f64.floor(aux[s+3+k]*(1.0-share)+0.5)
         left += aux[t+k]
     }
+    if called > 0.0 {
+        aux[IDS+STANDING] = std.f64.floor(called*(1.0-std.num.min(1.0,lost*1.4))+0.5)
+        left += aux[IDS+STANDING]
+    }
     aux[t+3] = if aux[s+2] > 0.0 && fate < std.f64.sqrt(kept) { 1.0 } else { 0.0 }
     if left+aux[t+3] > 0.0 { return }
     for k in 0..3u64 { if aux[s+3+k] > 0.0 { aux[t+k] = 1.0; return } }
+    if called > 0.0 { aux[IDS+STANDING] = 1.0; return }
     aux[t+3] = 1.0
 }
 /// A battle nobody came to lead. It reads the same setup as deploy and three
@@ -418,6 +427,7 @@ fn remain(mut aux: [f64], s: u64, t: u64, kept: f64, fate: f64) {
 pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
     let t = IDS+24
     for n in 0..9u64 { aux[t+n] = 0.0 }
+    aux[IDS+STANDING] = 0.0
     let attack = might(aux,IDS+1,IDS+7)*0.94*(0.85+0.3*luck)
     let walls = if aux[IDS+13] > 0.0 { std.f64.ceil(aux[IDS+22]/2.0)*1.31 } else { 0.0 }
     let defence = (might(aux,IDS+7,IDS+1)+walls)*(0.85+0.3*chance)
@@ -437,8 +447,8 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
 
 @export("rule")
 pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
-    if op == 1 { return if a < 12.0 && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
-    if op == 2 { return if a < 12.0 && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
+    if op == 1 { return if a < 13.0 && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
+    if op == 2 { return if a < 13.0 && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
     if op == 3 { return harvest(a,b,c,d,e) }
     if op == 4 { return storage(a) }
     if op == 5 { return hidden(a) }
@@ -456,7 +466,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 17 { return plunder(a) }
     if op == 18 { return scene(a,b) }
     if op == 220 { return battleground(a) }
-    if op == 19 { return if a < 12.0 { NEEDS[a.to_u64()] } else { 99.0 } }
+    if op == 19 { return if a < 13.0 { NEEDS[a.to_u64()] } else { 99.0 } }
     // What a mercado hands over for each unit, and what its carts can move.
     if op == 20 { return 0.5+0.03*a }
     if op == 21 { return 600.0*a }
@@ -532,6 +542,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     // What the neighbours ask of whoever governs: see cabildo.blood.
     if op == 289 { return council(a.to_u64()) }
     if op >= 280 && op < 290 { return founding(op,a,b) }
+    if op >= 250 && op < 260 { return arms(op,a,b,c) }
     if op >= 230 && op < 250 { return fame(op,a,b,c,d) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
@@ -541,7 +552,7 @@ test "A whole town asks for about as much of each good" {
     // With the land of whoever begins: two works of each good.
     let all: [f64; 5] = [0.0,0.0,0.0,0.0,0.0]
     let sum: f64 = 0.0
-    for b in 0..12u64 {
+    for b in 0..13u64 {
         let times = if (b >= 1 && b <= 4) || b == 10 { 2.0 } else { 1.0 }
         for r in 0..5u64 {
             all[r] += times*COST[b*5+r]

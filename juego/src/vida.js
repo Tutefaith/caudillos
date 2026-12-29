@@ -8,6 +8,7 @@ import {
   beside,
   face,
   FIELDS,
+  FORGE,
   FIRST_LAND,
   paths,
   pieces,
@@ -198,12 +199,15 @@ export class Life {
     ]);
     this.clearings.push([...spot(-11.5, 4.6), 3.6]);
     if (levels[16]) this.clearings.push([...spot(-6, 13.5), 4]);
+    // Nor in front of the smithy, where they would hide it.
+    if (levels[FORGE]) this.clearings.push([...spot(2.6, 19.4), 4.2]);
     this.path = paths(levels, 1, this.lots, hood.streets);
     /** What the ground is painted from. It is only painted again when `key`
      * changes, and that takes a moment. */
     this.plan = {
       key: [
         ...[map, this.stage, hood.key, levels[7] > 0, levels[16] > 0],
+        levels[FORGE] > 0,
         ...FIELDS.map((n) => (levels[n] ? workOf(n, this.lots) : 0)),
       ].join(),
       path: this.path,
@@ -543,6 +547,14 @@ export class Life {
           free: true,
           restless: 12,
         });
+    // The smith at his anvil.
+    if (levels[17])
+      this.add("peon", spot(1.6, 17.5), {
+        go: "work",
+        angle: Math.PI / 2,
+        state: "act",
+        rate: 0.9,
+      });
     if (post)
       this.add("jinete", spot(-5, 14.2), {
         go: "mail",
@@ -1101,6 +1113,15 @@ export class Life {
         4,
         [0.86, 0.85, 0.83],
       );
+    // The forge burns under its chimney, and its coals in front.
+    const forge = this.pieces.find(
+      (q) => q.name === "herreria" && q.age === undefined,
+    );
+    if (forge) {
+      const [x, z] = [forge.x, forge.z];
+      rise(x + 0.5, 2.5, z - 0.95, 0.14, 0.4, 4, [0.5, 0.48, 0.46]);
+      if (this.rand() < 0.4) world.air.ember(x + 1.45, 0.6, z + 0.6);
+    }
     if (fire) {
       rise(fire.x, 0.5, fire.z, 0.12, 0.34, 3.6, [0.72, 0.7, 0.68]);
       world.air.ember(fire.x, 0.3, fire.z);
@@ -1161,7 +1182,7 @@ export class Life {
       } else {
         const cloth = (n) =>
           CLOTH[Math.floor(luck(p.x, p.z, n) * CLOTH.length)];
-        p.team ??= /^posta/.test(p.name)
+        p.team ??= /^(posta|herreria)/.test(p.name)
           ? this.tint
           : p.name === "parral"
             ? SKIN // leaves have no cloth to dye
