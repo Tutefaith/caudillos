@@ -102,6 +102,26 @@ test("Whoever was playing gets a herd by the size of the army", async (t) => {
   assert.deepEqual(count((await look()).towns[0]), [1, 1, 1]);
 });
 
+test("A town that was founded with carts keeps its land and its works", async (t) => {
+  const { edit, look } = await open(t, [row(1, 0), row(2, 0)]);
+  const own = [4, 4, 0, 4, 2, 4],
+    works = [5, 3, 2, 2, 1, 6, 4, 6, 0, 5, 7, 0, 3, 0, 1, 2, 4];
+  const was = (await look()).towns[0];
+  // As they were before the establo: places up to the posta, and no herd.
+  await edit(
+    "UPDATE town SET levels=json('[5,3,2,2,1,6,4,6,0,5,0,0,0,0,0,0,0]')",
+    `UPDATE town SET land='${JSON.stringify(own)}', levels='${JSON.stringify(works)}' WHERE id=2`,
+    "ALTER TABLE town DROP COLUMN herd"
+  );
+  const [home, colony] = (await look()).towns;
+  assert.deepEqual(home.land, was.land);
+  assert.deepEqual(colony.land, own);
+  assert.deepEqual(colony.levels.slice(0, works.length), works);
+  assert.equal(colony.levels.length, STABLE + 1);
+  assert.ok(colony.levels.slice(works.length).every((n) => n === 0));
+  assert.deepEqual(count(colony), [4, 3, 2]);
+});
+
 test("A new town begins with a few animals and may build an establo", async (t) => {
   const { ask, edit, look, wait } = await open(t, [row(1, 0)], 2000);
   const { towns } = await ask(

@@ -1154,7 +1154,7 @@ export class Mundo {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${HERD}`);
     }
     for (const { city, id, levels, owner, res } of this.rows<Town>(
-      `SELECT * FROM town WHERE json_array_length(levels)<${PLACES} OR json_array_length(res)<${YIELDS.length}`
+      `SELECT * FROM town WHERE json_array_length(levels)<${POSTA} OR json_array_length(res)<${YIELDS.length}`
     )) {
       const hides = owner || !city ? OLD_HIDES : this.coffers(city)[HIDES];
       this.sql.exec(
@@ -1162,6 +1162,16 @@ export class Mundo {
         JSON.stringify(lots((n) => (city ? rule(46, city, n) : rule(45, n)))),
         JSON.stringify([...levels, ...bare()].slice(0, PLACES)),
         JSON.stringify([...res, hides].slice(0, YIELDS.length)),
+        id
+      );
+    }
+    // Works that came later start at nothing, and the land stays as it is.
+    for (const { id, levels } of this.rows<Town>(
+      `SELECT id, levels FROM town WHERE json_array_length(levels)<${PLACES}`
+    )) {
+      this.sql.exec(
+        "UPDATE town SET levels=? WHERE id=?",
+        JSON.stringify([...levels, ...bare()].slice(0, PLACES)),
         id
       );
     }
