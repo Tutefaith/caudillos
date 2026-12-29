@@ -470,6 +470,7 @@ node discord/armar.js             # muestra los cambios sin hacerlos
 node discord/armar.js --aplicar
 node discord/foro.js                       # quién espera respuesta en #ideas y #errores
 node discord/foro.js responder HILO texto.md  # contesta en ese hilo
+node discord/foro.js contestar MENSAJE texto.md  # contesta un mensaje de #general
 node discord/foro.js marcar HILO Hecha     # le pone la etiqueta de cómo va
 node discord/ensayo.js                     # prueba qué contestaría el bot, sin tocar Discord
 ```
@@ -536,7 +537,7 @@ bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
 - La niebla de una batalla es de pantalla. Los dos navegadores tienen la batalla entera, porque ejecutan el mismo motor, así que un cliente modificado podría mostrarla. Las reglas, en cambio, no se saltean: una orden sobre alguien que tu bando no ve se rechaza en los dos lados. [juego/src/bruma.js](juego/src/bruma.js) la calcula cinco veces por segundo y la dibuja.
 - La altura del campo la dice el motor. [juego/src/lomas.js](juego/src/lomas.js) la copia una vez en una textura, y con ella se levantan el suelo, la tropa, los edificios y los disparos.
 - Dónde hay monte también lo dice el motor. [juego/src/monte.js](juego/src/monte.js) planta los árboles, aclara los que taparían a alguien que ves y los pone en el minimapa. A quien no ves, los árboles no lo delatan.
-- Por dónde pasa la zanja en una batalla lo dice el motor. [juego/src/zanja.js](juego/src/zanja.js) la dibuja ahí, y en el pueblo traza otra más grande, girada como las calles y las casas, con portones donde la cruza una calle. Cómo se ve cada nivel está en su tabla `LOOKS`, para los dos lados. La tierra cavada, con su hondura, la dibuja [juego/src/zanja-luz.js](juego/src/zanja-luz.js).
+- Por dónde pasa la zanja en una batalla lo dice el motor. [juego/src/zanja.js](juego/src/zanja.js) la dibuja ahí, y en el pueblo traza otra más grande, con portones donde la cruza una calle. Cómo se ve cada nivel está en su tabla `LOOKS`, para los dos lados. La tierra cavada, con su hondura, la dibuja [juego/src/zanja-luz.js](juego/src/zanja-luz.js).
 - La interfaz es JavaScript. [juego/src/game.js](juego/src/game.js) guarda los nombres y conecta la memoria del motor. [juego/src/main.js](juego/src/main.js) maneja los paneles, el guardado y las órdenes. [juego/src/shore.js](juego/src/shore.js) repite la forma de la orilla solo para dibujar los mapas antes de cargar el motor, y una prueba comprueba que coincida.
 - [juego/src/grupos.js](juego/src/grupos.js) guarda los grupos, que no salen del navegador. Las posturas están en `quarry`, en game.blood; las formaciones, con todos sus números, en [reglas/formaciones.blood](reglas/formaciones.blood), y qué órdenes puede mandar un navegador, en [servidor/src/motor.ts](servidor/src/motor.ts).
 - [juego/src/orders.js](juego/src/orders.js) presenta las colas y los destinos. [juego/src/icons.js](juego/src/icons.js) tiñe retratos e íconos con el color de cada facción.

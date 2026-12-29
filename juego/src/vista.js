@@ -65,10 +65,10 @@ function standing({ levels, land, shops }, { map, chapel }, rank) {
   // Every level of these works looks different: see src/zanja.js.
   if (levels[MOAT])
     for (const at of [
-      [-35.9, 12.7],
-      [-21.6, 36],
-      [-20.9, -3.3],
-      [0.3, 27.7],
+      [-36.4, 20],
+      [-20, 34.6],
+      [-16.6, -3.3],
+      [-2, 15.7],
     ])
       put("zanja" + levels[MOAT], at);
   return new Map(
