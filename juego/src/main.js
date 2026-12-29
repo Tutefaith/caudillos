@@ -55,6 +55,7 @@ import {
   Pin,
   Ban,
   Plus,
+  RefreshCw,
 } from "lucide";
 
 import {
@@ -1812,11 +1813,48 @@ let arriving = false,
   failed = 0; // times in a row that the world did not open
 /** Loads the version that was published meanwhile. Never in a battle, nor under
  * the hands of whoever is doing something. */
-function renew() {
-  if (!version.old || !realm.on || mode || arriving) return;
-  if (realm.engaged || accounts.busy || !$("#loading").hidden) return;
-  if (touched > back && performance.now() - touched < 180_000) return;
-  version.renew();
+const calm = () =>
+  version.old &&
+  realm.on &&
+  !mode &&
+  !arriving &&
+  !realm.engaged &&
+  !accounts.busy &&
+  $("#loading").hidden &&
+  !(touched > back && performance.now() - touched < 180_000);
+let asking = false,
+  retry = 0;
+async function renew() {
+  if (asking || performance.now() < retry || !calm()) return;
+  asking = true;
+  try {
+    // A phone that has just woken up may have no connection yet, and from the
+    // home screen there is no way back from a page that did not load.
+    await accounts.reach();
+    if (calm()) version.renew();
+  } catch {
+    retry = performance.now() + 15_000;
+  }
+  asking = false;
+}
+/** The same by hand, from the menu, for whoever has no browser around the game. */
+async function reload(b) {
+  if (realm.engaged && !b.dataset.sure) {
+    b.dataset.sure = 1;
+    b.lastChild.textContent = "Tocá de nuevo: se pierde lo que no mandaste";
+    return;
+  }
+  const said = b.lastChild.textContent;
+  b.disabled = true;
+  b.lastChild.textContent = "Cargando…";
+  try {
+    await accounts.reach();
+    version.renew();
+  } catch (err) {
+    b.disabled = false;
+    b.lastChild.textContent = said;
+    notice(err.message);
+  }
 }
 /** When the page was last looked at again, after another one. */
 let back = 0;
@@ -2022,10 +2060,12 @@ function settings() {
     ${accounts.player.worlds.length > 1 ? `<button id="worlds">${icon(Globe)}Mundos</button>` : ""}
     <button id="practice">${icon(Swords)}Practicar una batalla</button>
     <button id="phone">${icon(BellRing)}Avisos en el celular</button>
-    ${preferences()}`,
+    ${preferences()}
+    <button id="reload"${version.waiting ? ' class="primary"' : ""}>${icon(RefreshCw)}${version.waiting ? "Hay una versión nueva · Actualizar" : "Recargar el juego"}</button>`,
   );
   $("#resume").onclick = close;
   $("#phone").onclick = () => phone.open();
+  $("#reload").onclick = (e) => reload(e.currentTarget);
   if ($("#score")) $("#score").onclick = () => table.open();
   if ($("#chronicle"))
     $("#chronicle").onclick = () => book.index()?.catch(unread);

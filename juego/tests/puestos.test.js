@@ -105,7 +105,7 @@ test("La posta dice qué hace cada chasqui y cuánto le falta", () => {
     ],
   });
   assert.equal(rows.length, 8, "nobody else is in the list");
-  const row = (id) => rows.find((r) => r.includes(`data-rider="m${id}"`));
+  const row = (id) => rows.find((r) => r.includes(`data-trail="${id}"`));
   assert.match(
     row(1),
     /Chasqui a 30:10.*Va a mirar\. Llega en \[20\].*La Merced.*\[50\]/,
@@ -138,18 +138,7 @@ test("Tocar un renglón lleva adonde está ahora", () => {
     marches: [rider(1, 15), rider(2, 45), rider(3, 60)],
     rides: [ride],
   });
-  const at = (row) => camp.spot(row.match(/data-rider="([^"]+)"/)[1]);
-  const spots = Object.fromEntries(
-    rows.map((r) => [
-      r.match(/data-rider="(\w)/)[1] + (r.match(/"m(\d)/)?.[1] ?? ""),
-      at(r),
-    ]),
-  );
-  assert.deepEqual(spots, {
-    m3: null,
-    r: [45, 10],
-    m2: [20, 10],
-    m1: [20, 10],
-  });
-  assert.equal(camp.spot("m99"), null);
+  const at = (row) => camp.spot(row.match(/data-trail="([^"]+)"/)[1]);
+  assert.deepEqual(rows.map(at), [null, [45, 10], [20, 10], [20, 10]]);
+  assert.equal(camp.spot("99"), null);
 });

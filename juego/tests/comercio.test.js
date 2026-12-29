@@ -153,7 +153,7 @@ test("No se manda lo que no hay ni lo que no entra", () => {
   assert.match(stop(20), /desde 50/);
   assert.match(stop(70.5), /desde 50/);
   assert.match(stop(9500), /Rincón &lt;b&gt; tenés 9000/);
-  assert.match(stop(4000), /entran 3000/);
+  assert.match(stop(4000), /juntas llevan 3.000/);
   assert.match(stop(500, { shop: 0 }), /no tiene mercado/);
   const [order] = board({ draft: { amount: 300, give: 0 } }).order(
     "comerciar",

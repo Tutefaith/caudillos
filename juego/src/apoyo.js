@@ -1,6 +1,7 @@
 // Asking the friends of a group for goods or soldiers, and sending them. The chat
 // only carries the key of each request: what is missing is told by the world.
 import { helpers, SOLDIERS } from "./auxilio.js";
+import { crammed } from "./mercado.js";
 import { inbound } from "./reservas.js";
 
 const HOUR = 3_600_000;
@@ -34,14 +35,11 @@ export function asking({ n, room, left, fmt }) {
   return "";
 }
 /** What stops somebody from sending, or nothing. */
-export function sending({ n, lacks, has, carts, fmt }) {
+export function sending({ n, lacks, has, carts, fleet = Infinity, fmt }) {
   if (!n) return "Poné cuánto mandar.";
   if (n > lacks) return `Falta menos: ${fmt(lacks)}.`;
   if (n > has) return `Tenés ${fmt(has)}.`;
-  if (n > carts)
-    return carts < 1
-      ? "Todas tus carretas están ocupadas."
-      : `En las carretas libres entran ${fmt(carts)}.`;
+  if (n > carts) return crammed({ carts, load: n, fleet });
   return "";
 }
 
@@ -70,6 +68,7 @@ const RANKS = ["Lanceros", "Fusileros", "Jinetes"];
 export function support({
   cap,
   carts,
+  fleet,
   fmt,
   goods,
   hoard,
@@ -114,6 +113,7 @@ export function support({
     lacks: card.asked - card.sent,
     has: Math.floor(hoard(t)[card.what]),
     carts: Math.floor(carts(t)),
+    fleet: fleet(t),
     fmt,
   });
   const free = (t) =>
@@ -280,7 +280,7 @@ export function support({
         <form data-do="mandar" class="plea"><label><span>Desde</span><select name="from">${options(
           able.map((o) => [o.id, o.name]),
           t.id,
-        )}</select></label><label><span>Cuánto</span><input name="n" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="done" value="${n || ""}"></label><p class="why">Tenés ${fmt(f.has)} y en las carretas libres entran ${fmt(f.carts)}. Tardan ${span(travel([0], c.x, c.y, false, t))}.</p><button>Mandar</button></form>
+        )}</select></label><label><span>Cuánto</span><input name="n" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="done" value="${n || ""}"></label><p class="why">Tenés ${fmt(f.has)} y en las carretas libres de tu mercado entran ${fmt(f.carts)}. Tardan ${span(travel([0], c.x, c.y, false, t))}.</p><button>Mandar</button></form>
         <p class="empty">Es un regalo: no vuelve. Si en el camino cobran peaje, una parte queda ahí.</p>`;
     },
     /** Something was chosen in a form. */

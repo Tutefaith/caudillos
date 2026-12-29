@@ -1,6 +1,7 @@
 import iconSrc from "../art/iconos.webp";
 import { every } from "./buscador.js";
 import { roads, routeOf, stops, whereabouts } from "./caminos.js";
+import { CARTS, closest, rideKey } from "./encuentro.js";
 import { clamp } from "./game.js";
 import { ago, Mist } from "./niebla.js";
 import { isRaid } from "./naciones.js";
@@ -47,6 +48,9 @@ provinces[31] = "Tierra Adentro";
 const GOODS = ["alimento", "madera", "oro", "piedra", "cueros"];
 const RICH = 11; // from this close the rich lands are marked
 const FAR = 5; // farther than this there is no place for rich places
+/** The ring of a rich place that nobody works. No faction nor enemy is violet,
+ * and it does not look like any of them to whoever is colour blind. */
+export const FREE = "#9933cc";
 const GRID = 12; // and from this one the cells
 /** The closest one gets, in pixels per cell. The largest tiles have 64. */
 export const NEAREST = 64;
@@ -57,14 +61,6 @@ const upTo = (most, s) => most * (1 + Math.max(0, s - 40) / 60);
 export const EDGE = [15, 25];
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
 
-const CARTS = new Set([
-  "comercio",
-  "venta",
-  "fundar",
-  "abasto",
-  "puesto",
-  "veta",
-]);
 /** The turns of a route, without the shares of time. */
 const turns = (route) => {
   const points = [];
@@ -116,6 +112,8 @@ export class Chart {
     this.veins = [];
     this.armies = [];
     this.rides = [];
+    this.walkers = []; // who is on the move, and where they were drawn
+    this.followed = null; // the one whose card is open
     this.camps = [];
     this.missions = [];
     this.troubles = [];
@@ -146,8 +144,10 @@ export class Chart {
       if (!this.pointers.delete(e.pointerId) || e.type !== "pointerup") return;
       if (this.moved < 7 && e.button === 0) {
         if (this.enter(e.clientX, e.clientY)) return;
-        const cell = this.near(e.clientX, e.clientY);
-        if (cell) this.pick(...cell);
+        const { cell, far } = this.near(e.clientX, e.clientY);
+        const rider = closest(this.walkers, e.clientX, e.clientY, far);
+        if (rider) this.meet(rider.key);
+        else if (cell) this.pick(...cell);
       }
     };
     // The board opens under the finger, and the click that browsers send after a
@@ -249,10 +249,12 @@ export class Chart {
     this.go(g.x, g.y, 15.5);
     return true;
   }
-  /** The place somebody meant: a landmark close to the finger, or the cell. */
+  /** The place somebody meant: a landmark close to the finger, or the cell. And
+   * how many pixels away the landmark is. */
   near(px, py) {
     const [x, y] = this.at(px, py);
     let best = [Math.floor(x), Math.floor(y)],
+      far = Infinity,
       reach = Math.max(0.75, 19 / this.scale);
     const marks = [
       ...this.towns.map((t) => [t.x, t.y, t.city ? 0.7 : 0.85]),
@@ -265,9 +267,10 @@ export class Chart {
       ...(this.scale > RICH ? this.rich : []).map(([a, b]) => [a, b, 1.3]),
     ];
     for (const [a, b, weight] of marks) {
-      const d = Math.hypot(a + 0.5 - x, b + 0.5 - y) * weight;
-      if (d < reach) {
-        reach = d;
+      const d = Math.hypot(a + 0.5 - x, b + 0.5 - y);
+      if (d * weight < reach) {
+        reach = d * weight;
+        far = d * this.scale;
         best = [a, b];
       }
     }
@@ -276,7 +279,7 @@ export class Chart {
       best[1] >= 0 &&
       best[0] < this.cols &&
       best[1] < this.rows;
-    return inside ? best : null;
+    return { cell: inside ? best : null, far };
   }
   update({
     towns,
@@ -854,6 +857,7 @@ export class Chart {
   columns(s) {
     const now = this.clock(),
       size = clamp(s * 2.2, 26, upTo(48, s));
+    this.walkers = [];
     for (const r of this.rides) {
       const { x, y, passed } = whereabouts(r, now);
       this.dashes(
@@ -861,7 +865,7 @@ export class Chart {
         "#d8e0b8",
         0.7,
       );
-      this.rider(x, y, this.me, size * 0.8, "chasqui");
+      this.rider(rideKey(r), x, y, this.me, size * 0.8, "chasqui");
     }
     for (const m of this.marches) {
       // Whoever comes from an unknown place is not on the map until seen.
@@ -875,6 +879,7 @@ export class Chart {
         chasqui ? 0.75 : 1,
       );
       this.rider(
+        String(m.id),
         x,
         y,
         m.hostile ? 2 : this.me,
@@ -891,6 +896,7 @@ export class Chart {
     for (const a of this.armies) {
       const [x, y] = drift(a, now);
       this.rider(
+        String(a.id),
         x,
         y,
         a.faction >= 0 ? a.faction : NOBODY,
@@ -909,8 +915,24 @@ export class Chart {
       });
     }
   }
-  rider(x, y, skin, size, icon = "jinete") {
-    this.icon(icon, skin, ...this.screen(x + 0.5, y + 0.5), size);
+  rider(key, x, y, skin, size, icon = "jinete") {
+    const [px, py] = this.screen(x + 0.5, y + 0.5),
+      middle = py - size * 0.12;
+    this.walkers.push({ key, x, y, px, py: middle });
+    if (key === this.followed) {
+      const { c } = this;
+      c.beginPath();
+      c.arc(px, middle, size * 0.62, 0, 7);
+      for (const [css, width] of [
+        ["#140f0d", 5],
+        ["#ece4d2", 2.5],
+      ]) {
+        c.strokeStyle = css;
+        c.lineWidth = width;
+        c.stroke();
+      }
+    }
+    this.icon(icon, skin, px, py, size);
   }
   /** A rich place: a coin of parchment with what there is, larger the more it
    * has. Around it goes what is left, and the colour of whoever works it. */
@@ -933,7 +955,7 @@ export class Chart {
     if (full > 0) {
       c.beginPath();
       c.arc(x, y, size / 2, -Math.PI / 2, (full * 2 - 0.5) * Math.PI);
-      c.strokeStyle = skin >= 0 ? livery[skin].css : "#d9a441";
+      c.strokeStyle = skin >= 0 ? livery[skin].css : FREE;
       c.lineWidth = 2.5;
       c.stroke();
     }

@@ -8,15 +8,49 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-49",
+    id: "2026-12-29-51",
     title: "Todos tus chasquis en la posta",
     items: [
       {
         title: "Qué hace cada uno y cuánto le falta",
         text: "Tocá la posta: ahora dice cuántos chasquis tenés libres y muestra los que están en camino. De cada uno ves a qué va, adónde, si ya vuelve y cuánto le falta. También están los que salieron solos a contar algo nuevo. Tocá uno y el mapa va adonde está ahora. La idea salió del Discord.",
-        video: AT + "2026-12-29-49-chasquis.mp4",
-        poster: AT + "2026-12-29-49-chasquis.jpg",
+        video: AT + "2026-12-29-51-chasquis.mp4",
+        poster: AT + "2026-12-29-51-chasquis.jpg",
         alt: "El panel de la posta con la lista En camino: un correo que vuelve, dos chasquis que van a mirar un pueblo y uno que salió solo, cada uno con su tiempo. Se toca uno y se abre el mapa donde está.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-50",
+    title: "Recargar sin cerrar el juego",
+    items: [
+      {
+        title: "Un botón en el menú",
+        text: "Al final del menú está Recargar el juego, para cuando lo abrís desde la pantalla de inicio del celular o la tableta. Si salió una versión nueva, el mismo botón te avisa. Las novedades se siguen cargando solas en un momento tranquilo. La idea salió del Discord.",
+      },
+      {
+        title: "Lo que estabas escribiendo se cuida",
+        text: "Con un mensaje sin mandar, el juego no se recarga solo, y el botón te pregunta antes. Si no hay conexión, se queda como está. Mi cuenta ahora se pone al día al abrirla.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-49",
+    title: "Tocá a los que pasan por el mapa",
+    items: [
+      {
+        title: "De quién es ese jinete",
+        text: "Tocá un jinete o una carreta en el mapa y se abre su panel: de quién es, de qué facción y, si lo ve un mangrullo tuyo, cuántos son. De los tuyos dice adónde van y cuánto falta. No se ve nada que no se viera antes.",
+        poster: AT + "2026-12-29-49-jinete.jpg",
+        alt: "El mapa cerca de San Lorenzo con un jinete marcado por un aro claro. En el panel dice de quién es el ejército, su facción y cuántos son. Dos lugares ricos libres tienen un aro violeta.",
+      },
+      {
+        title: "Aro violeta: lugar libre",
+        text: "Los lugares ricos que nadie trabaja ahora tienen un aro violeta. El de antes se confundía con el color de una facción.",
+      },
+      {
+        title: "Paneles que explican mejor",
+        text: "El Establo dice cuándo llega el próximo animal de cada tipo. Las minas y canteras, cuánto da y cuánto dura cada nivel. La posta, dónde leer lo que vieron los chasquis. Si la carga no entra en tus carretas, te dice qué hacer. Y si tu página quedó vieja, te pide que la recargues. Los números del juego son los mismos.",
       },
     ],
   },

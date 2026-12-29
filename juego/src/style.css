@@ -3157,7 +3157,7 @@ button.line:hover {
   font: inherit;
 }
 /* It opens somewhere on the map. */
-button.line:is([data-post], [data-rider])::after {
+button.line:is([data-post], [data-trail])::after {
   content: "";
   flex: none;
   width: 7px;

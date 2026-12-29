@@ -38,11 +38,14 @@ test("Una página vieja se da cuenta y se vuelve a cargar una sola vez", () => {
   const fresh = t.open("jugar-nuevo");
   fresh.hear("jugar-nuevo");
   assert.equal(fresh.old, false);
+  assert.equal(fresh.waiting, false);
   assert.equal(fresh.told.sure, undefined);
   // The old one comes again: it stays, and asks for the rules as it is.
   const again = t.open("jugar-viejo");
   again.hear("jugar-nuevo");
   assert.equal(again.old, false);
+  // By hand it can still be asked for.
+  assert.equal(again.waiting, true);
   assert.deepEqual(again.told, { page: "jugar-viejo", sure: true });
   // The next version is another chance.
   again.hear("jugar-tercero");

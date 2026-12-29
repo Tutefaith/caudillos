@@ -3,6 +3,8 @@
 import { entrance, whereabouts } from "./caminos.js";
 import { ago } from "./niebla.js";
 import { safe } from "./game.js";
+import { rideKey } from "./encuentro.js";
+import { crammed } from "./mercado.js";
 import { LOOK, SPY } from "./miradas.js";
 
 export const POSTA = 16; // place of the posta in the plan
@@ -110,7 +112,7 @@ export function outposts(on) {
       full = t.riders + coming >= beds;
     return `<div class="step"><span>Chasquis</span><b>${t.riders} de ${beds}</b></div>
       ${free(t)}
-      <p>Traen lo nuevo que ve tu tropa en el camino, y van a mirar adonde los mandes.</p>
+      <p>Traen lo nuevo que ve tu tropa en el camino, y van a mirar adonde los mandes. Lo que vieron queda en el mapa. Si van a espiar o de visita, te llega un parte.</p>
       ${afoot()}
       ${
         full
@@ -136,7 +138,7 @@ export function outposts(on) {
   function afoot() {
     const { marches, rides = [], towns } = on.state;
     const row = (key, title, said, at) =>
-      `<button class="line" data-rider="${key}">${tile("chasqui")}<span>${title}<small>${said}</small></span>${on.clockTag(at)}</button>`;
+      `<button class="line" data-trail="${key}">${tile("chasqui")}<span>${title}<small>${said}</small></span>${on.clockTag(at)}</button>`;
     const lines = [
       ...marches
         .filter((m) => m.kind === "chasqui")
@@ -146,7 +148,7 @@ export function outposts(on) {
           return [
             m.arrive,
             row(
-              `m${m.id}`,
+              m.id,
               title,
               `${how}${resting || back ? "" : `. ${m.jinetes > 1 ? "Llegan" : "Llega"} en ${on.clockTag((m.depart + m.arrive) / 2)}`}${from ? `. Es de ${safe(from.name)}` : ""}`,
               m.arrive,
@@ -158,7 +160,7 @@ export function outposts(on) {
         return [
           r.arrive,
           row(
-            `r${r.depart},${r.arrive}`,
+            rideKey(r),
             `Chasqui a ${on.name(x, y)}`,
             `Salió solo: tu tropa vio algo nuevo${r.from ? ` ${r.from.back ? "volviendo" : "yendo"} a ${on.name(r.from.x, r.from.y)}` : ""}`,
             r.arrive,
@@ -174,9 +176,8 @@ export function outposts(on) {
   function spot(key) {
     const { marches, rides = [] } = on.state,
       who =
-        key[0] === "m"
-          ? marches.find((m) => `m${m.id}` === key)
-          : rides.find((r) => `r${r.depart},${r.arrive}` === key);
+        marches.find((m) => String(m.id) === key) ??
+        rides.find((r) => rideKey(r) === key);
     if (!who || who.arrive <= on.now()) return null;
     const { x, y } = whereabouts(who, on.now());
     return [x, y];
@@ -220,8 +221,8 @@ export function outposts(on) {
           ? `<p>${way === LOOK ? "Va, mira y vuelve a contarte." : "Sirve para saber qué hay en ese pueblo."}</p><p class="why">${stop}</p>${t.levels[POSTA] ? "" : `<button class="quiet" data-site="${POSTA}">Ver la posta</button>`}`
           : `${glances.choice(all, way)}${
               way === LOOK
-                ? `<p>Va, mira y vuelve a contarte. No pelea ni lo pueden atacar.</p><label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas</span></label>`
-                : glances.plan(way, { ...who, x, y })
+                ? `<p>Va, mira y vuelve. Entonces lo que vio aparece en el mapa. No pelea ni lo pueden atacar.</p><label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas</span></label>`
+                : `${glances.plan(way, { ...who, x, y })}<p>Cuando vuelva te llega un parte, y también lo leés acá.</p>`
             }${later ? `<p class="why">${later}</p>` : ""}
         <button class="go" data-ride="${x},${y}" data-way="${way}" ${later ? "disabled" : ""}>${{ [LOOK]: "Mandar", [SPY]: "Espiar" }[way] ?? "Visitar"} <small>ida y vuelta ${span(seconds)}</small></button>`
       }</section>`;
@@ -307,7 +308,13 @@ export function outposts(on) {
     price[FOOD] += draft.food;
     const carts = on.carts(t);
     if (total(price) > carts)
-      return `En las carretas libres entran ${fmt(carts)}, y hacen falta ${fmt(total(price))}.`;
+      return crammed({
+        carts,
+        load: total(price),
+        fleet: on.rule(21, t.levels[SHOP]),
+        need: "hacen falta",
+        fixed: true,
+      });
     return on.short(t, price);
   };
   /** Outposts of others that somebody has seen, with what they ask. */
@@ -505,7 +512,11 @@ export function outposts(on) {
       return `Entran hasta ${fmt(on.rule(55, p.kind, 3))}.`;
     if (!t.levels[SHOP]) return `${safe(t.name)} no tiene mercado ni carretas.`;
     if (food > on.carts(t))
-      return `En las carretas libres entran ${fmt(on.carts(t))}.`;
+      return crammed({
+        carts: on.carts(t),
+        load: food,
+        fleet: on.rule(21, t.levels[SHOP]),
+      });
     return on.short(t, [food, 0, 0, 0, 0]);
   };
   /** Somebody else's. */
