@@ -2737,6 +2737,58 @@ kbd {
 .line time {
   color: #e8b45c;
 }
+/* Somebody on the road: which way, what they look like and what for. What can be
+ * asked of them stays under their name, before the line of the next one. */
+.trip {
+  border-top: 1px solid var(--linea);
+}
+.trip .line .tile {
+  width: 26px;
+}
+.trip :is(.orders, .recall) {
+  margin-left: 62px;
+}
+.trip .orders {
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 0;
+  margin-top: -8px;
+}
+.way {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  font-style: normal;
+}
+#board .way svg {
+  color: var(--apagado);
+}
+#board .way.va svg {
+  color: var(--hueso);
+}
+#board .way.llega svg {
+  color: #b5cf8b;
+}
+#board .way.vuelve svg {
+  color: #e8b45c;
+}
+#board .way.ataca svg {
+  color: #ef8a72;
+}
+.roads h4 {
+  margin: 12px 0 5px;
+  font-size: 13px;
+  color: var(--hueso);
+}
+.roads h3 + h4 {
+  margin-top: 0;
+}
+.roads h4 small {
+  font-weight: 400;
+  color: var(--apagado);
+}
 .orders {
   display: flex;
   align-items: center;

@@ -114,7 +114,7 @@ export function encounters(on) {
     if (own) {
       const rider = own.kind === "chasqui";
       return `${on.head(rider ? "chasqui" : CARTS.has(own.kind) ? "carreta" : "jinete", me, title, here)}
-        ${rider ? on.errand(own) : `<div class="step"><span>${own.kind === "vuelta" ? "Vuelven a" : "Van a"}</span><b>${on.name(own.x, own.y)}</b></div>${arrival(own.arrive)}${on.journey(own)}`}`;
+        ${rider ? on.errand(own) : `<div class="step"><span>${{ llega: "Llegan a", vuelve: "Vuelven a" }[on.way(own)] ?? "Van a"}</span><b>${on.name(own.x, own.y)}</b></div>${arrival(own.arrive)}${on.journey(own)}`}`;
     }
     if (ride)
       return `${on.head("chasqui", me, title, here)}<p>Trae noticias de tu tropa: vio algo nuevo. Cuando llegue, lo ves en el mapa.</p>${arrival(ride.arrive, "Llega")}`;
