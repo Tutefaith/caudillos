@@ -13,7 +13,7 @@ import {
 import { fallen, march, neighbour, soldier, TROOPER } from "./elenco.js";
 import { Figures, SHADE, UNITS } from "./figuras.js";
 import { sway, swayVS, swayFS } from "./viento.js";
-import { GRAIN, NET, grain, groundVS, groundFS } from "./suelo.js";
+import { GRAIN, net, grain, groundVS, groundFS } from "./suelo.js";
 import { Relief, SIZE } from "./lomas.js";
 import { lightVS, lightFS, LIGHT, toneGLSL } from "./luz.js";
 import { Sharpness } from "./nitidez.js";
@@ -487,9 +487,8 @@ export class World {
       gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
       return vao;
     };
-    this.landVAO = corner(this.land);
-    this.mistVAO = corner(this.mist);
-    this.lightVAO = gl.createVertexArray();
+    // Ground, mist and light know their points by number.
+    this.bareVAO = gl.createVertexArray();
     this.spriteVAO = corner(this.sprites);
     this.buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
@@ -1356,7 +1355,7 @@ export class World {
   ground() {
     const { gl, game } = this;
     gl.useProgram(this.land.p);
-    gl.bindVertexArray(this.landVAO);
+    gl.bindVertexArray(this.bareVAO);
     this.view(this.land);
     gl.uniform4f(
       this.land.u.river,
@@ -1370,7 +1369,7 @@ export class World {
   shine() {
     const { gl } = this;
     gl.useProgram(this.sun.p);
-    gl.bindVertexArray(this.lightVAO);
+    gl.bindVertexArray(this.bareVAO);
     this.view(this.sun);
     gl.uniform2f(this.sun.u.day, this.game.dry ? 0.35 : 1, 1);
     gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR);
@@ -1398,7 +1397,7 @@ export class World {
       );
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     }
-    gl.bindVertexArray(this.mistVAO);
+    gl.bindVertexArray(this.bareVAO);
     this.view(mist);
     gl.uniform1f(mist.u.share, veil.share);
     this.lay(mist);
@@ -1406,10 +1405,10 @@ export class World {
   /** Covers the picture with ground: over the hills, or in one piece. */
   lay({ u }) {
     const { gl } = this,
-      net = this.relief ? NET : [1, 1];
+      [cols, rows] = this.relief ? net(this.ex, this.ey) : [1, 1];
     gl.uniform1f(u.hills, this.relief ? 1 : 0);
-    gl.uniform2i(u.net, ...net);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, net[0] * net[1]);
+    gl.uniform2i(u.net, cols, rows);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, cols * 2 + 2, rows);
   }
   view({ u }) {
     const gl = this.gl;

@@ -89,12 +89,14 @@ export function grain(n = 512) {
   return out;
 }
 
-/** The net that follows the hills. Where all is level, one quad is enough. */
-export const NET = [72, 48];
+/** The net that follows the hills: a knot for every pace of the field in view,
+ * which on the gentlest of them is less than half a pixel off. Each instance is
+ * a row of it. Where all is level, one quad is enough. */
+export const net = (ex, ey) => [Math.ceil(ex * 2), Math.ceil((ey * 2) / FLAT)];
 export const groundVS = `#version 300 es
-precision highp float;precision highp sampler2D;uniform vec2 cam,ext;uniform ivec2 net;in vec2 corner;out vec2 pos;out vec4 lift;
+precision highp float;precision highp sampler2D;uniform vec2 cam,ext;uniform ivec2 net;out vec2 pos;out vec4 lift;
 ${layGLSL}
-void main(){vec2 c=(vec2(gl_InstanceID%net.x,gl_InstanceID/net.x)+corner)/vec2(net)*2.-1.;
+void main(){vec2 c=vec2(gl_VertexID/2,gl_InstanceID+gl_VertexID%2)/vec2(net)*2.-1.;
  pos=lay(cam+vec2(c.x*ext.x,-c.y*ext.y/${FLAT.toFixed(5)}),lift);gl_Position=vec4(c,0,1);}`;
 
 export const groundFS = (span) => `#version 300 es
