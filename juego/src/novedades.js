@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-5",
+    title: "Niebla y lomas en la batalla",
+    items: [
+      {
+        title: "Desde arriba se ve mejor",
+        text: "En la batalla ahora ves lo que ven los tuyos: el resto queda bajo la niebla, y el otro bando tampoco te ve. Mandá jinetes a mirar. Y buscá las lomas: desde arriba tu gente ve más lejos, y los fusiles pegan más a los de abajo. Subir cuesta un poco. La idea fue de un jugador, en Discord.",
+        video: AT + "2026-12-29-5-loma.mp4",
+        poster: AT + "2026-12-29-5-loma.jpg",
+        alt: "La tropa sube a una loma de las sierras. Al llegar arriba la niebla se abre, aparecen los enemigos que venían del otro lado y se arma la pelea en lo alto.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-3",
     title: "Escondé el panel y mirá más pueblo",
     items: [
