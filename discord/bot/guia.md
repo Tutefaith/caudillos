@@ -10,7 +10,7 @@ Juego de estrategia en línea, gratis, por navegador (computadora o teléfono), 
 - Elegís facción, caudillo y habilidad, y fundás el primer pueblo. La facción queda fija con el primer pueblo.
 - Arrancás con 750 de alimento, 750 de madera, 600 de oro, 750 de piedra, 200 de cueros, comandancia y chacra en nivel 1, 6 lanceros y 2 fusileros.
 - Protección: los primeros 3 días (72 horas) nadie te puede atacar. La perdés si atacás a otro jugador; atacar bandoleros no la quita.
-- Buen comienzo: chacra, aserradero, mina y cantera, después casas, galpón y comandancia. Tené siempre dos obras andando.
+- Buen comienzo: chacra, aserradero, mina y cantera, después casas, galpón y comandancia, con dos obras a la vez.
 
 Facciones y ventajas:
 
@@ -64,14 +64,14 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Conchabados: gente que tomás por un sueldo mayor para que una obra rinda hasta 50 % más. Hasta 2 por nivel de la obra. Solo se conchaba a quien sobra después de cubrir los peones de todas las obras. La ficha de la obra muestra la cuenta.
 - Sueldos en oro por hora: peón 1, conchabado 4, lancero y fusilero 1, jinete 2. Cada vecino deja 0,4 de oro por hora en compras e impuestos.
 - Comida por hora: vecino 0,3 (los chicos hasta 13, la mitad), lancero y fusilero 2, jinete 4.
-- Leña: los primeros 150 vecinos de cada pueblo juntan la suya. Cada uno de los demás gasta madera por hora: 0,05 en primavera y verano, 0,08 en otoño y 0,12 en invierno, según la fecha del juego. Se ve al tocar la gente o la madera. Los pueblos nuevos no gastan por 3 días, y los que ya estaban empiezan el 2 de enero. Si falta, llega hasta un 20 % menos de gente; nadie muere ni se va.
+- Leña: los primeros 150 vecinos de cada pueblo juntan la suya. Cada uno de los demás gasta madera por hora: 0,05 en primavera y verano, 0,08 en otoño y 0,12 en invierno, según la fecha del juego. Los pueblos nuevos no gastan por 3 días, y los que ya estaban empiezan el 2 de enero. Si falta, llega hasta un 20 % menos de gente; nadie muere ni se va.
 - Por qué baja la gente: porque la reclutaste para la tropa, porque salió una expedición a fundar otro pueblo (se lleva 60 o más), o por hambre. Sin alimento mueren de a poco (0,5 % por hora, el doble niños y mayores) y la tropa se va. Sin oro paran los conchabados, después los peones trabajan a media fuerza y la tropa se va un 4 % por hora.
 - Los hombres que mueren en la guerra tardan unos 4 días en ser reemplazados por gente nueva.
 - Si no queda ningún hombre de 18 a 49 se puede llamar a muchachos de 14 a 17, solo como lanceros: tardan el doble, no llega gente por 48 horas y baja el trato con la Iglesia.
 
 # Tropa
 
-- Se entrena en el cuartel, en tandas de hasta 50 y hasta 5 tandas en cola. Salen de los hombres de 18 a 49 años del pueblo. Con Licenciar vuelven a ser vecinos.
+- Se entrena en el cuartel, en tandas de hasta 50 y hasta 5 tandas en cola. Salen de los hombres de 18 a 49 años del pueblo. Con Licenciar vuelven al pueblo.
 - Límite de tropa: con un solo pueblo no hay, se recluta a los hombres que haya. Con dos o más pueblos o ciudades hay uno para todos juntos: el pueblo donde entra más gente suma todos sus hombres y cada uno de los demás solo la cuarta parte. El cuartel muestra la cuenta. Cuentan también los que viajan, están de guardia, se entrenan, están heridos o prestados, y 3 por cañón; no cuentan la partida, la tropa que te prestan ni los vecinos con lanza.
 - Si pasás ese límite no perdés a nadie: podés mover, pelear, prestar y especializar, pero no entrenar ni reponer bajas hasta bajar.
 - Lancero: 110 de alimento y 30 de oro, 1,3 minutos, cuartel 1. Le gana al jinete (le pega 60 % más).

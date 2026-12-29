@@ -586,7 +586,7 @@ fn unhook(mut w: [f64], i: u64) {
     let here = cell(w[i+2],w[i+3])
     for d in 0..8u64 {
         let n = beside(here,d)
-        if n < CELLS && land(map_of(w),cell_x(n),cell_z(n),0.22) {
+        if n < CELLS && land(map_of(w),cell_x(n),cell_z(n),0.22) && !walled(w,w[i+2],w[i+3],cell_x(n),cell_z(n)) {
             let x = w[i+2]+(cell_x(n)-w[i+2])*0.12
             let z = w[i+3]+(cell_z(n)-w[i+3])*0.12
             if land(map_of(w),x,z,0.03) { w[i+2] = x; w[i+3] = z; return }

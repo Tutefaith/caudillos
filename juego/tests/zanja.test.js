@@ -160,7 +160,7 @@ test("El panel dice lo que hacen con los números de las reglas", () => {
   assert.match(worksAt(rule, 1), /a pie y un \d+ % a caballo$/);
   assert.match(worksAt(rule, 4), /tapa un \d+ % .* aguanta \d+$/);
   assert.match(worksPanel(rule, 0), /Desde el nivel 4/);
-  assert.match(worksPanel(rule, 10), /rinde un \d+ % más/);
+  assert.match(worksPanel(rule, 10), /rinde cerca de un \d+ % más/);
   for (let l = 0; l <= 10; l++)
     assert(!/NaN|undefined|\.\d/.test(worksAt(rule, l) + worksPanel(rule, l)));
 });

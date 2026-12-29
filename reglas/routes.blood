@@ -183,6 +183,16 @@ fn head(mut w: [f64], mut g: [u16], i: u64, j: u64, tx: f64, tz: f64, around: bo
             }
         }
     }
+    // Wedged between the stakes and the bank: to the closest open ground.
+    if tight && best == here {
+        for a in 0..7u64 { for b in 0..7u64 {
+            let k = cell(cell_x(here)+(a.to_f64()-3.0)*0.5,cell_z(here)+(b.to_f64()-3.0)*0.5)
+            if g[CELLS+k] < shut && g[f+k] != 0 && !walled(w,x,z,cell_x(k),cell_z(k)) {
+                let value = 1000.0*hypot(cell_x(k)-x,cell_z(k)-z)+g[f+k].to_f64()
+                if value < score { score = value; best = k }
+            }
+        } }
+    }
     w[i+20] = cell_x(best)
     w[i+21] = cell_z(best)
     best != here
