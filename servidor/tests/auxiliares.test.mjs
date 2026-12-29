@@ -214,6 +214,8 @@ async function calling(t) {
   let state = await look();
   assert.equal(state.auxiliares, undefined);
   await ask(0, talk("auxiliares"), "hace falta un tratado");
+  // How a page left open since before the treaties used to ask for them.
+  await ask(0, talk("lanzas"), "Recargala");
   await edit(
     "DELETE FROM bond",
     bond({ value: 40 }),

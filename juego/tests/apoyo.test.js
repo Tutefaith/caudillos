@@ -34,7 +34,7 @@ test("Dice por qué no se puede pedir o mandar", () => {
   assert.match(send({ n: 301 }), /Falta menos: 300/);
   assert.match(send({ n: 201 }), /Tenés 200/);
   assert.match(send({ n: 151 }), /entran 150/);
-  assert.match(send({ carts: 0 }), /ocupadas/);
+  assert.match(send({ carts: 0 }), /de viaje/);
 });
 test("El lugar cuenta lo que ya viene, y el plazo no corre a cada segundo", () => {
   assert.deepEqual(
@@ -69,6 +69,7 @@ function start(state, answer = () => true) {
   const help = support({
     cap: () => 1000,
     carts: () => 600,
+    fleet: () => 2000,
     fmt,
     goods: ["a", "m", "o", "p", "c"],
     hoard: (t) => t.stock,

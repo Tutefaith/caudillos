@@ -124,6 +124,9 @@ function reply(data: unknown, status = 200, session?: Headers) {
 }
 const error = (message: string, status = 400) =>
   reply({ error: message }, status);
+/** The world said no. It may be because the page is from another version. */
+const denied = ({ message }: Error) =>
+  reply({ error: message, page: PAGE }, 409);
 /** These mean everybody in the chat. Whoever already had one keeps it. */
 const reserved = () => error("Ese nombre está reservado. Probá con otro.", 409);
 const limited = () => error("Demasiados intentos. Espera un minuto.", 429);
@@ -719,7 +722,7 @@ async function playKnown(
     return reply({ ...known.state, page: PAGE, user: name });
   } catch (cause) {
     if (cause instanceof Refusal) {
-      return error(cause.message, 409);
+      return denied(cause);
     }
     throw cause;
   }
@@ -805,7 +808,7 @@ async function playWorld(
     return reply({ ...state, page: PAGE, user: user.name });
   } catch (cause) {
     if (cause instanceof Refusal) {
-      return error(cause.message, 409);
+      return denied(cause);
     }
     throw cause;
   }

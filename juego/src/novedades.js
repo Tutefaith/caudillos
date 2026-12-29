@@ -8,7 +8,7 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-48",
+    id: "2026-12-29-50",
     title: "Recargar sin cerrar el juego",
     items: [
       {
@@ -18,6 +18,46 @@ export const UPDATES = [
       {
         title: "Lo que estabas escribiendo se cuida",
         text: "Con un mensaje sin mandar, el juego no se recarga solo, y el botón te pregunta antes. Si no hay conexión, se queda como está. Mi cuenta ahora se pone al día al abrirla.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-49",
+    title: "Tocá a los que pasan por el mapa",
+    items: [
+      {
+        title: "De quién es ese jinete",
+        text: "Tocá un jinete o una carreta en el mapa y se abre su panel: de quién es, de qué facción y, si lo ve un mangrullo tuyo, cuántos son. De los tuyos dice adónde van y cuánto falta. No se ve nada que no se viera antes.",
+        poster: AT + "2026-12-29-49-jinete.jpg",
+        alt: "El mapa cerca de San Lorenzo con un jinete marcado por un aro claro. En el panel dice de quién es el ejército, su facción y cuántos son. Dos lugares ricos libres tienen un aro violeta.",
+      },
+      {
+        title: "Aro violeta: lugar libre",
+        text: "Los lugares ricos que nadie trabaja ahora tienen un aro violeta. El de antes se confundía con el color de una facción.",
+      },
+      {
+        title: "Paneles que explican mejor",
+        text: "El Establo dice cuándo llega el próximo animal de cada tipo. Las minas y canteras, cuánto da y cuánto dura cada nivel. La posta, dónde leer lo que vieron los chasquis. Si la carga no entra en tus carretas, te dice qué hacer. Y si tu página quedó vieja, te pide que la recargues. Los números del juego son los mismos.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-48",
+    title: "Cuando faltan peones, te enterás",
+    items: [
+      {
+        title: "El pueblo avisa y te dice qué hacer",
+        text: "Si faltan peones, el contador de gente se marca arriba. Tocalo: dice en cuánto se completan o si hacen falta más casas. El consejo del pueblo te lleva a las casas cuando son lo que falta, y ya no te manda a hacer otra obra del campo.",
+        poster: AT + "2026-12-29-48-peones.jpg",
+        alt: "En San Lorenzo, el contador de gente dice que faltan peones y el consejo del panel es ampliar las casas. Más abajo, una veta de plata y un mangrullo se pueden tocar.",
+      },
+      {
+        title: "Antes de ampliar, cuántos peones pide",
+        text: "Cada obra del campo dice cuántos peones más va a pedir y si te sobran, si los saca de los conchabados o si vas a producir menos.",
+      },
+      {
+        title: "Tocá un lugar y se abre en el mapa",
+        text: "En el panel del pueblo, los lugares para mandar gente a trabajar, tu gente afuera y tus puestos no respondían al tocarlos. Ahora te llevan al mapa con su panel abierto. La idea salió del Discord.",
       },
     ],
   },

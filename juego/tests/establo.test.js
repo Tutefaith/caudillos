@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   about,
+  arrivals,
   breeding,
   favour,
   grass,
@@ -118,6 +119,24 @@ test("En el norte nacen más mulas, y la ventana lo dice", () => {
   assert.match(words(panel().window(town(herd, there))), /Tierra de mulas/);
   assert.doesNotMatch(words(panel().window(town(herd))), /Tierra de/);
 });
+test("Cuándo llega el próximo de cada tipo sale de las mismas cuentas que las crías", () => {
+  const sums = ledger(module);
+  const next = (herd, more = {}) => {
+    const t = town(herd, more);
+    return arrivals(rule, t, sums(t));
+  };
+  const [mare, horse, mule] = next([12, 7, 5]);
+  const pace = rule(273, 12) / 4;
+  assert.ok(Math.abs(mare - 1 / (2 * pace)) < 1e-6);
+  assert.ok(Math.abs(horse - 1 / pace) < 1e-6 && mule === horse);
+  // Con pocos caballos también se amansan cimarrones.
+  assert.ok(next([12, 2, 5])[1] < horse);
+  // Sin crías no hay ninguna fecha.
+  assert.deepEqual(next([0, 7, 5]), []);
+  const said = words(panel().window(town([12, 7, 5])));
+  assert.match(said, /No hay que domarlas/);
+  assert.match(said, /Caballos El próximo, en \d+/);
+});
 test("Las crías se reparten de a una parte y siempre suman cuatro", () => {
   assert.deepEqual(favour([2, 1, 1], 1), [1, 2, 1]);
   assert.deepEqual(favour([0, 0, 4], 0), [1, 0, 3]);
@@ -134,7 +153,10 @@ test("La ventana dice cuántos hay, qué comen y para qué son las crías", () =
   assert.match(html, /Nace una cría .* cada 7 h/);
   assert.match(html, /Pasto .* para 40/);
   assert.doesNotMatch(html, /Comen del galpón/);
-  assert.match(html, /De cada 4 que nacen: Yeguas 2 \+ Caballos 1 \+ Mulas 1/);
+  assert.match(
+    html,
+    /De cada 4 que nacen: Yeguas .* 2 \+ Caballos .* 1 \+ Mulas .* 1/,
+  );
   assert.match(
     words(panel().window(town([20, 20, 10]))),
     /Comen del galpón .* 20 por hora/,

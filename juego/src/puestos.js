@@ -3,6 +3,7 @@
 import { entrance } from "./caminos.js";
 import { ago } from "./niebla.js";
 import { safe } from "./game.js";
+import { crammed } from "./mercado.js";
 import { LOOK, SPY } from "./miradas.js";
 
 export const POSTA = 16; // place of the posta in the plan
@@ -109,7 +110,7 @@ export function outposts(on) {
       ),
       full = t.riders + coming >= beds;
     return `<div class="step"><span>Chasquis</span><b>${t.riders} de ${beds}</b></div>
-      <p>Traen lo nuevo que ve tu tropa en el camino, y van a mirar adonde los mandes. ${riders() ? `Ahora hay ${plural(riders(), "libre", "libres")}.` : t.riders ? "Están todos en camino." : ""}</p>
+      <p>Traen lo nuevo que ve tu tropa en el camino, y van a mirar adonde los mandes. Lo que vieron queda en el mapa. Si van a espiar o de visita, te llega un parte. ${riders() ? `Ahora hay ${plural(riders(), "libre", "libres")}.` : t.riders ? "Están todos en camino." : ""}</p>
       ${
         full
           ? `<p class="why">${coming ? "Se están entrenando." : "No entra nadie más. Ampliá la posta."}</p>`
@@ -155,8 +156,8 @@ export function outposts(on) {
           ? `<p>${way === LOOK ? "Va, mira y vuelve a contarte." : "Sirve para saber qué hay en ese pueblo."}</p><p class="why">${stop}</p>${t.levels[POSTA] ? "" : `<button class="quiet" data-site="${POSTA}">Ver la posta</button>`}`
           : `${glances.choice(all, way)}${
               way === LOOK
-                ? `<p>Va, mira y vuelve a contarte. No pelea ni lo pueden atacar.</p><label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas</span></label>`
-                : glances.plan(way, { ...who, x, y })
+                ? `<p>Va, mira y vuelve. Entonces lo que vio aparece en el mapa. No pelea ni lo pueden atacar.</p><label class="check"><input type="checkbox" name="mail" ${on.draft.mail ? "checked" : ""}><span>Que haga el correo: va cada ${on.rule(59, 4) / on.pace()} horas</span></label>`
+                : `${glances.plan(way, { ...who, x, y })}<p>Cuando vuelva te llega un parte, y también lo leés acá.</p>`
             }${later ? `<p class="why">${later}</p>` : ""}
         <button class="go" data-ride="${x},${y}" data-way="${way}" ${later ? "disabled" : ""}>${{ [LOOK]: "Mandar", [SPY]: "Espiar" }[way] ?? "Visitar"} <small>ida y vuelta ${span(seconds)}</small></button>`
       }</section>`;
@@ -216,7 +217,13 @@ export function outposts(on) {
     price[FOOD] += draft.food;
     const carts = on.carts(t);
     if (total(price) > carts)
-      return `En las carretas libres entran ${fmt(carts)}, y hacen falta ${fmt(total(price))}.`;
+      return crammed({
+        carts,
+        load: total(price),
+        fleet: on.rule(21, t.levels[SHOP]),
+        need: "hacen falta",
+        fixed: true,
+      });
     return on.short(t, price);
   };
   /** Outposts of others that somebody has seen, with what they ask. */
@@ -414,7 +421,11 @@ export function outposts(on) {
       return `Entran hasta ${fmt(on.rule(55, p.kind, 3))}.`;
     if (!t.levels[SHOP]) return `${safe(t.name)} no tiene mercado ni carretas.`;
     if (food > on.carts(t))
-      return `En las carretas libres entran ${fmt(on.carts(t))}.`;
+      return crammed({
+        carts: on.carts(t),
+        load: food,
+        fleet: on.rule(21, t.levels[SHOP]),
+      });
     return on.short(t, [food, 0, 0, 0, 0]);
   };
   /** Somebody else's. */
@@ -442,7 +453,7 @@ export function outposts(on) {
         .filter((p) => FACES[p.kind])
         .map(
           (p) =>
-            `<div class="line" data-post="${p.x},${p.y}">${tile(FACES[p.kind], on.me().faction)}<span>${safe(p.name)}<small>${p.busy ? "La guardia está peleando" : total(p.troops) ? `${plural(total(p.troops), "soldado", "soldados")}, víveres para` : "Vacío. Se viene abajo en"}</small></span>${p.busy ? "" : on.clockTag(p.until)}</div>`,
+            `<button class="line" data-post="${p.x},${p.y}">${tile(FACES[p.kind], on.me().faction)}<span>${safe(p.name)}<small>${p.busy ? "La guardia está peleando" : total(p.troops) ? `${plural(total(p.troops), "soldado", "soldados")}, víveres para` : "Vacío. Se viene abajo en"}</small></span>${p.busy ? "" : on.clockTag(p.until)}</button>`,
         ),
       ...marches.filter((m) => m.kind === "chasqui").map(errand),
       ...rides.map(
