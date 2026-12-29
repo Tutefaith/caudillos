@@ -212,7 +212,8 @@ async function far(t) {
     assert.ok(!hurt || hurt.until > at + rule(267, 0) * 1000);
     return { fell, hurt, won };
   };
-  const [many, few] = await Promise.all([go(60, 3), go(20, 3)]);
+  // Far enough from even for luck not to matter.
+  const [many, few] = await Promise.all([go(60, 3), go(20, 5)]);
   assert.deepEqual([many.won, few.won], [true, false]);
   assert.ok(many.fell > 0 && few.fell > 13, `${many.fell} ${few.fell}`);
   assert.ok(few.hurt.n > 0);
