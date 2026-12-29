@@ -156,19 +156,20 @@ const PIECE_COST: [f64; 5] = [120.0,150.0,350.0,180.0,100.0]
 /// It is what one needs to make them.
 const WORTHY: f64 = 5.0
 
-/// 280: guns that a parque of level a looks after; 281: men who serve a gun;
-/// 282: how many of the a guns that somebody loses end up with whoever beats
-/// him; 283: mules that pull one; 284: whether guns may go against a settlement
-/// whose comandancia has level a; 285: its reach, and 286 the seconds that go by
+/// 310: guns that a parque of level a looks after; 311: men who serve a gun;
+/// 312: how many of the a guns that somebody loses end up with whoever beats
+/// him; 313: mules that pull one; 314: whether guns may go against a settlement
+/// whose comandancia has level a; 315: its reach, and 316 the seconds that go by
 /// between b = 0 two shots or 1 stopping and the first one.
 fn ordnance(op: u32, a: f64, b: f64) -> f64 {
-    if op == 280 { return std.num.max(0.0,std.num.min(TOP,a)) }
-    if op == 281 { return GUNNERS }
-    if op == 282 { return std.f64.ceil(a/2.0) }
-    if op == 283 { return MULES }
-    if op == 284 { return if a >= WORTHY { 1.0 } else { 0.0 } }
-    if op == 285 { return RANGE }
-    if op == 286 { return if b == 0.0 { RELOAD } else { UNLIMBER } }
+    if op == 310 { return std.num.max(0.0,std.num.min(TOP,a)) }
+    if op == 311 { return GUNNERS }
+    if op == 312 { return std.f64.ceil(a/2.0) }
+    if op == 313 { return MULES }
+    if op == 314 { return if a >= WORTHY { 1.0 } else { 0.0 } }
+    if op == 315 { return RANGE }
+    if op == 316 { return if b == 0.0 { RELOAD } else { UNLIMBER } }
+    if op == 317 { return PIECE }
     0.0
 }
 
@@ -280,7 +281,8 @@ test "A gun costs what six lancers do and slows down the whole column" {
     assert gun_price > PIECE*lancer && gun_price < (PIECE+1.0)*lancer
     for k in 2..6u64 { assert march_pace(CANNON,0.0,0.0) > march_pace(k.to_f64(),0.0,0.0) }
     assert burden(CANNON) == 0.0 && wage(CANNON) == GUNNERS && levy(CANNON) == GUNNERS
-    assert ordnance(280,0.0,0.0) == 0.0 && ordnance(280,3.0,0.0) == 3.0 && ordnance(280,20.0,0.0) == TOP
-    assert ordnance(282,0.0,0.0) == 0.0 && ordnance(282,1.0,0.0) == 1.0 && ordnance(282,5.0,0.0) == 3.0
-    assert ordnance(284,4.0,0.0) == 0.0 && ordnance(284,5.0,0.0) == 1.0
+    assert ordnance(310,0.0,0.0) == 0.0 && ordnance(310,3.0,0.0) == 3.0 && ordnance(310,20.0,0.0) == TOP
+    assert ordnance(312,0.0,0.0) == 0.0 && ordnance(312,1.0,0.0) == 1.0 && ordnance(312,5.0,0.0) == 3.0
+    assert ordnance(317,0.0,0.0) == PIECE
+    assert ordnance(314,4.0,0.0) == 0.0 && ordnance(314,5.0,0.0) == 1.0
 }

@@ -348,3 +348,35 @@ def herreria(P,M):
     lanzas(P,M,-1.0,-1.35,6,1.35,1.42)
     [rod(M['iron'],P,(1.3+.11*i,-.93,1.15),(1.3+.11*i,-.95,1.15-l),.015) for i,l in enumerate((.42,.5,.36))]
 SPR.update({'herreria':(herreria,H,6.6,5.4,1.0)})
+def rueda(P,M,x,y,r=.42,rot=0,lean=0,n=10):
+    # A gun wheel: thick rim with its iron tyre, spokes and hub.
+    Q=sub(P,(x,y,0),rot); c=lambda t,rr,o=0:(o+rr*sin(t)*lean+0*t,rr*cos(t),r+rr*sin(t))
+    for k in range(n*2): a,b=k*pi/n,(k+1.03)*pi/n; rod(M['beam'],Q,c(a,r-.05),c(b,r-.05),.042,.042,8); rod(M['iron'],Q,c(a,r-.012),c(b,r-.012),.026,.026,6)
+    for k in range(n): rod(M['beam'],Q,(0,0,r),c(k*2*pi/n,r-.06),.02,.018,6)
+    rod(M['old'],Q,(-.08,0,r),(.08,0,r),.065,.055,12); rod(M['iron'],Q,(-.1,0,r),(.1,0,r),.028,.028,8); return Q
+def pieza(P,M,x,y,rot=0,s=1):
+    # Field gun of six pounds: bronze tube on a carriage with a single trail. It points to -y.
+    Q=sub(P,(x,y,0),rot,s); r=.44; [rueda(Q,M,sx*.42,0,r) for sx in(-1,1)]; rod(M['beam'],Q,(-.46,0,r),(.46,0,r),.045)
+    B=M['bronce'] if 'bronce' in M else M.setdefault('bronce',mat('bronce',(.44,.25,.075),.34,.85,noise=.2,scale=9,bump=.08)); t=.09
+    lathe(B,Q,(0,.34,r+.2),[(.002,-.1),(.035,-.085),(.02,-.05),(.105,-.02),(.112,0),(.1,.03),(.096,.3),(.103,.31),(.103,.35),(.088,.36),(.08,.62),(.086,.63),(.086,.66),(.07,.67),(.062,1.06),(.09,1.12),(.082,1.16),(.045,1.162),(.043,1.0)],seg=22,tilt=(W90-t,0,0),sub=0,thick=.004)
+    rod(B,Q,(-.17,-.06,r+.24),(.17,-.06,r+.24),.032,.032,12)
+    for sx in(-1,1): box(M['beam'],Q,(sx*.14,.1,r+.1),(.06,.62,.2),(-.1,0,0),bevel=.015); rod(M['iron'],Q,(sx*.175,-.17,r+.02),(sx*.175,-.17,r+.2),.012)
+    box(M['beam'],Q,(0,.78,.3),(.17,1.1,.13),(-.38,0,0),bevel=.02); box(M['iron'],Q,(0,1.24,.1),(.19,.12,.1),(-.38,0,0),bevel=.01); rod(M['iron'],Q,(-.1,1.12,.2),(-.1,1.36,.26),.014); rod(M['beam'],Q,(0,1.1,.22),(0,1.5,.42),.022); return Q
+def balas(P,M,x,y,r=.07,n=4):
+    k=0
+    for z in range(n):
+        for i in range(n-z):
+            for j in range(n-z): lathe(M['iron'],P,(x+(i-(n-z-1)/2)*2*r,y+(j-(n-z-1)/2)*2*r,r+z*r*1.42),[(.001,-r),(r*.7,-r*.7),(r,0),(r*.7,r*.7),(.001,r)],seg=10,sub=1); k+=1
+def parque(P,M):
+    # Park of artillery: a long store with wide doors, the gun in front, its shot piled up and a spare wheel.
+    W=1.75; box(M['cal'],P,(0,.55,.72),(2*W,1.5,1.44),bevel=.025); prism(M['cal'],P,-W+.01,W-.01,[(-.2,1.42),(1.3,1.42),(.55,2.02)]); gable(P,M,0,.55,W+.17,.98,.98,1.26,2.12,'tile',zb=1.3)
+    for x in(-.95,.35): box(M['void'],P,(x,-.205,.52),(.86,.02,1.04)); box(M['beam'],P,(x,-.22,1.08),(1.02,.08,.1),bevel=.015); [box(M['beam'],P,(x+k*.47,-.22,.54),(.08,.07,1.08),bevel=.01) for k in(-1,1)]
+    for x,k,m in((-.95,-1,'team'),(-.95,1,'team'),(.35,1,'team')): o=box(M['old'],P,(x+k*.62,-.42,.52),(.04,.42,1.0),(0,0,-k*.55),bevel=.01)
+    window(P,M,1.32,-.215,.8,.36,.4); box(M['piso'],P,(0,-.36,.02),(2*W+.2,.42,.05)); moldura(P,M,0,-.2,1.3,2*W+.04,.06,.07)
+    # what is kept inside: barrels of powder, and a tube waiting for its carriage
+    pieza(P,M,-.42,-1.42,-.62,.92); balas(P,M,.82,-.98,.068,4); rueda(P,M,1.62,-.42,.36,.25)
+    for x,y in((-.98,.05),(-.78,-.08)): props(P,'wooden_barrels_01',(x,y,.03),.26)
+    rod(M['beam'],P,(1.05,-1.62,.09),(2.2,-1.38,.09),.07,.06); rod(M['beam'],P,(1.1,-1.82,.09),(2.25,-1.6,.09),.065,.06); rod(M['bronce'],P,(1.35,-1.86,.26),(2.0,-1.28,.24),.1,.075,16)
+    flag(P,M,-2.02,-.5,0,2.4,1.0)
+SPR.update({'parque':(parque,H,7,5.6,1.05)})
+def i_canon(P,M): pieza(P,M,0,-.15,.75); balas(P,M,.72,-.62,.075,3)

@@ -1517,7 +1517,7 @@ export class Mundo {
         sum(town.troops.slice(0, 3)) +
         sum(posted.map(({ troops }) => sum(troops))) +
         sum(training.map((j) => j.qty)) +
-        sum(this.jobs(town.id, "pieza").map((j) => j.qty)) * rule(281),
+        sum(this.jobs(town.id, "pieza").map((j) => j.qty)) * rule(311),
       rations: sum(all.map((n, i) => n * rule(7, kindOf(i)))),
       wages: sum(all.map((n, i) => n * rule(WAGE, kindOf(i)))),
       wagons: all[3] + sum(training.map((j) => (j.what === CART ? j.qty : 0))),
@@ -3390,7 +3390,7 @@ export class Mundo {
           fights.map((b) => (b.foeowner === owner ? (b.trip.guns ?? 0) : 0))
         ) +
         sum(towns.flatMap((t) => this.jobs(t.id, "pieza").map((j) => j.qty))),
-      room: sum(towns.map((t) => rule(280, t.levels[PARK]))),
+      room: sum(towns.map((t) => rule(310, t.levels[PARK]))),
     };
   }
 
@@ -3415,7 +3415,7 @@ export class Mundo {
         `Tus parques mantienen ${room === 1 ? "un cañón" : `${room} cañones`}. Ampliá uno para tener más.`
       );
     }
-    const leaving = this.enlist(town, CANNON, count * rule(281), undefined);
+    const leaving = this.enlist(town, CANNON, count * rule(311), undefined);
     this.gather(town, leaving);
     this.pay(
       town,
@@ -3449,7 +3449,7 @@ export class Mundo {
       guns &&
       target?.owner &&
       !target.city &&
-      rule(284, target.levels[HOME]) === 0
+      rule(314, target.levels[HOME]) === 0
     );
   }
 

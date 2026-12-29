@@ -36,12 +36,18 @@ export const SITES = [
   spot(-5.6, 10.9),
   // The smithy, below the market, away from the straw of the roofs.
   spot(1.9, 16.3),
+  // Where the sick will be looked after. Nobody can build it yet.
+  spot(-11.6, 13.2),
+  // The park of artillery, on the other side of the barracks.
+  spot(-17.7, 5.4),
 ];
 /** Building that stands on a place: the first ten are always the same. */
 const LANDS = [1, 2, 3, 4, 10];
 const POSTA = 16;
 /** The place of the smithy, which came after it. */
 export const FORGE = 17;
+/** The place of the park of artillery. */
+export const PARK = 19;
 export const FIRST_LAND = [0, 1, 2, 3, 4, 4];
 export const workOf = (n, land = FIRST_LAND) =>
   n < 10 ? n : n >= POSTA ? n - 5 : LANDS[land[n - 10]];
@@ -178,6 +184,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = []) {
   if (levels[7]) yard(-12.1, 5, 2.6, 1.6);
   if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
   if (levels[FORGE]) yard(1.9, 16.6, 2.3, 1.7);
+  if (levels[PARK]) yard(-17.7, 5.7, 2.2, 1.9);
   for (const [a, b, c, e, w, first] of STREETS)
     if (first <= s) line(...spot(a, b), ...spot(c, e), w);
   for (const road of reach(fields)) line(...road);
@@ -408,6 +415,8 @@ export function pieces(map, levels, lots = FIRST_LAND, chapel = 0) {
     add("herreria", at(1.9, 16.3), 0.78 + 0.012 * levels[FORGE], 1.9);
     if (levels[FORGE] > 4) add("troncos", at(4.5, 16.4), 0.5, 0.8);
   }
+  if (levels[PARK])
+    add("parque", at(-17.7, 5.2), 0.8 + 0.012 * levels[PARK], 2);
   if (s > 2)
     for (const [u, v] of [
       [-4.4, 1.7],

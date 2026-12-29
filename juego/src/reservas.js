@@ -1,5 +1,7 @@
 // What somebody has in all their towns together, goods and soldiers, and which
 // of them can send what another one is missing for a work.
+import { GUNS } from "./artilleria.js";
+
 const FOOD = 0,
   GOLD = 2;
 /** Hours of what a town spends that stay in it when another one asks. */
@@ -14,7 +16,9 @@ const RANKS = [
   ["fusilero", "Fusileros"],
   ["jinete", "Jinetes"],
   ["carreta", "Carretas de colonos"],
+  ["canon", "Cañones"],
 ];
+const NONE = RANKS.map(() => 0);
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const add = (a, b) => a.map((n, r) => n + (b?.[r] ?? 0));
 
@@ -57,12 +61,13 @@ export const rank = (helpers) =>
 
 /** Where all the soldiers of somebody are, and those who are still training. */
 export function roll({ towns, marches, posts = [], battles = [] }) {
-  const all = (list) => list.reduce((n, o) => add(n, o.troops), [0, 0, 0, 0]);
+  const all = (list) => list.reduce((n, o) => add(n, o.troops), NONE);
   const places = towns.map((t) => {
-    const training = [0, 0, 0, 0];
+    const training = [...NONE];
     for (const j of t.jobs)
       if (j.kind === "tropa") training[j.what - 2] += j.qty;
-    return { town: t, troops: add([0, 0, 0, 0], t.troops), training };
+      else if (j.kind === "pieza") training[GUNS] += j.qty;
+    return { town: t, troops: add(NONE, t.troops), training };
   });
   const road = all(marches),
     guard = all(posts),
@@ -74,7 +79,7 @@ export function roll({ towns, marches, posts = [], battles = [] }) {
     guard,
     fight,
     total: [all(places), road, guard, fight].reduce(add),
-    training: places.reduce((n, p) => add(n, p.training), [0, 0, 0, 0]),
+    training: places.reduce((n, p) => add(n, p.training), NONE),
   };
 }
 
@@ -190,7 +195,9 @@ export function stores({
     )}${row(
       "tropa",
       "Ver la tropa de cada pueblo",
-      RANKS.map(([face, name], k) => [face, name, force[k]]),
+      RANKS.map(([face, name], k) => [face, name, force[k]]).filter(
+        ([, , n], k) => n || k !== GUNS,
+      ),
     )}</section>`;
   }
   /** What there is of a good in each town. */
@@ -233,9 +240,16 @@ export function stores({
   function army() {
     const { places, road, guard, fight, total: all, training } = roll(state()),
       { hero, marches } = state(),
-      span = RANKS.length;
+      // Whoever has no guns does not need to read about them.
+      span = RANKS.length - (all[GUNS] + training[GUNS] ? 0 : 1);
     const cells = (list, extra = []) =>
-      `<tr>${list.map((n, k) => `<td class="${n ? "" : "none"}">${fmt(n)}${extra[k] ? `<small>+${fmt(extra[k])}</small>` : ""}</td>`).join("")}</tr>`;
+      `<tr>${list
+        .slice(0, span)
+        .map(
+          (n, k) =>
+            `<td class="${n ? "" : "none"}">${fmt(n)}${extra[k] ? `<small>+${fmt(extra[k])}</small>` : ""}</td>`,
+        )
+        .join("")}</tr>`;
     const chief = `Con ${safe(leader())}${hero.healed > now() ? ", herido" : ""}`,
       away = marches.some((m) => m.hero);
     const elsewhere = [
@@ -243,7 +257,7 @@ export function stores({
       ["De guardia en puestos y mangrullos", guard],
       ["En batalla", fight],
     ].filter(([, n, note]) => sum(n) || note);
-    return `<table class="stores">${columns(RANKS)}
+    return `<table class="stores">${columns(RANKS.slice(0, span))}
       <tbody class="all">${title("En total", span)}${cells(all, training)}</tbody>
       ${elsewhere.map(([text, n, note]) => `<tbody>${title(text, span, note || "")}${cells(n)}</tbody>`).join("")}
       ${places

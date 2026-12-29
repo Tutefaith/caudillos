@@ -15,6 +15,8 @@ export const WORKS = [
   "Vaquería",
   "Posta",
   "Herrería",
+  "Hospital",
+  "Parque de artillería",
 ];
 export const ORDERS = {
   abrircasa: "Abrir una casa de comercio",
@@ -37,6 +39,7 @@ export const ORDERS = {
   nombrar: "Poner nombre",
   ofrecer: "Ofrecer en el mercado",
   parlamentar: "Parlamentar",
+  piezas: "Encargar cañones",
   postura: "Elegir si dirige",
   pozos: "Cavar pozos",
   programar: "Programar un envío",

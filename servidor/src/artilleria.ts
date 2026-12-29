@@ -30,7 +30,7 @@ export const whole = (troops: number[]) =>
   troops.length === GUNS ? [...troops, 0] : troops;
 /** How many people go in an army, with those who serve its guns. */
 export const heads = (troops: number[]) =>
-  troops.reduce((a, b) => a + b, 0) + (troops[GUNS] ?? 0) * (rule(281) - 1);
+  troops.reduce((a, b) => a + b, 0) + (troops[GUNS] ?? 0) * (rule(311) - 1);
 
 export interface Barrage {
   foe: number;
@@ -52,7 +52,7 @@ export function barrage(
   if (!(foe + sent)) {
     return;
   }
-  const taken = rule(282, won ? foe : sent);
+  const taken = rule(312, won ? foe : sent);
   if (raid && won) {
     return { foe, foeLeft: taken, left: 0, sent, taken: 0 };
   }
@@ -65,6 +65,6 @@ export const kept = (b: Barrage | undefined, won: boolean): [number, number] =>
   b ? [b.left + (won ? b.taken : 0), b.foeLeft + (won ? 0 : b.taken)] : [0, 0];
 /** For what is said of a battle: lancers that its guns are worth. */
 export const worth = ([lancers, ...others]: Troops, guns: number) => [
-  lancers + guns * rule(287),
+  lancers + guns * rule(317),
   ...others,
 ];

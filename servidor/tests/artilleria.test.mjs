@@ -127,9 +127,9 @@ async function orders(t) {
   assert.equal(answer.status, 200, answer.data.error);
   const [{ folk, jobs, mouths, res }] = answer.data.towns;
   assert.ok(jobs.some((j) => j.kind === "pieza" && j.qty === 1));
-  assert.ok(before.folk[7] - folk[7] <= rule(281) + 1);
-  assert.ok(before.folk[7] - folk[7] >= rule(281) - 1);
-  assert.equal(mouths - before.mouths, rule(281));
+  assert.ok(before.folk[7] - folk[7] <= rule(311) + 1);
+  assert.ok(before.folk[7] - folk[7] >= rule(311) - 1);
+  assert.equal(mouths - before.mouths, rule(311));
   for (const r of [1, 2, 3, 4]) {
     const paid = before.res[r] - res[r];
     assert.ok(Math.abs(paid - rule(8, 3.5, r)) < 60, `${r}: ${paid}`);
@@ -195,7 +195,7 @@ async function captured(t) {
   assert.ok(won);
   assert.equal(said.foe, 3);
   assert.equal(said.foeLeft, 0);
-  assert.equal(said.taken, rule(282, 3));
+  assert.equal(said.taken, rule(312, 3));
   assert.ok(said.left <= 2);
   const [back] = state.marches;
   assert.equal(back.kind, "vuelta");
@@ -217,7 +217,7 @@ async function held(t) {
   const { guns: said, side, won } = fought(state);
   assert.ok(won && side === 1);
   assert.equal(said.left, 0);
-  assert.equal(said.taken, rule(282, 3));
+  assert.equal(said.taken, rule(312, 3));
   assert.equal(state.towns[0].troops[GUNS], said.foeLeft + said.taken);
 }
 
@@ -228,7 +228,7 @@ async function raided(t) {
   ]);
   const state = await until(play, fought);
   assert.ok(!fought(state).won);
-  assert.equal(state.towns[0].troops[GUNS], rule(282, 3));
+  assert.equal(state.towns[0].troops[GUNS], rule(312, 3));
 }
 
 async function older(t) {
