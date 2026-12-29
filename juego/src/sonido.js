@@ -146,7 +146,7 @@ export function toggle(k) {
   if (!ctx) return;
   bus[k].gain.setTargetAtTime(wanted[k] ? LEVEL[k] : 0, ctx.currentTime, 0.12);
   if (k === "musica") wanted[k] ? begin() : hush(0.4);
-  if (k === "ambiente") wanted[k] ? breeze() : quiet();
+  if (k === "ambiente" && !wanted[k]) quiet();
 }
 /** Music and beds step back while something is being heard. */
 function yieldFor(seconds, to) {
@@ -168,7 +168,6 @@ function load(file) {
     .then((data) => ctx.decodeAudioData(data))
     .then((buffer) => {
       bank[file].buffer = buffer;
-      breeze();
     })
     .catch(() => {
       // Tries again in a while. A silent village is still a village.
@@ -229,10 +228,6 @@ function bed(name, gain) {
 }
 function quiet() {
   if (ctx) for (const name of Object.keys(beds)) bed(name, 0);
-}
-/** On the field, just a little wind under the music and its silences. */
-function breeze() {
-  if (mood === "batalla" && wanted.ambiente && ctx) bed("viento", 0.16);
 }
 const EFFECTS = [clickSrc, buildSrc, battleSrc],
   LOUD = [0.17, 0.26, 0.15];
@@ -367,7 +362,7 @@ export function setMood(to) {
   const sudden = to === "batalla" || mood === "batalla" || !to || !mood;
   mood = to;
   if (to !== "pueblo" && to !== "campo") quiet();
-  if (ctx && to === "batalla" && load("ruidos")) breeze();
+  if (ctx && to === "batalla") load("ruidos");
   if (ctx && to && wanted.voces) load("voces");
   if (!ctx || !sudden) return;
   hush(1.4);
@@ -446,11 +441,9 @@ export function ambience(life, eye, dt) {
     side = (x) => ((x - eye.x) / eye.reach) * 0.6,
     { stage, plaza } = life;
   if (wanted.ambiente) {
-    const centre = near(...plaza);
-    bed("viento", 0.3 - centre * 0.12 - stage * 0.015);
-    bed("gente", [0, 0.05, 0.1, 0.17, 0.23][stage] * centre);
-    const fire = life.pieces.find((p) => p.name === "fogon");
-    bed("fuego", fire ? 0.3 * near(fire.x, fire.z) : 0);
+    load("ruidos");
+    // No wind nor fire: without a pause, they sound like static.
+    bed("gente", [0, 0.05, 0.1, 0.17, 0.23][stage] * near(...plaza));
   }
   if (wanted.voces) load("voces");
   const offers = () => {
