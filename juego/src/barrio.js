@@ -112,7 +112,7 @@ const TAKEN = [
   [-9.6, 14, 1.2],
   [-0.4, -5, 1.2],
   [1.9, 16.3, 2], // the smithy
-  [-6.8, 0, 2], // the hospital
+  [-2, 15.2, 2], // the hospital
 ];
 /** Whether a street may go through here. */
 function open(map, x, z) {

@@ -36,8 +36,8 @@ export const SITES = [
   spot(-5.6, 10.9),
   // The smithy, below the market, away from the straw of the roofs.
   spot(1.9, 16.3),
-  // The hospital, behind the church and off the street.
-  spot(-6.8, 0),
+  // The hospital, between the posta and the smithy, with nothing before it.
+  spot(-2, 15.2),
 ];
 /** Building that stands on a place: the first ten are always the same. */
 const LANDS = [1, 2, 3, 4, 10];
@@ -182,7 +182,7 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = []) {
   if (levels[7]) yard(-12.1, 5, 2.6, 1.6);
   if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
   if (levels[FORGE]) yard(1.9, 16.6, 2.3, 1.7);
-  if (levels[HOSPITAL]) yard(-6.8, 0.6, 2.3, 1.3);
+  if (levels[HOSPITAL]) yard(-2, 15.9, 2.1, 1.3);
   for (const [a, b, c, e, w, first] of STREETS)
     if (first <= s) line(...spot(a, b), ...spot(c, e), w);
   for (const road of reach(fields)) line(...road);
@@ -414,7 +414,7 @@ export function pieces(map, levels, lots = FIRST_LAND, chapel = 0) {
     if (levels[FORGE] > 4) add("troncos", at(4.5, 16.4), 0.5, 0.8);
   }
   if (levels[HOSPITAL])
-    add("hospital", at(-6.9, -0.2), 0.72 + 0.012 * levels[HOSPITAL], 2.1);
+    add("hospital", at(-2, 15.1), 0.72 + 0.012 * levels[HOSPITAL], 2.1);
   if (s > 2)
     for (const [u, v] of [
       [-4.4, 1.7],
