@@ -111,6 +111,7 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
         muster(mut w,team,4.0,aux[s+5],((next+13)/14)*14,front)
     }
     census(mut w)
+    unveil(mut w)
 }
 
 /// The same settlement at peace, for its owner to look at. Its people, animals
@@ -145,12 +146,14 @@ fn verdict(mut w: [f64]) {
     if soldiers(w,1.0) == 0.0 && first(w,1.0,8.0) == 0 { w[2] = 1.0 }
 }
 
+/// Whom to go for, of those his side knows about.
 fn prey(w: [f64], i: u64) -> (u64, f64) {
     let best: u64 = 0
     let reach: f64 = 1000000.0
+    let fog = foggy(w)
     let j: u64 = 32
     while j < w[0].to_u64() {
-        if w[j] > 0.0 && w[j+1] == 1.0-w[i+1] && (w[j] <= 5.0 || w[j] == 8.0) {
+        if w[j] > 0.0 && w[j+1] == 1.0-w[i+1] && (w[j] <= 5.0 || w[j] == 8.0) && (!fog || w[mark(j)] > 0.0) {
             // Who is farther in one axis alone cannot be nearer.
             let dx = w[j+2]-w[i+2]
             let dz = w[j+3]-w[i+3]
@@ -169,10 +172,11 @@ const LINE_X: f64 = 6.5
 const LINE_Z: f64 = -7.0
 /// A lieutenant's decision, once a second. The attack advances fighting, with
 /// the riders held back until the infantry is close. The defence waits near its
-/// walls, comes out for whoever approaches and forms again when they leave.
+/// walls, comes out for whoever approaches and forms again when they leave. Both
+/// know only what their people see, and the attack searches when that is nobody.
 fn lieutenant(mut w: [f64], team: f64) {
     let ours = soldiers(w,team)
-    let theirs = soldiers(w,1.0-team)
+    let theirs = sighted(w,team)
     if team == 0.0 && w[1] > 20.0 && ours > 0.0 && ours*5.0 < theirs {
         w[2] = 2.0
         return
@@ -198,6 +202,12 @@ fn lieutenant(mut w: [f64], team: f64) {
             let busy = w[i+7] != 0.0 && w[w[i+7].to_u64()] <= 4.0 && w[w[i+7].to_u64()] > 0.0 && distance(w,i,w[i+7].to_u64()) < 7.0
             let close = j != 0 && (team == 0.0 || hypot(w[j+2]-LINE_X,w[j+3]-LINE_Z) < 20.0)
             if close && go && !busy { assail(mut w,i,w[j+2],w[j+3]) }
+            else if team == 0.0 && j == 0 && go && w[i+7] == 0.0 && w[i+22] == 0.0 {
+                let (x,z) = hunt(w,team)
+                let dx = x+((place%7).to_f64()-3.0)*1.3
+                let dz = z+((place/7%7).to_f64()-3.0)*1.3
+                if clear(w,dx,dz) { assail(mut w,i,dx,dz) } else { assail(mut w,i,x,z) }
+            }
             else if team == 1.0 && !close && w[i+7] == 0.0 && w[i+22] == 0.0 && hypot(w[i+2]-LINE_X,w[i+3]-LINE_Z) > 15.0 {
                 let (x,z) = rankfile(w,team,place,9.5)
                 if clear(w,x,z) { assail(mut w,i,x,z) } else { assail(mut w,i,LINE_X,LINE_Z) }
@@ -223,8 +233,8 @@ test "Two lieutenants fight a battle to its end and the larger army wins" {
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)
     let g = Vec.filled<u16>(553024,0u16)
-    for n in 0..4u64 {
-        aux[IDS] = n.to_f64()
+    for n in 0..8u64 {
+        aux[IDS] = if n < 4 { n.to_f64() } else { battleground((n-4).to_f64()) }
         for side in 0..2u64 { aux[IDS+1+side*6] = 2.0; aux[IDS+2+side*6] = 1.0 }
         aux[IDS+3] = 1.0
         aux[IDS+4] = 14.0

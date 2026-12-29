@@ -260,6 +260,38 @@ La formación dice cómo se paran y cómo marchan:
 
 La presa natural se protege menos: el lancero del fusil y el fusilero del jinete. Así la formación suaviza quién le gana a quién, pero no lo da vuelta. Pasar de la línea a otra lleva 4 segundos, y de abierta a cerrada, 8. Mientras tanto cuenta solo la parte que ya hicieron. Cuando manda la IA, elige cada diez segundos: abierta si dos de cada cinco enemigos son fusileros, cerrada si son jinetes, y si no, línea.
 
+El campo tiene niebla. Cada bando ve alrededor de su gente y de sus edificios, y a quien no ve no lo puede atacar:
+
+| Quién                    | Hasta dónde ve |
+| ------------------------ | -------------- |
+| Jinete, caudillo y torre | 16             |
+| Comandancia              | 15             |
+| Lancero y fusilero       | 11             |
+| Peón                     | 9              |
+| Otros edificios          | 8              |
+| Edificio en obra         | 4              |
+
+El campo mide 78 por 62 y el fusil llega a 6. Los ejércitos arrancan a 23, así que al principio no se ven. Quien se aleja se pierde un punto más lejos de donde se lo encontró, para que no parpadee en el borde.
+
+- El terreno, los recursos y la comandancia rival se conocen desde el principio. Los demás edificios quedan recordados cuando los viste una vez.
+- El que defiende ve todo lo que rodea a los edificios de su pueblo. Es su ventaja: conoce dónde está parado.
+- Quien persigue a alguien y lo pierde de vista va peleando hasta el último lugar donde lo vio.
+- La IA juega con lo mismo que ve su bando. Si ataca y no sabe dónde están, recorre la línea enemiga, el campamento y el resto de esa mitad.
+- En una batalla, si un bando pasa 45 segundos sin ver a nadie, la polvareda le muestra a los soldados de enfrente durante 6. Así dos ejércitos siempre se encuentran.
+- Al terminar se levanta la niebla.
+
+El campo también tiene lomas. En la pantalla y en el minimapa, las rayas y el contorno marcan dónde empieza lo alto:
+
+| Qué cambia           | Cuánto                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Vista                | 2 puntos más por cada unidad de altura, hasta 4                                                                                        |
+| Fusiles y torres     | Hasta 15 % más de daño hacia abajo y hasta 15 % menos hacia arriba. Es todo con 1,2 de diferencia de altura, y en proporción con menos |
+| Marcha cuesta arriba | Hasta 28 % más lenta, según la pendiente. Bajar no acelera                                                                             |
+
+El cuerpo a cuerpo no cambia, y las lomas no tapan la vista. Cada loma tiene su gemela del otro lado del campo, a la misma distancia del otro bando, y el agua, los puentes y los campamentos son llanos. La altura depende del mapa, y el mapa, del lugar del país donde se pelea: hasta 1,5 en la Llanura del Litoral, cerca de 2 en el Paso del Salado y en las Lagunas del Sur, y 3 en las Sierras de Córdoba.
+
+Las prácticas guardadas y las batallas empezadas antes de la niebla y las lomas siguen sin ellas.
+
 En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Gráficos** elige entre completos, a 60 cuadros por segundo; livianos, a 30 y con menos detalle; y mínimos, a 10 en el pueblo y 20 en batalla, sin humo ni pájaros. Tras 20 segundos sin tocar nada, el pueblo baja a 10 cuadros y vuelve apenas movés el mouse o tocás la pantalla. Si el equipo no alcanza, el juego baja la nitidez y, en último caso, pasa solo a los livianos. Lo que elijas a mano se respeta. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**, y **Volumen** regula todo junto. Todas las preferencias quedan guardadas en este navegador.
 
 Cuando el juego cambia, un aviso muestra las **Novedades** con un video corto de cada una. Se abre solo una vez, al entrar a tu provincia, y no molesta a quien recién se registra. Después queda en el menú. Con los gráficos en mínimos, o si el equipo pide menos movimiento, los videos esperan a que los toques.
@@ -412,6 +444,8 @@ node discord/armar.js --aplicar
   - [reglas/comercio.blood](reglas/comercio.blood): qué vende y qué compra cada ciudad, cómo sube y baja la reputación, a cuánto cambian y qué cuesta y rinde una casa de comercio.
   - [reglas/country.blood](reglas/country.blood): la tabla del mapa, generada por [juego/tools/mapa.mjs](juego/tools/mapa.mjs) a partir de Natural Earth.
   - [reglas/batalla.blood](reglas/batalla.blood): despliegue de los ejércitos y la IA que manda a la tropa del ausente.
+  - [reglas/niebla.blood](reglas/niebla.blood): qué ve cada bando en una batalla y cómo busca la IA a quien no ve.
+  - [reglas/lomas.blood](reglas/lomas.blood): dónde están las lomas de cada campo y qué cambia con la altura.
 - El mundo vive en un Durable Object, [mundo.ts](servidor/src/mundo.ts), que sólo se despierta cuando pasa algo. Cada batalla dirigida corre en [otro](servidor/src/batalla.ts), que ejecuta el mismo motor y decide el resultado.
 - El servidor solo manda lo que cada uno sabe: [niebla.ts](servidor/src/niebla.ts) guarda los recuerdos con fecha, [camino.ts](servidor/src/camino.ts) las rutas y [peaje.ts](servidor/src/peaje.ts) lo que pide cada puesto.
 - [poblacion.ts](servidor/src/poblacion.ts) les pone nombre a los números de la población para el servidor. [juego/src/poblacion.js](juego/src/poblacion.js) hace las mismas cuentas en el navegador, para avisar qué va a pasar antes de reclutar o conchabar, y dibuja esos paneles. Desde qué edad se puede llamar a alguien a la guerra lo dice solo [mundos.ts](servidor/src/mundos.ts).
@@ -422,6 +456,8 @@ node discord/armar.js --aplicar
 - [juego/src/mundo.js](juego/src/mundo.js) es la interfaz del mundo y [juego/src/mapa.js](juego/src/mapa.js) dibuja el mapa: el relieve lo pone [juego/src/terreno.js](juego/src/terreno.js) y los nombres, [juego/src/rotulos.js](juego/src/rotulos.js). De qué datos sale el relieve, sus licencias y cómo volver a pintarlo está en [docs/mapa.md](docs/mapa.md).
 - [juego/src/plano.js](juego/src/plano.js) tiene el trazado de cada etapa y [juego/src/vida.js](juego/src/vida.js) mueve a vecinos, animales, carretas y cuadrillas. Es sólo ambientación y no toca las reglas. [juego/src/sonido.js](juego/src/sonido.js) mezcla música, ambiente y voces según lo que está en pantalla. Las imágenes y los sonidos de los pueblos están en [juego/public/caudillos](juego/public/caudillos) y se bajan recién cuando hacen falta.
 - En un duelo, los dos navegadores ejecutan el mismo motor con las mismas órdenes en los mismos turnos de 100 ms. [juego/src/duel.js](juego/src/duel.js) recibe los turnos. La sala es un Durable Object de Cloudflare que [ordena, guarda y reenvía las órdenes](servidor/src/sala.ts), y cada cinco segundos compara las huellas de ambos motores.
+- La niebla de una batalla es de pantalla. Los dos navegadores tienen la batalla entera, porque ejecutan el mismo motor, así que un cliente modificado podría mostrarla. Las reglas, en cambio, no se saltean: una orden sobre alguien que tu bando no ve se rechaza en los dos lados. [juego/src/bruma.js](juego/src/bruma.js) la calcula cinco veces por segundo y la dibuja.
+- La altura del campo la dice el motor. [juego/src/lomas.js](juego/src/lomas.js) la copia una vez en una textura, y con ella se levantan el suelo, la tropa, los edificios y los disparos.
 - La interfaz es JavaScript. [juego/src/game.js](juego/src/game.js) guarda los nombres y conecta la memoria del motor. [juego/src/main.js](juego/src/main.js) maneja los paneles, el guardado y las órdenes. [juego/src/shore.js](juego/src/shore.js) repite la forma de la orilla solo para dibujar los mapas antes de cargar el motor, y una prueba comprueba que coincida.
 - [juego/src/grupos.js](juego/src/grupos.js) guarda los grupos, que no salen del navegador. Las posturas están en `quarry`, en game.blood; las formaciones, con todos sus números, en [reglas/formaciones.blood](reglas/formaciones.blood), y qué órdenes puede mandar un navegador, en [servidor/src/motor.ts](servidor/src/motor.ts).
 - [juego/src/orders.js](juego/src/orders.js) presenta las colas y los destinos. [juego/src/icons.js](juego/src/icons.js) tiñe retratos e íconos con el color de cada facción.

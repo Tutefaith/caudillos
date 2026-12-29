@@ -13,7 +13,8 @@ import {
 import { fallen, march, neighbour, soldier, TROOPER } from "./elenco.js";
 import { Figures, SHADE, UNITS } from "./figuras.js";
 import { sway, swayVS, swayFS } from "./viento.js";
-import { GRAIN, grain, groundVS, groundFS } from "./suelo.js";
+import { GRAIN, net, grain, groundVS, groundFS } from "./suelo.js";
+import { Relief, SIZE } from "./lomas.js";
 import { lightVS, lightFS, LIGHT, toneGLSL } from "./luz.js";
 import { Sharpness } from "./nitidez.js";
 import { Air, carry } from "./aire.js";
@@ -27,6 +28,7 @@ import maskSrc from "../art/divisas.webp";
 import sueloSrc from "../art/suelo.webp";
 import aireSrc from "../art/aire.webp";
 import { Turf } from "./cesped.js";
+import { COLS, ROWS, Veil, veilFS } from "./bruma.js";
 
 // The camera never rotates, so the battlefield is drawn from ray-traced sprites.
 // One quad paints the ground, one instanced call paints everything on it and
@@ -93,6 +95,8 @@ const coats = [
 const GREY = [1.22, 1.2, 1.16],
   LEAF = [1, 0.99, 0.95];
 const SHADOW = 0.59; // how dark, as in the sprites
+const MIST = 8, // the units of their textures
+  HILLS = 9;
 
 const shared = `#version 300 es
 precision highp float;
@@ -379,6 +383,7 @@ export class World {
     this.land = program(gl, groundVS, groundFS(SPAN));
     this.sprites = program(gl, spriteVS, spriteFS(this.light));
     this.sun = program(gl, lightVS, lightFS);
+    this.mist = program(gl, groundVS, veilFS);
     this.turf = this.light ? new Turf(gl, program) : null;
     const texture = (unit, target, filter, wrap) => {
       const t = gl.createTexture();
@@ -456,6 +461,10 @@ export class World {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, aire);
     gl.generateMipmap(gl.TEXTURE_2D);
     texture(3, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
+    texture(MIST, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG8, COLS, ROWS);
+    texture(HILLS, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, ...SIZE);
     // Bytes on the card, with their reduced copies.
     this.vram =
       tropa.width * tropa.height * 4 * 3 * 1.33 +
@@ -478,8 +487,8 @@ export class World {
       gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
       return vao;
     };
-    this.landVAO = corner(this.land);
-    this.lightVAO = gl.createVertexArray();
+    // Ground, mist and light know their points by number.
+    this.bareVAO = gl.createVertexArray();
     this.spriteVAO = corner(this.sprites);
     this.buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
@@ -493,6 +502,7 @@ export class World {
     gl.useProgram(this.land.p);
     gl.uniform1i(this.land.u.splat, 3);
     gl.uniform1i(this.land.u.tile, 2);
+    gl.uniform1i(this.land.u.relief, HILLS);
     gl.useProgram(this.sprites.p);
     gl.uniform1i(this.sprites.u.art, 0);
     gl.uniform1i(this.sprites.u.divisa, 1);
@@ -505,6 +515,11 @@ export class World {
     gl.useProgram(this.sun.p);
     gl.uniform1i(this.sun.u.tile, 2);
     gl.uniform1f(this.sun.u.grain, GRAIN);
+    gl.useProgram(this.mist.p);
+    gl.uniform1i(this.mist.u.mist, MIST);
+    gl.uniform1i(this.mist.u.relief, HILLS);
+    gl.uniform1i(this.mist.u.tile, 2);
+    gl.uniform1f(this.mist.u.grain, GRAIN);
     try {
       this.figures ??= new Figures(gl, program);
     } catch {
@@ -516,6 +531,7 @@ export class World {
   upload() {
     if (!this.ready) return;
     this.turf?.forget();
+    this.blind = true;
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE3);
     gl.texImage2D(
@@ -529,12 +545,30 @@ export class World {
       gl.UNSIGNED_BYTE,
       this.splat,
     );
+    if (!this.relief) return;
+    gl.activeTexture(gl.TEXTURE0 + HILLS);
+    gl.texSubImage2D(
+      gl.TEXTURE_2D,
+      0,
+      0,
+      0,
+      ...SIZE,
+      gl.RGBA,
+      gl.FLOAT,
+      this.relief.texels(),
+    );
+  }
+  /** Height of the ground: that of the hill, or of the bridge. */
+  level(x, z) {
+    return this.relief ? this.relief.at(x, z) + ground(this.game.map, x, z) : 0;
   }
   load(game) {
     this.game = game;
     if (game.life) this.furnish().catch(() => {});
     else this.strip();
     this.objects = new Map();
+    this.veil = game.foggy ? new Veil(game) : null;
+    this.relief = game.hilly ? new Relief((x, z) => game.height(x, z)) : null;
     this.fx = [];
     this.remains = [];
     this.soil = { splat: null, size: [W, H], span: SPAN };
@@ -554,11 +588,12 @@ export class World {
     }
     this.soil.splat = this.splat;
     (this.air ??= new Air(this)).load();
-    this.chart = chartCanvas(game.map, this.splat);
+    this.chart = chartCanvas(game.map, this.splat, this.relief);
     this.props = scenery(game);
     for (const p of this.props) {
       const f = record(p.name);
       p.move = sway(p.name, f);
+      p.y = this.relief?.at(p.x, p.z) ?? 0;
       // No two plants have quite the same green.
       const k = hash(p.x * 3.1 + p.z * 7.7),
         l = 0.9 + 0.2 * hash(p.x * 5.3 + p.z);
@@ -593,6 +628,12 @@ export class World {
       innerHeight / 2 + ((z - this.z) * FLAT - y * TALL) * this.unit,
     ];
   }
+  /** The ground under a point of the screen. */
+  spot(x, y) {
+    const flat = this.point(x, y);
+    return this.relief ? this.relief.under(...flat) : flat;
+  }
+  /** The same as if there were no hills. The camera moves over that plain. */
   point(x, y) {
     return [
       this.x + (x - innerWidth / 2) / this.unit,
@@ -607,7 +648,11 @@ export class World {
     for (const [i, o] of this.objects) {
       const unit = w[i] <= 4,
         r = w[i + 6];
-      const [sx, sy] = this.screen(o.x, unit ? o.h * 0.45 : o.h * 0.3, o.z);
+      const [sx, sy] = this.screen(
+        o.x,
+        o.y + (unit ? o.h * 0.45 : o.h * 0.3),
+        o.z,
+      );
       const dx = (sx - x) / Math.max(13, u * (unit ? 0.42 : r * 1.05)),
         dy =
           (sy - y) /
@@ -633,7 +678,7 @@ export class World {
     this.fx.push({
       type: "puff",
       x,
-      y,
+      y: y + this.level(x, z),
       z,
       vx: 0,
       vy: 0,
@@ -661,7 +706,8 @@ export class World {
       z: az,
       tx,
       tz,
-      y,
+      y: y + this.level(ax, az),
+      ty: 0.75 + this.level(tx, tz),
       t: 0,
       life: Math.max(0.05, e.flight),
     });
@@ -843,17 +889,23 @@ export class World {
       h,
     );
   }
+  floor(x, z) {
+    return this.relief ? this.level(x, z) : ground(this.game.map, x, z);
+  }
   ring(x, z, r, color, alpha = 1) {
-    this.disc(x, ground(this.game.map, x, z), z, r, r * FLAT, color, alpha, 1, [
+    this.disc(x, this.floor(x, z), z, r, r * FLAT, color, alpha, 1, [
       Math.min(0.12, 1.9 / (r * this.unit)),
       0,
       0,
     ]);
   }
   sync(selection, hover, dt, alpha) {
-    const { w, map, skins, previous: old } = this.game;
+    const { game } = this,
+      { w, map, skins, previous: old } = game;
     for (const [i, o] of this.objects)
-      if (!w[i] || o.id !== w[i + 19]) {
+      // Who goes into the fog is gone, and leaves nothing behind.
+      if (w[i] && o.id === w[i + 19] && !game.known(i)) this.objects.delete(i);
+      else if (!w[i] || o.id !== w[i + 19]) {
         this.objects.delete(i);
         if (o.k <= 4) this.remains.push({ ...o, t: 0, life: 9 });
         else if (o.k <= 8 || o.k > 14) {
@@ -876,8 +928,10 @@ export class World {
             );
         }
       }
-    for (const i of this.game.all()) {
+    for (const i of game.shown()) {
       const k = w[i],
+        // Of a building out of sight one only remembers how it was.
+        seen = game.known(i) > 1,
         unit = k <= 4,
         t = unit && old[i + 19] === w[i + 19] ? alpha : 1;
       let x = mix(old[i + 2], w[i + 2], t),
@@ -927,7 +981,7 @@ export class World {
             ride ? 0.4 : 0.22,
           );
         }
-      } else if (k <= 8 && w[i + 11] <= 0 && dt) {
+      } else if (k <= 8 && w[i + 11] <= 0 && dt && seen) {
         o.smoke -= dt;
         const hurt = w[i + 4] / w[i + 5];
         if (o.smoke < 0 && (hurt < 0.55 || k === 5)) {
@@ -951,9 +1005,10 @@ export class World {
       }
       o.x = x;
       o.z = z;
-      o.y = ground(map, x, z);
-      o.grow =
-        w[i + 11] > 0 ? clamp(1 - w[i + 11] / this.game.cmd(4, k), 0, 1) : 1;
+      o.y = unit ? this.floor(x, z) : (o.y ?? this.floor(x, z));
+      if (seen || o.grow === undefined)
+        o.grow =
+          w[i + 11] > 0 ? clamp(1 - w[i + 11] / game.cmd(4, k), 0, 1) : 1;
       o.ring = selection.includes(i) ? 2 : hover === i ? 1 : 0;
       o.i = i;
     }
@@ -1015,7 +1070,7 @@ export class World {
     this.sprite(
       record(p.name),
       p.x,
-      0,
+      p.y,
       p.z,
       p.scale,
       p.tint,
@@ -1036,7 +1091,7 @@ export class World {
       this.sprite(
         atlas.campo.obra,
         o.x,
-        0,
+        o.y,
         o.z,
         o.r / 1.45,
         tint,
@@ -1047,7 +1102,7 @@ export class World {
     this.sprite(
       record(name),
       o.x,
-      0,
+      o.y,
       o.z,
       1,
       o.team < 2 ? tint : LEAF,
@@ -1097,7 +1152,8 @@ export class World {
       neutral = [0.93, 0.76, 0.42];
     // Ground marks first, then everything standing, back to front.
     for (const p of this.props)
-      if (p.flat) this.sprite(atlas.campo[p.name], p.x, 0, p.z, p.scale, GREY);
+      if (p.flat)
+        this.sprite(atlas.campo[p.name], p.x, p.y, p.z, p.scale, GREY);
     if (!this.still) this.air.step(dt);
     // Low grass and flowers never hide anybody, so they need no sorting.
     for (const p of this.props) if (p.low && !p.hidden) this.plant(p);
@@ -1106,7 +1162,7 @@ export class World {
       if (o.k > 4)
         this.disc(
           o.x,
-          0,
+          o.y,
           o.z,
           o.r * 1.55,
           o.r * 1.12,
@@ -1160,7 +1216,7 @@ export class World {
       if (item) queue.push([o.z, 9, item]);
       else queue.push([o.k === 9 ? o.z - 1.7 : o.z, o.k <= 4 ? 3 : 4, o]);
     }
-    const reach = this.ey / FLAT + 7;
+    const reach = this.ey / FLAT + (this.relief ? 11 : 7);
     for (const p of this.props)
       if (
         !p.hidden &&
@@ -1213,7 +1269,7 @@ export class World {
         this.sprite(
           atlas.campo.ruina,
           o.x,
-          0,
+          o.y,
           o.z,
           o.r / 1.5,
           GREY,
@@ -1226,7 +1282,7 @@ export class World {
         this.sprite(
           atlas.campo[name],
           o.x,
-          0,
+          this.floor(o.x, o.z),
           o.z,
           1,
           o.ok ? livery[game.skins[game.me]].tint : rival,
@@ -1261,7 +1317,7 @@ export class World {
       } else if (f.type === "ball") {
         this.disc(
           mix(f.x, f.tx, u),
-          mix(f.y, 0.75, u),
+          mix(f.y, f.ty, u),
           mix(f.z, f.tz, u),
           0.045,
           0.035,
@@ -1293,12 +1349,13 @@ export class World {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.count * STRIDE);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
     if (!this.light) this.shine();
+    if (this.veil) this.shroud();
     if (timed) gl.endQuery(this.watching.TIME_ELAPSED_EXT);
   }
   ground() {
     const { gl, game } = this;
     gl.useProgram(this.land.p);
-    gl.bindVertexArray(this.landVAO);
+    gl.bindVertexArray(this.bareVAO);
     this.view(this.land);
     gl.uniform4f(
       this.land.u.river,
@@ -1306,18 +1363,52 @@ export class World {
     );
     gl.uniform1f(this.land.u.fine, this.fine ? 1 : 0);
     gl.uniform1f(this.land.u.dry, game.dry ? 0.72 : 0);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    this.lay(this.land);
   }
   /** The afternoon: twice the light by whatever is already on screen. */
   shine() {
     const { gl } = this;
     gl.useProgram(this.sun.p);
-    gl.bindVertexArray(this.lightVAO);
+    gl.bindVertexArray(this.bareVAO);
     this.view(this.sun);
     gl.uniform2f(this.sun.u.day, this.game.dry ? 0.35 : 1, 1);
     gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR);
     gl.drawArrays(gl.TRIANGLES, 0, LIGHT);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+  /** The fog, over everything. Its texture only changes when somebody looks. */
+  shroud() {
+    const { gl, veil, mist } = this;
+    gl.useProgram(mist.p);
+    if (veil.look(performance.now()) || this.blind) {
+      this.blind = false;
+      gl.activeTexture(gl.TEXTURE0 + MIST);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        0,
+        COLS,
+        ROWS,
+        gl.RG,
+        gl.UNSIGNED_BYTE,
+        veil.pair,
+      );
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    }
+    gl.bindVertexArray(this.bareVAO);
+    this.view(mist);
+    gl.uniform1f(mist.u.share, veil.share);
+    this.lay(mist);
+  }
+  /** Covers the picture with ground: over the hills, or in one piece. */
+  lay({ u }) {
+    const { gl } = this,
+      [cols, rows] = this.relief ? net(this.ex, this.ey) : [1, 1];
+    gl.uniform1f(u.hills, this.relief ? 1 : 0);
+    gl.uniform2i(u.net, cols, rows);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, cols * 2 + 2, rows);
   }
   view({ u }) {
     const gl = this.gl;

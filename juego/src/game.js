@@ -109,7 +109,13 @@ const WORLD = 8192,
   AUX = 9600,
   GRID = 160 * 128 * 27 + 64,
   EVENTS = 6000,
-  IDS = 9001;
+  IDS = 9001,
+  // What each side knows of the other, as reglas/niebla.blood keeps it.
+  SEEN = 7936,
+  MET = 8184,
+  LOST = 45;
+/** What the rules call the ground of a new battle: the map and what it has. */
+export const battleground = (rule, map) => rule(220, map);
 export class Game {
   static restore(module, { civ, map, enemy, data, ai }) {
     if (
@@ -123,7 +129,10 @@ export class Game {
     const game = new Game(module, civ, map, enemy);
     game.w.set(data);
     // Saves from before the rival moved to Blood keep these outside the buffer.
-    game.w.set([map + 1, ai.aiTime, ai.raid, ai.round], 28);
+    // Those from before the fog go on without it.
+    const ground = data[28] - 1,
+      whole = ground > 9 && ground < 100 && ground % 10 === map;
+    game.w.set([(whole ? ground : map) + 1, ai.aiTime, ai.raid, ai.round], 28);
     // Initial rosters can differ between releases. Resolve entity IDs from the save.
     game.bases = game.findBases();
     if (!game.bases.every(Boolean)) throw new Error("Falta una comandancia");
@@ -189,7 +198,7 @@ export class Game {
         z,
       );
     };
-    this.map = map;
+    this.map = map % 10;
     this.civs = [civ, enemy];
     this.events = [];
     // foe is the talent of a second person. Without one, Blood plays that side.
@@ -205,6 +214,41 @@ export class Game {
     this.leaders = [];
     this.link = null;
     this.bases = this.findBases();
+  }
+  /** Whether it has hills, and how high a place is. */
+  get hilly() {
+    return Math.floor((this.w[28] - 1) / 20) % 2 === 1;
+  }
+  height(x, z) {
+    return this.cmd(14, x, z);
+  }
+  get foggy() {
+    return Math.floor((this.w[28] - 1) / 10) % 2 === 1;
+  }
+  /** With the last blow the fog lifts for both. */
+  get over() {
+    return this.w[2] > 0;
+  }
+  /** What you know of an entity: 2 is in sight, 1 a building seen before. */
+  known(i) {
+    const team = this.w[i + 1];
+    if (team === this.me || team > 1 || !this.foggy || this.over) return 2;
+    return this.w[SEEN + (i - 32) / 24];
+  }
+  /** Of all there is, what you know about. */
+  shown() {
+    return this.all().filter((i) => this.known(i));
+  }
+  /** Your people and buildings, and how far each one sees. */
+  eyes() {
+    const { w } = this;
+    return this.all(this.me).map((i) => [w[i + 2], w[i + 3], this.cmd(13, i)]);
+  }
+  /** Nobody in sight for so long that the dust of the others gives them away. */
+  get dusty() {
+    return (
+      !!this.battle && this.foggy && this.w[1] - this.w[MET + this.me] >= LOST
+    );
   }
   get aiTime() {
     return this.w[29];

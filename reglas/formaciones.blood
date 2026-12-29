@@ -127,7 +127,7 @@ fn arrange(mut w: [f64], mut aux: [f64], count: u64, k: f64) -> u64 {
     able
 }
 
-/// How a side without a person stands, by who it has in front: open if two in
+/// How a side without a person stands, by who it has in sight: open if two in
 /// five enemies are riflemen, infantry closed if they are riders and in line
 /// otherwise. What was chosen stays until they are fewer than three in ten.
 fn adapt(mut w: [f64], mut aux: [f64], team: f64) {
@@ -136,7 +136,7 @@ fn adapt(mut w: [f64], mut aux: [f64], team: f64) {
     let all: f64 = 0.0
     let i: u64 = 32
     while i < w[0].to_u64() {
-        if soldier(w,i) && w[i+1] != team {
+        if soldier(w,i) && w[i+1] != team && spotted(w,i) {
             all += 1.0
             if w[i] == 3.0 { fire += 1.0 }
             if w[i] == 4.0 { horse += 1.0 }

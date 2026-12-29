@@ -58,6 +58,8 @@ pub fn issue(mut w: [f64], mut aux: [f64], team: f64, op: u32, count: u32, targe
     let i = aux[IDS].to_u64()
     let j = target.to_u64()
     if j != 0 && !(j >= 32 && j < w[0].to_u64() && (j-32)%24 == 0 && w[j] > 0.0) { return -1.0 }
+    // Nobody can be sent against someone his side does not see.
+    if j != 0 && w[j+1] != team && !located(w,j) { return -1.0 }
     let px = within(x,40.0)
     let pz = within(z,32.0)
     if op == 1 { return if sold(k) && !battle(w) { buy(mut w,i,k,px,pz) } else { -4.0 } }

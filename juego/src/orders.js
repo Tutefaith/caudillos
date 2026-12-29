@@ -158,10 +158,14 @@ export function productionPanel({ tile, flag, close, notice, update, paused }) {
       const j = w[i + 23];
       const [x, y] = world.screen(
         j ? w[j + 2] : w[i + 8],
-        0.25,
+        0.25 + world.floor(j ? w[j + 2] : w[i + 8], j ? w[j + 3] : w[i + 9]),
         j ? w[j + 3] : w[i + 9],
       );
-      const [a, b] = world.screen(w[i + 2], 0.25, w[i + 3]);
+      const [a, b] = world.screen(
+        w[i + 2],
+        0.25 + world.floor(w[i + 2], w[i + 3]),
+        w[i + 3],
+      );
       line.setAttribute("x1", a);
       line.setAttribute("y1", b);
       line.setAttribute("x2", x);
@@ -177,7 +181,7 @@ export function productionPanel({ tile, flag, close, notice, update, paused }) {
     else if (!i || w[i + 1] !== me || (!rally && w[i] > 4))
       text = "Clic para seleccionar · Arrastrá para agrupar";
     else if (hover) {
-      const action = intent(game, selected, hover, ...world.point(...pointer));
+      const action = intent(game, selected, hover, ...world.spot(...pointer));
       text =
         names[w[hover]] +
         " · " +

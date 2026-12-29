@@ -19,6 +19,8 @@ import {
   Volume2,
   VolumeX,
   WheatOff,
+  Eye,
+  Mountain,
   Flag,
   Handshake,
   LocateFixed,
@@ -74,6 +76,7 @@ import {
   intent,
   productionPanel,
 } from "./orders.js";
+import { HIGH } from "./lomas.js";
 import { Groups, digit } from "./grupos.js";
 import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
@@ -107,6 +110,7 @@ import {
 import { tile, portrait, plan, dye } from "./icons.js";
 import {
   Game,
+  battleground,
   clamp,
   civs,
   skills,
@@ -283,7 +287,7 @@ async function launch(civ, map, enemy, saved = null, duel = null) {
   $("#loading").hidden = false;
   realm.close();
   try {
-    if (!duel) mod = (await accounts.engine()).module;
+    if (!duel) mod = (await getEngine()).module;
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
     );
@@ -293,7 +297,13 @@ async function launch(civ, map, enemy, saved = null, duel = null) {
       start(
         saved
           ? Game.restore(mod, saved)
-          : new Game(mod, civ, map, enemy, accounts.player.caudillo.skill),
+          : new Game(
+              mod,
+              civ,
+              battleground(engine.rule, map),
+              enemy,
+              accounts.player.caudillo.skill,
+            ),
         !!saved,
       );
   } catch (err) {
@@ -620,6 +630,9 @@ function manoeuvres() {
   );
   return list;
 }
+// Where the troops of the other side draw up, seen from the first. The same as
+// LINE_X and LINE_Z in batalla.blood.
+const FRONT = [6.5, -7];
 // After a charge the camera goes with the troops until someone moves it.
 let escort = null;
 function follow(dt) {
@@ -631,13 +644,27 @@ function follow(dt) {
   world.z += (mean(3) - world.z) * near;
   world.focus();
 }
+/** With nobody in sight a charge goes to where the others drew up. */
+function seek(mine) {
+  const s = game.me ? -1 : 1,
+    [x, z] = FRONT.map((n) => n * s);
+  const near = mine.some((i) => Math.hypot(w[i + 2] - x, w[i + 3] - z) < 7);
+  if (near || game.act([[10, mine, 0, 0, x, z]])[0] < 0)
+    return notice("Nadie a la vista · Mandá jinetes a explorar", 2200);
+  rig.stop();
+  escort = { ids: mine };
+  notice("Nadie a la vista · Van hacia el otro lado", 2200);
+  play(2);
+}
 function charge() {
   const mine = selected.filter((i) => w[i + 1] === game.me && w[i] <= 4),
-    all = game.all(1 - game.me).filter((i) => w[i] <= 5 || w[i] === 8),
+    all = game
+      .all(1 - game.me)
+      .filter((i) => (w[i] <= 5 || w[i] === 8) && game.known(i) > 1),
     men = all.filter((i) => w[i] <= 4),
     foes = men.length ? men : all;
   if (!mine.length) return notice("Seleccioná tu tropa primero");
-  if (!foes.length) return;
+  if (!foes.length) return seek(mine);
   const groups = new Map();
   for (const i of mine) {
     const far = (j) => Math.hypot(w[i + 2] - w[j + 2], w[i + 3] - w[j + 3]);
@@ -756,14 +783,19 @@ function actions(i) {
     );
   return list;
 }
-/** Men left on each side, yours first. */
+/** Men left on each side, yours first. Of the others, only those in sight. */
 function tally() {
-  const { me } = game;
+  const { me } = game,
+    hides = game.foggy && !game.over;
   const side = (team, name) => {
-    const n = [2, 3, 4].map((k) => game.cmd(12, k, team));
+    const n = [0, 0, 0];
+    for (const i of game.all(team))
+      if (w[i] > 1 && w[i] <= 4 && game.known(i)) n[w[i] - 2]++;
     return `<div><small>${name}</small>${n.map((v, i) => (v ? `<span>${tile(i + 2, game.skins[team])}<b>${v}</b></span>` : "")).join("") || "<b>0</b>"}</div>`;
   };
-  const html = side(me, "Vos") + side(1 - me, "Enemigo");
+  const html =
+    side(me, "Vos") +
+    side(1 - me, hides ? `${icon(Eye)}<span>A la vista</span>` : "Enemigo");
   const el = $("#tally");
   if (el.dataset.html !== html) {
     el.dataset.html = html;
@@ -845,11 +877,47 @@ function stances() {
   $("#shape").lastChild.hidden = !infantry(game, selected);
 }
 /** Which of those things are mixed, for the panel. */
+/** Whether a place is on high ground. */
+const lofty = (x, z) => game.hilly && game.height(x, z) >= HIGH;
+/** Whether most of the soldiers selected are up there. */
+function atop() {
+  const men = selected.filter(
+    (i) => w[i] > 1 && w[i] <= 4 && w[i + 1] === game.me,
+  );
+  return (
+    men.length > 0 &&
+    men.filter((i) => lofty(w[i + 2], w[i + 3])).length * 2 > men.length
+  );
+}
 function mixture() {
   const list = STANCE.filter(({ read }) => read(game, selected).length > 1);
   return list.length > 1
     ? "Órdenes mezcladas"
     : list.map(({ name }) => name + " mezclada")[0];
+}
+/** Tells when somebody comes out of the fog, and never before. */
+let raided = false,
+  met = { game: null, at: 0, dusty: false };
+function contact() {
+  if (!game.foggy || game.over) return;
+  if (met.game !== game) {
+    met = { game, at: -99, dusty: false };
+    raided = false;
+  }
+  const { dusty } = game;
+  if (dusty && !met.dusty)
+    notice("La polvareda delata al enemigo · Miralo en el minimapa", 4500);
+  met.dusty = dusty;
+  const near = game
+    .all(1 - game.me)
+    .some((i) => w[i] > 1 && w[i] <= 4 && game.known(i));
+  if (!near) return;
+  if (raided) {
+    notice("¡El ejército rival marcha hacia tu comandancia!", 5000);
+    play(2);
+  } else if (w[1] - met.at > 15 && !dusty) notice("¡Enemigo a la vista!", 1800);
+  raided = false;
+  met.at = w[1];
 }
 const mineIcon = icon(Pickaxe, 14),
   healthIcon = icon(Heart, 14);
@@ -864,7 +932,8 @@ function update() {
   if (game.battle) tally();
   setText($("time"), clock(w[1]));
   setText($("#faction small"), w[h + 5] === 1 ? "Milicias" : "Movilización");
-  selected = selected.filter((i) => w[i]);
+  selected = selected.filter((i) => w[i] && game.known(i));
+  contact();
   const i = selected[0] || 0,
     k = i ? w[i] : 0,
     team = w[i + 1];
@@ -873,6 +942,7 @@ function update() {
     game.battle ? [2, 3, 4].map((n) => troops(n).length > 0) : "",
     selected.join(","),
     mixture(),
+    atop(),
     k,
     w[i + 12],
     w[i + 11] > 0,
@@ -935,6 +1005,11 @@ function update() {
         $("#info small").textContent = "Caudillo · " + skills[w[h + 9]][0];
     }
     if (mixture()) $("#info small").textContent = mixture();
+    else if (atop()) {
+      $("#info small").textContent = "En lo alto, ven lejos";
+      $("#info small").title =
+        "Ven más lejos, y los fusiles pegan más a los de abajo.";
+    }
     $("#commands").innerHTML = list
       .map(
         (a) =>
@@ -959,22 +1034,25 @@ function update() {
       : w[i + 11]
         ? 1 - w[i + 11] / game.cmd(4, k)
         : null;
+    $(".life").hidden = game.known(i) < 2;
     $(".life span").style.transform =
       "scaleX(" + clamp(progress ?? a / b, 0, 1) + ")";
     $(".life span").style.background = progress === null ? "" : "#d8b066";
     const hp =
-      progress !== null
-        ? (making ? names[making] : "Construyendo") +
-          " · " +
-          Math.floor(progress * 100) +
-          " %" +
-          (w[i + 14] && making
-            ? "  +" + w.slice(i + 14, i + 18).filter(Boolean).length
-            : "")
-        : (k >= 9 ? mineIcon : healthIcon) +
-          Math.ceil(a) +
-          " / " +
-          Math.ceil(b);
+      game.known(i) < 2
+        ? "Fuera de vista"
+        : progress !== null
+          ? (making ? names[making] : "Construyendo") +
+            " · " +
+            Math.floor(progress * 100) +
+            " %" +
+            (w[i + 14] && making
+              ? "  +" + w.slice(i + 14, i + 18).filter(Boolean).length
+              : "")
+          : (k >= 9 ? mineIcon : healthIcon) +
+            Math.ceil(a) +
+            " / " +
+            Math.ceil(b);
     if ($(".hp").dataset.content !== hp) {
       $(".hp").dataset.content = hp;
       $(".hp").innerHTML = hp;
@@ -1005,6 +1083,7 @@ function bars() {
     if (
       !w[i] ||
       w[i] > 9 ||
+      game.known(i) < 2 ||
       ((w[i + 4] === w[i + 5] || w[i] === 9) &&
         !w[i + 11] &&
         !(previewIds ?? selected).includes(i) &&
@@ -1040,7 +1119,9 @@ function chartBase() {
 }
 function chart() {
   mc.drawImage(miniBg, 0, 0);
-  for (const i of game.all()) {
+  const shade = world.veil?.shade();
+  if (shade) mc.drawImage(shade, 0, 0, 400, 320);
+  for (const i of game.shown()) {
     const x = 200 + w[i + 2] * 5,
       y = 160 + w[i + 3] * 5,
       k = w[i],
@@ -1092,8 +1173,11 @@ function order(j, x, z) {
     update();
     notice("Destino · " + action.label, 1450);
   } else {
-    game.act([[2, selected, j, 0, x, z]]);
-    notice(action.label, 850);
+    if (game.act([[2, selected, j, 0, x, z]])[0] < 0)
+      return notice(j ? "Lo perdieron de vista" : "Destino no válido");
+    if (!j && lofty(x, z) && soldiers(selected))
+      notice("A la loma · Desde arriba ven más lejos y tiran mejor", 2200);
+    else notice(action.label, 850);
   }
   world.pulse(
     j ? w[j + 2] : x,
@@ -1120,7 +1204,7 @@ function minimap(e) {
     z = ((e.clientY - r.top) / r.height) * 64 - 32;
   if (e.button === 2) {
     const j = game
-      .all()
+      .shown()
       .filter((i) => w[i + 1] === 1 - game.me || w[i] >= 5)
       .map((i) => [i, Math.hypot(w[i + 2] - x, w[i + 3] - z)])
       .filter(([i, d]) => d < Math.max(1.25, w[i + 6]))
@@ -1159,7 +1243,7 @@ field.onpointerdown = (e) => {
       cancel();
       return;
     }
-    order(world.hit(x, y), ...world.point(x, y));
+    order(world.hit(x, y), ...world.spot(x, y));
     return;
   }
   if (e.button === 1) e.preventDefault();
@@ -1249,7 +1333,7 @@ window.onpointerup = (e) => {
   const a = e.clientX,
     b = e.clientY,
     j = world.hit(a, b),
-    [tx, tz] = world.point(a, b);
+    [tx, tz] = world.spot(a, b);
   if (Math.hypot(x - a, y - b) > 6) {
     if (pan || building || aiming) return;
     const ids = inBox(x, y, a, b);
@@ -1281,7 +1365,14 @@ window.onpointerup = (e) => {
   else if (e.shiftKey && j && w[j] < 5 && w[j + 1] === game.me) {
     const group = selected.filter((i) => w[i] < 5 && w[i + 1] === game.me);
     select(group.includes(j) ? group.filter((i) => i !== j) : [...group, j]);
-  } else select(j ? [j] : []);
+  } else {
+    select(j ? [j] : []);
+    if (!j && lofty(tx, tz))
+      notice(
+        "Loma · Desde arriba se ve más lejos y se tira mejor. Subir cuesta.",
+        2600,
+      );
+  }
 };
 field.ondblclick = (e) => {
   if (realm.on) return;
@@ -1289,7 +1380,11 @@ field.ondblclick = (e) => {
   if (j && w[j] <= 4 && w[j + 1] === game.me)
     select(
       game.all(game.me).filter((i) => {
-        const [x, y] = world.screen(w[i + 2], 0.5, w[i + 3]);
+        const [x, y] = world.screen(
+          w[i + 2],
+          0.5 + world.floor(w[i + 2], w[i + 3]),
+          w[i + 3],
+        );
         return (
           w[i] === w[j] &&
           x >= 0 &&
@@ -1670,7 +1765,9 @@ async function takeField(id, { place, setup, sides, team }) {
   start(match);
   link.ready();
   notice(
-    team ? "Defendé " + place + "." : "Vencé a toda la tropa de enfrente.",
+    team
+      ? "Defendé " + place + "."
+      : "Vencé a toda la tropa de enfrente. Primero hay que encontrarla.",
     3500,
   );
 }
@@ -1896,7 +1993,17 @@ const command =
   () => `<p>${icon(Users)} <b>Grupos.</b> Seleccioná unidades y tocá + para guardarlas con un número, o apretá N y un número. Tocá el grupo, o su número, para llamarlo. Dos toques llevan la cámara y Mayús lo suma. Mantenelo apretado para cambiar quiénes son.</p>
  <p>${icon(Shield)} <b>Posturas.</b> En Ataque persiguen a quien vean. En Defensiva pelean cerca y vuelven a su lugar. En Mantener no se mueven. En Alto el fuego no atacan solos. Una orden directa de atacar se cumple siempre.</p>
  <p>${icon(spread)} <b>Formaciones.</b> Abierta contra fusiles y torres: reciben menos daño, pero sufren a los jinetes. Cerrada contra jinetes: aguantan más, pero marchan lento y sufren a los fusiles; es solo para los de a pie. Contra un poco de todo, Línea. Formarse lleva ${DRILL} segundos, así que hacelo antes del choque.</p>
- <p>${icon(Sword)} <b>Avanzar.</b> Con F o el botón, elegí un lugar: marchan peleando con lo que encuentren. La marcha común no se detiene a pelear, y sirve para retirarse.</p>`;
+ <p>${icon(Sword)} <b>Avanzar.</b> Con F o el botón, elegí un lugar: marchan peleando con lo que encuentren. La marcha común no se detiene a pelear, y sirve para retirarse.</p>${
+   game && !game.foggy
+     ? ""
+     : `
+ <p>${icon(Eye)} <b>Niebla.</b> Ves lo que rodea a tu gente y a tus edificios, y a quien no ves no le podés apuntar. A los otros les pasa lo mismo. El jinete ve más lejos que el de a pie: mandalo adelante a explorar. Los edificios que ya viste quedan marcados. Si pasan 45 segundos sin ver a nadie, la polvareda delata dónde están.</p>`
+ }${
+   game && !game.hilly
+     ? ""
+     : `
+ <p>${icon(Mountain)} <b>Lomas.</b> Las rayas marcan dónde empieza lo alto. Desde arriba se ve más lejos, y fusiles y torres pegan hasta 15 % más. De abajo hacia arriba, hasta 15 % menos. Subir es más lento. Cada bando tiene las suyas, a la misma distancia.</p>`
+ }`;
 function guide() {
   if (realm.on || game?.battle) return rules();
   modal(
@@ -2019,7 +2126,7 @@ async function openRoom({ code, map = 0 }) {
   leaveRoom();
   modal("Jugar contra otra persona", "duel", "<p>Conectando con la sala…</p>");
   try {
-    const engine = await accounts.engine();
+    const engine = await getEngine();
     mod = engine.module;
     room = new Duel({
       code,
@@ -2078,7 +2185,8 @@ async function catchUp(match, link) {
 async function joinField({ map, team, players }) {
   const link = room,
     [a, b] = players.map((p) => p.caudillo);
-  const match = new Game(mod, a.faction, map, b.faction, a.skill, {
+  const ground = battleground(engine.rule, map);
+  const match = new Game(mod, a.faction, ground, b.faction, a.skill, {
     me: team,
     foe: b.skill,
   });
@@ -2267,7 +2375,7 @@ function turn(t) {
     rig.step(dt);
     if (escort) follow(dt);
     if (building) {
-      const [x, z] = world.point(...pointer);
+      const [x, z] = world.spot(...pointer);
       world.preview(building, x, z, game.valid(building, x, z));
     }
   }
@@ -2300,10 +2408,12 @@ function turn(t) {
       }
       meter.sim += (performance.now() - began - meter.sim) * 0.1;
       for (const e of game.events) {
-        if (e.raid) {
+        // In the fog, the raid is news once somebody sees it.
+        if (e.raid && !game.foggy) {
           notice("¡El ejército rival marcha hacia tu comandancia!", 5000);
           play(2);
-        } else {
+        } else if (e.raid) raided = true;
+        else if (world.veil?.clear(e.x, e.z) ?? true) {
           world.effect(e);
           const far = Math.hypot(e.x - world.x, e.z - world.z) / 16;
           if (!e.death && far < 1) play(2, 1 - far);

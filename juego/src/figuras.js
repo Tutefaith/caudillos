@@ -27,6 +27,8 @@ precision highp float;precision highp int;
 layout(location=0)in vec3 pos;layout(location=1)in vec3 nrm;layout(location=2)in vec2 uv;
 layout(location=3)in vec3 mask;layout(location=4)in uvec4 jnt;layout(location=5)in vec4 wgt;
 uniform highp sampler2D data;uniform int first;
+// On a hill the shade falls higher up in the picture, with the ground.
+const float RISE=${(TALL / FLAT).toFixed(5)};
 vec4 row(int x,int y){return texelFetch(data,ivec2(x,y),0);}
 void body(int y,out vec3 p,out vec3 n){
  vec4 a=vec4(0),b=vec4(0),c=vec4(0);
@@ -37,14 +39,14 @@ void body(int y,out vec3 p,out vec3 n){
 const sunVS = `${skinning}
 uniform vec2 ext;
 void main(){int y=first+gl_InstanceID;vec3 p,n;body(y,p,n);float h=p.y-row(5,y).w;
- vec2 g=p.xz-vec2(${SLANT.map((n) => n.toFixed(5))})*h;
+ vec2 g=p.xz-vec2(${SLANT.map((n) => n.toFixed(5))})*h;g.y-=row(5,y).w*RISE;
  gl_Position=vec4(g.x/ext.x,-g.y*${FLAT.toFixed(5)}/ext.y,1.-2.*(h+.004)/${CEIL.toFixed(1)},1);}`;
 const sunFS = `#version 300 es
 precision mediump float;void main(){}`;
 const bodyVS = `${skinning}
 out vec3 at,normal,shade;out vec2 tex;flat out vec3 team,coat;flat out vec4 box;
 void main(){int y=first+gl_InstanceID;vec3 p,n;body(y,p,n);vec4 cell=row(3,y),t=row(4,y),c=row(5,y);
- at=vec3(p.x,p.y-c.w,p.z);normal=n;shade=mask;tex=uv;team=t.rgb;coat=c.rgb;box=row(6,y);
+ at=vec3(p.x,p.y-c.w,p.z-c.w*RISE);normal=n;shade=mask;tex=uv;team=t.rgb;coat=c.rgb;box=row(6,y);
  gl_Position=vec4(vec2(p.x,p.y*${TALL.toFixed(5)}-p.z*${FLAT.toFixed(5)})*cell.xy+cell.zw,-(p.y*${FLAT.toFixed(5)}+(p.z-t.w)*${TALL.toFixed(5)})*.18,1);}`;
 const bodyFS = `#version 300 es
 precision highp float;precision highp sampler2DShadow;

@@ -4213,6 +4213,15 @@ button.line b {
 #tally .tile {
   width: 32px;
 }
+#tally small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#tally small svg {
+  width: 16px;
+  height: 16px;
+}
 #tally b {
   font-size: 16px;
   font-variant-numeric: tabular-nums;
@@ -4372,7 +4381,8 @@ button.line b {
     flex: 1;
     gap: 14px !important;
   }
-  #tally small {
+  #tally small:not(:has(svg)),
+  #tally small span {
     display: none;
   }
   #tally .tile {

@@ -22,6 +22,10 @@ const save = {
 save.data[0] = 944;
 save.data[8] = 4;
 save.data[20] = 3;
+// A foggy field, with something in sight and something remembered.
+save.data[28] = 13;
+save.data[7936] = 2;
+save.data[7937] = 1;
 test("Dominios accounts on the compiled Cloudflare worker", async (t) => {
   const { db, mf } = await site(t);
   async function call(
