@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-60.
+Novedades incluidas hasta: 2026-12-30.
 
 # Qué es Caudillos
 
@@ -24,7 +24,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 
 # Obras
 
-- En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más, que en el primer pueblo son otra de cada una y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances y cuánto duran sus minas. Hasta nivel 10; el aserradero y la mina se ven distintos en cada uno.
+- En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más, que en el primer pueblo son otra de cada una y dos vaquerías. En los demás dependen de la tierra: el mapa muestra las chances y cuánto duran sus minas. Hasta nivel 10, y en cada uno se ven distintos.
 - Las afueras, al este del pueblo, suman 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y vos elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 2 vecinos y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran el alimento y los cueros que sobran de la cosecha, nunca lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Con cada nivel el galpón esconde un poco menos de oro.
