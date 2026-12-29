@@ -15,28 +15,34 @@ export interface Load {
   guests?: number;
   /** They took only what they had on them, so they cannot go much farther. */
   light?: boolean;
+  /** Horses that some of them ride, besides those of the riders. */
+  mounts?: number;
   mules?: number;
 }
 
 const FOOT = 2;
 const RIDER = 4;
-/** What the animals of an army eat in an hour: a horse for each rider. */
-const fodder = (troops: number[]) =>
-  (troops[RIDER - 2] ?? 0) * (rule(7, RIDER) - rule(7, FOOT));
+/** What some horses eat in an hour. */
+const fodder = (horses: number) => horses * (rule(7, RIDER) - rule(7, FOOT));
 /** And its people, those on horseback too. */
 const rations = (troops: number[], guests: number) =>
   total(troops.map((n, i) => n * rule(7, i + 2))) -
-  fodder(troops) +
+  fodder(troops[RIDER - 2] ?? 0) +
   guests * rule(7, FOOT);
 /** Food that an army goes through in an hour. Whoever else has to be fed on the
  * way is counted here, and nowhere else. */
-export const appetite = (troops: number[], guests = 0) =>
-  rations(troops, guests) + fodder(troops);
+export const appetite = (troops: number[], guests = 0, mounts = 0) =>
+  rations(troops, guests) + fodder((troops[RIDER - 2] ?? 0) + mounts);
 
 /** What some soldiers need for a way there and back of so many hours. With
  * `more`, also for some people to come back with them. */
-export function outfit(troops: number[], hours: number, more: boolean): Load {
-  const each = appetite(troops);
+export function outfit(
+  troops: number[],
+  hours: number,
+  more: boolean,
+  mounts = 0
+): Load {
+  const each = appetite(troops, 0, mounts);
   const extra = more
     ? rule(290, appetite([], rule(294, total(troops))), hours / 2)
     : 0;
@@ -53,12 +59,12 @@ export function leftover(
   now: number,
   haste: number
 ) {
-  const { food, guests } = march.trip;
+  const { food, guests, mounts } = march.trip;
   if (food === undefined) {
     return;
   }
   const hours = (Math.max(0, now - march.depart) * haste) / HOUR;
-  return Math.max(0, food - appetite(march.troops, guests) * hours);
+  return Math.max(0, food - appetite(march.troops, guests, mounts) * hours);
 }
 
 /** How many of those who gave themselves up can be fed on the way home, which
@@ -81,14 +87,14 @@ export function quarter(
     // Each one who fell had something to eat.
     return { guests: load.light ? Math.min(yielded, fell) : 0 };
   }
-  const { food } = load;
+  const { food, mounts } = load;
   let guests = 0;
   while (
     guests < yielded &&
-    rule(290, appetite(left, guests + 1), hours) <= food
+    rule(290, appetite(left, guests + 1, mounts), hours) <= food
   ) {
     guests += 1;
   }
-  const surplus = food - appetite(left, guests) * hours;
+  const surplus = food - appetite(left, guests, mounts) * hours;
   return { guests, surplus: Math.max(0, Math.floor(surplus)) };
 }

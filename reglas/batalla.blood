@@ -109,10 +109,12 @@ pub fn deploy(mut w: [f64], aux: [f64]) {
             w[base(team)+10] = w[3]
             if leader > 0 { w[w[0].to_u64()-24+5] *= 1.6; w[w[0].to_u64()-24+4] = w[w[0].to_u64()-24+5] }
         }
-        let next = muster(mut w,team,2.0,aux[s+3],0,front)
+        let astride = riding(aux,s)
+        let next = muster(mut w,team,2.0,aux[s+3]-astride,0,front)
         if side == 1 { next = neighbours(mut w,team,aux[IDS+CALLED],next,front) }
         next = muster(mut w,team,3.0,aux[s+4],((next+13)/14)*14,front)
-        muster(mut w,team,4.0,aux[s+5],((next+13)/14)*14,front)
+        next = muster(mut w,team,4.0,aux[s+5],((next+13)/14)*14,front)
+        mounted(mut w,team,astride,next,front)
     }
     census(mut w)
     unveil(mut w)

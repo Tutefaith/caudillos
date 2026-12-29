@@ -11,8 +11,12 @@ const IDS = 9001;
  * reckon leaves how many are left. See reglas/milicia.blood. */
 const CALLED = 33;
 const STANDING = 34;
-/** Slots of a setup, up to what each side carries: herreria.blood. */
-const SLOTS = 39;
+/** Slots of a setup, up to the lancers who ride: montados.blood. */
+const SLOTS = 46;
+/** Where reckon leaves how many lancers still ride: montados.blood. */
+const RODE = 45;
+const LIGHT = -2;
+const LEVY = -1;
 
 type Call = (...values: number[]) => number;
 const engine = () =>
@@ -97,6 +101,8 @@ export interface Outcome {
   left: Troops;
   /** How many are left of the neighbours who came out. */
   militia: number;
+  /** Of the lancers who are left of the attack, how many are on horseback. */
+  riding: number;
   won: boolean;
 }
 /** The setup of a battle with the neighbours who defend their town. */
@@ -120,6 +126,7 @@ export function reckon(setup: number[]): Outcome {
     hero: hero > 0,
     left: [l, f, j],
     militia: aux[IDS + STANDING],
+    riding: aux[IDS + RODE],
     won: won > 0,
   };
 }
@@ -252,15 +259,21 @@ export class Field {
     ];
     const hero = this.leader(0);
     const foeHero = this.leader(1);
-    const militia = this.militia();
+    const militia = this.marked(2, LEVY);
     const foe = count(1, foeHero);
     foe[0] -= militia;
+    // Lancers on horseback are lancers again.
+    const riding = this.marked(4, LIGHT);
+    const left = count(0, hero);
+    left[0] += riding;
+    left[2] -= riding;
     return {
       foe,
       foeHero,
       hero,
-      left: count(0, hero),
+      left,
       militia,
+      riding,
       won: this.w[2] === 1,
     };
   }
@@ -280,11 +293,11 @@ export class Field {
     return this.blood.command(this.at, WORLD, 12, kind, team, 0, 0);
   }
 
-  /** Lancers that are neighbours with a lance. */
-  private militia() {
+  /** Soldiers of a kind who are not of the line, by what slot 11 says. */
+  private marked(kind: number, mark: number) {
     let n = 0;
     for (let i = 32; i < this.w[0]; i += 24) {
-      n += Number(this.w[i] === 2 && this.w[i + 11] < 0);
+      n += Number(this.w[i] === kind && this.w[i + 11] === mark);
     }
     return n;
   }
