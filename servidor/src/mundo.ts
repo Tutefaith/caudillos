@@ -3616,7 +3616,8 @@ export class Mundo {
     this.keepInMind(march.owner, mind);
   }
 
-  /** A free chasqui rides to the closest town with the news. */
+  /** A free chasqui rides to the closest town with the news. The carts trade
+   * every day, so they tell theirs when they arrive. */
   private dispatch(march: March, mind: Memory, news: News) {
     const { left } = news;
     const towns = this.townsOf(march.owner);
@@ -3630,6 +3631,7 @@ export class Mundo {
       player &&
       town &&
       march.kind !== "chasqui" &&
+      !TRADE.has(march.kind) &&
       free > 0 &&
       worthTelling(mind, news, this.eyes(player.id, towns), rule(53, 3))
     ) {
@@ -3639,7 +3641,12 @@ export class Mundo {
       );
       const heard = left + this.gallop(player, cost, left);
       if (heard < march.arrive) {
-        mind.news.push({ ...news, heard, route });
+        const from = {
+          back: march.kind === "vuelta",
+          x: march.x,
+          y: march.y,
+        };
+        mind.news.push({ ...news, from, heard, route });
         return;
       }
     }
@@ -9272,7 +9279,7 @@ export class Mundo {
       riders: player ? this.freeRiders(id, this.mind(id, now), towns, now) : 0,
       rides: (player ? this.mind(id, now).news : []).flatMap((n) =>
         n.route && n.left <= now
-          ? [{ arrive: n.heard, depart: n.left, route: n.route }]
+          ? [{ arrive: n.heard, depart: n.left, from: n.from, route: n.route }]
           : []
       ),
       shield: player?.shield ?? 0,

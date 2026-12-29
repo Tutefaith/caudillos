@@ -44,6 +44,8 @@ export interface Sightings {
 }
 /** What a column saw and nobody at home knows yet. */
 export interface News extends Sightings {
+  /** Whose news a chasqui carries: where they were going, and if it was home. */
+  from?: { back: boolean; x: number; y: number };
   /** Cells that turned out to be empty. */
   gone: string[];
   /** When it gets home, if a chasqui carries it. */

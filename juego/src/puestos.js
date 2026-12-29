@@ -80,7 +80,7 @@ export function outposts(on) {
       ),
       full = t.riders + coming >= beds;
     return `<div class="step"><span>Chasquis</span><b>${t.riders} de ${beds}</b></div>
-      <p>Llevan las noticias de tus ejércitos y carretas, y van a mirar adonde los mandes. ${riders() ? `Ahora hay ${plural(riders(), "libre", "libres")}.` : t.riders ? "Están todos en camino." : ""}</p>
+      <p>Traen lo nuevo que ve tu tropa en el camino, y van a mirar adonde los mandes. ${riders() ? `Ahora hay ${plural(riders(), "libre", "libres")}.` : t.riders ? "Están todos en camino." : ""}</p>
       ${
         full
           ? `<p class="why">${coming ? "Se están entrenando." : "No entra nadie más. Ampliá la posta."}</p>`
@@ -390,8 +390,9 @@ export function outposts(on) {
       ),
       ...marches.filter((m) => m.kind === "chasqui").map(errand),
       ...rides.map(
-        (r) =>
-          `<div class="line">${tile("chasqui")}<span>Un chasqui trae noticias</span>${on.clockTag(r.arrive)}</div>`,
+        ({ arrive, from }) =>
+          // Those who left before an update do not say where they come from.
+          `<div class="line">${tile("chasqui")}<span>Un chasqui trae noticias de tu tropa${from ? `<small>La que ${from.back ? "vuelve" : "va"} a ${on.name(from.x, from.y)}. Vio algo nuevo</small>` : ""}</span>${on.clockTag(arrive)}</div>`,
       ),
     ];
     return lines.length
