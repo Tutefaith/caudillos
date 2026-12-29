@@ -8,6 +8,19 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-49",
+    title: "Todos tus chasquis en la posta",
+    items: [
+      {
+        title: "Qué hace cada uno y cuánto le falta",
+        text: "Tocá la posta: ahora dice cuántos chasquis tenés libres y muestra los que están en camino. De cada uno ves a qué va, adónde, si ya vuelve y cuánto le falta. También están los que salieron solos a contar algo nuevo. Tocá uno y el mapa va adonde está ahora. La idea salió del Discord.",
+        video: AT + "2026-12-29-49-chasquis.mp4",
+        poster: AT + "2026-12-29-49-chasquis.jpg",
+        alt: "El panel de la posta con la lista En camino: un correo que vuelve, dos chasquis que van a mirar un pueblo y uno que salió solo, cada uno con su tiempo. Se toca uno y se abre el mapa donde está.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-48",
     title: "Cuando faltan peones, te enterás",
     items: [

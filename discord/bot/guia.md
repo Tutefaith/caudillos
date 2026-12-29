@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-48.
+Novedades incluidas hasta: 2026-12-29-49.
 
 # Qué es Caudillos
 
@@ -154,7 +154,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 - El mangrullo de campaña es otro: se levanta en el mapa y ve 14 casilleros. Pide comandancia 2, un mercado (la madera y la comida van en carretas), 250 de madera, comida para un día por lo menos (entran hasta 900) y de 2 a 12 soldados, a 45 casilleros como mucho. Podés tener uno cada 2 niveles de comandancia. Si se quedan sin comida, vuelven.
 - Lugares ricos: vetas de plata y de piedra, montes, hacienda y campos que aparecen en el mapa. Mandás gente de 18 a 49 años (4 a 10, 20 o 32 según el tamaño) y de 2 a 30 soldados, y cada 8 horas sale sola una carreta a tu pueblo. Uno por caudillo. Las vetas se acaban y aparece otra en otro lado; el resto vuelve a crecer ahí mismo. La sierra tiene más minerales. Otro lo puede atacar: si gana, se lleva lo listo y tiene 12 horas de prioridad; los que trabajan vuelven sanos.
 - Puesto de avanzada: sobre un camino, con comandancia 4, de 8 a 45 soldados, 500 de madera, 100 de oro y 350 de piedra, más la comida. Uno cada 4 niveles de comandancia. Puede dejar pasar, cobrar peaje a 2 leguas o menos, o cerrar el paso. No pagan los chasquis, quien vuelve a su casa, las carretas vacías, los malones y bandoleros, los recién llegados, quien ya pagó dos en el viaje ni quien lo rodea. Muestra los últimos 10 que pasaron y qué dejaron o por qué no pagaron, sin decir cuántos eran.
-- Chasquis: se entrenan en la posta (60 de alimento y 30 de cueros, 2 minutos). Hay lugar para uno más que el nivel de la posta. Miran un lugar, llevan noticias cada 6 horas y le cambian el rumbo a un ejército. Uno libre también sale solo a contar algo nuevo que vio tu tropa en el camino. Las carretas cuentan lo que vieron al llegar.
+- Chasquis: se entrenan en la posta (60 de alimento, 30 de cueros, 2 minutos). Entra uno más que su nivel. Miran un lugar, hacen el correo cada 6 horas y desvían un ejército. Uno sale solo si tu tropa vio algo nuevo; las carretas lo cuentan al llegar. En la posta ves los libres, qué hace cada uno y cuánto le falta; tocalo y va al mapa.
 - Espiar un pueblo ajeno: tocalo en el mapa y mandá de 1 a 3 chasquis. Traen qué edificios hay, sin el nivel, y entre cuántos y cuántos soldados; nunca recursos. Si van más, cuentan mejor pero se notan más. Los descubren entre el 10 y el 90 % de las veces: sube con el mangrullo y la guardia, y se ve antes de mandarlos. Si los descubren, el dueño sabe quién fue y no averiguás nada. No se espía a los tuyos ni a quien tiene protección. Al mismo caudillo, una vez cada 6 horas.
 - Visitar a un aliado: un chasqui trae sus edificios con el nivel, y el dueño se entera. En la posta elegís quién puede visitarte: tu facción y la Coalición, y hasta 20 personas más. Queda en un parte y no se actualiza solo.
 - Por camino se viaja más rápido.
