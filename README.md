@@ -54,6 +54,8 @@ Las amenazas a tus pueblos se avisan siempre, aunque no sepas de dónde vienen. 
 
 Al mandar un ejército, o cuando ves venir uno, elegís si la vas a dirigir.
 
+La salida siguiente arranca como la última: quién dirige y si en los puestos del camino pagan o rodean. Arriba del botón dice qué quedó elegido. Se guarda en el aparato ([costumbre.js](juego/src/costumbre.js)). Pelear con un puesto se elige siempre a mano, y las carretas empiezan siempre pagando.
+
 | Quién está | Cómo se define                                          |
 | ---------- | ------------------------------------------------------- |
 | Los dos    | En tiempo real, uno contra otro                         |

@@ -8,6 +8,39 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-32",
+    title: "Caballos y mulas para vender",
+    items: [
+      {
+        title: "Se venden de una provincia a otra",
+        text: "En los tratos del mercado ahora entran caballos y mulas, y con ellos llegás tres veces más lejos. También los podés mandar entre tus pueblos. Van caminando, así que no ocupan carretas. Pagan peaje en oro y, si los mandaste a un pueblo tuyo, los podés hacer volver. La idea salió del Discord.",
+        video: AT + "2026-12-29-32-animales.mp4",
+        poster: AT + "2026-12-29-32-animales.jpg",
+        alt: "En el Establo de La Aguada se toca Vender o comprar animales. En el mercado, San Lorenzo ofrece cinco mulas por novecientos de oro. Se acepta, y en el panel aparecen las mulas en camino.",
+      },
+      {
+        title: "Tierra de mulas",
+        text: "En Tucumán, Salta, Catamarca y La Rioja, por cada dos mulas que nacen, nace una más. Vale para todos los pueblos de ahí, también los que ya estaban.",
+      },
+      {
+        title: "Si no hay con quién",
+        text: "Corrientes vende caballos y Salta vende mulas, hasta 10 por día a cada caudillo. Potosí compra de los dos. Con otro caudillo siempre conviene más.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-31",
+    title: "Tus ataques salen como siempre",
+    items: [
+      {
+        title: "El juego recuerda cómo los mandás",
+        text: "Si la última batalla dejaste que se resuelva sola, o tu tropa rodeó los puestos del camino, la próxima salida ya arranca así. Antes de mandar dice qué quedó elegido, y lo cambiás cuando quieras. También vale para perseguir un malón y para mover tropa entre tus pueblos. Pelear con un puesto se elige siempre a mano. Queda guardado en cada aparato. La idea salió del Discord.",
+        poster: AT + "2026-12-29-31-recordar.jpg",
+        alt: "El mapa con un ataque por salir de San Lorenzo. En el panel está marcado que la batalla se resuelva sola y, arriba del botón Marchar, dice: Como la última vez, la batalla se resuelve sola y rodean los puestos.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-30",
     title: "Chasquis con algo que contar",
     items: [
