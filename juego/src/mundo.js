@@ -1309,7 +1309,7 @@ export function realm({
         return `Lugar para ${plural(rule(59, 0, l), "chasqui", "chasquis")}`;
       if (n === FORGE)
         return `Lugar para ${plural(rule(250, l), "lanza", "lanzas")}`;
-      if (n === HOSPITAL) return cares(rule, l, pace(), span);
+      if (n === HOSPITAL) return cares(rule, l, pace());
       return l ? `Carretas para ${fmt(rule(21, l))}` : "Sin carretas";
     };
     let action;

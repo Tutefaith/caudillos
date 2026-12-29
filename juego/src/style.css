@@ -101,7 +101,7 @@ svg {
   width: 100%;
   aspect-ratio: 1;
   background-repeat: no-repeat;
-  background-size: 600% 600%;
+  background-size: 600% 700%;
 }
 .retrato {
   background-image: var(--retratos);

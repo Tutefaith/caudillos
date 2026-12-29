@@ -8,8 +8,8 @@ const HOME = 0,
   BEATEN = 2;
 const percent = (n) => `${Math.round(n * 100)} %`;
 /** What a hospital does, in the line that compares its levels. */
-export const cares = (rule, level, pace, span) =>
-  `Se salva el ${percent(rule(266, level, 0, HOME))}, en pie en ${span(rule(267, level) / pace)}`;
+export const cares = (rule, level, pace) =>
+  `Se salva el ${percent(rule(266, level, 0, HOME))}, en pie en ${Math.round(rule(267, level) / 3600 / pace)} h`;
 
 /** The hospital and the beds. `on` gives what the board already knows. */
 export function ward(on) {

@@ -9,7 +9,6 @@ const engine = new WebAssembly.Module(
   readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
 );
 const rule = rulebook(engine);
-const span = (s) => `${s / 3600} h`;
 const { beds, detail, panel } = ward({
   clockTag: (at) => `<time>${at}</time>`,
   left: (at) => at - 100,
@@ -25,9 +24,9 @@ const town = (level, list = []) => ({
 });
 
 test("Cada nivel del hospital dice cuántos salva y cuánto tardan", () => {
-  assert.equal(cares(rule, 0, 1, span), "Se salva el 15 %, en pie en 24 h");
-  assert.equal(cares(rule, 10, 1, span), "Se salva el 35 %, en pie en 12 h");
-  assert.equal(cares(rule, 10, 2, span), "Se salva el 35 %, en pie en 6 h");
+  assert.equal(cares(rule, 0, 1), "Se salva el 15 %, en pie en 24 h");
+  assert.equal(cares(rule, 10, 1), "Se salva el 35 %, en pie en 12 h");
+  assert.equal(cares(rule, 10, 2), "Se salva el 35 %, en pie en 6 h");
   const html = panel(town(5));
   assert.match(html, /Con capilla, 40 %<\/small><\/span><b>25 %/);
   assert.match(html, /Si pierden lejos.*<b>13 %/);
