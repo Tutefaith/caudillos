@@ -425,6 +425,8 @@ Todas las noches el mundo deja una copia en la tabla `backup` de la base, y se g
 ```sh
 node discord/armar.js             # muestra los cambios sin hacerlos
 node discord/armar.js --aplicar
+node discord/foro.js                       # quién espera respuesta en #ideas y #errores
+node discord/foro.js responder HILO texto.md  # publica una respuesta ya aprobada
 ```
 
 ## Cómo está hecho
