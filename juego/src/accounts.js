@@ -90,6 +90,7 @@ export function playerAccounts({
           revision: data.revision,
           caudillo: data.caudillo,
           caudilloRevision: data.caudilloRevision,
+          skillUntil: data.skillUntil ?? 0,
           staff: data.staff,
           chat: data.chat,
           google: data.google,

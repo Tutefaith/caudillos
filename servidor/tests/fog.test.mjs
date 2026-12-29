@@ -10,6 +10,7 @@ const PLENTY = 50_000;
 const SIGHT = rule(53, 0, 0);
 const CLOSE = rule(53, 3);
 const MANGRULLO = 1;
+const PUESTO = 2;
 
 /** A row of cells where people can live, so distances are easy to tell. */
 function row(...distances) {
@@ -667,4 +668,65 @@ test("Whoever leaves is forgotten by everybody", async (t) => {
   assert.ok(!JSON.stringify(await look(0)).includes("Persona1"));
   const { data } = await raw("respaldo");
   assert.ok(!JSON.stringify(data).includes("Persona1"));
+});
+
+test("Only from a mangrullo can an army be counted", async (t) => {
+  const [a, b] = row(0, 6);
+  const post = (kind) => [
+    "INSERT INTO post (id,owner,kind,x,y,name,town,troops,food,at,due,warned,refill,rules) VALUES (1,'persona-0',?,?,?,'El Alto',1,'[8,0,0]',900,?,?,0,0,'null')",
+    [kind, a[0], a[1] + 4, Date.now(), Date.now() + 3_600_000],
+  ];
+  const { edit, look, ask } = await open(t, {
+    factions: [2, 3],
+    haste: 100,
+    rows: [town(1, 0, a), town(2, 1, b)],
+  });
+  const attack = (x, y) => ({
+    hero: false,
+    kind: "ataque",
+    op: "marchar",
+    play: false,
+    town: 2,
+    troops: [20, 5, 0],
+    x,
+    y,
+  });
+  await edit([post(PUESTO)]);
+  await ask(1, attack(...a));
+  await ask(1, attack(a[0], a[1] + 4));
+  let state = await look(0);
+  // They see them come, and who they are, but not how many.
+  assert.deepEqual(
+    state.map.armies.map((m) => m[8]),
+    [null, null]
+  );
+  assert.deepEqual(
+    [state.threats[0].size, state.alarms[0].size, state.alarms[0].user],
+    [null, null, "Persona1"]
+  );
+  // With a mangrullo in the town, on the road too.
+  await edit([
+    [
+      "UPDATE town SET levels=? WHERE id=1",
+      [JSON.stringify([3, 1, 1, 1, 1, 0, 0, 0, 1, 3])],
+    ],
+  ]);
+  state = await look(0);
+  assert.deepEqual(
+    state.map.armies.map((m) => m[8]),
+    [25, 25]
+  );
+  assert.deepEqual([state.threats[0].size, state.alarms[0].size], [25, null]);
+  // And the one on the map counts those who go after it.
+  await edit([
+    "UPDATE town SET levels='[3,1,1,1,1,0,0,0,0,3]' WHERE id=1",
+    "DELETE FROM post",
+    post(MANGRULLO),
+  ]);
+  state = await look(0);
+  assert.equal(state.alarms[0].size, 25);
+  assert.deepEqual(
+    state.map.armies.map((m) => m[8]),
+    [25, 25]
+  );
 });

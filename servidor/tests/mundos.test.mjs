@@ -2,12 +2,11 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { rules } from "./past.mjs";
-import { listen, origin, site } from "./site.mjs";
+import { listen, origin, site, version } from "./site.mjs";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const CLOSED = /todavía no abrió/;
-const version = "0123456789abcdef";
 
 /** The site with the second world open since then, or not yet. */
 async function country(t, opens, bindings = {}) {
