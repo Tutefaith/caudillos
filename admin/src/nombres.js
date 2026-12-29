@@ -36,6 +36,7 @@ export const ORDERS = {
   nombrar: "Poner nombre",
   ofrecer: "Ofrecer en el mercado",
   parlamentar: "Parlamentar",
+  partida: "Manejar la partida del caudillo",
   postura: "Elegir si dirige",
   pozos: "Cavar pozos",
   programar: "Programar un envío",

@@ -8,6 +8,9 @@ export const KNOWN = {
   moderación: "1586527045855477780",
 };
 
+/** Where ideas and errors are written down and followed. */
+export const FORUMS = ["ideas", "errores"];
+
 /** The five sides of the game. They give a colour, and open the channel of
  * their own. */
 export const FACTIONS = [

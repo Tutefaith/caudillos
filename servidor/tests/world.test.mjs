@@ -307,7 +307,11 @@ test("The world of Caudillos on the compiled worker", async (t) => {
     goods: [50, 0, 0, 0, 0],
   });
   const recall = (id) => ({ op: "volver", march: id });
-  await ana.ask(recall(state.marches[0].id), "Solo podés cancelar un ataque");
+  state = await ana.ask(recall(state.marches[0].id));
+  assert.deepEqual(
+    [state.marches[0].kind, state.marches[0].loot[0], state.marches[0].x],
+    ["comercio", 50, state.towns.find((x) => x.id === t1).x]
+  );
   const back = {
     ...attack(town.x, town.y, [1, 0, 0], false),
     kind: "refuerzo",
@@ -402,8 +406,9 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   // What comes in and what is spent is counted for each of the goods.
   assert.deepEqual([fights("entra:").length, fights("gasta:").length], [5, 5]);
 
-  // Turning round halfway takes as long as they had been walking.
-  const away = camp(town, 1, 80);
+  // Turning round halfway takes as long as they had been walking, and never less
+  // than a second. It is far, so that a slow machine calls them back in time.
+  const away = camp(town, 1, 150);
   const [here] = won.towns.filter((x) => x.id === t1);
   state = await ana.ask(attack(away.x, away.y, [1, 1, 0], false));
   const [out] = state.marches;
@@ -430,17 +435,21 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   assert.deepEqual(state.towns.find((x) => x.id === t1).troops, here.troops);
 
   // If they lost their city meanwhile, they walk to the town that is left.
+  // Only a few go, because the city has two mules and it is a long way.
+  const [many, ...others] = state.towns.find((x) => x.id === city.id).troops;
+  state = await ana.ask({
+    op: "licenciar",
+    town: city.id,
+    troops: [many - 3, ...others.slice(0, 2)],
+  });
   const { troops } = state.towns.find((x) => x.id === city.id);
-  // They go as far as the mules of the city let them, so they leave when
-  // those who want it are about to get there.
-  await blas.ask({ ...attack(cx, cy, [5, 2, 0], false), town: t2 });
-  await ana.wait((s) => s.threats.some((m) => m.arrive - s.now < 4000));
-  const farther = camp(city, 1, 48);
+  const farther = camp(city, 1, 150);
   state = await ana.ask({
     ...attack(farther.x, farther.y, troops.slice(0, 3), true),
     town: city.id,
   });
   const [lone] = state.marches;
+  await blas.ask({ ...attack(cx, cy, [5, 2, 0], false), town: t2 });
   await ana.wait((s) => s.towns.length === 1);
   state = await ana.ask(recall(lone.id));
   assert.equal(state.marches[0].origin, t1);

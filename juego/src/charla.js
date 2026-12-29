@@ -24,6 +24,9 @@ export function calling(text, caret) {
   return found && { start: caret - found[1].length - 1, text: found[1] };
 }
 
+/** What only an admin can write to call everybody in a room. */
+export const CROWD = ["todos", "all"];
+
 function count(message, { kind, user, on }, mine) {
   const all = (message.reactions ??= []);
   let r = all.find((o) => o.kind === kind);
@@ -236,7 +239,7 @@ export class Talk {
     return new Set(all.filter((o) => o.id === id));
   }
   forMe(m) {
-    return !m.mine && Boolean(m.names?.includes(this.user));
+    return !m.mine && Boolean(m.called || m.names?.includes(this.user));
   }
   called(message) {
     if (this.forMe(message)) this.mentions.push(message);
@@ -337,7 +340,16 @@ export class Talk {
       )
         found.set(p.user, p);
     const whole = (p) => p.user.toLowerCase() === start;
-    return [...found.values()].sort((a, b) => whole(b) - whole(a)).slice(0, 6);
+    const all = [...found.values()].sort((a, b) => whole(b) - whole(a));
+    const crowd =
+      this.settings?.admin &&
+      (CROWD.find((w) => w === start) ?? CROWD[0].startsWith(start));
+    if (!crowd) return all.slice(0, 6);
+    // Last, so that nobody calls everybody by mistake, unless it is written.
+    const one = { user: crowd === true ? CROWD[0] : crowd, all: true };
+    return crowd === true
+      ? [...all.slice(0, 5), one]
+      : [one, ...all.slice(0, 5)];
   }
   /** A new letter, before the first word. */
   write(other) {

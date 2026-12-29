@@ -64,7 +64,7 @@ El cálculo de las batallas sin nadie tiene en cuenta lo mismo.
 
 Al tocar un lugar en el mapa ves cuánto se tarda en llegar. Un ataque se puede cancelar mientras va en camino: la tropa vuelve sin pelear y tarda lo que llevaba de viaje.
 
-Entre tus pueblos y ciudades la tropa se mueve desde el panel del pueblo, con **Mandar tropa** y **Traer tropa**. Puede ir tu caudillo. Queda ahí, come de ese pueblo y sale a pelear desde ahí. Mientras va en camino también la podés hacer volver.
+Entre tus pueblos y ciudades la tropa se mueve desde el panel del pueblo, con **Mandar tropa** y **Traer tropa**. Puede ir tu caudillo. Queda ahí, come de ese pueblo y sale a pelear desde ahí. Mientras va en camino también la podés hacer volver. Lo mismo con las carretas entre tus pueblos: vuelven con toda la carga y tardan lo que llevaban de viaje. Lo que ya acordaste con otro caudillo llega igual.
 
 Desde que el ejército llega hay dos horas para entrar. Si te vas en el medio, la IA sigue por vos. Los que caen, caen de verdad: el parte cuenta quiénes quedaron y qué se llevaron. Si cae tu caudillo, se repone en seis horas.
 
@@ -360,7 +360,9 @@ Estos números quedan en la base del juego, sin cookies nuevas. Aparte, Cloudfla
 
 Quien administra y las cuentas de prueba no suman en ningún número; una cuenta se aparta desde su ficha. Cada comparación espera a que el período anterior se haya contado entero. El panel pregunta quién está en línea cada 20 segundos y el resto cada 5 minutos, y nada mientras está escondido. Los nombres de los bienes, las obras y las órdenes están en [admin/src/nombres.js](admin/src/nombres.js); el contorno del mapa se rehace con `node admin/tools/pais.mjs`.
 
-Para sumar a alguien: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
+Quien lleva la charla es **admin**, un rol aparte que se da y se quita desde la ficha de cada jugador en el panel. Un admin puede escribir `@todos` o `@all` en Mundo, en su facción y en sus grupos para que el mensaje le llegue como mención a cada uno. No abre el panel ni saca a nadie de los números.
+
+Para sumar a alguien al panel: `INSERT INTO staff SELECT id FROM "user" WHERE username='nombre'`.
 
 ## Desarrollo
 
@@ -431,7 +433,20 @@ node discord/armar.js --aplicar
 node discord/foro.js                       # quién espera respuesta en #ideas y #errores
 node discord/foro.js responder HILO texto.md  # contesta en ese hilo
 node discord/foro.js marcar HILO Hecha     # le pone la etiqueta de cómo va
-node discord/escucha.js                    # contesta al momento a quien nombra al bot
+node discord/ensayo.js                     # prueba qué contestaría el bot, sin tocar Discord
+```
+
+**El bot que contesta:** es un Worker aparte, `caudi-bot`, en [discord/bot](discord/bot/wrangler.jsonc). No tiene dirección pública ni llega a los datos del juego.
+
+- **Cómo escucha.** Una vez por minuto mira qué canales e hilos cambiaron, lee solo esos y contesta a quien lo nombró. Lo que tiene que recordar está en un Durable Object: hasta dónde leyó, a quién le contestó en el último día y cuánto gastó. El texto de un mensaje no se guarda, y el de una respuesta se borra al publicarla. Está en [ronda.js](discord/bot/ronda.js).
+- **Qué sabe.** Solo [guia.md](discord/bot/guia.md), que va entera en cada pregunta. Con cada novedad hay que actualizarla: una prueba falla si la última no está. Lo que no sabe, lo dice, y deja la pregunta en #moderación.
+- **Con qué piensa.** Un modelo de Workers AI, sin nombres ni números de nadie. Las reglas y la lectura de lo que contesta están en [pensar.js](discord/bot/pensar.js).
+- **Cuánto gasta.** Cloudflare regala 10.000 neuronas por día a toda la cuenta. El bot para en 8.000, avisa una vez a cada persona y sigue al otro día. Contesta hasta 6 veces por hora a cada una.
+- **Prenderlo.** Se publica apagado. Contesta solo con `CAUDI_PRENDIDO` en `si`, y arranca desde ese momento: lo que se dijo antes no lo contesta. El token va en el secret `DISCORD_BOT_TOKEN`.
+
+```sh
+cd discord
+bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
 ```
 
 ## Cómo está hecho

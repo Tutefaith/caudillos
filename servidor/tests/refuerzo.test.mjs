@@ -169,17 +169,8 @@ test("Two orders at once turn them round only once", async (t) => {
   assert.deepEqual(troopsOf(state, 1), [20, 10, 5, 1]);
 });
 
-test("Carts and settlers are not called back", async (t) => {
-  const { ask } = await open(t);
-  const id = async (order, kind) => {
-    const { marches } = await ask(0, order);
-    return marches.find((m) => m.kind === kind).id;
-  };
-  const carts = await id(
-    { goods: [50, 0, 0, 0, 0], op: "enviar", to: 2, town: 1 },
-    "comercio"
-  );
-  await ask(0, recall(carts), "Solo podés cancelar");
+test("Settlers and builders turn round with everything", async (t) => {
+  const { ask, edit, still } = await open(t);
   const [x, y] = here;
   const spot = [2, 3, 4, 5]
     .flatMap((n) => [
@@ -188,18 +179,38 @@ test("Carts and settlers are not called back", async (t) => {
       [x - n, y + n],
     ])
     .find((cell) => rule(24, ...cell));
-  const settlers = await id(
-    {
-      kind: "fundar",
-      name: "La Nueva",
-      op: "marchar",
-      town: 1,
-      x: spot[0],
-      y: spot[1],
-    },
-    "fundar"
-  );
-  await ask(0, recall(settlers), "Solo podés cancelar");
+  const [a, b] = spot;
+  const far = () => {
+    const now = Date.now();
+    return `UPDATE march SET depart=${now - 2000}, arrive=${now + 120_000}`;
+  };
+  const before = await ask(0, { op: "estado" });
+  const goods = ({ marches, towns }) =>
+    sum(marches.map((m) => sum(m.loot))) + sum(towns[0].res);
+  for (const order of [
+    { kind: "fundar", op: "marchar" },
+    { food: 300, kind: "mangrullo", op: "levantar", troops: [3, 0, 0] },
+  ]) {
+    await ask(0, { ...order, name: "La Nueva", town: 1, x: a, y: b });
+    await edit(far());
+    let state = await ask(0, { op: "estado" });
+    const [out] = state.marches;
+    assert.equal(out.kind, order.kind);
+    assert.deepEqual(all(state), all(before));
+    state = await ask(0, recall(out.id));
+    const [back] = state.marches;
+    assert.deepEqual(
+      [back.kind, back.troops, back.loot, back.x, back.y],
+      ["vuelta", out.troops, out.loot, ...here]
+    );
+    assert.equal(back.arrive - back.depart, back.depart - out.depart);
+    await ask(0, recall(out.id), "ya llegó");
+    state = await still();
+    assert.deepEqual(troopsOf(state, 1), troopsOf(before, 1));
+    assert.ok(goods(state) >= goods(before), "nothing was lost");
+    assert.equal(state.towns.length, 2);
+    assert.deepEqual([state.posts, state.reports], [[], []]);
+  }
 });
 
 test("Those who were on their way before this arrive, or turn round", async (t) => {

@@ -3,7 +3,7 @@ import type {
   SqlStorage,
   SqlStorageValue,
 } from "@cloudflare/workers-types";
-import { SUPPORT, Support } from "./apoyo";
+import { type Plea, SUPPORT, Support } from "./apoyo";
 import { type Notice, notify } from "./avisos";
 import type { Fight, Side } from "./batalla";
 import {
@@ -338,6 +338,8 @@ interface March {
     fair?: { event: number; take: number };
     /** Help for this person, and for nobody else who takes their town. */
     gift?: string;
+    /** The request it answers. */
+    plea?: Plea;
     /** Somebody who goes back as soon as they rest. */
     mail?: boolean;
     /** Milliseconds that each cell of open ground takes. */
@@ -587,6 +589,8 @@ const BARRED = "barred INTEGER NOT NULL DEFAULT 0";
 const TRIP = "trip TEXT NOT NULL DEFAULT '{}'";
 /** Whoever is asked for a part of the load instead of gold. */
 const TRADE = new Set<string>(["abasto", "comercio", "venta"]);
+/** Carts with goods and nobody to look after them. */
+const CARGO = new Set<string>(["abasto", "comercio"]);
 /** Nobody stops them. */
 const FREE = new Set<string>(["chasqui", "vuelta"]);
 const POST = "post INTEGER NOT NULL DEFAULT 0";
@@ -2788,7 +2792,7 @@ export class Mundo {
     back?: { lasts: number; mail?: boolean; route: Route }
   ) {
     const side = this.player(march.owner)?.leader.faction;
-    const { auto, gift, horses, mules, paid, party, pass, prey } =
+    const { auto, gift, horses, mules, paid, party, pass, plea, prey } =
       march.trip ?? {};
     const { food, guests, light } = march.trip ?? {};
     // On the way back the carts are not for anybody else.
@@ -2840,6 +2844,7 @@ export class Mundo {
         paid,
         party,
         pass,
+        plea,
         prey,
         route,
         side,
@@ -5278,7 +5283,8 @@ export class Mundo {
       refuse,
       rows: (query, ...values) => this.rows(query, ...values),
       // They go as what was sold does, so no outpost turns them back.
-      send: (from, to, what, n, now) => {
+      send: (from, to, what, plea, now) => {
+        const { n } = plea;
         this.haul(from, n);
         this.pay(from, only(what, n));
         this.depart(
@@ -5292,7 +5298,7 @@ export class Mundo {
             origin: from.id,
             owner: from.owner ?? "",
             play: 0,
-            trip: { gift: to.owner ?? "" },
+            trip: { gift: to.owner ?? "", plea },
             troops: [0, 0, 0, 0],
             x: to.x,
             y: to.y,
@@ -5520,7 +5526,7 @@ export class Mundo {
       this.receive(player, march, target, now);
     } else if (march.kind === "vuelta") {
       this.shelter(player, march, now);
-    } else if (march.kind === "abasto") {
+    } else if (CARGO.has(march.kind)) {
       this.turnBack(player, march, now);
     } else {
       this.goHome(player, march, march.troops, march.loot, now);
@@ -5704,8 +5710,8 @@ export class Mundo {
     );
   }
 
-  /** An attack, or soldiers for a place of one's own, turn round halfway. The
-   * road back takes what they had walked. */
+  /** Whoever is on an errand of one's own turns round halfway. The road back
+   * takes what they had walked. What was agreed with somebody else goes on. */
   private recall(player: Player, order: Record<string, unknown>, now: number) {
     if (!natural(order.march, 1e12)) {
       return refuse("Elegí a quiénes hacer volver.");
@@ -5720,27 +5726,41 @@ export class Mundo {
     if (march.owner !== player.id) {
       refuse("Esa tropa no es tuya.");
     }
-    if (march.kind === "vuelta") {
-      refuse("Ya están volviendo.");
-    }
     if (march.kind === "chasqui") {
       this.whistle(march, now);
       return;
     }
-    if (forCity(march)) {
-      if (this.town(march.origin)?.owner !== player.id) {
+    const { gift, plea } = march.trip;
+    if (march.kind === "venta" && !(gift && plea)) {
+      refuse("Eso ya está acordado con otro: tiene que llegar.");
+    }
+    const origin = this.town(march.origin);
+    const isCart = CARGO.has(march.kind) || march.kind === "venta";
+    // Carts that go back are heading to the town they left.
+    if (
+      march.kind === "vuelta" ||
+      (isCart && march.x === origin?.x && march.y === origin.y)
+    ) {
+      refuse("Ya están volviendo.");
+    }
+    if (isCart) {
+      if (!march.origin) {
+        refuse("Esa carga no salió de un pueblo: tiene que llegar.");
+      }
+      if (origin?.owner !== player.id) {
         refuse("El pueblo de donde salieron ya no es tuyo.");
+      }
+      if (gift && plea) {
+        this.support.undo(player.id, gift, plea, march.depart);
+        march.trip = { ...march.trip, gift: undefined, plea: undefined };
       }
       this.recount(march, now);
       this.untrack(march.id);
       const next = this.giveUp(player, march, now);
       this.unload(player.id, march.id, now, next);
+      this.account(march, now);
       return;
     }
-    if (!(march.kind === "ataque" || march.kind === "refuerzo")) {
-      refuse("Solo podés cancelar un ataque o un envío de tropa.");
-    }
-    const origin = this.town(march.origin);
     if (origin) {
       this.settle(origin, now);
     }
@@ -8039,7 +8059,7 @@ export class Mundo {
       .sort(soon)
       .map(({ foeplay: _, owner: __, trip, ...m }) => ({
         ...m,
-        ayuda: trip.gift ? true : undefined,
+        ayuda: trip.plea ? true : undefined,
         from: label(m.fx, m.fy),
         mail: trip.mail,
         // What they carry to eat, how much of it an hour, and who with.

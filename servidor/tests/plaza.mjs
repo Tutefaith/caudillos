@@ -3,7 +3,7 @@ import { listen, site } from "./site.mjs";
 
 /** The chat alone, with a way in for whoever the site would let through. */
 export async function plaza(t, more = {}) {
-  const { mf } = await site(t, {}, 150, undefined, more);
+  const { db, mf } = await site(t, {}, 150, undefined, more);
   const rooms = await mf.getDurableObjectNamespace("DOMINIOS_CHARLA");
   const room = rooms.get(rooms.idFromName(chatRoom));
   /** What the rest of the site asks it. */
@@ -37,7 +37,18 @@ export async function plaza(t, more = {}) {
     const hello = await seat.next((m) => m.t === "hola");
     return { ...seat, hello, id, user };
   };
-  return { ask, enter };
+  /** Makes somebody an admin where only the server can write it. */
+  const crown = async (user) => {
+    const id = `id-${user.toLowerCase()}`;
+    await db
+      .prepare(
+        `INSERT INTO "user" (id,name,email,"emailVerified","createdAt","updatedAt",username) VALUES (?1,?2,?1,0,'2026','2026',?3)`
+      )
+      .bind(id, user, user.toLowerCase())
+      .run();
+    await db.prepare("INSERT INTO admin (user_id) VALUES (?)").bind(id).run();
+  };
+  return { ask, crown, db, enter };
 }
 
 export const heard = (text) => (m) =>
