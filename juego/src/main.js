@@ -1004,7 +1004,9 @@ function update() {
         : isLeader
           ? "Caudillo"
           : w[i + 11] < 0
-            ? "Vecino armado"
+            ? k === 4
+              ? "Lancero montado"
+              : "Vecino armado"
             : unitName(k, civ);
     const squad = $("#squad");
     squad.hidden = selected.length < 2;

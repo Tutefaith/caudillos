@@ -76,6 +76,8 @@ const lacking = (n: number, one: string, many: string) =>
 /** Animals that go somewhere, with a rider or with a load. */
 export interface Drove {
   horses?: number;
+  /** Horses that soldiers of the line ride: see montados.ts. */
+  mounts?: number;
   mules?: number;
 }
 /** Takes some animals out of a town, or tells why not and takes none. While
@@ -98,9 +100,9 @@ export const lendMules = (town: { herd: Herd }, mules: number) =>
 /** Animals that arrive or come back. There is always a place for them. */
 export function bringHerd(
   town: { herd: Herd },
-  { horses = 0, mules = 0 }: Drove
+  { horses = 0, mounts = 0, mules = 0 }: Drove
 ) {
-  town.herd.horses += horses;
+  town.herd.horses += horses + mounts;
   town.herd.mules += mules;
 }
 

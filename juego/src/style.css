@@ -5845,6 +5845,18 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
 .mounts span {
   flex: 1;
 }
+.riding {
+  margin: 2px 0 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.school {
+  padding-top: 14px;
+  border-top: 1px solid var(--linea);
+}
+.school .count {
+  margin-top: 8px;
+}
 .mounts.lack span {
   color: #ef8a72;
 }

@@ -18,6 +18,12 @@ export type Kit = [arms: number, clothes: number];
 const GUNS = 40;
 const SERVED = 42;
 const CANNON = 3.5;
+/** The lancers of the attack who ride, and those left. See montados.blood. */
+const RIDING = 44;
+const RODE = 45;
+/** What slot 11 of a soldier says of a neighbour and of a lancer who rides. */
+const LEVY = -1;
+const LIGHT = -2;
 
 type Call = (...values: number[]) => number;
 const engine = () =>
@@ -104,17 +110,25 @@ export interface Outcome {
   left: Troops;
   /** How many are left of the neighbours who came out. */
   militia: number;
+  /** Of the lancers who are left of the attack, how many are on horseback. */
+  riding: number;
   won: boolean;
 }
 /** The setup of a battle with whatever came later: the neighbours who defend
- * their town, what each side carries and the guns of both. */
+ * their town, what each side carries, the guns of both and who rides. */
 export function withMore(
   setup: number[],
   {
     guns: [ours, theirs],
     kits,
     militia,
-  }: { guns: number[]; kits: (Kit | undefined)[]; militia: number }
+    riding,
+  }: {
+    guns: number[];
+    kits: (Kit | undefined)[];
+    militia: number;
+    riding: number;
+  }
 ) {
   const more = [
     [CALLED, militia],
@@ -123,6 +137,7 @@ export function withMore(
     ),
     [GUNS, ours],
     [GUNS + 1, theirs],
+    [RIDING, riding],
   ].filter(([, n]) => n);
   if (!more.length) {
     return setup;
@@ -140,7 +155,7 @@ export function reckon(setup: number[]): Outcome {
   page ||= shared.memory.grow(Math.ceil((AUX * 8) / 65_536)) * 65_536;
   const aux = new Float64Array(shared.memory.buffer, page, AUX);
   // Most setups are shorter, and must not find what the last one left.
-  aux.fill(0, IDS, IDS + SERVED + 2);
+  aux.fill(0, IDS, IDS + RODE + 1);
   aux.set(setup, IDS);
   shared.reckon(page, AUX, Math.random(), Math.random(), Math.random());
   const [won, l, f, j, hero, fl, ff, fj, foeHero] = aux.subarray(IDS + 24);
@@ -151,6 +166,7 @@ export function reckon(setup: number[]): Outcome {
     hero: hero > 0,
     left: [l, f, j],
     militia: aux[IDS + STANDING],
+    riding: aux[IDS + RODE],
     won: won > 0,
   };
 }
@@ -283,16 +299,22 @@ export class Field {
     ];
     const hero = this.leader(0);
     const foeHero = this.leader(1);
-    const militia = this.militia();
+    const militia = this.marked(2, LEVY);
     const foe = count(1, foeHero);
     foe[0] -= militia;
+    // Lancers on horseback are lancers again.
+    const riding = this.marked(4, LIGHT);
+    const left = count(0, hero);
+    left[0] += riding;
+    left[2] -= riding;
     return {
       foe,
       foeHero,
       guns: [this.count(CANNON, 0), this.count(CANNON, 1)],
       hero,
-      left: count(0, hero),
+      left,
       militia,
+      riding,
       won: this.w[2] === 1,
     };
   }
@@ -312,11 +334,11 @@ export class Field {
     return this.blood.command(this.at, WORLD, 12, kind, team, 0, 0);
   }
 
-  /** Lancers that are neighbours with a lance. */
-  private militia() {
+  /** Soldiers of a kind who are not of the line, by what slot 11 says. */
+  private marked(kind: number, mark: number) {
     let n = 0;
     for (let i = 32; i < this.w[0]; i += 24) {
-      n += Number(this.w[i] === 2 && this.w[i + 11] < 0);
+      n += Number(this.w[i] === kind && this.w[i + 11] === mark);
     }
     return n;
   }

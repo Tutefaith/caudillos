@@ -238,7 +238,7 @@ export function peoples(on) {
       <small>${on.plural(m.size, "lanza", "lanzas")}. Con el arreo van despacio: llegan a sus toldos en ${clockTag(m.arrive)}</small>${on.loot(m.loot)}
       ${
         open
-          ? `<form data-form="perseguir" class="army"><h3>Salir desde ${safe(t.name)}</h3>${on.muster(t) || "<p>No hay tropa en este pueblo.</p>"}${on.commander(t)}${on.stance()}
+          ? `<form data-form="perseguir" class="army"><h3>Salir desde ${safe(t.name)}</h3>${on.muster(t) || "<p>No hay tropa en este pueblo.</p>"}${on.horses(t)}${on.commander(t)}${on.stance()}
           <button class="go" ${kinds.length ? "" : "disabled"}>Perseguirlos <small>${kinds.length ? "si los alcanzan, pelean" : "elegí la tropa"}</small></button><button type="button" class="quiet" data-chase="0">Dejarlos ir</button></form>`
           : `<div class="orders"><button class="go" data-chase="${m.id}">Perseguirlos</button><button class="quiet" data-go="${m.fx},${m.fy}">Ver en el mapa</button></div>`
       }</div></section>`;

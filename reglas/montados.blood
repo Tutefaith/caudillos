@@ -1,0 +1,116 @@
+/// Soldiers of the line who set out on horses of the herd. A mounted rifleman
+/// gets down to fight, as dragoons did. A mounted lancer fights from the saddle,
+/// worse than who was trained for it: he is one more rider, kind 4, and slot 11
+/// says it with -2. Everywhere else he is still a lancer, so the setup counts him
+/// as one and says apart how many of them ride. The sources are in docs/tropas.md.
+namespace dominios
+
+/// What is left to him of the life and the blows of a trained rider.
+const SEAT: f64 = 0.6
+const LANCE: f64 = 0.6
+/// How many trained riders he is worth on paper, from thousands of battles.
+const ASTRIDE: f64 = 0.52
+const LIGHT: f64 = -2.0
+/// Slots of the setup, after the field guns: lancers of the attack who ride and,
+/// once it is over, how many of them are left.
+const RIDING: u64 = 44
+const RODE: u64 = 45
+
+fn light(w: [f64], i: u64) -> bool { w[i] == 4.0 && w[i+11] == LIGHT }
+/// Only whoever comes from far away rides: a town is defended on foot.
+fn riding(aux: [f64], s: u64) -> f64 {
+    if s == IDS+1 { std.num.min(aux[s+3],aux[IDS+RIDING]) } else { 0.0 }
+}
+/// They form behind the trained riders.
+fn mounted(mut w: [f64], team: f64, count: f64, from: u64, ahead: f64) -> u64 {
+    if count <= 0.0 { return from }
+    let since = w[3]
+    let next = muster(mut w,team,4.0,count,from,ahead)
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if w[i] == 4.0 && w[i+1] == team && w[i+19] > since {
+            w[i+11] = LIGHT
+            w[i+5] *= SEAT
+            w[i+4] = w[i+5]
+        }
+        i += 24
+    }
+    next
+}
+
+/// 320: life, blows and worth of a mounted lancer next to a trained rider; 321:
+/// what it costs to make a lancer into kind a, in resource b, for faction c; 322:
+/// seconds it takes with a barracks of level b; 323: how many of a lancers ride
+/// with b horses.
+fn horsemen(op: u32, a: f64, b: f64, c: f64) -> f64 {
+    if op == 320 { return if a == 0.0 { SEAT } else if a == 1.0 { LANCE } else { ASTRIDE } }
+    if op == 323 { return std.num.max(0.0,std.num.min(a,b)) }
+    if a != 3.0 && a != 4.0 { return -1.0 }
+    if op == 321 { return std.num.max(0.0,recruit(a,b.to_u64()%5,c)-recruit(2.0,b.to_u64()%5,c)) }
+    if op == 322 { return drill(a,b)-drill(2.0,b) }
+    0.0
+}
+
+test "Some of the lancers ride, and none is lost or added" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS+4] = 6.0
+    aux[IDS+6] = 2.0
+    aux[IDS+10] = 5.0
+    aux[IDS+RIDING] = 4.0
+    deploy(mut w,aux)
+    assert soldiers(w,0.0) == 8.0 && soldiers(w,1.0) == 5.0
+    let riders: f64 = 0.0
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if light(w,i) {
+            riders += 1.0
+            assert w[i+1] == 0.0 && !militia(w,i) && regular(w,i)
+            assert w[i+5] == life(4.0)*SEAT
+        }
+        i += 24
+    }
+    assert riders == 4.0
+    // There are never more of them than lancers.
+    aux[IDS+RIDING] = 40.0
+    deploy(mut w,aux)
+    assert soldiers(w,0.0) == 8.0
+}
+test "On paper a horse helps against rifles and never against lances" {
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS+4] = 20.0
+    aux[IDS+11] = 20.0
+    let foot = might(aux,IDS+1,IDS+7)/might(aux,IDS+7,IDS+1)
+    aux[IDS+RIDING] = 20.0
+    assert might(aux,IDS+1,IDS+7)/might(aux,IDS+7,IDS+1) > foot
+    aux[IDS+11] = 0.0
+    aux[IDS+10] = 20.0
+    aux[IDS+RIDING] = 0.0
+    let even = might(aux,IDS+1,IDS+7)/might(aux,IDS+7,IDS+1)
+    aux[IDS+RIDING] = 20.0
+    assert might(aux,IDS+1,IDS+7)/might(aux,IDS+7,IDS+1) < even
+    // As many trained riders are always worth more.
+    let some = might(aux,IDS+1,IDS+7)
+    aux[IDS+4] = 0.0
+    aux[IDS+6] = 20.0
+    assert might(aux,IDS+1,IDS+7) > some
+}
+test "Those who win come back as lancers, and it is told how many still ride" {
+    let aux = Vec.filled<f64>(9600,0.0)
+    aux[IDS+4] = 30.0
+    aux[IDS+11] = 12.0
+    aux[IDS+RIDING] = 20.0
+    assert reckon(mut aux,0.5,0.5,0.5) == 1.0
+    assert aux[IDS+25] > 0.0 && aux[IDS+25] <= 30.0 && aux[IDS+27] == 0.0
+    assert aux[IDS+RODE] > 0.0 && aux[IDS+RODE] <= 20.0 && aux[IDS+RODE] <= aux[IDS+25]
+    aux[IDS+11] = 200.0
+    assert reckon(mut aux,0.5,0.5,0.5) == 0.0
+    assert aux[IDS+RODE] <= aux[IDS+25]
+}
+test "A lancer who learns something else never pays less than a recruit" {
+    for civ in 0..5u64 { for k in 3..5u64 { for r in 0..5u64 {
+        let c = civ.to_f64()
+        assert horsemen(321,k.to_f64(),r.to_f64(),c)+recruit(2.0,r,c) >= recruit(k.to_f64(),r,c)
+    } } }
+    for b in 1..11u64 { assert horsemen(322,3.0,b.to_f64(),0.0) > 0.0 && horsemen(322,4.0,b.to_f64(),0.0) > horsemen(322,3.0,b.to_f64(),0.0) }
+}

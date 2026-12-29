@@ -7,19 +7,20 @@ import { herdOf, STABLE } from "./establo.js";
 const KEY = "caudillos-provisiones";
 const total = (list) => list.reduce((a, b) => a + b, 0);
 
-/** What the animals of an army eat in an hour: a horse for each rider. */
-const fodder = (rule, troops) => (troops[2] ?? 0) * (rule(7, 4) - rule(7, 2));
+/** What some horses eat in an hour. */
+const fodder = (rule, horses) => horses * (rule(7, 4) - rule(7, 2));
 /** And its people, those on horseback too. */
 const rations = (rule, troops) =>
-  total(troops.map((n, i) => n * rule(7, kindOf(i)))) - fodder(rule, troops);
-/** Food that an army goes through in an hour. */
-export const appetite = (rule, troops) =>
-  rations(rule, troops) + fodder(rule, troops);
+  total(troops.map((n, i) => n * rule(7, kindOf(i)))) -
+  fodder(rule, troops[2] ?? 0);
+/** Food that an army goes through in an hour. Some may ride horses of the town. */
+export const appetite = (rule, troops, mounts = 0) =>
+  rations(rule, troops) + fodder(rule, (troops[2] ?? 0) + mounts);
 
 /** What an army loads for a way there and back of so many hours of the world,
  * and how many people could come back with it. */
-export function outfit(rule, troops, hours, more) {
-  const each = appetite(rule, troops),
+export function outfit(rule, troops, hours, more, mounts = 0) {
+  const each = appetite(rule, troops, mounts),
     people = rule(294, total(troops)),
     extra = rule(290, people * rule(7, 2), hours / 2),
     light = hours <= rule(292);
@@ -38,16 +39,18 @@ export function outfit(rule, troops, hours, more) {
 /** The most of the chosen soldiers that can go with what there is, in the same
  * parts as they were chosen. `party` are those who go with the caudillo whoever
  * else goes, and the guns. */
-export function fewer(rule, { chosen, hours, more, party, stock }) {
+export function fewer(rule, { chosen, hours, more, mounts = 0, party, stock }) {
   const all = total(chosen);
   for (let n = all - 1; n > 0; n--) {
     const some = chosen.map((k) => Math.floor((k * n) / all));
     if (!total(some)) break;
+    const troops = party.map((n, i) => n + (some[i] ?? 0));
     const { food, mules } = outfit(
       rule,
-      party.map((n, i) => n + (some[i] ?? 0)),
+      troops,
       hours,
       more,
+      Math.min(mounts, troops[0] + troops[1]),
     );
     if (food <= stock.food && mules <= stock.mules) return some;
   }
@@ -87,12 +90,12 @@ export function provisions(on) {
 
   /** What the army in the form needs. `seconds` is how long it takes to arrive.
    * It returns its part of the form, and whether something stops it. */
-  function pack(t, { all, troops }, seconds) {
+  function pack(t, { all, mounts, troops }, seconds) {
     if (!seconds || !total(all)) return { html: "", stop: false };
     const { rule } = on,
       hours = (2 * seconds * on.pace()) / 3600,
       more = !!on.draft.demas,
-      load = outfit(rule, all, hours, more),
+      load = outfit(rule, all, hours, more, mounts),
       stock = { food: Math.floor(on.has(t, 0)), mules: herdOf(t).mules };
     const lacks = {
       food: load.food > stock.food,
@@ -113,7 +116,7 @@ export function provisions(on) {
       html: `<div class="rations"><h3>Comida para el viaje${lesson() ? "" : '<button type="button" class="quiet" data-lesson="1">¿Cómo es?</button>'}</h3>
         ${lesson() ? steps() : ""}${board}
         <label class="check"><input type="checkbox" name="demas" ${more ? "checked" : ""}><span>Llevar comida de más<small>${gain(load, more)}</small></span></label>
-        ${lacks.food || lacks.mules ? wanting(t, { all, chosen: troops, hours, lacks, load, more, stock }) : ""}</div>`,
+        ${lacks.food || lacks.mules ? wanting(t, { all, chosen: troops, hours, lacks, load, more, mounts, stock }) : ""}</div>`,
       stop: lacks.food || lacks.mules,
     };
   }
@@ -126,11 +129,15 @@ export function provisions(on) {
       : `Con lo justo vuelven los tuyos. Con ${fmt(extra)} de alimento más podés traer hasta ${people(some)} que se rindan.`;
   }
   /** What to do when there is not enough: send fewer, or get more. */
-  function wanting(t, { all, chosen, hours, lacks, load, more, stock }) {
+  function wanting(
+    t,
+    { all, chosen, hours, lacks, load, more, mounts, stock },
+  ) {
     const some = fewer(on.rule, {
         chosen,
         hours,
         more,
+        mounts,
         party: all.map((n, i) => n - (chosen[i] ?? 0)),
         stock,
       }),

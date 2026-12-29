@@ -1,7 +1,8 @@
 /// The militia of a settlement. The herrería makes lances and keeps them,
 /// and the men who live there take them when somebody attacks their town. They
 /// fight as lancers do, though worse, and never leave home. On the field slot 11
-/// of a soldier says it: 0 a soldier of the line, -1 a militiaman.
+/// of a soldier says it: 0 a soldier of the line, -1 a militiaman and -2 a lancer
+/// who rides, for montados.blood.
 namespace dominios
 
 /// What is left to a neighbour of the life and the blows of a lancer.
@@ -15,7 +16,7 @@ const LEVY: f64 = -1.0
 const CALLED: u64 = 33
 const STANDING: u64 = 34
 
-fn militia(w: [f64], i: u64) -> bool { w[i+11] < 0.0 }
+fn militia(w: [f64], i: u64) -> bool { w[i+11] == LEVY }
 /// They form behind the lancers, and share with them the front.
 fn neighbours(mut w: [f64], team: f64, count: f64, from: u64, ahead: f64) -> u64 {
     if count <= 0.0 { return from }

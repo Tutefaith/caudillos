@@ -38,6 +38,7 @@ export const ORDERS = {
   construir: "Construir",
   criar: "Elegir para qué son las crías",
   entrenar: "Entrenar",
+  especializar: "Especializar lanceros",
   enviar: "Mandar carretas",
   faenar: "Faenar animales",
   feriar: "Mandar carretas a una feria",

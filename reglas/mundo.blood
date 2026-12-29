@@ -406,14 +406,14 @@ fn levies(aux: [f64], s: u64) -> f64 { if s == IDS+7 { aux[IDS+CALLED] } else { 
 fn might(aux: [f64], s: u64, o: u64) -> f64 {
     let civ = aux[s]
     let hero = if aux[s+2] > 0.0 { 1.13 } else { 0.0 }
-    let foot = aux[o+3]+levies(aux,o)*NEIGHBOUR
+    let foot = aux[o+3]-riding(aux,o)+levies(aux,o)*NEIGHBOUR
     let guns = aux[o+4]*0.57
-    let horse = (aux[o+5]+(if aux[o+2] > 0.0 { 1.13 } else { 0.0 }))*1.24
+    let horse = (aux[o+5]+riding(aux,o)*ASTRIDE+(if aux[o+2] > 0.0 { 1.13 } else { 0.0 }))*1.24
     let pieces = battery(aux,o)*PIECE
     let all = std.num.max(1.0,foot+guns+horse+pieces)
-    let v = (aux[s+3]*geared(aux,s,guns/all)+levies(aux,s)*NEIGHBOUR)*(1.0+0.2*horse/all)
+    let v = ((aux[s+3]-riding(aux,s))*geared(aux,s,guns/all)+levies(aux,s)*NEIGHBOUR)*(1.0+0.2*horse/all)
     v += aux[s+4]*0.57*geared(aux,s,horse/all)*(1.0+1.2*foot/all)*(if civ == 1.0 { 1.26 } else { 1.0 })
-    v += (aux[s+5]+hero)*1.24*geared(aux,s,foot/all)*(1.0+(0.4*guns+0.3*pieces)/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
+    v += (aux[s+5]+riding(aux,s)*ASTRIDE+hero)*1.24*geared(aux,s,foot/all)*(1.0+(0.4*guns+0.3*pieces)/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
     v += battery(aux,s)*PIECE*(1.0+(0.6*foot-0.3*guns-0.4*horse)/all)
     if aux[s+2] > 0.0 && aux[s+1] == 2.0 { v *= 1.1 }
     v
@@ -422,13 +422,18 @@ fn might(aux: [f64], s: u64, o: u64) -> f64 {
 /// leader. Lancers go first into the fight and pay for it.
 fn remain(mut aux: [f64], s: u64, t: u64, kept: f64, fate: f64) {
     let called = levies(aux,s)
+    let astride = riding(aux,s)
     let total = aux[s+3]+aux[s+4]+aux[s+5]+called
-    let weight = (aux[s+3]+called)*1.4+(aux[s+4]+aux[s+5])*0.6
+    let weight = (aux[s+3]-astride+called)*1.4+(aux[s+4]+aux[s+5]+astride)*0.6
     let lost = if weight > 0.0 { (1.0-kept)*total/weight } else { 0.0 }
     let left: f64 = 0.0
     for k in 0..3u64 {
         let share = std.num.min(1.0,lost*(if k == 0 { 1.4 } else { 0.6 }))
-        aux[t+k] = std.f64.floor(aux[s+3+k]*(1.0-share)+0.5)
+        aux[t+k] = std.f64.floor((aux[s+3+k]-(if k == 0 { astride } else { 0.0 }))*(1.0-share)+0.5)
+        if k == 0 && astride > 0.0 {
+            aux[IDS+RODE] = std.f64.floor(astride*(1.0-std.num.min(1.0,lost*0.6))+0.5)
+            aux[t] += aux[IDS+RODE]
+        }
         left += aux[t+k]
     }
     if called > 0.0 {
@@ -449,6 +454,7 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
     let t = IDS+24
     for n in 0..9u64 { aux[t+n] = 0.0 }
     aux[IDS+STANDING] = 0.0
+    aux[IDS+RODE] = 0.0
     let attack = might(aux,IDS+1,IDS+7)*0.94*(0.85+0.3*luck)
     // Two guns are enough to silence the watchtowers.
     let quiet = 1.0-std.num.min(1.0,aux[IDS+GUNS]/2.0)
@@ -463,6 +469,7 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
         remain(mut aux,IDS+7,t+5,kept,fate)
         // A few of the attackers always find the way home.
         for k in 0..3u64 { aux[t+1+k] = std.f64.floor(aux[IDS+4+k]*0.06+0.4) }
+        aux[IDS+RODE] = std.num.min(aux[t+1],std.f64.floor(riding(aux,IDS+1)*0.06+0.4))
     }
     // Guns stay behind the rest: whoever wins keeps more of them than of men.
     for n in 0..2u64 { aux[IDS+SERVED+n] = 0.0 }
@@ -577,6 +584,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 260 && op < 266 { return craft(op,a,b,c) }
     if op >= 266 && op < 270 { return health(op,a,b,c,d) }
     if op > 300 && op < 310 { return shops(op,a,b,c) }
+    if op >= 320 && op < 324 { return horsemen(op,a,b,c) }
     if op >= 230 && op < 250 { return fame(op,a,b,c,d) }
     if op >= 310 && op < 320 { return ordnance(op,a,b) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
