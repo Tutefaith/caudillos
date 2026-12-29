@@ -8,6 +8,25 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-52",
+    title: "Mirá cómo queda antes de construir",
+    items: [
+      {
+        title: "Ver cómo queda",
+        text: "En el panel de una obra, ese botón te muestra el pueblo con el próximo nivel hecho, en su lugar. También sirve para los lugares vacíos: el campo, las afueras, los negocios y la zanja. Es solo para mirar: no gasta ni empieza nada. Tocá el pueblo para volver, o vuelve solo. Si el dibujo no cambia en ese nivel, el botón no aparece. La idea salió del Discord.",
+        video: AT + "2026-12-29-52-vista.mp4",
+        poster: AT + "2026-12-29-52-vista.jpg",
+        alt: "En el panel de la zanja se toca Ver cómo queda. El pueblo aparece rodeado de estacas, con un cartel que dice Vista previa, y después vuelve a estar como antes.",
+      },
+      {
+        title: "La zanja sigue tus calles",
+        text: "En el pueblo, la zanja y el palo a pique iban derechos y las casas, giradas: los costados se veían de canto. Ahora giran con las calles. Alguna casa del borde se corrió de lugar. Defienden igual que antes, y en la batalla no cambió nada. Lo señaló un jugador en la charla.",
+        poster: AT + "2026-12-29-52-zanja.jpg",
+        alt: "El mismo pueblo antes y ahora. Antes la zanja y las estacas formaban un rectángulo derecho; ahora acompañan la inclinación de las calles y las casas.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-51",
     title: "Todos tus chasquis en la posta",
     items: [
