@@ -7,28 +7,77 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-14",
+    id: "2026-12-29-18",
     title: "La herrería",
     items: [
       {
         title: "Tus vecinos salen a defender el pueblo",
         text: "Hay un edificio nuevo, la herrería, que se abre con la comandancia en nivel 2. Ahí forjás lanzas, cinco por nivel. Cuando atacan el pueblo, cada hombre que está en casa toma una y pelea al lado de tu tropa, estés o no conectado. No cobran y siguen trabajando, pero valen la mitad que un lancero y no marchan. De los que caen, la mitad muere y la otra vuelve herida. Si preferís que se queden en su casa, lo elegís ahí mismo. La idea salió del Discord.",
-        video: AT + "2026-12-29-14-herreria.mp4",
-        poster: AT + "2026-12-29-14-herreria.jpg",
+        video: AT + "2026-12-29-18-herreria.mp4",
+        poster: AT + "2026-12-29-18-herreria.jpg",
         alt: "En el pueblo, el herrero trabaja en la fragua con humo en la chimenea. Se abre la herrería, se piden cinco lanzas y quedan en la fragua con su reloj.",
       },
     ],
   },
   {
-    id: "2026-12-29-13",
+    id: "2026-12-29-17",
+    title: "Sin ruido de fondo",
+    items: [
+      {
+        title: "Se fue el viento que sonaba siempre",
+        text: "Había un viento, un fogón y un murmullo que no paraban nunca y tapaban lo demás, como estática. Los sacamos. Quedan la música, con sus silencios, y los sonidos sueltos: los pájaros, los animales, las herramientas y las voces.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-16",
+    title: "Los duelos tienen árbitro",
+    items: [
+      {
+        title: "El resultado lo confirma el juego",
+        text: "En los duelos, el juego sigue la pelea junto con los dos jugadores y decide quién ganó. Si a uno se le desacomoda la partida, se vuelve a poner al día y sigue peleando. Antes, en ese caso el duelo se anulaba para los dos. Se juega igual que siempre: en el menú, Practicar una batalla y después Jugar contra otra persona.",
+        video: AT + "2026-12-29-16-duelos.mp4",
+        poster: AT + "2026-12-29-16-duelos.jpg",
+        alt: "Dos tropas pelean junto al río en un duelo. El rival se rinde y aparece el cartel de Victoria.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-15",
+    title: "Que vuelvan las carretas",
+    items: [
+      {
+        title: "¿Las mandaste al pueblo equivocado?",
+        text: "Las carretas que van de un pueblo tuyo a otro ahora se pueden hacer volver. En la lista En camino, tocá Que vuelvan: traen toda la carga y tardan lo que llevaban de viaje. También sirve para los colonos, para los víveres y para quienes van a levantar un mangrullo o un puesto. Un envío programado sigue saliendo a su hora. Lo que ya acordaste con otro en el mercado llega igual. La idea salió del Discord.",
+        video: AT + "2026-12-29-15-vuelta.mp4",
+        poster: AT + "2026-12-29-15-vuelta.jpg",
+        alt: "Una carreta va por el mapa de San Lorenzo a La Aguada. Se toca Que vuelvan, se confirma, y la carreta pega la vuelta a mitad de camino.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-14",
     title: "El respeto de tu caudillo",
     items: [
       {
         title: "Si te respetan, te siguen",
         text: "Tu caudillo ahora gana respeto: por pelear parejo, por tratar bien a los pueblos vecinos, por la limosna y por ayudar a las ciudades. No pega más fuerte, pero lo empieza a seguir una partida. Con 25 de respeto se le suman bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Son hasta 12, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel del pueblo. La idea salió del Discord.",
-        video: AT + "2026-12-29-12-respeto.mp4",
-        poster: AT + "2026-12-29-12-respeto.jpg",
+        video: AT + "2026-12-29-14-respeto.mp4",
+        poster: AT + "2026-12-29-14-respeto.jpg",
         alt: "En el panel del pueblo se toca al caudillo y se abre su ficha: la barra de respeto, los bandoleros y los jinetes que lo siguen, y sus batallas.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-13",
+    title: "Pedile ayuda a tu grupo",
+    items: [
+      {
+        title: "Una mano entre amigos",
+        text: "En la charla de un grupo ahora tenés Pedir ayuda. Elegís qué te falta, cuánto y para qué pueblo, y queda una tarjeta que ven solo los de tu facción. Desde ahí cada uno manda lo que quiera, con las carretas de su mercado. El pedido cuenta dónde queda ese pueblo y nada más de tu mapa. Dura dos días, y en un día podés recibir hasta lo que tus pueblos producen en seis horas. La idea salió del Discord.",
+        video: AT + "2026-12-29-13-ayuda.mp4",
+        poster: AT + "2026-12-29-13-ayuda.jpg",
+        alt: "En un grupo de la charla se toca Pedir ayuda y se eligen 800 de madera. Aparece la tarjeta del pedido y la barra se llena cuando un amigo manda sus carretas.",
       },
     ],
   },

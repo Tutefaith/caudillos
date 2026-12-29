@@ -3,12 +3,13 @@ import test from "node:test";
 import { mark, print, read, reply } from "../foro.js";
 
 const said = (id, name, content, minute, more = {}) => ({
+  id: `m${minute}`,
   author: { id, username: name, ...more },
   content,
   timestamp: `2026-12-29T10:${minute}:00.000Z`,
 });
 /** A server with two forums, a thread in another channel and some messages. */
-function discord() {
+function discord({ passing } = {}) {
   const messages = {
     10: [said("5", "ana", "Falla el mercado", "01")],
     11: [
@@ -21,6 +22,8 @@ function discord() {
     ],
     13: [said("5", "ana", "Hola", "06")],
   };
+  // A reply to whoever named it, and not an answer of the team.
+  if (passing) messages[11][1].message_reference = { message_id: "m02" };
   const threads = [
     { id: "10", name: "Mercado", parent_id: "2" },
     {
@@ -108,14 +111,19 @@ test("Contesta una sola vez, solo en los foros y sin nombrar a nadie", async () 
   assert.equal(posted.length, 1);
 });
 
-test("Lo que se contestó de paso se vuelve a mirar", async () => {
-  const { ask } = discord();
-  const waiting = await read(ask, { noted: ["11"] });
+test("Lo que el bot contestó de paso espera hasta que alguien lo mire", async () => {
+  const { ask } = discord({ passing: true });
+  const waiting = await read(ask);
   assert.deepEqual(
     waiting.map((t) => t.id),
     ["11", "10"],
   );
   assert.match(print(waiting), /#ideas: Zoom \(En estudio\)/);
+  const left = await read(ask, { seen: ["m03"] });
+  assert.deepEqual(
+    left.map((t) => t.id),
+    ["10"],
+  );
 });
 
 test("La marca de cómo va reemplaza a la anterior y deja las otras", async () => {

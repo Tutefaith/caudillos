@@ -100,10 +100,11 @@ import {
 import { respect } from "./respeto.js";
 import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
-import { stores } from "./reservas.js";
+import { homebound, isCart, recallable, stores } from "./reservas.js";
 import { isRaid, raid } from "./naciones.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
+import { support } from "./apoyo.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
 import { ambience, say, setMood } from "./sonido.js";
@@ -333,6 +334,28 @@ export function realm({
   // Another person may have entered since: their rooms are not these.
   let speaker = "",
     ground = ""; // the world on screen
+  /** Requests between friends of a group. */
+  const help = support({
+    cap: (t) => cap(t),
+    carts: (t) => room(rule, t, SHOP),
+    fmt,
+    goods: GOODS,
+    hoard: (t) => hoard(t),
+    look: () => {
+      // Several cards may come into sight at once.
+      clearTimeout(timer);
+      timer = setTimeout(poll, 50);
+    },
+    market: (t) => t.levels[SHOP] > 0,
+    now: () => now(),
+    safe,
+    send: (order) => send(order),
+    span,
+    state: () => state,
+    tile,
+    travel: (...a) => travel(...a),
+    wares,
+  });
   const talk = new Talk({
       change(what) {
         if (!state || root.hidden) return;
@@ -350,6 +373,7 @@ export function realm({
       day,
       notice,
       faction: () => me().faction,
+      help,
     });
   plots.innerHTML =
     SITES.map((_, n) => `<button data-site="${n}"></button>`).join("") +
@@ -539,9 +563,12 @@ export function realm({
     const wantsMap =
       tab === "mapa" &&
       (moved || Date.now() - countryAt > 25_000 || order.op !== "estado");
-    const from = accounts.place;
+    const from = accounts.place,
+      pedidos =
+        tab === "charla" && help.wanted.length ? [...help.wanted] : undefined;
     const fresh = await accounts.world({
       ...order,
+      pedidos,
       mapa: wantsMap || !countryAt,
       en: tab,
     });
@@ -550,6 +577,7 @@ export function realm({
     const first = !state;
     if (!first) announce(state, fresh);
     state = fresh;
+    help.learn(fresh.tarjetas, pedidos);
     offset = fresh.now - Date.now();
     if (fresh.map) {
       country = { ...fresh.map, now: fresh.now };
@@ -2273,16 +2301,16 @@ export function realm({
               : "bandoleros")),
         refuerzo: "Tropa a " + m.to,
         fundar: "Colonos a " + m.name,
-        comercio: "Carretas a " + m.to,
-        venta: "Mercadería vendida a " + m.to,
+        comercio: `Carretas ${homebound(m, state.towns) ? "de vuelta " : ""}a ${m.to}`,
+        venta: (m.ayuda ? "Ayuda a " : "Mercadería vendida a ") + m.to,
         vuelta: "Vuelta a " + m.to,
         persecucion: "Persecución",
       }[m.kind];
-      return `<div class="line" data-go="${m.x},${m.y}">${icon(Flag, 16)}<span>${safe(what)}${m.kind === "refuerzo" ? `<small>${m.from ? `Desde ${safe(m.from)}: ` : ""}${crew(m)}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}</span>${clockTag(m.arrive)}</div>${m.kind === "ataque" || m.kind === "refuerzo" || carting(m) ? marchOrders(m) : ""}`;
+      return `<div class="line" data-go="${m.x},${m.y}">${icon(Flag, 16)}<span>${safe(what)}${m.kind === "refuerzo" ? `<small>${m.from ? `Desde ${safe(m.from)}: ` : ""}${crew(m)}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}</span>${clockTag(m.arrive)}</div>${recallable(m, state.towns) ? marchOrders(m) : ""}`;
     });
     for (const m of state.incoming ?? [])
       roads.push(
-        `<div class="line" data-go="${m.x},${m.y}">${tile("carreta")}<span>Mercadería de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}</span>${clockTag(m.arrive)}</div>`,
+        `<div class="line" data-go="${m.x},${m.y}">${tile("carreta")}<span>${m.ayuda ? "Ayuda" : "Mercadería"} de ${safe(m.user)} a ${safe(state.towns.find((o) => o.id === m.town)?.name ?? "tu pueblo")}</span>${clockTag(m.arrive)}</div>`,
       );
     return `${[...perils(), ...matters()].join("")}${advice(t)}
       ${lines.length ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
@@ -2332,18 +2360,37 @@ export function realm({
   const stanceSwitch = (kind, id, on, text) =>
     `<label class="check"><input type="checkbox" data-stance="${kind}" data-id="${id}" ${on ? "checked" : ""}><span>${text}</span></label>`;
   const carting = (m) => turmoil.load(m) || trades.load(m);
-  /** What can still be changed in an attack on its way, or in soldiers sent to
-   * a place of one's own. */
+  /** What somebody should know before the carts turn round. */
+  function regrets(m) {
+    const home = state.towns.find((o) => o.id === m.origin);
+    return [
+      m.kind === "abasto" &&
+        !carting(m) &&
+        "La guardia se queda sin esos víveres.",
+      m.ayuda && "El pedido vuelve a contar lo que falta.",
+      convoysOf(home).some((c) =>
+        state.towns.some(
+          (o) => o.id === c.target && o.x === m.x && o.y === m.y,
+        ),
+      ) && "El envío programado sigue como está.",
+      m.loot.some((n, r) => n && n > cap(home) - has(home, r)) &&
+        `En ${safe(home.name)} ahora no entra todo: lo que sobre se pierde.`,
+    ]
+      .filter(Boolean)
+      .map((text) => `<p>${text}</p>`)
+      .join("");
+  }
+  /** What can still be changed in those who are on their way. */
   const marchOrders = (m) => {
     const attack = m.kind === "ataque",
       // Those that go for what a house has made are still empty.
-      cart = !!carting(m) && !m.para.trade?.hold;
+      cart = isCart(m) && !m.para?.trade?.hold;
     // Not if they lost their town, or fought their way through an outpost.
     const same = state.towns.some(
       (o) => o.id === m.origin && o.x === m.fx && o.y === m.fy,
     );
     if (draft.recall === m.id)
-      return `<div class="recall"><p>Vuelven ${attack ? "sin pelear" : cart ? "con toda la carga" : "sin llegar"}. ${same ? `Tardan lo que llevan de viaje: ${sinceTag(m.depart)}` : "Van a un pueblo tuyo por el mejor camino."}</p>
+      return `<div class="recall"><p>Vuelven ${attack ? "sin pelear" : cart ? "con toda la carga" : "sin llegar"}. ${same ? `Tardan lo que llevan de viaje: ${sinceTag(m.depart)}` : "Van a un pueblo tuyo por el mejor camino."}</p>${cart ? regrets(m) : ""}
         <button class="go" data-recall="${m.id}">Sí, que vuelvan</button><button class="quiet" data-keep>${attack ? "Seguir con el ataque" : "Que sigan viaje"}</button></div>`;
     return `<div class="orders">${attack ? stanceSwitch("march", m.id, m.play, "La dirijo yo") : ""}<button class="quiet" data-halt="${m.id}">${attack ? "Cancelar ataque" : "Que vuelvan"}</button></div>`;
   };
@@ -3043,7 +3090,7 @@ export function realm({
       fundar: `Fundaste ${place}`,
       ocupado: `El lugar para ${place} ya estaba ocupado. Los colonos vuelven.`,
       comercio: `Llegaron recursos a ${place}`,
-      venta: `Llegó a ${place} la mercadería de ${safe(r.user ?? "")}`,
+      venta: `Llegó a ${place} la ${r.ayuda ? "ayuda" : "mercadería"} de ${safe(r.user ?? "")}`,
       oferta: `${safe(r.user ?? "")} le propone un trato a ${place}`,
       vencida: `Nadie tomó tu trato. La mercadería volvió a ${place}.`,
       refuerzo: `Llegaron refuerzos a ${place}`,
@@ -3356,6 +3403,7 @@ export function realm({
       charted();
     }
     if (tab === "partes") paper();
+    if (tab === "charla") page.refresh();
     show();
     badges();
   }
@@ -3488,6 +3536,7 @@ export function realm({
     );
   /** Another world: nothing of the one before is of any use. */
   function forget() {
+    help.forget();
     state = undefined;
     country = { towns: [], cleared: [], dry: [], posts: [], armies: [] };
     countryAt = here = area = 0;

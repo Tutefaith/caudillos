@@ -67,7 +67,7 @@ const FIRST = [
   [-12.2, -4.8],
   [6.4, 5.2],
   [-0.9, -9.4],
-  [-17.7, 9.8],
+  [-17.4, 9.5],
   [5.6, -9.2],
   [-17.7, 0.2],
   [-12.2, -9.6],
@@ -112,6 +112,7 @@ const TAKEN = [
   [-9.6, 14, 1.2],
   [-0.4, -5, 1.2],
   [1.9, 16.3, 2], // the smithy
+  [-6.8, 0, 2], // the hospital, one day
   [-17.7, 5.4, 2.1], // the park of artillery
 ];
 /** Whether a street may go through here. */

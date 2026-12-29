@@ -196,20 +196,34 @@ export function readOrder(value: unknown): Order | null {
   return [op, ids, target, kind, x, z];
 }
 
+/** Two people with a base each, instead of two armies that meet. */
+export interface Match {
+  factions: [number, number];
+  map: number;
+  skills: [number, number];
+}
 export class Field {
   readonly w: Float64Array;
   private readonly aux: Float64Array;
   private readonly at: number;
   private readonly blood = engine();
 
-  constructor(setup: number[]) {
+  constructor(setup: number[] | Match) {
     const { memory } = this.blood;
     const bytes = (WORLD + AUX) * 8 + GRID * 2;
     this.at = memory.grow(Math.ceil(bytes / 65_536)) * 65_536;
     this.w = new Float64Array(memory.buffer, this.at, WORLD);
     this.aux = new Float64Array(memory.buffer, this.at + WORLD * 8, AUX);
-    this.aux.set(setup, IDS);
-    this.blood.deploy(this.at, WORLD, this.at + WORLD * 8, AUX);
+    if (Array.isArray(setup)) {
+      this.aux.set(setup, IDS);
+      this.blood.deploy(this.at, WORLD, this.at + WORLD * 8, AUX);
+    } else {
+      // The same arguments as joinField, in the main.js of the browser.
+      const { factions, map, skills } = setup;
+      const ground = rule(220, map);
+      const [one, two] = factions;
+      this.blood.start(this.at, WORLD, one, ground, two, ...skills);
+    }
   }
 
   get over() {

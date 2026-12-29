@@ -11,10 +11,10 @@ const field = (me) => new Game(engine, 2, 0, 2, 1, { me, foe: 2 });
 // A server without network: collects orders and returns them in turns.
 function player(me, server) {
   const link = Object.create(Duel.prototype);
-  Object.assign(link, { queue: [], have: 0, played: 0, step: 0 });
-  link.send = ({ t, c, n, h }) => {
+  const marks = new Map();
+  Object.assign(link, { queue: [], have: 0, played: 0, step: 0, marks });
+  link.send = ({ t, c }) => {
     if (t === "o") server.pending.push([me, JSON.parse(JSON.stringify(c))]);
-    if (t === "h") server.hashes[me].set(n, h);
   };
   const game = field(me);
   game.link = link;
@@ -22,7 +22,7 @@ function player(me, server) {
 }
 
 test("Dos navegadores que reciben las mismas órdenes juegan la misma partida", () => {
-  const server = { pending: [], hashes: [new Map(), new Map()] },
+  const server = { pending: [] },
     log = [],
     rand = random(7),
     pick = (list) => list[Math.floor(rand() * list.length)],
@@ -66,17 +66,27 @@ test("Dos navegadores que reciben las mismas órdenes juegan la misma partida", 
   run(pair[1]);
   assert(accepted > 300);
   assert.deepEqual(pair[0].game.w, pair[1].game.w);
-  assert(server.hashes[0].size > 5);
-  assert.deepEqual(server.hashes[0], server.hashes[1]);
   // Reloading the page replays the log from the first turn.
   const late = player(0, server);
   late.link.queue.push(...log);
+  // What the server says about the last turn is what this one has too.
+  const last = [pair[0].link.played, pair[0].game.fingerprint()];
+  late.link.receive({ t: "h", n: last[0], h: last[1] });
   run(late);
-  assert.equal(late.game.fingerprint(), pair[0].game.fingerprint());
+  assert.equal(late.game.fingerprint(), last[1]);
+  assert(!late.link.lost);
+  assert.equal(late.link.marks.size, 0);
+  // Whoever has something else finds out, and starts over.
+  const other = player(0, server);
+  other.link.queue.push(...log);
+  other.game.w[20] += 1;
+  other.link.receive({ t: "h", n: 50, h: last[1] });
+  run(other);
+  assert(other.link.lost);
 });
 
 test("Probar una orden no cambia la partida hasta que vuelve en un turno", () => {
-  const server = { pending: [], hashes: [new Map(), new Map()] },
+  const server = { pending: [] },
     { game } = player(1, server),
     before = game.fingerprint(),
     base = game.bases[1];

@@ -21,6 +21,9 @@ export const WORKS = [
 export const ORDERS = {
   abrircasa: "Abrir una casa de comercio",
   aceptar: "Aceptar una oferta",
+  apoyar: "Mandar ayuda a un amigo",
+  desistir: "Cerrar un pedido de ayuda",
+  pedir: "Pedir ayuda a un grupo",
   acopiar: "Traer de una casa de comercio",
   cambiar: "Cambiar en el mercado",
   cerrarcasa: "Cerrar una casa de comercio",
@@ -39,6 +42,7 @@ export const ORDERS = {
   nombrar: "Poner nombre",
   ofrecer: "Ofrecer en el mercado",
   parlamentar: "Parlamentar",
+  partida: "Manejar la partida del caudillo",
   piezas: "Encargar cañones",
   postura: "Elegir si dirige",
   pozos: "Cavar pozos",

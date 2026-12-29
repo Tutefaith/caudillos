@@ -40,8 +40,7 @@ const master = () => (wanted.volumen / 100) ** 2;
 let ctx,
   bus = {},
   out, // everything, at the volume of the menu
-  floor, // the beds, which make way
-  under, // the music, which makes way too
+  under, // the music, which makes way
   mood = null,
   player, // one <audio> for all the music: iPhones unlock each one by touch
   volume,
@@ -49,7 +48,6 @@ let ctx,
   url = "",
   tuneTimer,
   lastTune = "",
-  beds = {},
   live = 0,
   spoke = 0,
   beat = [0, 0]; // the clock of the sound at the last tap, and when that was
@@ -87,8 +85,6 @@ function wake() {
     bus.voces.connect(out);
     under = ctx.createGain();
     bus.musica.connect(under).connect(out);
-    floor = ctx.createGain();
-    floor.connect(bus.ambiente);
     session();
     player = new Audio(clickSrc);
     volume = ctx.createGain();
@@ -147,16 +143,14 @@ export function toggle(k) {
   if (!ctx) return;
   bus[k].gain.setTargetAtTime(wanted[k] ? LEVEL[k] : 0, ctx.currentTime, 0.12);
   if (k === "musica") wanted[k] ? begin() : hush(0.4);
-  if (k === "ambiente") wanted[k] ? breeze() : quiet();
 }
-/** Music and beds step back while something is being heard. */
+/** The music steps back while something is being heard. */
 function yieldFor(seconds, to) {
-  const t = ctx.currentTime;
-  for (const { gain } of [under, floor]) {
-    gain.cancelScheduledValues(t);
-    gain.setTargetAtTime(to, t, 0.12);
-    gain.setTargetAtTime(1, t + seconds, 0.9);
-  }
+  const t = ctx.currentTime,
+    { gain } = under;
+  gain.cancelScheduledValues(t);
+  gain.setTargetAtTime(to, t, 0.12);
+  gain.setTargetAtTime(1, t + seconds, 0.9);
 }
 
 // Short sounds ----------------------------------------------------------------
@@ -169,7 +163,6 @@ function load(file) {
     .then((data) => ctx.decodeAudioData(data))
     .then((buffer) => {
       bank[file].buffer = buffer;
-      breeze();
     })
     .catch(() => {
       // Tries again in a while. A silent village is still a village.
@@ -200,40 +193,6 @@ function sound(group, name, gain, pan = 0, pitch = 1, delay = 0) {
   };
   if (group === "voces") yieldFor(clip[1], 0.6);
   return clip[1] / pitch;
-}
-/** A noise that goes on and on, at the given volume. Zero stops it. */
-function bed(name, gain) {
-  const on = beds[name];
-  if (gain < 0.01) {
-    if (!on) return;
-    on.volume.gain.setTargetAtTime(0, ctx.currentTime, 0.35);
-    on.source.stop(ctx.currentTime + 1.6);
-    delete beds[name];
-    return;
-  }
-  if (on)
-    return void on.volume.gain.setTargetAtTime(gain, ctx.currentTime, 0.4);
-  const buffer = load("ruidos"),
-    clip = index.ruidos[name];
-  if (!buffer || !clip) return;
-  const source = ctx.createBufferSource(),
-    volume = ctx.createGain();
-  source.buffer = buffer;
-  source.loop = true;
-  source.loopStart = clip[0];
-  source.loopEnd = clip[0] + clip[1];
-  volume.gain.value = 0;
-  volume.gain.setTargetAtTime(gain, ctx.currentTime, 0.7);
-  source.connect(volume).connect(floor);
-  source.start(0, clip[0] + Math.random() * clip[1]);
-  beds[name] = { source, volume };
-}
-function quiet() {
-  if (ctx) for (const name of Object.keys(beds)) bed(name, 0);
-}
-/** On the field, just a little wind under the music and its silences. */
-function breeze() {
-  if (mood === "batalla" && wanted.ambiente && ctx) bed("viento", 0.16);
 }
 const EFFECTS = [clickSrc, buildSrc, battleSrc, gunSrc],
   LOUD = [0.17, 0.26, 0.15, 0.34];
@@ -378,8 +337,7 @@ export function setMood(to) {
   // From village to city the piece that is playing may finish.
   const sudden = to === "batalla" || mood === "batalla" || !to || !mood;
   mood = to;
-  if (to !== "pueblo" && to !== "campo") quiet();
-  if (ctx && to === "batalla" && load("ruidos")) breeze();
+  if (ctx && to === "batalla") load("ruidos");
   if (ctx && to && wanted.voces) load("voces");
   if (!ctx || !sudden) return;
   hush(1.4);
@@ -456,14 +414,9 @@ export function ambience(life, eye, dt) {
   const near = (x, z) =>
       clamp(1.15 - Math.hypot(x - eye.x, (z - eye.z) * 1.2) / eye.reach, 0, 1),
     side = (x) => ((x - eye.x) / eye.reach) * 0.6,
-    { stage, plaza } = life;
-  if (wanted.ambiente) {
-    const centre = near(...plaza);
-    bed("viento", 0.3 - centre * 0.12 - stage * 0.015);
-    bed("gente", [0, 0.05, 0.1, 0.17, 0.23][stage] * centre);
-    const fire = life.pieces.find((p) => p.name === "fogon");
-    bed("fuego", fire ? 0.3 * near(fire.x, fire.z) : 0);
-  }
+    { stage } = life;
+  // Nothing sounds without a pause: wind, fire and murmur were like static.
+  if (wanted.ambiente) load("ruidos");
   if (wanted.voces) load("voces");
   const offers = () => {
     const list = [],
