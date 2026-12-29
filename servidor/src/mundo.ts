@@ -5769,8 +5769,8 @@ export class Mundo {
       const level = this.outlaws(battle);
       battle.foe = [2, 3, 4].map((k) => rule(16, level, k)) as Troops;
     }
-    const shop = town?.owner ? town.id : post?.town;
-    const foekit = shop && this.crafts.kit(shop);
+    const shop = post ? this.base(post) : town;
+    const foekit = shop?.owner ? this.crafts.kit(shop.id) : undefined;
     if (foekit) {
       battle.trip = { ...battle.trip, foekit };
     }
@@ -7589,6 +7589,7 @@ export class Mundo {
         id
       );
     }
+    this.crafts.drop();
     this.sql.exec("DELETE FROM town WHERE owner=?", id);
     // What they had sold was already paid for, and goes on without them.
     this.sql.exec(

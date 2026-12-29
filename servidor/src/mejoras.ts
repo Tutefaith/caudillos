@@ -100,9 +100,4 @@ export class Crafts {
       0
     );
   }
-
-  empty(town: number) {
-    this.known.delete(town);
-    this.host.write("DELETE FROM mejora WHERE town=?", town);
-  }
 }

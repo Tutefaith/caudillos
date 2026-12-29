@@ -7,6 +7,19 @@ const AT = "caudillos/novedades/";
  * poster is one of its frames. `alt` says what is seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-15",
+    title: "La herrería mejora tu pueblo",
+    items: [
+      {
+        title: "Armas, ropa y herramientas: elegí qué va primero",
+        text: "En la herrería ahora podés mejorar lo que lleva tu tropa, para que pegue más o reciba menos, y las herramientas del pueblo, para sacar más alimento, madera, oro o piedra. Son tres niveles de cada cosa y se hace una a la vez. Las mejoras son de todo el pueblo, y tus soldados pelean con lo que había cuando salieron. Quién le gana a quién no cambia: contra el fusil, un lancero bien armado cae igual. La idea salió del Discord.",
+        video: AT + "2026-12-29-15-mejoras.mp4",
+        poster: AT + "2026-12-29-15-mejoras.jpg",
+        alt: "En la herrería se toca Armas y después Arados: cada una muestra qué da, cuánto cuesta y cuánto tarda. Se elige Arados y queda en obra con su reloj.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-14",
     title: "La herrería",
     items: [
