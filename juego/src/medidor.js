@@ -138,6 +138,19 @@ export class Meter {
 }
 const round = (n) => Math.round(n * 10) / 10;
 
+/** Does something that others can do without. If it fails it is counted like any
+ * other error, and gives `instead`: one part missing must not keep anybody out
+ * of the game. */
+export function attempt(task, instead, on = meter) {
+  try {
+    return task();
+  } catch (err) {
+    console.error(err);
+    on.fault(err);
+    return instead;
+  }
+}
+
 /** "ANGLE (Intel, Mesa Intel(R) UHD (0x9b41), OpenGL 4.6)" says too much. */
 export function cardName(text = "") {
   const inside = /^ANGLE \((.*)\)$/.exec(text)?.[1].split(", ") ?? [];
