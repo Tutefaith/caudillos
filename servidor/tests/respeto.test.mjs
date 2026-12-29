@@ -261,7 +261,7 @@ async function nation(t) {
   const world = await begin(
     t,
     { factions: [BONAERENSES], rows: [town(1, 0, spot)] },
-    [fame(70, { 0: 3 })],
+    [fame(70, { 0: 2 })],
     { DOMINIOS_PRISA: "2000" }
   );
   const { play } = world;
@@ -272,7 +272,7 @@ async function nation(t) {
   answer = await talk("partida");
   assert.equal(answer.status, 200, answer.data.error);
   let { data: state } = answer;
-  assert.deepEqual(state.respeto.men, { 0: 3, [PAMPAS]: rule(240, 0) });
+  assert.deepEqual(state.respeto.men, { 0: 2, [PAMPAS]: rule(240, 0) });
   assert.equal(state.towns[0].troops[2], 20 + rule(240, 0));
   close(state.respeto.asked - state.now, (rule(240, 2) * HOUR) / 2000, 5000);
   // They leave when the caudillo settles on their land, and it is remembered.
@@ -288,7 +288,7 @@ async function nation(t) {
   assert.equal(answer.status, 200, answer.data.error);
   state = await until(play, (s) => last(s, "agravio"));
   assert.equal(last(state, "agravio").broken, true);
-  assert.deepEqual(state.respeto.men, { 0: 3 });
+  assert.deepEqual(state.respeto.men, { 0: 2 });
   assert.equal(state.towns[0].troops[2], 20);
   assert.ok(state.respeto.value < before + BROKEN + 1);
 }

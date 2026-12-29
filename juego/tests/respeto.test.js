@@ -41,7 +41,7 @@ test("Cada escalón del respeto tiene su nombre", () => {
   const said = new Set();
   for (let v = 0; v <= 100; v++) said.add(RUNGS[rule(230, v)]);
   assert.deepEqual([...said], RUNGS);
-  assert.deepEqual(next(rule, 0), { at: 25, men: 6, rung: 1 });
+  assert.deepEqual(next(rule, 0), { at: 25, men: 4, rung: 1 });
   assert.equal(next(rule, 90), undefined);
 });
 test("La partida no se cuenta con la tropa que se puede mandar sola", () => {
@@ -92,11 +92,11 @@ test("Para invitar a una nación se dice qué falta", () => {
   assert.match(why({ value: 40 }), /60 de respeto/);
   assert.match(why({ value: 90 }, friend, { ready: () => false }), /sano/);
   assert.match(why({ men: { 0: 2 }, town: 9, value: 90 }), /otro lado/);
-  assert.match(why({ men: { 0: 20 }, town: 7, value: 90 }), /no entra/);
+  assert.match(why({ men: { 0: 12 }, town: 7, value: 90 }), /no entra/);
   assert.match(why({ asked: 9000, value: 90 }), /esperar/);
   assert.equal(why({ value: 90 }), "");
   assert.deepEqual(
-    panels({ men: { 0: 18 }, town: 7, value: 90 }).guests(friend, town),
+    panels({ men: { 0: 10 }, town: 7, value: 90 }).guests(friend, town),
     { food: 50, many: 2, why: "" },
   );
 });
