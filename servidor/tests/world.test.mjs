@@ -405,8 +405,9 @@ test("The world of Caudillos on the compiled worker", async (t) => {
   const [hers, his] = people.map((p) => p.deeds);
   assert.deepEqual([hers.batalla[0], hers.victoria[0]], [3, 3]);
   assert.deepEqual([his.batalla[0], his.victoria], [1, undefined]);
-  // What comes in and what is spent is counted for each of the goods.
-  assert.deepEqual([fights("entra:").length, fights("gasta:").length], [5, 5]);
+  // What comes in and what is spent is counted for each of the goods. Nothing
+  // that they built asks for hides.
+  assert.deepEqual([fights("entra:").length, fights("gasta:").length], [5, 4]);
 
   // Turning round halfway takes as long as they had been walking, and never less
   // than a second. It is far, so that a slow machine calls them back in time.
