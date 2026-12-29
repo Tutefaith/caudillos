@@ -8,6 +8,16 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-61",
+    title: "Que vuelvan, y vuelven",
+    items: [
+      {
+        title: "La tropa prestada",
+        text: "Que vuelvan y Mandar de vuelta no andaban con la tropa prestada: ahora sí. Lo avisó un jugador en el Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-60",
     title: "Escribile al equipo",
     items: [
