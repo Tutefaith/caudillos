@@ -8,14 +8,14 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
-    id: "2026-12-29-35",
+    id: "2026-12-29-36",
     title: "Leña para el invierno",
     items: [
       {
         title: "Los pueblos grandes gastan un poco de madera",
         text: "Los primeros 150 vecinos de cada pueblo juntan su propia leña. De ahí en más, la gente usa madera para cocinar y calentarse: poca en primavera y verano, más en otoño y el doble o más en invierno. Un pueblo de 400 vecinos gasta 13 por hora en verano y 30 en invierno. La idea salió del Discord.",
-        video: AT + "2026-12-29-35-lena.mp4",
-        poster: AT + "2026-12-29-35-lena.jpg",
+        video: AT + "2026-12-29-36-lena.mp4",
+        poster: AT + "2026-12-29-36-lena.jpg",
         alt: "En San Lorenzo, en junio de 1821, se toca la gente y aparece Leña por hora: 30. Dice que es invierno, cuánto falta para la primavera y que baja a 13. Después se abre la cuenta de la madera, con la leña descontada.",
       },
       {

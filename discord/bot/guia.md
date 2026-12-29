@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-35.
+Novedades incluidas hasta: 2026-12-29-36.
 
 # Qué es Caudillos
 
@@ -60,11 +60,11 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Lo que cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
 - También nacen chicos: cuantas más mujeres, más nacen.
 - Trabajan hombres y mujeres de 14 a 49 años. Los niños y los mayores no trabajan, pero comen. Cada obra del campo pide 3 peones por nivel y los toma sola. Si faltan peones, rinde menos (hasta un mínimo de 25 %).
-- Más peones: más casas, esperar que llegue gente, licenciar soldados en el cuartel o no subir tantas obras juntas. Reclutar saca brazos del campo.
-- Conchabados: gente que tomás por un sueldo mayor para que una obra rinda hasta 50 % más. Hasta 2 por nivel de la obra. Solo se conchaba a quien sobra después de cubrir los peones de todas las obras. Si tenés gente libre y no podés, son niños o mayores, o a las obras todavía les faltan peones. La ficha de la obra muestra la cuenta.
+- Más peones: más casas, esperar gente o licenciar soldados. Reclutar saca brazos del campo.
+- Conchabados: gente que tomás por un sueldo mayor para que una obra rinda hasta 50 % más. Hasta 2 por nivel de la obra. Solo se conchaba a quien sobra después de cubrir los peones de todas las obras. La ficha de la obra muestra la cuenta.
 - Sueldos en oro por hora: peón 1, conchabado 4, lancero y fusilero 1, jinete 2. Cada vecino deja 0,4 de oro por hora en compras e impuestos.
 - Comida por hora: vecino 0,3 (los chicos hasta 13, la mitad), lancero y fusilero 2, jinete 4.
-- Leña: los primeros 150 vecinos de cada pueblo juntan la suya. Cada uno de los demás gasta madera por hora: 0,05 en primavera y verano, 0,08 en otoño y 0,12 en invierno, según la fecha del juego. Al tocar la gente o la madera se ve cuánto y cuándo cambia. Los pueblos nuevos no gastan los primeros 3 días, y los que ya estaban el 29 de diciembre, los primeros 4. Si falta, llega hasta un 20 % menos de gente; nadie muere ni se va, ni se frena una obra.
+- Leña: los primeros 150 vecinos de cada pueblo juntan la suya. Cada uno de los demás gasta madera por hora: 0,05 en primavera y verano, 0,08 en otoño y 0,12 en invierno, según la fecha del juego. Se ve al tocar la gente o la madera. Los pueblos nuevos no gastan por 3 días, y los que ya estaban empiezan el 2 de enero. Si falta, llega hasta un 20 % menos de gente; nadie muere ni se va.
 - Por qué baja la gente: porque la reclutaste para la tropa, porque salió una expedición a fundar otro pueblo (se lleva 60 o más), o por hambre. Sin alimento mueren de a poco (0,5 % por hora, el doble niños y mayores) y la tropa se va. Sin oro paran los conchabados, después los peones trabajan a media fuerza y la tropa se va un 4 % por hora.
 - Los hombres que mueren en la guerra tardan unos 4 días en ser reemplazados por gente nueva.
 - Si no queda ningún hombre de 18 a 49 se puede llamar a muchachos de 14 a 17, solo como lanceros: tardan el doble, no llega gente por 48 horas y baja el trato con la Iglesia.
@@ -83,7 +83,7 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 - Esos caballos vuelven con la tropa. En los viajes largos comen, así que hacen falta más comida y más mulas. A un puesto o un mangrullo no se pueden mandar.
 - Cada nivel de cuartel baja el tiempo un 6 %.
 - Un ejército lleva hasta 90. En la defensa de un pueblo pelean hasta 110. Cada soldado a pie carga 45 de botín y cada jinete, 75.
-- Mandar tropa a otro pueblo o ciudad tuya: desde el panel del pueblo, Mandar tropa o Traer tropa. Puede ir el caudillo. Al llegar se queda ahí, come de ese pueblo y podés mandarla a atacar desde ahí. Mientras viaja la podés hacer volver.
+- Mandar tropa a otro pueblo o ciudad tuya: desde el panel del pueblo, Mandar tropa o Traer tropa. Puede ir el caudillo. Al llegar se queda ahí, come de ese pueblo y podés mandarla a atacar desde ahí. Mientras viaja puede volver.
 - Se puede prestar tropa para defender el pueblo de otro de tu facción, si la pide en un grupo de la charla (ver Pedir ayuda). Para atacar juntos, no.
 - Vecinos con lanza: en la herrería forjás lanzas, a 60 de madera y 30 de oro cada una, hasta 5 por nivel. Si atacan el pueblo, cada hombre de 18 a 49 que está en casa toma una y pelea, aunque no estés. No cobran ni marchan. Valen la mitad que un lancero. De los que caen, la mitad muere y la otra queda herida; esas lanzas se pierden. En la misma herrería podés elegir que no salgan. Cuentan dentro de los 110 que pueden defender.
 - Cañones: se encargan en el parque de artillería, que mantiene uno por nivel. Cada uno cuesta 60 de alimento, 150 de madera, 350 de oro, 180 de piedra y 100 de cueros, y lleva 3 hombres, que cobran y comen. Para salir lo tiran 4 mulas del Establo, que vuelven con el ejército; para defender no hacen falta. Ocupa 3 lugares del ejército. Rompen mangrullos y edificios desde más lejos de lo que tira un mangrullo. Todo el ejército marcha a su paso. Tras moverse tardan 4 segundos en acomodarse, tiran cada 5 y de muy cerca no pueden. No salen solos, y no se pueden llevar contra pueblos de jugadores con comandancia menor a 5 ni a un puesto. Si perdés la batalla, la mitad queda para el que gana.
