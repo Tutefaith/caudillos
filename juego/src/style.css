@@ -2751,6 +2751,34 @@ kbd {
   width: 62px;
   flex-shrink: 0;
 }
+button.chief {
+  width: 100%;
+  padding: 10px 0;
+  text-align: left;
+}
+button.chief:hover {
+  background: var(--alto);
+}
+#board header .retrato {
+  flex: none;
+  width: 62px;
+}
+/* From nobody knows them to everybody follows them */
+.bond.fame {
+  margin: 6px 0 14px;
+  background: linear-gradient(90deg, #5b5145, #b98a3e);
+}
+.bond.fame u {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: var(--apagado);
+}
+.stand:has(+ .fame) span {
+  max-width: 30%;
+}
 .recruit {
   display: grid;
   grid-template-columns: 48px 1fr;
