@@ -162,6 +162,9 @@ const HIDES = 4;
 /** From this level on, a market deals with other people. */
 const DEALER = 3;
 const OFFERS = 5;
+/** What an offer has for a town when it is only for one's own faction. No town
+ * has this id, so the offers from before still mean the same. */
+const KIN = -1;
 const OPEN = 48 * HOUR;
 /** Loads that each market may have going out on their own. */
 const CONVOYS = 5;
@@ -388,7 +391,8 @@ interface Battle {
   y: number;
 }
 /** Something that lasts a while: smugglers, a drought, the wells against it or
- * an offer in a market, whose level is the town it is meant for, if any. */
+ * an offer in a market, whose level is the town it is meant for, 0 if it is
+ * for anybody or KIN if it is only for the faction of whoever makes it. */
 interface Happening {
   id: number;
   kind: "oferta" | "pozos" | "sequia" | "trato";
@@ -4819,15 +4823,15 @@ export class Mundo {
     if (this.offersOf(town.id).length >= OFFERS) {
       refuse(`Ese mercado ya tiene ${OFFERS} tratos ofrecidos.`);
     }
-    const target = order.to
-      ? this.client(player, town, order.to, now)
-      : undefined;
+    const { to = 0 } = order;
+    const target =
+      to === 0 || to === KIN ? undefined : this.client(player, town, to, now);
     this.haul(town, given);
     this.pay(town, only(give, given));
     const terms: Terms = [give, given, ask, asked];
     this.put({
       kind: "oferta",
-      level: target?.id,
+      level: target?.id ?? (to === KIN ? KIN : 0),
       owner: player.id,
       since: now,
       terms,
@@ -4881,7 +4885,7 @@ export class Mundo {
     if (offer.owner === player.id) {
       refuse("Ese trato es tuyo.");
     }
-    if (offer.level && offer.level !== town.id) {
+    if (offer.level > 0 && offer.level !== town.id) {
       refuse("Ese trato es para otro pueblo.");
     }
     this.dealer(town);
@@ -4891,6 +4895,10 @@ export class Mundo {
       return refuse("Ese trato ya no está.");
     }
     const { faction } = seller.leader;
+    // Before anything that tells who offers it.
+    if (offer.level === KIN && faction !== player.leader.faction) {
+      refuse("Ese trato es solo para otra facción.");
+    }
     const stall = { faction, level: from.levels[SHOP], x: from.x, y: from.y };
     if (!this.near(stall, town, player.leader.faction)) {
       refuse(`${from.name} queda demasiado lejos.`);
@@ -5030,12 +5038,13 @@ export class Mundo {
       const { x, y } = stall;
       const { faction } = leader;
       const own = stall.owner === player.id;
+      const kin = faction === player.leader.faction;
       const from = { faction, level: levels[SHOP], x, y };
       const takers = markets
         .filter(
           (t) =>
             !own &&
-            (!to || to === t.id) &&
+            (!to || to === t.id || (to === KIN && kin)) &&
             this.near(from, t, player.leader.faction)
         )
         .map((t) => t.id);

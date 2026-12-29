@@ -3,6 +3,7 @@
 import { wares } from "./game.js";
 
 export const OPENS = 3; // level of the market that starts making deals
+export const KIN = -1; // an offer to nobody by name, only to one's own faction
 export const CARTS = 0; // pace of the carts, for the rules
 const number = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 const fmt = (n) => number.format(Math.floor(n));
@@ -17,6 +18,14 @@ export function partners(rule, from, level, towns, faction) {
     .map((t) => ({ ...t, far: distance(from, t) }))
     .filter((t) => t.far <= reach(rule, level, t.faction === faction))
     .sort((a, b) => a.far - b.far);
+}
+/** Those to choose from, friends apart: the closest and whoever is chosen. */
+export function circles(near, faction, chosen, most = 60) {
+  const some = near.filter((t, n) => n < most || t.id === chosen);
+  return [
+    some.filter((t) => t.faction === faction),
+    some.filter((t) => t.faction !== faction),
+  ];
 }
 /** Room left in the carts, also before the server says it. */
 export const room = (rule, town, shop) =>

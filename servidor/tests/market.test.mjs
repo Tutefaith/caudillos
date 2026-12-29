@@ -285,6 +285,90 @@ test("Two caudillos trade", async (t) => {
   assert.ok(!Object.keys(seenByFate).some((k) => k.startsWith("evento:")));
 });
 
+test("Offers only for one's own faction", async (t) => {
+  const far = Math.floor(FRIENDS);
+  const [a, b, c, d] = row(0, 3, far, far + 3);
+  // 0, 2 and 3 share a faction, and the last one is too far away. 1 lives next
+  // to whoever offers, but has another one.
+  const { ask, look, raw } = await open(
+    t,
+    [2, 3, 2, 2],
+    [town(1, 0, a), town(2, 1, b), town(3, 2, c), town(4, 3, d)],
+    1
+  );
+  const levels = async () =>
+    (await raw("respaldo")).data.tables.happening.map((h) => h.level);
+  const take = (from, id) => ({ offer: id, op: "aceptar", town: from });
+
+  // Nothing strange passes for an offer to anybody.
+  for (const to of [-2, -1.5, 0.5, "-1", "0", "", null, false, true, [-1]]) {
+    await ask(0, offer(1, { to }), "otro caudillo");
+  }
+  assert.deepEqual(await levels(), []);
+
+  let state = await ask(0, offer(1, { to: -1 }));
+  const [mine] = state.offers;
+  assert.deepEqual([mine.to, mine.mine, mine.takers], [-1, true, []]);
+  assert.equal(state.towns[0].res[1], PLENTY - 300);
+  assert.equal(state.towns[0].carts, CARTS - 300);
+
+  // Friends see it from twice as far, though not where it is.
+  state = await look(2);
+  const [seen] = state.offers;
+  assert.deepEqual([seen.id, seen.to, seen.takers], [mine.id, -1, [3]]);
+  assert.deepEqual([seen.town, seen.x, seen.y], [0, null, null]);
+  assert.ok(seen.far > REACH);
+  assert.deepEqual(state.reports, [], "nobody is told");
+  assert.deepEqual((await look(3)).offers, []);
+  await ask(3, take(4, mine.id), "lejos");
+
+  // The neighbour neither sees it nor takes it, and learns nothing of it.
+  state = await look(1);
+  assert.deepEqual([state.offers, state.reports], [[], []]);
+  await ask(1, take(2, mine.id), "solo para otra facción");
+  state = await look(1);
+  assert.deepEqual(state.towns[0].res, new Array(5).fill(PLENTY));
+  assert.equal(state.towns[0].carts, CARTS);
+
+  // A friend does.
+  state = await ask(2, take(3, mine.id));
+  assert.deepEqual(state.offers, []);
+  assert.deepEqual(state.marches[0].loot, [0, 0, 0, 0, 200]);
+  assert.deepEqual(state.incoming[0].loot, [0, 300, 0, 0, 0]);
+  assert.deepEqual((await look(0)).offers, []);
+
+  // Taking it back.
+  state = await ask(0, offer(1, { asked: 100, given: 100, to: -1 }));
+  const left = state.towns[0].res[1];
+  await ask(2, { offer: state.offers[0].id, op: "retirar" }, "no es tuyo");
+  state = await ask(0, { offer: state.offers[0].id, op: "retirar" });
+  assert.equal(state.towns[0].res[1], left + 100);
+  assert.deepEqual((await look(2)).offers, []);
+
+  // The others are kept as always, and each one is for whom it was.
+  await ask(0, offer(1, { asked: 10, given: 10 }));
+  await ask(0, offer(1, { asked: 10, given: 10, to: 0 }));
+  await ask(0, offer(1, { asked: 10, given: 10, to: 2 }));
+  await ask(0, offer(1, { asked: 10, given: 10, to: -1 }));
+  assert.deepEqual(await levels(), [0, 0, 2, -1]);
+  const [open1, , direct] = (await look(1)).offers;
+  assert.deepEqual(
+    (await look(1)).offers.map((o) => o.to),
+    [0, 0, 2]
+  );
+  assert.deepEqual(
+    (await look(2)).offers.map((o) => o.to),
+    [0, 0, -1]
+  );
+  await ask(2, take(3, direct.id), "otro pueblo");
+  await ask(1, take(2, open1.id));
+  await ask(1, take(2, direct.id));
+
+  // Somebody else leaving does not touch it.
+  assert.equal((await raw("olvidar", { id: "persona-1" })).status, 200);
+  assert.deepEqual(await levels(), [0, -1]);
+});
+
 test("Somebody who is not a friend and lives far away sees nothing", async (t) => {
   const [a, b] = row(0, Math.floor(REACH) + 1);
   const { ask, look } = await open(
@@ -307,15 +391,18 @@ test("Offers that nobody takes come back", async (t) => {
     [town(1, 0, a), town(2, 1, b)],
     90_000
   );
-  await ask(0, offer(1));
-  const state = await wait(0, (s) => !s.offers.length);
-  assert.deepEqual(state.towns[0].res, [PLENTY, PLENTY, PLENTY, PLENTY, HIDES]);
-  assert.equal(state.towns[0].carts, CARTS);
-  const [told] = state.reports;
-  assert.deepEqual(
-    [told.kind, told.place, told.loot],
-    ["vencida", "Pueblo 1", [0, 300, 0, 0, 0]]
-  );
+  for (const [n, to] of [0, -1].entries()) {
+    await ask(0, offer(1, { to }));
+    const state = await wait(0, (s) => !s.offers.length);
+    assert.deepEqual(state.towns[0].res, new Array(5).fill(PLENTY));
+    assert.equal(state.towns[0].carts, CARTS);
+    assert.equal(state.reports.length, n + 1);
+    const [told] = state.reports;
+    assert.deepEqual(
+      [told.kind, told.place, told.loot],
+      ["vencida", "Pueblo 1", [0, 300, 0, 0, 0]]
+    );
+  }
 });
 
 test("Somebody leaves in the middle of their deals", async (t) => {
