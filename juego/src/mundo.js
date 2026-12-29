@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   Church,
+  Eye,
   Flag,
   Hammer,
   Landmark,
@@ -48,6 +49,7 @@ import {
 import { LOTS } from "../../reglas/lugares.js";
 import { honour } from "./invitaciones.js";
 import { elective, MAIN, nextSeason } from "./mundos.js";
+import { around, beside, later, news as unlike } from "./vista.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { clear } from "./niebla.js";
 import { census } from "./barrio.js";
@@ -134,6 +136,7 @@ import {
   pitches,
   shops,
   STALLS,
+  TRADES,
   stallAt,
   STORE as EMPORIUM,
   working,
@@ -350,7 +353,9 @@ export function realm({
     // Who invited them, until they have a town.
     host = null,
     framed = null, // where the camera was put, to know if somebody moved it
-    detour = null; // where it was before a card came over the town
+    detour = null, // where it was before a card came over the town
+    peek = null, // the work that is shown as if it were done
+    aside = null; // the town as it is, while that is on screen
   const bar = sidebar();
   const root = document.createElement("div");
   root.id = "realm";
@@ -359,6 +364,7 @@ export function realm({
     <canvas id="pais" hidden></canvas>
     <a id="sources" href="/mapa" target="_blank" hidden>Fuentes del mapa</a>
     <div id="plots"></div>
+    <div id="vista" role="status" hidden><p><b></b><span></span></p><button>Volver</button></div>
     <div id="places" role="group" aria-label="Qué mirar">${AREAS.map((name, n) => `<button data-area="${n}">${name}</button>`).join("")}<span></span></div>
     <button id="riches" aria-pressed="true" hidden>Tierras ricas</button>
     <header id="crown">
@@ -391,6 +397,7 @@ export function realm({
     arrow = root.querySelector("#r-fold"),
     warning = root.querySelector("#r-signal"),
     plots = root.querySelector("#plots"),
+    glass = root.querySelector("#vista"),
     pais = root.querySelector("#pais"),
     sources = root.querySelector("#sources"),
     news = root.querySelector("#news"),
@@ -1078,6 +1085,7 @@ export function realm({
     },
     each,
     fmt,
+    glimpse: (...a) => glimpse(...a),
     hammer: icon(Hammer, 16),
     pace,
     planned: (t, n) => planned(t, n),
@@ -1259,10 +1267,12 @@ export function realm({
   const FARTHEST = 0.46;
   const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function raise() {
-    const t = town();
-    if (!t || !world) return;
-    const doing = jobs(t, "obra").map((j) => j.what),
-      crowd = t.troops.slice(0, 3).map((n) => Math.ceil(n / 4) * 4),
+    if (!town() || !world) return;
+    // With a work to look at, everything else is as it is.
+    const { town: t, doing } = peek
+      ? later(town(), peek, underway(town()))
+      : { town: town(), doing: underway(town()) };
+    const crowd = t.troops.slice(0, 3).map((n) => Math.ceil(n / 4) * 4),
       hero = ready(t);
     const chapel = parish.state(t),
       herd = herdOf(t);
@@ -1282,7 +1292,24 @@ export function realm({
     if (key === villageKey && world.game === village) return;
     const same = village?.town === t.id && world.game === village;
     const camera = [world.x, world.z, world.zoom];
+    const settle = () => {
+      world.load(village);
+      // Only now is it done. If something failed on the way, it is tried again.
+      villageKey = key;
+      if (same) [world.x, world.z, world.zoom] = camera;
+      else frame(false);
+      world.focus();
+    };
     rig.least = FARTHEST;
+    if (!peek) {
+      const kept = aside;
+      aside = null;
+      // Nothing happened while they looked: it was all left as it was.
+      if (kept?.key === key) {
+        village = kept.village;
+        return settle();
+      }
+    }
     const before = same ? village.life : null;
     village = Game.village(module, {
       map: rule(18, t.x, t.y),
@@ -1309,19 +1336,117 @@ export function realm({
       herd: t.herd,
       shops: t.shops,
       before,
-      still: quiet(),
+      // What is only being looked at does not go up in front of anybody.
+      still: quiet() || !!peek,
       solid: village
         .all()
         .map((i) => ({ x: w[i + 2], z: w[i + 3], r: w[i + 6] })),
     });
     village.plan = village.life.plan;
-    world.load(village);
-    // Only now is it done. If something failed on the way, it is tried again.
-    villageKey = key;
-    if (same) [world.x, world.z, world.zoom] = camera;
-    else frame(false);
-    world.focus();
+    settle();
   }
+  const underway = (t) => jobs(t, "obra").map((j) => j.what);
+
+  // A work before it is made -----------------------------------------------------
+  /** How long it stays on screen if nobody touches it. */
+  const GLIMPSE = 10_000;
+  /** What a work would change in the picture, or null. */
+  const difference = (t, what) =>
+    unlike(t, later(t, what).town, {
+      map: rule(18, t.x, t.y),
+      chapel: parish.state(t),
+    });
+  /** The button to see it, only where there is something to see. */
+  function glimpse(t, site, level, trade) {
+    if (!difference(t, { site, level, trade })) return "";
+    return `<button class="vista" data-peek="${site}" data-level="${level}" data-trade="${trade ?? 0}">${icon(Eye, 17)}Ver cómo queda</button>`;
+  }
+  /** Shows the town with that work done. Nobody else hears about it. */
+  function preview(site, level, trade) {
+    const t = town(),
+      seen = difference(t, { site, level, trade });
+    if (!seen || !village || tab !== "pueblo") return;
+    const { x, z, zoom } = rig.goal ?? world;
+    peek = {
+      ...{ town: t.id, from: t.levels[site], site, level, trade },
+      back: { x, z, zoom },
+    };
+    aside = { village, key: villageKey };
+    const name = trade ? TRADES[trade] : WORKS[workOf(site, t.land)][0];
+    glass.querySelector("b").textContent =
+      `Vista previa: ${name}, nivel ${level}`;
+    glass.querySelector("span").textContent = seen.grown
+      ? `Con esta obra el pueblo llega a ${stages[seen.grown].toLowerCase()}. Todavía no gastaste nada.`
+      : "Todavía no construiste ni gastaste nada.";
+    glass.hidden = false;
+    root.classList.add("peeking");
+    fold();
+    // The card goes away first: a slow machine takes a moment for the rest.
+    const mine = peek;
+    setTimeout(() => {
+      if (peek !== mine) return;
+      attempt(raise);
+      aim(around(seen, site));
+      // Among so many roofs it has to be told which one is new.
+      for (const wait of [700, 2000])
+        setTimeout(() => {
+          if (peek === mine)
+            for (const [x, z] of beside(seen, site)) world.target(x, z, [2.4]);
+        }, wait);
+    }, 40);
+    linger();
+    glass.querySelector("button").focus({ preventScroll: true });
+  }
+  /** Takes the camera to what changes, over the card that tells about it. */
+  function aim(box) {
+    const [top, bottom] = [56, (sheet() ? 56 : 0) + glass.offsetHeight + 24],
+      was = [world.x, world.z, world.zoom],
+      to = clamp(fit(box, innerWidth, innerHeight - top - bottom), 0.5, 1.5),
+      unit = world.unit * to;
+    [world.x, world.z, world.zoom] = was;
+    world.focus();
+    rig.go(
+      (box[0] + box[2]) / 2,
+      (box[1] + box[3]) / 2 + ((bottom - top) / 2 / unit - 1.2) / FLAT,
+      to,
+    );
+  }
+  /** Whoever moves around is still looking. */
+  function linger() {
+    clearTimeout(glass.timer);
+    glass.timer = setTimeout(goHome, GLIMPSE);
+  }
+  /** Forgets it. The town is made again by whoever calls. */
+  function lower() {
+    if (!peek) return;
+    clearTimeout(glass.timer);
+    const { x, z, zoom } = peek.back;
+    peek = null;
+    glass.hidden = true;
+    root.classList.remove("peeking");
+    // On another part of the game nothing travels: it has to be there already.
+    if (world.game === village)
+      rig.go(x, z, zoom, tab !== "pueblo" || undefined);
+  }
+  /** Back to the town as it is, and to the card of that work. */
+  function goHome() {
+    if (!peek) return;
+    const { site } = peek,
+      held = glass.contains(document.activeElement);
+    lower();
+    if (root.hidden) return;
+    attempt(raise);
+    labels();
+    show();
+    if (held)
+      board
+        .querySelector(`[data-peek="${site}"]`)
+        ?.focus({ preventScroll: true });
+  }
+  glass.querySelector("button").onclick = () => {
+    play();
+    goHome();
+  };
   const rest = () =>
     townPace({
       level: saving(),
@@ -1329,6 +1454,15 @@ export function realm({
       lively: world.figures?.shown > 0,
       idle: idle(),
     });
+  /** The zoom that fits a part of the field, and puts the camera there. */
+  function fit([x1, z1, x2, z2], w, h) {
+    [world.x, world.z, world.zoom] = [(x1 + x2) / 2, (z1 + z2) / 2, 1];
+    world.focus();
+    return Math.min(
+      w / ((x2 - x1 + 3) * world.unit),
+      h / (((z2 - z1) * FLAT + 5) * world.unit),
+    );
+  }
   /** Fits the town or its country between the header and the board. */
   function frame(glide = true) {
     const [right, bottom] = taken();
@@ -1338,14 +1472,7 @@ export function realm({
     const [ox, oz, oldZoom] = [world.x, world.z, world.zoom];
     const grown = growth(town().levels);
     // The frame opens as the place grows.
-    const fits = ([x1, z1, x2, z2]) => {
-      [world.x, world.z, world.zoom] = [(x1 + x2) / 2, (z1 + z2) / 2, 1];
-      world.focus();
-      return Math.min(
-        w / ((x2 - x1 + 3) * world.unit),
-        h / (((z2 - z1) * FLAT + 5) * world.unit),
-      );
-    };
+    const fits = (box) => fit(box, w, h);
     rig.stop();
     // A wide screen has room for the whole country at once.
     const whole = area === 1 && fits(WHOLE) > 0.72;
@@ -1561,6 +1688,7 @@ export function realm({
   }
   field.addEventListener("pointerdown", (e) => {
     if (root.hidden || e.button) return;
+    if (peek) linger();
     field.setPointerCapture(e.pointerId);
     if (rig.down(e)) return void (drag = null);
     rig.stop();
@@ -1580,6 +1708,7 @@ export function realm({
     const tapped = drag.far < 6;
     drag = null;
     if (!tapped) return;
+    if (peek) return goHome();
     const [x, z] = world.point(e.clientX, e.clientY);
     const hidden = [...signs]
       .filter((el) => el.hidden)
@@ -1607,6 +1736,7 @@ export function realm({
   });
   field.addEventListener("wheel", (e) => {
     if (root.hidden) return;
+    if (peek) linger();
     rig.wheel(e);
   });
   root.querySelector("#places").onclick = (e) => {
@@ -1625,6 +1755,10 @@ export function realm({
 
   // The board: whatever is chosen, or how everything goes ------------------------
   function look(what) {
+    if (peek) {
+      lower();
+      attempt(raise);
+    }
     if (
       what?.site === BARRACKS &&
       town()?.troops.some(Boolean) &&
@@ -1669,7 +1803,7 @@ export function realm({
    * there, so that it does not get lost. */
   function fold(within) {
     const founded = state.towns.length > 0,
-      open = !founded || bar.shows(focus);
+      open = !founded || (!peek && bar.shows(focus));
     tongue.hidden = !founded;
     board.inert = !open;
     root.classList.toggle("folded", !open);
@@ -1766,10 +1900,10 @@ export function realm({
     if (over) action = "";
     else if (next > 10) action = "<p>Ya está en el nivel máximo.</p>";
     else if (t.levels[HOME] < need)
-      action = `<p>Necesitás la comandancia en nivel ${need}.</p>`;
+      action = `<p>Necesitás la comandancia en nivel ${need}.</p>${glimpse(t, n, next)}`;
     else if (edge?.shut(n))
       action = edge.next
-        ? `<p>${edge.taken ? "Para trabajar otro lugar de las afueras" : "Para trabajar las afueras"} necesitás la comandancia en nivel ${edge.next}. Vos elegís cuál de los ${EAST.length}.</p><button class="quiet" data-site="${HOME}">Ver la comandancia</button>`
+        ? `<p>${edge.taken ? "Para trabajar otro lugar de las afueras" : "Para trabajar las afueras"} necesitás la comandancia en nivel ${edge.next}. Vos elegís cuál de los ${EAST.length}.</p><button class="quiet" data-site="${HOME}">Ver la comandancia</button>${glimpse(t, n, next)}`
         : `<p>Ya elegiste tus ${edge.taken} lugares de las afueras.</p>`;
     else {
       const full = jobs(t, "obra").length >= 2,
@@ -1778,6 +1912,7 @@ export function realm({
         late = ends(kind) && pits.late(t, n, takes / 86_400);
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
         ${n === MOAT ? `<p>${worksNext(rule, next)}</p>` : ""}
+        ${glimpse(t, n, next)}
         ${
           next === level + 1
             ? pits.step(t, n, kind, {
@@ -3409,7 +3544,10 @@ export function realm({
     const { dataset: d } = b,
       t = town();
     if (b.classList.contains("back")) look(null);
-    else if (d.comercio) {
+    else if (d.peek) {
+      play();
+      preview(Number(d.peek), Number(d.level), Number(d.trade) || undefined);
+    } else if (d.comercio) {
       const order = trades.press(d);
       if (!order) return show();
       send(order[0], () => {
@@ -4057,6 +4195,15 @@ export function realm({
     const founded = state.towns.length > 0;
     root.classList.toggle("landing", !founded);
     if (!founded && tab !== "mapa") tab = "mapa";
+    // What they were looking at is over: another town, another part of the
+    // game, or it was already built.
+    if (
+      peek &&
+      (tab !== "pueblo" ||
+        town()?.id !== peek.town ||
+        town().levels[peek.site] !== peek.from)
+    )
+      lower();
     // What hangs from the header leaves room for the numbers of the columns.
     root.classList.toggle("charted", tab === "mapa");
     finder.hidden = !founded;
@@ -4305,6 +4452,7 @@ export function realm({
     },
     close() {
       root.hidden = true;
+      lower();
       talk.close();
       setMood(null);
       clearTimeout(timer);
@@ -4319,7 +4467,8 @@ export function realm({
     /** Puts the board away, or brings it back. */
     flip,
     escape() {
-      if (focus) look(null);
+      if (peek) goHome();
+      else if (focus) look(null);
       else menu();
     },
     get era() {

@@ -13,6 +13,7 @@ import {
   FORGE,
   HOSPITAL,
   FIRST_LAND,
+  millOf,
   MOAT,
   paths,
   PEN,
@@ -25,7 +26,7 @@ import {
   workOf,
 } from "./plano.js";
 import { bridge, land } from "./shore.js";
-import { inTheWay, works } from "./zanja.js";
+import { digging, inTheWay, works } from "./zanja.js";
 
 const WIDE = 78,
   DEEP = 62,
@@ -162,6 +163,8 @@ function pull(heap) {
 const RAISE = 5.5;
 /** Chimneys of the shops: across, up and down from their feet. */
 const FLUES = { fonda: [1.5, 2.6, -0.9], tahona2: [1.3, 2.9, -0.9] };
+/** What a step costs among the stakes or in the ditch. */
+const WORKS = 12;
 const HOUSE = /casa|teja|azotea|altos|rancho|toldo|posta/;
 
 export class Life {
@@ -293,17 +296,23 @@ export class Life {
         }
     }
     // They go around the stakes and the ditch whenever there is another way.
+    const hole = digging(this.fort?.ditch ?? []);
     if (this.fort)
       for (let j = 0; j < DEEP; j++)
         for (let i = 0; i < WIDE; i++) {
           const [x, z] = [X0 + i + 0.5, Z0 + j + 0.5],
             c = j * WIDE + i;
-          if (this.cost[c] > 1 && inTheWay(x, z) < 0.2) this.cost[c] = 12;
+          if (
+            this.cost[c] &&
+            inTheWay(x, z) < 0.2 &&
+            (this.cost[c] > 1 || hole(x, z) < 1.1)
+          )
+            this.cost[c] = WORKS;
         }
     for (const { x, z } of this.fort?.posts ?? [])
       for (const side of [-0.5, 0, 0.5]) {
         const c = this.cell(x + side, z);
-        if (c >= 0 && this.cost[c]) this.cost[c] = 12;
+        if (c >= 0 && this.cost[c]) this.cost[c] = WORKS;
       }
     // A gap between houses that leads nowhere is no place to go.
     const open = [this.free(...spot(-3.6, 2.5))],
@@ -558,7 +567,7 @@ export class Life {
       if (r > 2) this.clearings.push([...centre, r]);
       for (let k = 0; k < n; k++) {
         const at = Array.from({ length: 9 }, () => this.around(centre, r)).find(
-          (p) => this.cost[this.cell(...p)],
+          (p) => this.dry(p),
         );
         if (at) this.add(kind, at, { go: "roam", centre, r, ...o });
       }
@@ -750,8 +759,9 @@ export class Life {
     if (level > 1) this.crew(n, 1.5, -0.6, 1.4, -1.6, true);
     if (level > 5) this.crew(n, -1.6, 0.8, -2.2, 1, true);
     if (level > 7) this.crew(n, 2.9, -1.4, 2.8, -2.4, true);
-    if (level > 2) {
-      const [x, z] = beside(n, -2.3, 3);
+    const mill = millOf(n, level);
+    if (mill) {
+      const [x, z] = mill;
       this.pieces.push({ name: "tahona", x, z, scale: MILL, r: 2.6 * MILL });
       this.mills.push(
         this.add("caballo", [x, z], {
@@ -1060,12 +1070,16 @@ export class Life {
           : spot(-3.6, -11 + this.rand() * 18),
     );
   }
+  /** Whether an animal would stand there: nothing in the way, and no ditch. */
+  dry(at) {
+    const cost = this.cost[this.cell(...at)];
+    return cost > 0 && cost < WORKS;
+  }
   roam(a, dt) {
     if (a.way.length) return void this.follow(a, dt);
     if (this.rest(a, dt, a.next)) return;
-    const to = this.around(a.centre, a.r),
-      c = this.cell(...to);
-    if (!a.free && (c < 0 || !this.cost[c])) return;
+    const to = this.around(a.centre, a.r);
+    if (!a.free && !this.dry(to)) return;
     // Big animals keep their distance.
     if (
       STRIDE[a.kind] > 1 &&

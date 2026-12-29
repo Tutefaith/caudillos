@@ -461,9 +461,15 @@ export const CHURCH = spot(-6.6, 5.8);
 /** Everything that stands in the settlement besides the ten buildings and the
  * houses of the neighbours, which are in src/barrio.js. With a `chapel` (see
  * src/misiones.js) the church is there earlier and grows. */
-export function pieces(map, levels, lots = FIRST_LAND, chapel = 0, shops = []) {
-  const s = stage(levels),
-    list = [];
+export function pieces(
+  map,
+  levels,
+  lots = FIRST_LAND,
+  chapel = 0,
+  shops = [],
+  s = stage(levels),
+) {
+  const list = [];
   // `wild` is the place a piece belongs to while nobody works there, and null
   // for the works themselves.
   const add = (name, [x, z], scale = 1, girth = GIRTH[name] ?? 1.3, wild) => {
@@ -570,6 +576,8 @@ export const beside = (n, u, v) => [
   SITES[n][0] + COS * u + SIN * v,
   SITES[n][1] - SIN * u + COS * v,
 ];
+/** Where a mine has the mill for its ore, once there is one. */
+export const millOf = (n, level) => (level > 2 ? beside(n, -2.3, 3) : null);
 /** How a building looks at a given level. */
 export function face(k, level, s) {
   if (k === 6)

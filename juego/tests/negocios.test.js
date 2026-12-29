@@ -70,6 +70,7 @@ const panels = (draft) =>
   shops({
     bring: () => "",
     clerks: () => rule(307),
+    glimpse: () => "",
     clockTag: () => "",
     draft,
     each: (f) => [0, 1, 2, 3, 4].map(f),
