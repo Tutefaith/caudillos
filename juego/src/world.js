@@ -1453,7 +1453,8 @@ export class World {
         (...pole) => queue.push([pole[0], 8, pole]),
         (a) => {
           const item = figures && neighbour(figures, a, dt);
-          if (item) queue.push([a.eye.pz, 9, item]);
+          if (item) queue.push([a.depth ?? a.eye.pz, 9, item]);
+          if (a.chips && !this.still) this.air.chips(a);
           return item;
         },
       );

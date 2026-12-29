@@ -167,7 +167,7 @@ def _cont(q):
 def _mean(R): return mat(_cont(quat(R)).mean(0))
 
 # ---- keyed poses
-BASE = dict(hips=(0, 0, 0), turn=(0, 0, 0), spine=(0, 0, 0), head=(0, 0, 0), clavR=(0, 0), clavL=(0, 0), footL=(.115, .06, 12, 0, 0), footR=(-.115, -.06, -14, 0, 0), grip=(-.27, 1.0, .2), aim=(0, 88), along=.4, left=(.3, .84, .08), two=0., poleR=(-.7, -.6, -.6), poleL=(.7, -.6, -.6), rollR=0, rollL=0, slide=0., loose=0., right=(-.2, 1., .2), top=0.)
+BASE = dict(hips=(0, 0, 0), turn=(0, 0, 0), spine=(0, 0, 0), head=(0, 0, 0), clavR=(0, 0), clavL=(0, 0), footL=(.115, .06, 12, 0, 0), footR=(-.115, -.06, -14, 0, 0), grip=(-.27, 1.0, .2), aim=(0, 88), along=.4, left=(.3, .84, .08), two=0., poleR=(-.7, -.6, -.6), poleL=(.7, -.6, -.6), rollR=0, rollL=0, slide=0., loose=0., right=(-.2, 1., .2), top=0., spin=0.)
 def curve(keys, F, fps=30, ease=None):
     """Keys [(seconds, {channel: value})] to per-frame channels. Monotone cubic: no overshoot unless keyed."""
     ch = {}; t = np.array([k[0] for k in keys], float); keys = [(a, {k: v for k, v in d.items() if k != 'none'}) for a, d in keys]; cur = {k: np.atleast_1d(np.array(v, float)) for k, v in BASE.items()}; rows = {k: [] for k in cur}
@@ -198,7 +198,8 @@ def act(s, c, base=None, feet=True, sway=None):
         y, p = np.radians(c['aim'][f]); ax = np.array([np.sin(y) * np.cos(p), np.sin(p), np.cos(y) * np.cos(p)]); gr = c['grip'][f]; chest = G[f, ID['chest']]
         if armed:
             RH = s.hand(G, f, P[f], 'R', gr, ax, chest @ c['poleR'][f], np.radians(c['rollR'][f, 0])); W[f] = between(RH @ s.tip['axisR'], ax) @ RH; at = s.fk(G[f:f + 1], hips[f:f + 1])[0, ID['handR']] + RH @ go if loose[f] < .01 else gr; gr = Wp[f] = at - ax * slide[f]; t_ = c['top'][f, 0]
-            if t_ > .01: xa = W[f] @ s.knuckle; want = np.array([0, 1, 0]) - ax * ax[1]; W[f] = between(xa, unit(xa * (1 - t_) + unit(want) * t_)) @ W[f]
+            if t_ > .01: xa = W[f] @ s.knuckle; want = np.array([-np.sin(p) * np.sin(y), np.cos(p), -np.sin(p) * np.cos(y)]); W[f] = between(xa, unit(xa * (1 - t_) + unit(want) * t_)) @ W[f]
+            if c['spin'][f, 0]: W[f] = rot(ax, np.radians(c['spin'][f, 0])) @ W[f]  # the other side of the tool ahead
             if loose[f] > .01: s.free(G, f, P[f], 'R', at * (1 - loose[f]) + c['right'][f] * loose[f] - G[f, ID['foreR']] @ go * 0, chest @ c['poleR'][f])
         else: s.free(G, f, P[f], 'R', gr, chest @ c['poleR'][f])
         k = two[f]; fr = c['left'][f]

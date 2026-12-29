@@ -7,12 +7,14 @@ import {
   millOf,
   MOAT,
   pieces,
+  sawsOf,
   SITES,
   stage,
   workOf,
 } from "./plano.js";
 
 const [HOME, STORE, HOUSES, BARRACKS, TOWER, MARKET] = [0, 5, 6, 7, 8, 9],
+  SAWMILL = 2,
   MINE = 3;
 // The five houses and the five watchtowers of reglas/batalla.blood, one for
 // every two levels. tests/vista.test.js checks that both agree.
@@ -62,6 +64,9 @@ function standing({ levels, land, shops }, { map, chapel }, rank) {
   for (const n of FIELDS)
     if (workOf(n, land) === MINE && millOf(n, levels[n]))
       put("tahona", millOf(n, levels[n]));
+    else if (levels[n] && workOf(n, land) === SAWMILL)
+      for (const { at, high } of sawsOf(n, levels[n]))
+        put(high ? "caballete" : "burro", at);
   // Every level of these works looks different: see src/zanja.js.
   if (levels[MOAT])
     for (const at of [

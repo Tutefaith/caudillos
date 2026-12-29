@@ -10,11 +10,24 @@ export const chance = (n) => {
 
 // The blow lands and the shot leaves at these seconds of their clips.
 export const HIT = 0.35,
-  SHOT = 0.1;
+  SHOT = 0.1,
+  PICK = 0.43;
 const AIM = 0.42; // pointing before the shot
 const FADE = 0.15;
 const SOFT = { walk: 0.18, run: 0.24, graze: 0.6, lie: 0.9 };
-const LOOP = new Set(["idle", "walk", "run", "work", "graze", "lie"]);
+const LOOP = new Set([
+  "idle",
+  "walk",
+  "run",
+  "work",
+  "pick",
+  "chop",
+  "saw",
+  "above",
+  "below",
+  "graze",
+  "lie",
+]);
 // Who has no clip of a kind does the closest thing.
 const INSTEAD = {
   run: "walk",
@@ -24,6 +37,11 @@ const INSTEAD = {
   graze: "idle",
   lie: "graze",
   cheer: "idle",
+  pick: "work",
+  chop: "work",
+  saw: "work",
+  above: "work",
+  below: "work",
   work: "idle",
   walk: "idle",
 };
@@ -163,10 +181,19 @@ export function gait(actor, pace, scale = 1) {
 }
 
 /** Chooses the clip of a body from what is happening to it.
- * now: { pace, scale, work, rest, due, struck, engaged, ranged, hurt, cheer,
+ * now: { pace, scale, work, tool, saw, beat, rest, due, struck, engaged, ranged, hurt, cheer,
  *        dead, mounted, dt }
  * due is how long until the next blow, or undefined when none is coming. */
 export function direct(actor, now) {
+  if (now.saw) {
+    // Two bodies on one blade: the saw keeps the time of both.
+    const own = actor.play(now.saw);
+    if (own) {
+      own.t = now.beat * own.clip.duration;
+      own.held = true;
+    }
+    return;
+  }
   if (now.dead) return void actor.play("die", { fade: 0.1 });
   const { top } = actor,
     lead = now.ranged ? SHOT : HIT,
@@ -213,7 +240,7 @@ export function direct(actor, now) {
   if (actor.busy(0.12) && !walking && !spent) return;
   if (walking)
     return void actor.play(gait(actor, now.pace, now.scale), { t: 0 });
-  if (now.work) return void actor.play("work");
+  if (now.work) return void actor.play(now.tool ?? "work");
   if (now.ranged && now.engaged && now.due > AIM + 0.3) {
     if (top?.name === "reload") return;
     // Loading takes whatever is left until the next shot.
@@ -239,6 +266,18 @@ export function serve(actor, now) {
   if (now.pace > (actor.playing === "walk" ? 0.12 : 0.3))
     return void actor.play("walk", { t: 0 });
   if (!actor.busy()) actor.play("idle");
+}
+
+/** Did the pick or the axe of this body land since the last time, or its saw go
+ * through the wood? */
+export function chips(actor) {
+  const { top } = actor;
+  const at = { pick: PICK, chop: PICK, saw: 0.4, below: 0.4 }[top?.clip.name];
+  if (!at) return false;
+  const t = top.t % top.clip.duration,
+    before = actor.swung ?? t;
+  actor.swung = t;
+  return before < at && t >= at;
 }
 
 /** Seconds until a unit strikes, read from the state of the rules. */
