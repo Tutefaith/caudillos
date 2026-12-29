@@ -24,6 +24,8 @@ export function reports({ provinces, safe, tellers }) {
   const gang = (name) => name === "Bandoleros";
   const the = (name) =>
     gang(name) ? "Los bandoleros" : safe(name).replace(/^M/, "El m");
+  /** Nobody leads them, though a caudillo may call his town the same. */
+  const wild = (place) => isRaid(place) || place in outlaws;
   const facing = (place) =>
     isRaid(place)
       ? raid(place).replace(/^el/, "al")
@@ -102,5 +104,6 @@ export function reports({ provinces, safe, tellers }) {
     /** Whether this page has words for it. */
     knows: (r) => title(r) !== undefined,
     the,
+    wild,
   };
 }
