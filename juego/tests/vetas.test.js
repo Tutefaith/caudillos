@@ -171,6 +171,12 @@ test("Whoever has people out sees them first, and is not offered another", () =>
   const full = panel.working({ ...camp, chest: [0, 0, 576 * 24, 0, 0] });
   assert.ok(full.includes("dejaron de juntar"));
   assert.ok(board().panel.list().includes("Veta de plata mediana"));
+  // Each one is a button that leads to its place, and says what comes of it.
+  for (const said of [panel.list(), board().panel.list()]) {
+    assert.match(said, /<button class="line" data-post="66,169">.+<\/button>/s);
+    assert.doesNotMatch(said, /<div[^>]+data-post/);
+  }
+  assert.match(board().panel.list(), /una carreta te los trae sola/);
   // Somebody else's is not offered either.
   const theirs = [{ kind: CAMP, x: 66, y: 169, name: "Veta de plata" }];
   assert.equal(board({ known: theirs }).panel.list(), "");

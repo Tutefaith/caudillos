@@ -2070,7 +2070,7 @@ kbd {
 #r-stock .full i:not(.tile) {
   background: #e8b45c;
 }
-#r-stock .falling small {
+#r-stock :is(.falling, .lacking) small {
   color: #ef8a72;
 }
 #r-menu {
@@ -3216,6 +3216,17 @@ button.line {
 }
 button.line:hover {
   background: var(--alto);
+}
+/* It opens somewhere on the map. */
+button.line[data-post]::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px;
+  border: solid var(--apagado);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
 }
 button.line b {
   font-variant-numeric: tabular-nums;
@@ -4961,6 +4972,22 @@ button.line b {
   }
   #r-stock small {
     display: none;
+  }
+  /* There is no room to say it: a mark by the picture. */
+  #r-stock .lacking b {
+    color: #ef8a72;
+  }
+  #r-stock .lacking::after {
+    content: "!";
+    position: absolute;
+    top: 3px;
+    left: calc(50% + 9px);
+    width: 14px;
+    font: 700 11px/14px var(--texto, sans-serif);
+    text-align: center;
+    color: #fff;
+    background: #b8402c;
+    border-radius: 50%;
   }
   #plots button:not(.doing, .chosen) span {
     display: none;

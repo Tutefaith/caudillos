@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
 import {
   arriving,
+  brigade,
   callable,
   household,
   jobsFor,
@@ -11,6 +12,7 @@ import {
   peonsFor,
   reaped,
   recruitable,
+  relief,
   roomAt,
   shortages,
 } from "../src/poblacion.js";
@@ -363,6 +365,76 @@ test("Lo que dice cada obra ya descuenta los peones que faltan", () => {
   near(reaped(sums, few, next), 0.25 + (0.75 * 12) / 27);
   // Hired hands are told apart, and change nothing of it.
   near(reaped(sums, { ...few, hands: [4, 0, 0, 0, 0] }), left);
+});
+/** The hours that the rules take to bring the peons, one after the other. */
+function waited(t) {
+  const { exports: e } = new WebAssembly.Instance(module),
+    page = e.memory.grow(1) * 65_536,
+    works = [...t.levels.slice(1, 5), 0];
+  let { folk, people, res } = t;
+  for (let hour = 0; hour < 200; hour++) {
+    const a = new Float64Array(e.memory.buffer, page, 144);
+    a.fill(0);
+    a.set([...t.gives, ...works, ...t.hands, ...res, t.meat, t.sky, t.room]);
+    a.set([rule(4, 3), people, t.mouths, ...t.troops.slice(0, 3)], 23);
+    a.set([t.rations, t.wages, hour ? 1 : 0, 1], 29);
+    a.set(folk, 64);
+    e.live(page, 144);
+    if (a[84] >= a[55]) return hour;
+    folk = [...a.slice(64, 84)];
+    people = a[24];
+    res = [...a.slice(15, 20)];
+  }
+  return Infinity;
+}
+test("Cuando faltan peones dice cuánto tardan, o que hacen falta casas", () => {
+  const folk = [8, 8, 2, 2, 2, 2, 12, 0, 2, 2],
+    levels = town().levels.map((l, n) => (n && n < 5 ? 4 : l)),
+    lacking = town({ folk, levels, gives: [400, 80, 160, 80, 0] });
+  // There is room for more than enough: they are on their way.
+  for (const room of [160, 200, 300]) {
+    const t = { ...lacking, room },
+      { cramped, hours } = relief(rule, t, sums);
+    assert.equal(cramped, false);
+    assert.ok(Math.abs(Math.ceil(hours) - waited(t)) <= 1, `${room} ${hours}`);
+  }
+  assert.match(
+    words(panels().census(lacking)),
+    /se completan en (una hora|unas \d+ horas)\./,
+  );
+  assert.equal(panels().counsel(lacking), undefined);
+  assert.equal(panels().missing(town()), 0);
+  // Not even full would it have them: only houses bring them.
+  const small = { ...lacking, room: 70 };
+  const { asks, census, counsel, missing } = panels();
+  assert.equal(relief(rule, small, sums).cramped, true);
+  assert.equal(missing(small), brigade(sums, small).missing);
+  const [site, why] = counsel(small);
+  assert.equal(site, 6);
+  assert.match(why, /^Faltan? .+ rinde menos\. Ampliá las casas para/);
+  assert.match(words(census(small)), /hacen falta más casas/);
+  assert.match(census(small), /data-site="6"/);
+  assert.doesNotMatch(words(census(lacking)), /hacen falta más casas/);
+  // They are already being made, there is nobody missing, or no more fit.
+  const building = { jobs: [{ kind: "obra", what: 6, qty: 1 }] };
+  assert.equal(counsel({ ...small, ...building }), undefined);
+  assert.equal(counsel(town()), undefined);
+  assert.equal(counsel({ ...small, levels: levels.with(6, 10) }), undefined);
+  // Before ordering, what another level asks for.
+  const ask = (t) =>
+    words(asks(t, t.levels, t.levels.with(1, t.levels[1] + 1))).trim();
+  assert.match(ask(town()), /^Pide 3 peones más: te sobran \d+\.$/);
+  assert.match(
+    ask(small),
+    /^Pide 3 peones más y ya faltan? .+: todo el pueblo va a rendir un \d+ % menos\.$/,
+  );
+  const { left } = brigade(sums, town());
+  assert.match(
+    ask(town({ hands: [left, 0, 0, 0, 0] })),
+    /^Pide 3 peones más: 3 conchabados dejan su trabajo\.$/,
+  );
+  // The houses ask for nobody.
+  assert.equal(asks(town(), town().levels, town().levels.with(6, 4)), "");
 });
 test("La alarma respeta los días de gracia y no molesta de más", () => {
   const poor = { wages: 118 },
