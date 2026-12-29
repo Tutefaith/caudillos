@@ -193,7 +193,7 @@ async function open() {
   page.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b || !people) return;
-    const { all, apart, close, sort, span, who } = b.dataset;
+    const { admin, all, apart, close, sort, span, who } = b.dataset;
     if (who) meet(who === view.who && b.ariaExpanded === "true" ? "" : who);
     else if (close !== undefined) meet("");
     else if (all !== undefined) {
@@ -207,6 +207,15 @@ async function open() {
       view.up = view.sort === sort && !view.up;
       view.sort = sort;
       rank();
+    } else if (admin) {
+      b.disabled = true;
+      try {
+        await call("admin", { act: admin, who: view.who });
+        await meet(view.who);
+      } catch (err) {
+        status.textContent = err.message;
+        b.disabled = false;
+      }
     } else if (apart) {
       b.disabled = true;
       try {

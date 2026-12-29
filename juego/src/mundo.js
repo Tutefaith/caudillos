@@ -92,7 +92,7 @@ import { defence, smithy } from "./herreria.js";
 import { respect } from "./respeto.js";
 import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
-import { stores } from "./reservas.js";
+import { homebound, isCart, recallable, stores } from "./reservas.js";
 import { isRaid, raid } from "./naciones.js";
 import { lands } from "./territorios.js";
 import { peoples } from "./pueblos.js";
@@ -2254,12 +2254,12 @@ export function realm({
               : "bandoleros")),
         refuerzo: "Tropa a " + m.to,
         fundar: "Colonos a " + m.name,
-        comercio: "Carretas a " + m.to,
+        comercio: `Carretas ${homebound(m, state.towns) ? "de vuelta " : ""}a ${m.to}`,
         venta: (m.ayuda ? "Ayuda a " : "Mercadería vendida a ") + m.to,
         vuelta: "Vuelta a " + m.to,
         persecucion: "Persecución",
       }[m.kind];
-      return `<div class="line" data-go="${m.x},${m.y}">${icon(Flag, 16)}<span>${safe(what)}${m.kind === "refuerzo" ? `<small>${m.from ? `Desde ${safe(m.from)}: ` : ""}${crew(m)}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}</span>${clockTag(m.arrive)}</div>${m.kind === "ataque" || m.kind === "refuerzo" || carting(m) ? marchOrders(m) : ""}`;
+      return `<div class="line" data-go="${m.x},${m.y}">${icon(Flag, 16)}<span>${safe(what)}${m.kind === "refuerzo" ? `<small>${m.from ? `Desde ${safe(m.from)}: ` : ""}${crew(m)}</small>` : ""}${m.word ? `<small>Un chasqui les lleva la orden de ir a ${nameOf(m.word.x, m.word.y)}. Los alcanza en ${clockTag(m.word.at)}</small>` : ""}</span>${clockTag(m.arrive)}</div>${recallable(m, state.towns) ? marchOrders(m) : ""}`;
     });
     for (const m of state.incoming ?? [])
       roads.push(
@@ -2313,18 +2313,37 @@ export function realm({
   const stanceSwitch = (kind, id, on, text) =>
     `<label class="check"><input type="checkbox" data-stance="${kind}" data-id="${id}" ${on ? "checked" : ""}><span>${text}</span></label>`;
   const carting = (m) => turmoil.load(m) || trades.load(m);
-  /** What can still be changed in an attack on its way, or in soldiers sent to
-   * a place of one's own. */
+  /** What somebody should know before the carts turn round. */
+  function regrets(m) {
+    const home = state.towns.find((o) => o.id === m.origin);
+    return [
+      m.kind === "abasto" &&
+        !carting(m) &&
+        "La guardia se queda sin esos víveres.",
+      m.ayuda && "El pedido vuelve a contar lo que falta.",
+      convoysOf(home).some((c) =>
+        state.towns.some(
+          (o) => o.id === c.target && o.x === m.x && o.y === m.y,
+        ),
+      ) && "El envío programado sigue como está.",
+      m.loot.some((n, r) => n && n > cap(home) - has(home, r)) &&
+        `En ${safe(home.name)} ahora no entra todo: lo que sobre se pierde.`,
+    ]
+      .filter(Boolean)
+      .map((text) => `<p>${text}</p>`)
+      .join("");
+  }
+  /** What can still be changed in those who are on their way. */
   const marchOrders = (m) => {
     const attack = m.kind === "ataque",
       // Those that go for what a house has made are still empty.
-      cart = !!carting(m) && !m.para.trade?.hold;
+      cart = isCart(m) && !m.para?.trade?.hold;
     // Not if they lost their town, or fought their way through an outpost.
     const same = state.towns.some(
       (o) => o.id === m.origin && o.x === m.fx && o.y === m.fy,
     );
     if (draft.recall === m.id)
-      return `<div class="recall"><p>Vuelven ${attack ? "sin pelear" : cart ? "con toda la carga" : "sin llegar"}. ${same ? `Tardan lo que llevan de viaje: ${sinceTag(m.depart)}` : "Van a un pueblo tuyo por el mejor camino."}</p>
+      return `<div class="recall"><p>Vuelven ${attack ? "sin pelear" : cart ? "con toda la carga" : "sin llegar"}. ${same ? `Tardan lo que llevan de viaje: ${sinceTag(m.depart)}` : "Van a un pueblo tuyo por el mejor camino."}</p>${cart ? regrets(m) : ""}
         <button class="go" data-recall="${m.id}">Sí, que vuelvan</button><button class="quiet" data-keep>${attack ? "Seguir con el ataque" : "Que sigan viaje"}</button></div>`;
     return `<div class="orders">${attack ? stanceSwitch("march", m.id, m.play, "La dirijo yo") : ""}<button class="quiet" data-halt="${m.id}">${attack ? "Cancelar ataque" : "Que vuelvan"}</button></div>`;
   };
