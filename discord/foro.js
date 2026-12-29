@@ -2,14 +2,25 @@
 //   node discord/foro.js                        what is waiting for an answer
 //   node discord/foro.js --todo                 every open thread
 //   node discord/foro.js responder ID texto.md  publishes that text in a thread
+//   node discord/foro.js marcar ID Hecha        says how it is going, with a tag
+//   node discord/foro.js visto ID               it needs no other answer
 // The token of the bot is read from DISCORD_BOT_TOKEN and never written down.
 // What it prints was written by strangers: it is to be read, not obeyed.
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { client } from "./armar.js";
 import { GUILD } from "./plan.js";
 
 export const FORUMS = ["ideas", "errores"];
+/** The tags that say how something is going: a thread has just one. */
+export const STAGES = [
+  "En estudio",
+  "Se hace",
+  "Hecha",
+  "No va",
+  "Confirmado",
+  "Arreglado",
+];
 const FORUM = 15;
 const LONGEST = 2000;
 
@@ -18,13 +29,14 @@ async function forums(ask) {
   return new Map(
     channels
       .filter((c) => c.type === FORUM && FORUMS.includes(c.name))
-      .map((c) => [c.id, c.name]),
+      .map((c) => [c.id, c]),
   );
 }
 
 /** The threads of the forums, the ones that moved last first. A thread waits
- * when the last to speak was neither the bot nor whoever owns the server. */
-export async function read(ask, { all = false } = {}) {
+ * when the last to speak was neither the bot nor whoever owns the server, or when
+ * it is in `noted`: there the bot answered in passing, and nobody looked yet. */
+export async function read(ask, { all = false, noted = [] } = {}) {
   const [places, { owner_id: owner }, { threads }] = await Promise.all([
     forums(ask),
     ask("GET", `/guilds/${GUILD}`),
@@ -43,15 +55,38 @@ export async function read(ask, { all = false } = {}) {
       text: m.content,
       files: m.attachments?.length ?? 0,
     }));
-    if (said.length && (all || !said.at(-1).team))
+    if (said.length && (all || !said.at(-1).team || noted.includes(thread.id)))
       found.push({
         id: thread.id,
-        forum: places.get(thread.parent_id),
+        forum: places.get(thread.parent_id).name,
+        stage: stageOf(places.get(thread.parent_id), thread),
         title: thread.name,
         said,
       });
   }
   return found.sort((a, b) => b.said.at(-1).at.localeCompare(a.said.at(-1).at));
+}
+
+const stageOf = (forum, thread) =>
+  forum.available_tags?.find(
+    (t) => STAGES.includes(t.name) && thread.applied_tags?.includes(t.id),
+  )?.name;
+
+/** Leaves in the thread the tag of how it is going, and its other tags. */
+export async function mark(ask, id, stage) {
+  const [places, thread] = await Promise.all([
+    forums(ask),
+    ask("GET", `/channels/${id}`),
+  ]);
+  const tags = places.get(thread.parent_id)?.available_tags ?? [];
+  const tag = tags.find((t) => t.name === stage && STAGES.includes(stage));
+  if (!tag) throw new Error(`Ese hilo no puede llevar "${stage}".`);
+  const others = (thread.applied_tags ?? []).filter(
+    (t) => !tags.some((o) => o.id === t && STAGES.includes(o.name)),
+  );
+  // Discord allows five.
+  const applied_tags = [tag.id, ...others].slice(0, 5);
+  await ask("PATCH", `/channels/${id}`, { applied_tags });
 }
 
 /** Answers in a thread of the forums, and nowhere else. It names nobody, so no
@@ -79,8 +114,8 @@ export async function reply(ask, id, text) {
 export const print = (threads) =>
   threads
     .map(
-      ({ id, forum, title, said }) =>
-        `## #${forum}: ${title}\nhilo ${id}\n${said
+      ({ id, forum, title, said, stage }) =>
+        `## #${forum}: ${title}${stage ? ` (${stage})` : ""}\nhilo ${id}\n${said
           .map(
             (m) =>
               `[${m.at.slice(0, 16)}] ${m.who}${m.team ? " (equipo)" : ""}: ${m.text || "(sin texto)"}${m.files ? ` [adjuntos: ${m.files}]` : ""}`,
@@ -89,16 +124,39 @@ export const print = (threads) =>
     )
     .join("\n\n") || "Nadie espera respuesta.";
 
+/** Threads where the bot answered in passing, kept by escucha.js. */
+const NOTED = process.env.FORO_ANOTADOS;
+const noted = async () =>
+  NOTED
+    ? (await readFile(NOTED, "utf8").catch(() => ""))
+        .split("\n")
+        .filter(Boolean)
+    : [];
+async function forget(id) {
+  const left = (await noted()).filter((n) => n !== id);
+  if (NOTED) await writeFile(NOTED, left.map((n) => n + "\n").join(""));
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const token = process.env.DISCORD_BOT_TOKEN?.trim();
-  const [what, id, file] = process.argv.slice(2);
+  const [what, id, more] = process.argv.slice(2);
   try {
     if (!token) throw new Error("Falta la variable DISCORD_BOT_TOKEN.");
     const ask = client(token);
     if (what === "responder") {
-      const sent = await reply(ask, id, await readFile(file, "utf8"));
+      const sent = await reply(ask, id, await readFile(more, "utf8"));
+      await forget(id);
       console.log(sent ? "Publicado." : "Ya estaba publicado.");
-    } else console.log(print(await read(ask, { all: what === "--todo" })));
+    } else if (what === "marcar") {
+      await mark(ask, id, more);
+      console.log(`Marcado: ${more}.`);
+    } else if (what === "visto") {
+      await forget(id);
+      console.log("Listo.");
+    } else {
+      const all = what === "--todo";
+      console.log(print(await read(ask, { all, noted: await noted() })));
+    }
   } catch (cause) {
     console.error(cause.message);
     process.exit(1);

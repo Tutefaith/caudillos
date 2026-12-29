@@ -143,20 +143,20 @@ Leé <#reglas> y presentate en <#general>.`,
 
 Quien no las cumpla puede quedar en silencio o afuera.`,
   "hoja-de-ruta": `# Hoja de ruta
+**Cómo va cada pedido, al día:** <https://github.com/users/ataschz/projects/1>
+Ahí ves qué se está charlando, qué se está haciendo y qué ya salió. Que algo esté en el tablero no quiere decir que se vaya a hacer: primero se charla.
+
 **Ya está en el juego**
-• Mapa del Virreinato, Chile y el sur del Brasil, con cinco facciones
-• Pueblos con economía que sigue sin vos, y ciudades para conquistar
-• Batallas que podés jugar o dejar en manos de tu tropa
-• Tiempo de viaje a la vista antes de mandar tropa, y ataques que se pueden cancelar en camino
-• Malones, contrabandistas y sequías
-• Personas y animales en 3D
-• Charla dentro del juego: general, por facción y cartas privadas
-• Gráficos livianos y mínimos para equipos flojos
+• Mapa del Virreinato, Chile y el sur del Brasil, con cinco facciones, niebla de guerra y caminos
+• Pueblos que crecen solos, con gente de todas las edades, sueldos y comida
+• Batallas que podés jugar o dejar en manos de tu tropa, con formaciones, niebla y lomas
+• Temporadas de 90 días que cuentan de 1810 a 1852, con una crónica narrada
+• Pueblos originarios, la Iglesia y ciudades con las que comerciar o que podés conquistar
+• Mercado, envíos programados y tratos con otros jugadores
+• Charla general, por facción, privada y en grupos cerrados
+• Avisos en el celular
 
-**Más adelante**
-• Temporadas de unos tres meses
-
-Lo que siga después sale de <#ideas> y se decide en <#votaciones>.`,
+Para proponer algo, <#ideas>. Si algo falla, <#errores>. Lo que hay que elegir entre todos va a <#votaciones>. Y si tenés una duda del juego, nombrá al bot y te contesta.`,
 };
 
 export const WELCOME = {
