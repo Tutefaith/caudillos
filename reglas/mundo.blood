@@ -391,9 +391,9 @@ fn might(aux: [f64], s: u64, o: u64) -> f64 {
     let guns = aux[o+4]*0.57
     let horse = (aux[o+5]+(if aux[o+2] > 0.0 { 1.13 } else { 0.0 }))*1.24
     let all = std.num.max(1.0,foot+guns+horse)
-    let v = (aux[s+3]+levies(aux,s)*NEIGHBOUR)*(1.0+0.2*horse/all)
-    v += aux[s+4]*0.57*(1.0+1.2*foot/all)*(if civ == 1.0 { 1.26 } else { 1.0 })
-    v += (aux[s+5]+hero)*1.24*(1.0+0.4*guns/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
+    let v = (aux[s+3]*geared(aux,s,guns/all)+levies(aux,s)*NEIGHBOUR)*(1.0+0.2*horse/all)
+    v += aux[s+4]*0.57*geared(aux,s,horse/all)*(1.0+1.2*foot/all)*(if civ == 1.0 { 1.26 } else { 1.0 })
+    v += (aux[s+5]+hero)*1.24*geared(aux,s,foot/all)*(1.0+0.4*guns/all)*(if civ == 0.0 { 1.16 } else { 1.0 })
     if aux[s+2] > 0.0 && aux[s+1] == 2.0 { v *= 1.1 }
     v
 }
@@ -539,6 +539,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 160 && op < 180 { return cities(op,a,b,c) }
     if op >= 200 && op < 220 { return trade(op,a,b,c) }
     if op >= 250 && op < 260 { return arms(op,a,b,c) }
+    if op >= 260 && op < 270 { return craft(op,a,b,c) }
     if op == 23 { return if a == 0.0 { COLS.to_f64() } else { ROWS.to_f64() } }
     0.0
 }
