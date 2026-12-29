@@ -123,6 +123,7 @@ import { respect } from "./respeto.js";
 import { council } from "./cabildo.js";
 import { commerce } from "./comercio.js";
 import { cities } from "./ciudades.js";
+import { ranks, spareRanks } from "./limite.js";
 import { homebound, isCart, recallable, stores } from "./reservas.js";
 import { isRaid, raid } from "./naciones.js";
 import { lands } from "./territorios.js";
@@ -790,7 +791,16 @@ export function realm({
     sums: () => sums,
     tile,
   });
+  const force = ranks({
+    fmt,
+    percent: (n) => `${Math.round(n * 100)} %`,
+    plural,
+    rule: () => rule,
+    safe,
+    state: () => state,
+  });
   const settling = founding({
+    another: (rank) => force.another(rank),
     fmt,
     has: (t, r) => has(t, r),
     icon: icon(Users, 18),
@@ -1618,7 +1628,7 @@ export function realm({
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${clockTag(job.done)}</div>` : ""}
       ${action}
       ${recruits.length ? reason(TRAINING, t) : ""}
-      ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${fmt(t.mouths - t.wagons)} en la tropa.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>` : ""}
+      ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${fmt(t.mouths - t.wagons)} en la tropa.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}` : ""}
       ${recruits.map((k) => recruit(t, k)).join("")}
       ${n === BARRACKS && level ? cavalry.school(t) : ""}
       ${n === BARRACKS && level ? conscription(t) : ""}
@@ -1687,6 +1697,7 @@ export function realm({
       Math.min(
         50,
         recruitable(rule, t, k),
+        spareRanks(state),
         k === RIDER ? herdOf(t).horses : 50,
         ...price.map((v, r) => (v ? Math.floor(has(t, r) / v) : 50)),
       ),
@@ -1696,13 +1707,18 @@ export function realm({
       ${matchup(k)}
       ${priceTag(t, price)}
       ${k === RIDER ? `<div data-mounts>${ranch.mounts(t, count)}</div>` : ""}
-      <div class="count"><input type="number" name="n${k}" min="1" max="50" value="${count}" aria-label="Cantidad de ${TROOPS[k].toLowerCase()}"><button data-max="${k}" data-n="${max}">Máx. ${max}</button><button class="go" data-do="train" data-k="${k}">Reclutar</button></div>
+      <div class="count"><input type="number" name="n${k}" min="1" max="50" value="${count}" aria-label="Cantidad de ${TROOPS[k].toLowerCase()}"><button data-max="${k}" data-n="${max}">Máx. ${max}</button><button class="go" data-do="train" data-k="${k}" ${spareRanks(state) ? "" : "disabled"}>Reclutar</button></div>
       <p class="why" data-toll="${k}">${levying(t, k, count)}</p></section>`;
   }
   const levying = (t, k, count) =>
-    recruitable(rule, t, k)
-      ? home.toll(t, k, Math.min(count, recruitable(rule, t, k)))
-      : "No quedan hombres para reclutar. Con más casas viene más gente.";
+    force.full() ||
+    (recruitable(rule, t, k)
+      ? home.toll(
+          t,
+          k,
+          Math.min(count, recruitable(rule, t, k), spareRanks(state)),
+        )
+      : "No quedan hombres para reclutar. Con más casas viene más gente.");
   const levied = () => clamp(draft.leva ?? 1, 1, 50);
   /** The boys, only when there are no men left. */
   const conscription = (t) => {
@@ -1713,6 +1729,7 @@ export function realm({
       ),
       count: levied(),
       least: state.leva,
+      places: spareRanks(state),
       price: priceTag(t, price),
       sure: draft.sure === t.id,
       time: span(
@@ -1965,7 +1982,7 @@ export function realm({
       levy.innerHTML = home.toll(
         town(),
         2,
-        Math.min(levied(), callable(town())),
+        Math.min(levied(), callable(town()), spareRanks(state)),
         true,
       );
     // A city may have more than one thing to send to.

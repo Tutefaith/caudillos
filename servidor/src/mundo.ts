@@ -88,6 +88,7 @@ import {
 } from "./establo";
 import { SMITHY, Smithy, type Toll } from "./herreria";
 import { Church, FAITHFUL, type Mission } from "./iglesia";
+import { crowded, muster } from "./limite";
 import { SCORE, Score, seasonDay } from "./marcador";
 import { BARE, CRAFTED, CRAFTS, Crafts, nextCraft } from "./mejoras";
 import { stumble } from "./metricas";
@@ -556,6 +557,7 @@ type TownToday = Town & {
   jobs: Job[];
   mouths: number;
   rates: number[];
+  wagons: number;
 };
 interface Job {
   done: number;
@@ -3007,6 +3009,7 @@ export class Mundo {
     if (this.jobs(town.id, "tropa").length >= 5) {
       refuse("La cola está llena.");
     }
+    this.allow(player.id, count, now);
     const leaving = this.enlist(town, what, count, order.leva);
     const { faction } = player.leader;
     const stop =
@@ -3089,6 +3092,56 @@ export class Mundo {
     );
   }
 
+  /** Everybody in arms of a caudillo: at home, away, in training, on guard, in
+   * bed or lent to a friend. Neither those who follow the caudillo nor the
+   * soldiers of somebody else are. The towns have to be up to date. */
+  private ranks(
+    owner: string,
+    towns: Pick<TownToday, "id" | "land" | "levels" | "mouths" | "wagons">[]
+  ) {
+    const homeless = (town: number) => !towns.some(({ id }) => id === town);
+    const armed = (list: { troops: number[] }[]) =>
+      sum(list.map(({ troops }) => heads(troops) - (troops[CART - 2] ?? 0)));
+    // With a single town there is nothing to add up.
+    const adrift =
+      towns.length < 2
+        ? 0
+        : armed([
+            ...this.marchesOf(owner).filter((m) => homeless(m.origin)),
+            ...this.postsOf(owner).filter((p) => homeless(p.town)),
+            ...this.lent.of(owner).filter((g) => homeless(g.origin)),
+            ...this.rows<Battle>(
+              "SELECT origin, troops FROM battle WHERE owner=?",
+              owner
+            ).filter((b) => homeless(b.origin)),
+          ]);
+    return muster(
+      towns.map((t) => ({
+        id: t.id,
+        room: roomOf(t),
+        soldiers:
+          t.mouths - t.wagons - sum(this.wards.of(t.id).map((w) => w.folk)),
+      })),
+      { adrift, party: this.renown.followers(owner) }
+    );
+  }
+
+  /** The same, for whoever has not looked at the towns yet. */
+  private levied(owner: string, now: number) {
+    return this.ranks(
+      owner,
+      this.townsOf(owner).map((t) => ({ ...t, ...this.grow(t, now) }))
+    );
+  }
+
+  /** Whether so many more may be armed. */
+  private allow(owner: string, count: number, now: number) {
+    const stop = crowded(this.levied(owner, now), count);
+    if (stop) {
+      refuse(stop);
+    }
+  }
+
   /** Who stops being a villager to become a soldier. When there are no men left a
    * caudillo may also take the boys, but nobody younger than the times allow. */
   private enlist(town: Town, what: number, count: number, age: unknown): Folk {
@@ -3144,7 +3197,12 @@ export class Mundo {
 
   /** Only from what is already known of the town: this is told every time that
    * somebody looks. */
-  private affairs(town: TownToday, player: Player, now: number): Affairs {
+  private affairs(
+    town: Omit<TownToday, "wagons">,
+    player: Player,
+    now: number,
+    left: number | null
+  ): Affairs {
     const works = town.jobs.filter((j) => j.kind === "obra" && j.start <= now);
     return {
       fame: this.renown.left(player.id, now),
@@ -3154,16 +3212,26 @@ export class Mundo {
         (Math.max(0, ...works.map((j) => j.done - now)) * this.haste) / HOUR,
       made: sum(town.gives),
       men: men(town.folk),
+      places: left ?? Number.POSITIVE_INFINITY,
       room: roomOf(town) - town.mouths - town.people,
       spare: town.rates[0],
     };
   }
 
-  private hearing(player: Player, towns: TownToday[], now: number) {
+  private hearing(
+    player: Player,
+    towns: TownToday[],
+    left: number | null,
+    now: number
+  ) {
     const town = this.seat(towns);
     return (
       town && {
-        ...this.council.view(player.id, this.affairs(town, player, now), now),
+        ...this.council.view(
+          player.id,
+          this.affairs(town, player, now, left),
+          now
+        ),
         town: town.id,
       }
     );
@@ -3181,7 +3249,12 @@ export class Mundo {
     const jobs = this.jobs(town.id, "obra");
     const favour = this.council.answer(
       player.id,
-      this.affairs({ ...today, ...life, jobs }, player, now),
+      this.affairs(
+        { ...today, ...life, jobs },
+        player,
+        now,
+        this.levied(player.id, now).left
+      ),
       { kind: order.asunto, which: order.fallo },
       now
     );
@@ -4521,6 +4594,7 @@ export class Mundo {
         `Tus parques mantienen ${room === 1 ? "un cañón" : `${room} cañones`}. Ampliá uno para tener más.`
       );
     }
+    this.allow(player.id, count * rule(311), now);
     const leaving = this.enlist(town, CANNON, count * rule(311), undefined);
     this.gather(town, leaving);
     this.pay(
@@ -9509,6 +9583,7 @@ export class Mundo {
       this.recount(march, now);
     }
     const posts = this.postsOf(id);
+    const force = this.ranks(id, towns);
     if (player) {
       const eyes = this.eyes(id, towns);
       this.meetCamps(
@@ -9734,7 +9809,7 @@ export class Mundo {
       })),
       reach: this.reach(id),
       reports: this.told(id),
-      cabildo: player && this.hearing(player, towns, now),
+      cabildo: player && this.hearing(player, towns, force.left, now),
       respeto: player && this.renown.view(id, now),
       restaurador: player && this.power(player, now),
       // Chasquis on their way home with news, and how many are left.
@@ -9747,6 +9822,7 @@ export class Mundo {
       shield: player?.shield ?? 0,
       threats,
       towns,
+      tropa: force,
     };
   }
 

@@ -71,6 +71,9 @@ Costo del nivel 1 (alimento, madera, oro, piedra, cueros):
 # Tropa
 
 - Se entrena en el cuartel, en tandas de hasta 50 y hasta 5 tandas en cola. Salen de los hombres de 18 a 49 años del pueblo. Con Licenciar vuelven a ser vecinos.
+- Límite de tropa: con un solo pueblo no hay, se recluta a los hombres que haya. Con dos o más pueblos o ciudades hay un límite para todos juntos: el pueblo donde entra más gente suma todos sus hombres y cada uno de los demás solo la cuarta parte. Se ve en el cuartel, con lo que suma cada pueblo. Crece ampliando casas, comandancia y obras del campo.
+- Qué cuenta para ese límite: los que están en casa, en camino, de guardia, entrenándose, heridos o prestados a un amigo, y 3 por cada cañón. No cuentan la partida del caudillo, la tropa que te prestan ni los vecinos con lanza. Pasar tropa de un pueblo a otro no lo cambia.
+- Si ya tenías más tropa que el límite cuando salió, el 29 de diciembre, no perdés a nadie. La podés mover, mandar a pelear, prestar y especializar, pero no entrenar más hasta bajar del límite. Mientras tanto no se reponen los que caen.
 - Lancero: 110 de alimento y 30 de oro, 1,3 minutos, cuartel 1. Le gana al jinete (le pega 60 % más).
 - Fusilero: 80 de alimento y 70 de madera, 1,8 minutos, cuartel 2. Le gana al lancero (le pega el triple, de lejos).
 - Jinete: 170 de alimento, 60 de oro, 60 de cueros y un caballo del pueblo, 3,3 minutos, cuartel 4. Le gana al fusilero. Si lo licenciás, el caballo vuelve al pueblo.
@@ -125,6 +128,7 @@ Cómo dirigir una batalla (está todo en el menú, Cómo jugar; hay una práctic
 # Más pueblos
 
 - Límite: 1 pueblo, más 1 por cada pueblo con comandancia en nivel 5 y otro más cuando esa comandancia llega a 10. Las ciudades conquistadas no cuentan.
+- Un pueblo más no duplica el ejército: suma solo la cuarta parte de sus hombres al límite de tropa. Las ciudades conquistadas también.
 - Con un solo pueblo bien cuidado alcanza para jugar. Fundar otro es una expedición: desde un pueblo con comandancia 5 tocás un lugar libre del mapa y Fundar. Antes de confirmar ves cuántos se van, qué pierde tu pueblo y cuánto alimento vas a tener que mandar.
 - El segundo pueblo se lleva 60 personas y 5000 de alimento, 5000 de madera, 3000 de oro, 4000 de piedra y 500 de cueros. El tercero, 84 personas y 1,8 veces esa carga; cada uno más pide más. Por 2 días o más no llega gente nueva al pueblo que dejan. En el camino se pueden hacer volver.
 - El pueblo nuevo empieza con lo que llevaron y tiene que echar raíces: 6 días el segundo, 9 el tercero, 12 el cuarto y 15 los demás. Hasta entonces rinde muy poco y come bastante más de lo que produce, unos 2.300 de alimento por día el segundo. Conviene ampliarle el galpón, levantar chacras y mandarle alimento desde el mercado.

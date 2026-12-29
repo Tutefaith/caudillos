@@ -206,6 +206,11 @@ export class Renown {
     return fame?.town === town ? troops(fame.men) : [0, 0, 0];
   }
 
+  /** How many they are, wherever they go. */
+  followers(owner: string) {
+    return total(this.read(owner).men);
+  }
+
   /** How many more could follow somebody. */
   private room(fame: Fame) {
     return Math.max(0, rule(232, rule(230, fame.value)) - total(fame.men));
