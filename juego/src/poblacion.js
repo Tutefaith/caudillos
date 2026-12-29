@@ -3,6 +3,7 @@
 // server makes, in reglas/poblacion.blood, so that whoever is about to give an
 // order can be told first what will come of it.
 import { herdSlots } from "./establo.js";
+import { chill, hearth } from "./lena.js";
 import { street } from "../../reglas/negocios.js";
 import { placesOf } from "./tierra.js";
 
@@ -10,6 +11,7 @@ const HOUSES = 6,
   HOME = 0,
   STORE = 5,
   FOOD = 0,
+  WOOD = 1,
   GOLD = 2,
   HIDES = 4,
   CART = 5,
@@ -81,6 +83,7 @@ export function ledger(module) {
     a.set(folk, 64);
     // Every new rider takes a horse out of the herd.
     a.set(herdSlots(rule, t, recruits[2]), 96);
+    a.set(t.fire ?? [0, 0], 120);
     a.set(
       street({ levels: t.levels, shops: t.shops ?? [] }, t.traffic ?? 0),
       128,
@@ -117,6 +120,9 @@ export function ledger(module) {
       },
       /** Part of the animals without grass that have something to eat. */
       sated: a[109],
+      /** Firewood, and the part of it that is missing, from 0 to 1. */
+      burnt: a[123],
+      cold: a[124],
       paid: { hands: a[58], troops: a[59], peons: a[86] },
       /** What everybody leaves in shops and taxes. */
       duties: a[88],
@@ -149,7 +155,7 @@ export const recruitable = (rule, t, kind) =>
 export const callable = (t) => (t.folk[MEN] ? 0 : t.folk[LADS]);
 /** What makes people come, and how much each thing adds to the usual pace or
  * takes from it: the Church, a chapel, the nations, the cities, the bread to
- * spare and the soldiers at home. */
+ * spare, the soldiers at home and the want of firewood. */
 export function draws(rule, t, sums) {
   return [
     ...(t.draw ?? [0, 0, 0, 0]),
@@ -160,6 +166,7 @@ export function draws(rule, t, sums) {
       sums.eaten.people + sums.eaten.troops + sums.eaten.camp,
     ),
     rule(134, 5, sum(t.troops.slice(0, 3)), t.people),
+    chill(rule, sums),
   ];
 }
 /** People who come to live in an hour, and children who are born: nobody if
@@ -175,7 +182,12 @@ export function arriving(rule, t, sums) {
   const cradles = [0, 1].some((g) => t.folk[g] < rule(125, g, t.room));
   return {
     come,
-    born: cradles ? Math.min(rule(135, t.folk[WOMEN]), most - come) : 0,
+    born: cradles
+      ? Math.min(
+          rule(135, t.folk[WOMEN]) * (1 + chill(rule, sums)),
+          most - come,
+        )
+      : 0,
   };
 }
 /** What is being spent faster than it comes in, and the hours it will last. */
@@ -188,6 +200,7 @@ export const shortages = (sums, stock) =>
 
 /** The panels about the people. They know the board through what they are given. */
 export function household({
+  day,
   fmt,
   goods,
   has,
@@ -206,6 +219,19 @@ export function household({
   clockTag,
   works,
 }) {
+  const fire = hearth({
+    clockTag,
+    day,
+    fmt,
+    goods,
+    now,
+    pace,
+    rule,
+    safe,
+    span,
+    sums,
+    tile,
+  });
   /** An amount each real hour, with its sign. */
   const each = (n) => fmt(Math.round(Math.abs(n) * pace()));
   const signed = (n) => `${n * pace() < -0.5 ? "−" : "+"}${each(n)}`;
@@ -278,6 +304,7 @@ export function household({
         "Pueblos originarios",
         "Regalos y tratados. Pelear con ellos espanta.",
       ],
+      ...(all[6] ? [[6, "Falta de leña", "Pasa cuando haya madera."]] : []),
     ];
     return `<div class="draws"><div class="step total"><span>Qué trae gente<small>${total ? `Hoy crece ${total < 0 ? "más lento" : "más rápido"} de lo normal.` : "Hoy crece al ritmo normal."}</small></span><b class="${total < 0 ? "less" : total ? "more" : ""}">${sign(total)}</b></div>
       ${rows
@@ -337,6 +364,7 @@ export function household({
       ${s.eaten.troops ? row("La tropa", each(s.eaten.troops)) : ""}
       ${s.eaten.animals ? row("Los animales", each(s.eaten.animals), "Los que no tienen pasto.") : ""}
       ${s.eaten.camp ? row("Echar raíces", each(s.eaten.camp), "Hasta que se sostenga solo") : ""}</section>
+      ${fire.section(t)}
       <section><h3>Cobran por hora</h3>
       <button class="line" data-good="${GOLD}">${tile(goods[GOLD])}<span>Los peones</span><b>${each(s.paid.peons)}</b></button>
       ${s.paid.hands ? row("Los conchabados", each(s.paid.hands)) : ""}
@@ -350,6 +378,7 @@ export function household({
       kept = has(t, r),
       net = s.net[r];
     const out = [
+      ...(r === WOOD ? [["Leña del pueblo", s.burnt]] : []),
       ...(r === HIDES ? [["Compra la curtiembre", s.shops[HIDES]]] : []),
       ...(r === FOOD
         ? [
@@ -389,6 +418,7 @@ export function household({
               ? `El galpón se llena en ${span(((limit - kept) / net / pace()) * 3600)}.`
               : ""
       }</p>
+      ${r === WOOD ? fire.note(t) : ""}
       ${r === GOLD && working < wanted - 0.5 && kept < 1 ? `<p class="why">No alcanza para pagar a todos los conchabados: trabajan ${fmt(working)} de ${fmt(wanted)}.</p>` : ""}
       ${site === undefined ? "" : `<button class="quiet" data-site="${site}">Conchabar gente para ${works[r].the}</button>`}`;
   }
@@ -531,5 +561,15 @@ export function household({
       }
       <p class="why" data-levy>${toll(t, LANCER, many, true)}</p></section>`;
   }
-  return { account, alarm, census, crew, deal, lastResort, toll };
+  return {
+    account,
+    alarm,
+    census,
+    crew,
+    deal,
+    detail: fire.detail,
+    headline: fire.headline,
+    lastResort,
+    toll,
+  };
 }

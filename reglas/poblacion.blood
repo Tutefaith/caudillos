@@ -216,8 +216,8 @@ const SHARE: u64 = 85
 const DAY: u64 = 86
 const HONEST: u64 = 87
 const DUTIES: u64 = 88
-/// And after them the animals, from 96, and the shops, from 128: see
-/// establo.blood and negocios.blood.
+/// And after them the animals, from 96, the firewood, from 120, and the shops,
+/// from 128: see establo.blood, lena.blood and negocios.blood.
 const LIFE: u64 = 144
 /// Less than this is the dust of the sums.
 const DUST: f64 = 0.000001
@@ -294,6 +294,7 @@ fn balance(mut a: [f64]) {
     a[NET+2] += duties-a[PAID]-a[PAID+1]-a[DAY]
     // What is paid out of today's gold is exactly today's gold.
     if even { a[NET+2] = 0.0 }
+    burn(mut a)
     graze(mut a)
     buy_spare(mut a,paid < 1.0 || honest < 1.0)
 }
@@ -357,7 +358,7 @@ fn appeal(a: [f64]) -> f64 {
 /// Children are born where there is a place and bread for them, up to as many
 /// as is usual.
 fn births(mut a: [f64], room: f64, most: f64) {
-    a[DUE] += a[FOLK+WOMEN]*BIRTH
+    a[DUE] += a[FOLK+WOMEN]*BIRTH*cosy(a)
     let left = most
     while a[DUE] >= 1.0 && left >= 1.0 {
         let girls = share(room,0,true)-a[FOLK]
@@ -379,7 +380,7 @@ fn settle_in(mut a: [f64]) {
     // needed to make it.
     let bread = std.num.max(a[NEEDED]-a[ABLE],std.f64.floor(a[NET]/BREAD+DUST))
     let most = std.num.max(0.0,std.num.min(bread,room-a[PEOPLE]-a[MOUTHS]))
-    let more = std.num.min(arrivals(room,appeal(a)),most)
+    let more = std.num.min(arrivals(room,appeal(a)-CHILL*a[COLD]),most)
     let places: f64 = 0.0
     for g in 0..GROUPS {
         a[DUE+g] = std.num.max(0.0,a[DUE+g])
@@ -455,6 +456,7 @@ pub fn live(mut a: [f64]) -> f64 {
     let gone: f64 = 0.0
     let strikes: f64 = 0.0
     if a[CLOCK] <= DUST/1000.0 { a[CLOCK] = 1.0 }
+    kindle(mut a)
     while left > 0.0 {
         balance(mut a)
         let step = std.num.min(left,a[CLOCK])
@@ -474,6 +476,7 @@ pub fn live(mut a: [f64]) -> f64 {
         a[CLOCK] -= step
         if a[CLOCK] <= DUST/1000.0 {
             strike(mut a,gone < a[PATIENCE],gone < a[BARRED])
+            next_dawn(mut a)
             a[CLOCK] = 1.0
             strikes += 1.0
         }

@@ -1,0 +1,161 @@
+/// Firewood: what a town burns to cook and to keep warm. The first neighbours
+/// gather their own around the houses, and from there on it grows with the
+/// people, more of it in the autumn and most in the winter. The time of the year
+/// is the one of the calendar of the season, so whoever looks at the date knows.
+/// Nobody dies or leaves for want of it: people only come more slowly until
+/// there is wood again. Why these numbers is told in docs/lena.md.
+namespace dominios
+
+/// Neighbours who need nothing from the storehouse.
+const GATHER: f64 = 150.0
+/// Wood an hour for each of the others, in summer, autumn, winter and spring.
+const HEARTH: [f64; 4] = [0.05,0.08,0.12,0.05]
+/// Part of the pace at which people come that is lost with no wood at all.
+const CHILL: f64 = 0.2
+/// Hours without this for a place that has just begun, and real ones for those
+/// that were there before anybody burned any wood.
+const NOVICE: f64 = 72.0
+const WARNED: f64 = 96.0
+
+/// 0 summer, 1 autumn, 2 winter and 3 spring, on a day of the season.
+fn quarter(day: f64) -> f64 {
+    let month = std.f64.floor(moment(day)+0.000001)
+    std.f64.floor((month-12.0*std.f64.floor(month/12.0)+1.0)/3.0)%4.0
+}
+/// The day when that ends, or the end of the season. By quarters of an hour.
+fn turning(day: f64) -> f64 {
+    let now = quarter(day)
+    let next = day
+    while next < SEASON && quarter(next) == now { next += 1.0/96.0 }
+    std.num.min(SEASON,next)
+}
+
+/// What `live` reads: the day of the season when the hour that is running began,
+/// or nothing before the first, and for how many hours from then it is spared.
+const DAWN: u64 = 120
+const RESPITE: u64 = 121
+/// And what it writes: wood for each neighbour in this hour, what is burned, and
+/// the part that is missing, from 0 to 1.
+const FUEL: u64 = 122
+const BURNT: u64 = 123
+const COLD: u64 = 124
+
+/// Finds out what this hour asks for. It changes only when the clock strikes.
+fn kindle(mut a: [f64]) {
+    a[FUEL] = if a[DAWN] > 0.0 && a[RESPITE] <= DUST { HEARTH[quarter(a[DAWN]).to_u64()] } else { 0.0 }
+}
+/// Another hour begins.
+fn next_dawn(mut a: [f64]) {
+    if a[DAWN] > 0.0 { a[DAWN] += 1.0/24.0 }
+    a[RESPITE] -= 1.0
+    kindle(mut a)
+}
+/// Takes the wood of today, and then what is stored. With neither, it is cold.
+fn burn(mut a: [f64]) {
+    let asked = a[FUEL]*std.num.max(0.0,a[PEOPLE]-GATHER)
+    a[NET+1] -= asked
+    let short = if a[STOCK+1] <= 0.0 { std.num.max(0.0,0.0-a[NET+1]) } else { 0.0 }
+    a[NET+1] += short
+    a[BURNT] = asked-short
+    a[COLD] = if asked > 0.0 { short/asked } else { 0.0 }
+}
+/// What is left of the pace at which people come.
+fn cosy(a: [f64]) -> f64 { 1.0-CHILL*a[COLD] }
+
+fn firewood(op: u32, a: f64) -> f64 {
+    if op == 380 { return quarter(a) }
+    if op == 381 { return turning(a) }
+    if op == 382 { return if a >= 0.0 && a < 4.0 { HEARTH[a.to_u64()] } else { 0.0 } }
+    if op == 383 { return GATHER }
+    if op == 384 { return CHILL }
+    if op == 385 { return NOVICE }
+    if op == 386 { return WARNED }
+    0.0
+}
+
+test "The year goes round with the calendar, and winter asks for the most" {
+    // The 25th of May of 1810, and Caseros in February.
+    assert quarter(0.0) == 1.0 && quarter(SEASON) == 0.0
+    assert HEARTH[2] > HEARTH[1] && HEARTH[1] > HEARTH[0] && HEARTH[0] == HEARTH[3]
+    let day: f64 = 0.0
+    let winters: f64 = 0.0
+    while day < SEASON {
+        let now = quarter(day)
+        let until = turning(day)
+        assert until > day && until-day < 6.0
+        assert until == SEASON || quarter(until) == (now+1.0)%4.0
+        if now == 2.0 { winters += until-day }
+        day = until
+    }
+    assert winters > SEASON*0.15 && winters < SEASON*0.45
+}
+/// A town of the usual people with the works of a level, on a day.
+priv fn cottage(people: f64, day: f64) -> Vec<f64> {
+    let a = Vec.filled<f64>(LIFE,0.0)
+    for r in 0..5u64 { a[GIVES+r] = 400.0; a[LEVELS+r] = 5.0; a[STOCK+r] = 500.0 }
+    a[SKY] = 1.0
+    a[ROOM] = 900.0
+    a[LIMIT] = 20000.0
+    a[PEOPLE] = people
+    a[CLOCK] = 1.0
+    a[DAWN] = day
+    a
+}
+test "A small town burns nothing, and a new one is spared" {
+    let small = cottage(GATHER,20.0)
+    live(mut small)
+    assert small[BURNT] == 0.0 && small[NET+1] == small[GROSS+1]
+    let big = cottage(400.0,20.0)
+    live(mut big)
+    assert big[BURNT] > 0.0 && std.f64.abs(big[GROSS+1]-big[NET+1]-big[BURNT]) < DUST
+    big[RESPITE] = 2.0
+    live(mut big)
+    assert big[BURNT] == 0.0
+    big[HOURS] = 3.0
+    live(mut big)
+    assert big[BURNT] > 0.0
+    // Before the season begins there is no calendar to go by.
+    let none = cottage(400.0,0.0)
+    live(mut none)
+    assert none[BURNT] == 0.0
+}
+test "Without wood people come more slowly, nobody is lost and it passes" {
+    let warm = cottage(300.0,20.0)
+    let cold = cottage(300.0,20.0)
+    cold[GIVES+1] = 0.0
+    cold[STOCK+1] = 0.0
+    warm[HOURS] = 12.0
+    cold[HOURS] = 12.0
+    live(mut warm)
+    live(mut cold)
+    assert cold[COLD] == 1.0 && cold[NET+1] == 0.0 && cold[STOCK+1] == 0.0 && cold[BURNT] == 0.0
+    assert cold[GONE] == 0.0 && cold[GONE+3] == 0.0 && cold[SHARE] == 1.0
+    assert cold[PEOPLE] > 300.0 && cold[PEOPLE] < warm[PEOPLE]
+    // Four parts of five of the pace are left.
+    assert cold[PEOPLE]-300.0 > 0.7*(warm[PEOPLE]-300.0)
+    cold[STOCK+1] = 100.0
+    live(mut cold)
+    assert cold[COLD] == 0.0
+    // Today's wood is burned before anybody is cold.
+    let some = cottage(300.0,20.0)
+    some[STOCK+1] = 0.0
+    live(mut some)
+    assert some[COLD] == 0.0 && some[NET+1] > 0.0
+}
+test "Looking often changes nothing through the winter" {
+    for poor in 0..2u64 {
+        let once = cottage(500.0,30.0)
+        if poor == 1 { once[GIVES+1] = 30.0; once[STOCK+1] = 60.0 }
+        once[RESPITE] = 5.5
+        let often = Vec.filled<f64>(LIFE,0.0)
+        for n in 0..LIFE { often[n] = once[n] }
+        once[HOURS] = 100.0
+        live(mut once)
+        for _ in 0..400u64 {
+            often[HOURS] = 0.25
+            live(mut often)
+        }
+        for r in 0..5u64 { assert std.f64.abs(once[STOCK+r]-often[STOCK+r]) < 0.01 }
+        assert once[PEOPLE] == often[PEOPLE]
+    }
+}

@@ -82,7 +82,7 @@ export const seat = (n, faction = n % 5) => ({
 /** Writes an old world on disk and wakes it up with the worker of today.
  * `alive` opens it again, as many times as needed, and `write` changes what is
  * on the disk between one time and the next. */
-export async function past(t, { factions = [], rows, world }) {
+export async function past(t, { factions = [], rows, warned = false, world }) {
   const folder = await mkdtemp(join(tmpdir(), "caudillos-"));
   t.after(() => rm(folder, { force: true, recursive: true }));
   const seats = factions.map((faction, n) => seat(n, faction));
@@ -139,8 +139,19 @@ export async function past(t, { factions = [], rows, world }) {
         });
       return { data: await res.json(), status: res.status };
     };
-    const play = (n, order, name = world) =>
-      ask("orden", { order, seat: seats[n] }, name);
+    const play = async (n, order, name = world) => {
+      const { data, status } = await ask(
+        "orden",
+        { order, seat: seats[n] },
+        name
+      );
+      // Everybody who comes from an old world is told about the firewood. Only
+      // lena.test.mjs is about that.
+      if (!warned && data?.reports) {
+        data.reports = data.reports.filter((r) => r.kind !== "lena");
+      }
+      return { data, status };
+    };
     return { ask, close: () => now.mf.dispose(), db: now.db, mf: now.mf, play };
   };
   return { alive, write };

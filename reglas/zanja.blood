@@ -461,7 +461,7 @@ test "Nobody is shut in or out: on every field they go in and come out" {
                 // From the camp of the attack to the well of the town, and back.
                 let (ax,az) = if trip == 0 { (-10.0f64,9.0f64) } else { (9.0f64,-5.0f64) }
                 let (bx,bz) = if trip == 0 { (9.0f64,-5.0f64) } else { (-10.0f64,9.0f64) }
-                bare(mut aux,map.to_f64(),10.0)
+                bare(mut aux,map.to_f64()+30.0,10.0)
                 deploy(mut w,aux)
                 let i = lone(mut w,k,0.0,ax,az)
                 spawn(mut w,2.0,1.0,38.0,25.0)

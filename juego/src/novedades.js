@@ -8,6 +8,40 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-36",
+    title: "Leña para el invierno",
+    items: [
+      {
+        title: "Los pueblos grandes gastan un poco de madera",
+        text: "Los primeros 150 vecinos de cada pueblo juntan su propia leña. De ahí en más, la gente usa madera para cocinar y calentarse: poca en primavera y verano, más en otoño y el doble o más en invierno. Un pueblo de 400 vecinos gasta 13 por hora en verano y 30 en invierno. La idea salió del Discord.",
+        video: AT + "2026-12-29-36-lena.mp4",
+        poster: AT + "2026-12-29-36-lena.jpg",
+        alt: "En San Lorenzo, en junio de 1821, se toca la gente y aparece Leña por hora: 30. Dice que es invierno, cuánto falta para la primavera y que baja a 13. Después se abre la cuenta de la madera, con la leña descontada.",
+      },
+      {
+        title: "La estación es la de la fecha",
+        text: "La fecha de arriba dice en qué mes estamos. Tocá la gente o la madera y vas a ver qué estación es, cuánto falta para la próxima y cuánto vas a gastar.",
+      },
+      {
+        title: "Tenés unos días, y nadie se va por esto",
+        text: "Los pueblos que ya existen empiezan a gastar el 2 de enero, y los nuevos, después de sus primeros 3 días. Si falta leña, viene gente un poco más despacio hasta que vuelva a haber madera. Nadie se muere ni se va, y no se frena ninguna obra.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-35",
+    title: "De 1810 a 1852, de un vistazo",
+    items: [
+      {
+        title: "La Crónica ahora tiene su línea de tiempo",
+        text: "Tocá la fecha, arriba, o Crónica en el menú. La línea muestra por dónde va la partida, qué rige ahora y por cuánto tiempo. Más abajo, cada capítulo que ya se abrió dice qué cambia en el juego. De los que faltan se sabe cuándo llegan, pero no qué traen: eso sigue siendo sorpresa. La idea salió del Discord.",
+        video: AT + "2026-12-29-35-linea.mp4",
+        poster: AT + "2026-12-29-35-linea.jpg",
+        alt: "Se toca la fecha en el pueblo y se abre un libro viejo en la Crónica. La vista se acerca a una línea que va de 1810 a 1852, con una marca en el momento de hoy y un círculo vacío por cada capítulo que falta.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-34",
     title: "Emboscadas en el monte",
     items: [

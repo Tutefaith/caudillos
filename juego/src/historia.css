@@ -358,6 +358,67 @@
   flex: 1;
   min-height: 0;
 }
+/* The line of the season */
+#libro .linea {
+  position: relative;
+  height: 40px;
+  margin: 8px 10px 0;
+  background: linear-gradient(#7a5f4377, #7a5f4377) 0 12px / 100% 2px no-repeat;
+}
+#libro .linea i {
+  position: absolute;
+}
+#libro .linea .ido {
+  left: 0;
+  top: 11px;
+  height: 4px;
+  background: #8c2f22;
+}
+#libro .linea .marca {
+  top: 9px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border: 1.5px solid #7a5f43;
+  border-radius: 50%;
+  background: var(--papel);
+}
+#libro .linea .abierta {
+  border-color: #8c2f22;
+  background: #8c2f22;
+}
+/* Today, as a pin on the line. */
+#libro .linea .hoy {
+  top: -5px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  background: var(--tintero);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+#libro .linea span {
+  position: absolute;
+  top: 21px;
+  transform: translateX(-50%);
+  font: 400 15px/1.2 var(--titulo);
+  color: var(--pardo);
+}
+#libro .rige {
+  text-align: left;
+  font: 400 clamp(15px, 1.7cqw, 19px) / 1.3 var(--titulo);
+}
+#libro .rige h3 {
+  font: inherit;
+  font-style: italic;
+  color: var(--pardo);
+}
+#libro .rige b {
+  font-weight: 400;
+  color: #8c2f22;
+}
+#libro .rige p + p {
+  margin-top: 5px;
+}
 #libro .leer {
   display: flex;
   align-items: center;
@@ -388,10 +449,69 @@
 #libro .indice h3:first-child {
   padding-top: 0;
 }
+#libro .indice h3 + p {
+  font: 400 15px/1.3 var(--titulo);
+  color: var(--pardo);
+  padding-bottom: 4px;
+}
 #libro .indice ol {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* Its shade stays with the page while the list moves. */
+#libro .hoja.indice:last-child::after,
+#libro .hoja.indice::after {
+  display: none;
+}
+#libro .hoja.indice {
+  background:
+    linear-gradient(90deg, #3a200e8c, #5c3b1c3d 5%, #0000 17%),
+    var(--papel) url("../art/libro-papel.webp") center / 640px;
+}
+/* The same line, going down: what began is filled and what comes is not. */
+#libro .indice li {
+  position: relative;
+  padding-left: 22px;
+}
+#libro .indice li::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid #8c2f22;
+}
+#libro .indice li::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 14px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #8c2f22;
+  border-radius: 50%;
+  background: #8c2f22;
+}
+/* What is happening now stands out. */
+#libro .indice li:has([aria-current])::after {
+  left: 0;
+  top: 13px;
+  width: 9px;
+  height: 9px;
+  border-width: 2.5px;
+  background: var(--papel);
+}
+#libro .indice li.falta::before,
+#libro .indice li.resto::before {
+  border-left: 2px dotted #7a5f43;
+}
+#libro .indice li.falta::after {
+  border-color: #7a5f43;
+  background: var(--papel);
+}
+#libro .indice li.resto::after {
+  display: none;
 }
 #libro .indice li > button,
 #libro .falta {
@@ -411,6 +531,16 @@
 }
 #libro .indice span {
   font: 700 19px/1.15 var(--titulo);
+}
+#libro .indice small {
+  display: block;
+  margin-top: 3px;
+  font: 400 15.5px/1.3 var(--titulo);
+  color: var(--pardo);
+  opacity: 1;
+}
+#libro .indice [aria-current] small {
+  color: inherit;
 }
 #libro .indice .leido span {
   font-weight: 400;
@@ -474,7 +604,8 @@
     font-size: clamp(15.5px, 2.15cqw, 19px);
     line-height: 1.32;
   }
-  #libro .folio {
+  #libro .folio,
+  #libro .tapa figure {
     display: none;
   }
   #libro .paso.sigue,
@@ -564,10 +695,18 @@
   }
   #libro .tapa {
     gap: 8px;
-    padding-top: 18px;
+    padding: 14px 16px 6px;
   }
-  #libro .indice {
+  #libro .hoja.indice {
     padding: 6px 20px 14px;
+    background:
+      linear-gradient(90deg, #3a200e66, #0000 7%),
+      var(--papel) url("../art/libro-papel.webp") center / 640px;
+  }
+  /* The year goes over the name, so that what changes has the whole width. */
+  #libro .indice li > button,
+  #libro .falta {
+    grid-template-columns: 1fr;
   }
 }
 

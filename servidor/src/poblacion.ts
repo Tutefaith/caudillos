@@ -10,8 +10,9 @@ type Three = [number, number, number];
 /** The groups that the rules count, the women first: up to 9 years old, 10 to
  * 13, 14 to 17, 18 to 49, and 50 or more. */
 const GROUPS = 10;
-/** Slots of a settlement where its people and its herd begin. */
-const [FOLK, HEAD, STREET] = [64, 96, 128];
+/** Slots of a settlement where its people, its herd, its firewood and its shops
+ * begin. */
+const [FOLK, HEAD, FIRE, STREET] = [64, 96, 120, 128];
 const LADS = 5;
 const MEN = 7;
 /** Villagers of each group, and after them the part of a person that each one is
@@ -42,6 +43,9 @@ export interface Household extends Dependents, Land {
   bred: number;
   /** Hours left of the one that is going by. */
   clock: number;
+  /** The day of the season when this hour began, and for how many hours from
+   * then it needs no firewood. See lena.blood. */
+  fire: [dawn: number, spared: number];
   folk: Folk;
   /** Lancers, riflemen and riders at home. */
   guard: Three;
@@ -81,6 +85,10 @@ export const WAGE = 87;
 export const rooted = () => rule(120, 0);
 /** Real hours for those who were here before to get used to it. */
 export const grace = () => rule(123);
+/** Hours without firewood for a place that has just begun, and real ones for
+ * those that were there before anybody burned any. */
+export const novice = () => rule(385);
+export const warned = () => rule(386);
 /** Hands that some levels of works may hire, besides their peons. */
 export const crew = (levels: number) => rule(84, levels);
 /** Hours in which nobody comes to a place that sent its boys to the war. */
@@ -176,7 +184,8 @@ export function dwell(h: Household) {
     // Whoever is not known by age yet, or was counted by somebody who did not
     // know about ages, is given the usual one.
     ...Array.from({ length: HEAD - FOLK }, (_, n) => h.folk[n] ?? 0),
-    ...Array.from({ length: STREET - HEAD }, (_, n) => herd[n] ?? 0),
+    ...Array.from({ length: FIRE - HEAD }, (_, n) => herd[n] ?? 0),
+    ...Array.from({ length: STREET - FIRE }, (_, n) => h.fire[n] ?? 0),
     ...h.street,
   ]);
   return {
