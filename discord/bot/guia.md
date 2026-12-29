@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-47.
+Novedades incluidas hasta: 2026-12-29-48.
 
 # Qué es Caudillos
 
@@ -56,11 +56,11 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 # Gente
 
 - La gente vive en el lugar que hay. Cada nivel de casas da lugar para 40 personas y cada nivel de comandancia para 16; cada nivel de obra del campo suma 2.
-- No llega de golpe: por hora entra cerca del 4 % de todo el lugar que tiene el pueblo (al menos una persona), hasta que se llena. Tocá la gente, arriba, para ver cuánta llega y qué suma cada cosa.
+- No llega de golpe: por hora entra cerca del 4 % del lugar que hay, hasta que se llena. Tocá la gente, arriba, para ver cuánta llega y qué suma cada cosa.
 - Cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
 - Trabajan hombres y mujeres de 14 a 49 años. Los niños y los mayores no trabajan, pero comen. Cada obra del campo pide 3 peones por nivel y los toma sola. Si faltan, rinde menos (mínimo 25 %).
-- Más peones: más casas, esperar gente o licenciar soldados.
-- Conchabados: gente que tomás por un sueldo mayor para que una obra rinda hasta 50 % más. Hasta 2 por nivel de la obra. Solo se conchaba a quien sobra después de cubrir los peones de todas las obras.
+- Si faltan peones, el contador de gente se marca: tocalo y dice en cuánto se completan o si faltan casas. También sirve licenciar soldados.
+- Conchabados: gente que tomás por un sueldo mayor para que una obra rinda hasta 50 % más. Hasta 2 por nivel de la obra. Solo a quien sobra tras cubrir los peones.
 - Sueldos en oro por hora: peón 1, conchabado 4, lancero y fusilero 1, jinete 2. Cada vecino deja 0,4 de oro por hora en compras e impuestos.
 - Comida por hora: vecino 0,3 (los chicos hasta 13, la mitad), lancero y fusilero 2, jinete 4.
 - Leña: los primeros 150 vecinos de cada pueblo juntan la suya. Cada uno de los demás gasta madera por hora: 0,05 en primavera y verano, 0,08 en otoño y 0,12 en invierno, según la fecha del juego. Los pueblos nuevos no gastan por 3 días, y los que ya estaban empiezan el 2 de enero. Si falta, llega hasta un 20 % menos de gente; nadie muere ni se va.

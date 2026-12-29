@@ -533,7 +533,7 @@ export function outposts(on) {
         .filter((p) => FACES[p.kind])
         .map(
           (p) =>
-            `<div class="line" data-post="${p.x},${p.y}">${tile(FACES[p.kind], on.me().faction)}<span>${safe(p.name)}<small>${p.busy ? "La guardia está peleando" : total(p.troops) ? `${plural(total(p.troops), "soldado", "soldados")}, víveres para` : "Vacío. Se viene abajo en"}</small></span>${p.busy ? "" : on.clockTag(p.until)}</div>`,
+            `<button class="line" data-post="${p.x},${p.y}">${tile(FACES[p.kind], on.me().faction)}<span>${safe(p.name)}<small>${p.busy ? "La guardia está peleando" : total(p.troops) ? `${plural(total(p.troops), "soldado", "soldados")}, víveres para` : "Vacío. Se viene abajo en"}</small></span>${p.busy ? "" : on.clockTag(p.until)}</button>`,
         ),
       ...marches.filter((m) => m.kind === "chasqui").map(errand),
       ...rides.map(

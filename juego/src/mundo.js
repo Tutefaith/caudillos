@@ -1775,7 +1775,8 @@ export function realm({
       const full = jobs(t, "obra").length >= 2,
         takes =
           (rule(2, work, next, t.levels[HOME]) * times(BUILDING, t)) / pace(),
-        late = ends(kind) && pits.late(t, n, takes / 86_400);
+        late = ends(kind) && pits.late(t, n, takes / 86_400),
+        soon = t.levels.map((_, site) => planned(t, site));
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
         ${n === MOAT ? `<p>${worksNext(rule, next)}</p>` : ""}
         ${
@@ -1787,6 +1788,7 @@ export function realm({
               })
             : ""
         }
+        ${kind >= 0 && !late ? home.asks(t, soon, soon.with(n, next)) : ""}
         ${late ? "" : priceTag(t, price)}
         <button class="go" data-do="build" data-price="${price}" ${full || late ? "disabled" : ""}>${level ? "Ampliar" : "Construir"} <small>${span(takes)}</small></button>
         ${edge ? `<p>Te ${edge.limit - edge.taken === 1 ? "queda un lugar" : `quedan ${edge.limit - edge.taken} lugares`} para abrir en las afueras. Pensá en qué querés volcar el pueblo: en total son ${rule(300, 10)} de ${EAST.length}.</p>` : ""}
@@ -2634,10 +2636,14 @@ export function realm({
   /** The next thing worth doing, for somebody who has just arrived. */
   function advice(t) {
     const hunts = placesOf(HIDES, t.land),
-      east = afield(t);
+      east = afield(t),
+      crowded = home.counsel(t),
+      // While peons are missing, no other work of the country is worth it.
+      lacking = home.missing(t) > 0;
     const steps = [
+      ...(crowded ? [[false, ...crowded]] : []),
       [
-        t.levels[2] && t.levels[3] && t.levels[4],
+        lacking || (t.levels[2] && t.levels[3] && t.levels[4]),
         2,
         "Levantá un aserradero, una mina y una cantera para tener de todo.",
       ],
@@ -2652,7 +2658,7 @@ export function realm({
         "Construí un cuartel para entrenar tropa.",
       ],
       [
-        !hunts.length || hunts.some((n) => planned(t, n)),
+        lacking || !hunts.length || hunts.some((n) => planned(t, n)),
         hunts[0],
         "Armá una vaquería en el campo. Los jinetes se entrenan con cueros.",
       ],
@@ -2677,14 +2683,14 @@ export function realm({
         "Ampliá el galpón para guardar más mientras no estás.",
       ],
       [
-        FIELDS.filter((n) => planned(t, n)).length > 5,
+        lacking || FIELDS.filter((n) => planned(t, n)).length > 5,
         KINDS.map((_, k) => nextPlace(k, t.land, pending(t), east.shut)).find(
           (n) => n > 9,
         ),
         "Tu tierra tiene lugar para más. Levantá otra obra en el campo.",
       ],
       [
-        east.taken >= east.limit,
+        lacking || east.taken >= east.limit,
         EAST.find((n) => !planned(t, n)),
         "Podés trabajar un lugar nuevo en las afueras. Elegí cuál te conviene.",
       ],
@@ -3955,8 +3961,12 @@ export function realm({
       const b = el.querySelector("b"),
         small = el.querySelector("small");
       if (r === PEOPLE) {
+        const lacking = home.missing(t),
+          want = `${lacking === 1 ? "falta" : "faltan"} ${fmt(lacking)}`;
         b.textContent = `${fmt(folks)}/${fmt(t.room)}`;
-        el.dataset.tip = `Gente: ${fmt(folks)}, hay lugar para ${fmt(t.room)}\n${fmt(s.idle)} sin tarea\n${fmt(recruitable(rule, t, 2))} hombres para reclutar\n${fmt(t.mouths - outside(t))} de tropa${outside(t) ? `\n${fmt(outside(t))} trabajando afuera` : ""}`;
+        small.textContent = lacking ? want : "gente";
+        el.classList.toggle("lacking", lacking > 0);
+        el.dataset.tip = `Gente: ${fmt(folks)}, hay lugar para ${fmt(t.room)}\n${lacking ? `${want[0].toUpperCase() + want.slice(1)} ${lacking === 1 ? "peón" : "peones"}: el pueblo rinde menos\n` : ""}${fmt(s.idle)} sin tarea\n${fmt(recruitable(rule, t, 2))} hombres para reclutar\n${fmt(t.mouths - outside(t))} de tropa${outside(t) ? `\n${fmt(outside(t))} trabajando afuera` : ""}`;
         el.setAttribute("aria-label", el.dataset.tip);
         return;
       }

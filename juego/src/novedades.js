@@ -8,6 +8,26 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-48",
+    title: "Cuando faltan peones, te enterás",
+    items: [
+      {
+        title: "El pueblo avisa y te dice qué hacer",
+        text: "Si faltan peones, el contador de gente se marca arriba. Tocalo: dice en cuánto se completan o si hacen falta más casas. El consejo del pueblo te lleva a las casas cuando son lo que falta, y ya no te manda a hacer otra obra del campo.",
+        poster: AT + "2026-12-29-48-peones.jpg",
+        alt: "En San Lorenzo, el contador de gente dice que faltan peones y el consejo del panel es ampliar las casas. Más abajo, una veta de plata y un mangrullo se pueden tocar.",
+      },
+      {
+        title: "Antes de ampliar, cuántos peones pide",
+        text: "Cada obra del campo dice cuántos peones más va a pedir y si te sobran, si los saca de los conchabados o si vas a producir menos.",
+      },
+      {
+        title: "Tocá un lugar y se abre en el mapa",
+        text: "En el panel del pueblo, los lugares para mandar gente a trabajar, tu gente afuera y tus puestos no respondían al tocarlos. Ahora te llevan al mapa con su panel abierto. La idea salió del Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-47",
     title: "Quién pasó por tu puesto",
     items: [
