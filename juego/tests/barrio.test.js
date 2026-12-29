@@ -216,6 +216,12 @@ test("Una casa nueva se levanta a la vista, salvo que se pida quietud", () => {
   assert.equal(after.rising.length, 0);
   assert.equal(drawn(after), 0);
   assert(!after.agents.some((a) => a.until), "los albañiles se van");
+  for (const a of at(213, { before }).agents)
+    if (a.inside)
+      assert(
+        a.home && Math.hypot(a.home.x - a.x, a.home.z - a.z) < 1,
+        "sigue en su casa",
+      );
   assert.equal(at(213, { before, still: true }).rising.length, 0);
   assert.equal(at(400, { before }).rising.length, 0, "nadie miraba");
 });

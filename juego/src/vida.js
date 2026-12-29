@@ -816,8 +816,13 @@ export class Life {
         n,
         1,
       )[0];
-      if (inside || this.cost[this.cell(x, z)])
-        Object.assign(a, { x, z, angle, step, inside, wait, way: [] });
+      // Whoever was indoors comes out of the house that is theirs now.
+      if (inside && a.home)
+        Object.assign(a, {
+          ...{ x: a.home.x, z: a.home.z + 0.75, inside, wait, way: [] },
+        });
+      else if (!inside && this.cost[this.cell(x, z)])
+        Object.assign(a, { x, z, angle, step, inside: false, way: [] });
       Object.assign(a, { team, coat });
     }
   }
