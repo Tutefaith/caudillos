@@ -558,6 +558,8 @@ test("A chasqui takes new orders to an army", async (t) => {
   await ask(0, { ...turn, x: a[0], y: a[1] + 3 }, "Ahí no");
   state = await ask(0, turn);
   assert.equal(state.riders, 1, "somebody rides after them");
+  const bearer = state.marches.find((m) => m.kind === "chasqui");
+  assert.deepEqual(bearer.orden, { to: "Pueblo 3", x: other[0], y: other[1] });
   let sent = state.marches.find((m) => m.id === army.id);
   assert.deepEqual([sent.x, sent.y], b, "they do not know yet");
   assert.equal(sent.word.to, "Pueblo 3");

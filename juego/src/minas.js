@@ -47,24 +47,37 @@ export function mines(on) {
   const { clockTag, fmt, now, pace, rule, safe, tile } = on;
   const days = (n) =>
     n < 1.5 ? "menos de dos días" : `unos ${Math.round(n)} días`;
+  /** What each level gives, and how long what is left would last with it. */
+  function levels(t, n, left, gives) {
+    const now = t.levels[n],
+      from = Math.max(1, now),
+      spends = (l) => rule()(398, l) / rule()(398, from);
+    const rows = Array.from({ length: MOST - from + 1 }, (_, i) => from + i);
+    return `<details class="tuck" data-fold="veta" ${on.open() ? "open" : ""}><summary>Qué da cada nivel</summary><p>Con más nivel se acaba un poco antes, pero en total sale mucho más. Con los peones completos:</p>${rows
+      .map(
+        (l) =>
+          `<div class="step"><span>Nivel ${l}${l === now ? " (hoy)" : ""}<small>${days(left / spends(l))}</small></span><b>${fmt(gives(l))} por hora</b></div>`,
+      )
+      .join("")}</details>`;
+  }
   /** Ways to get gold and stone when the ground has no more. */
   const instead = (t) =>
     `<p>De ahora en más, ese recurso sale del comercio: lo que te sobra lo cambiás en tu mercado, o lo vendés a otros caudillos y a las ciudades. También podés mandar gente a una veta del mapa.</p>
     <button class="go" data-site="${on.market}">${t.levels[on.market] ? "Ir al mercado" : "Hacer un mercado"}</button><p><button class="quiet" data-tab="mapa">Buscar una veta en el mapa</button></p>`;
   return {
-    /** In the panel of a place. */
-    panel(t, n, kind) {
+    /** In the panel of a place. `gives` tells what each level gives in an hour. */
+    panel(t, n, kind, gives) {
       if (!ends(kind)) return "";
       const level = t.levels[n];
       if (!level) {
         const all = rule()(397, t.x, t.y, n) / pace();
-        return `<p>Esta veta da para ${days(all)} de trabajo. Con más nivel sale mucho más por hora, y se acaba un poco antes.</p>`;
+        return `<p>Esta veta da para ${days(all)} de trabajo. Con más nivel sale mucho más por hora, y se acaba un poco antes.</p>${levels(t, n, all, gives)}`;
       }
       if (isOver(t, n))
         return `<div class="step"><span>Veta</span><b>Agotada</b></div><p>Ya no da nada, y sus peones quedaron libres para otras obras.</p>${instead(t)}`;
       const { left, part } = life(rule(), t, n, now(), pace());
       return `<div class="step"><span>Queda en la veta<small>Se agota en ${clockTag(t.minas[n])}</small></span><b>${Math.max(1, Math.round(part * 100))} %</b></div>
-        ${part <= 0.25 || left <= 3 ? `<p class="why">Queda poco. Después no da más nada: conviene tener un buen mercado y qué vender.</p>` : ""}`;
+        ${part <= 0.25 || left <= 3 ? `<p class="why">Queda poco. Después no da más nada: conviene tener un buen mercado y qué vender.</p>` : ""}${levels(t, n, left, gives)}`;
     },
     /** Before making it better. `price` is what it costs in all. */
     step(t, n, kind, { days: work, gives, price }) {

@@ -99,6 +99,25 @@ export function breeding(rule, t, sums) {
     };
   return { hours: 1 / rule(273, all[0]) };
 }
+/** Hours of the world until the next one of each kind, or nothing if none is on
+ * its way. The parts of a kind that is full are for the others, and the few
+ * wild horses that are tamed count too: it is what `breed` does. */
+export function arrivals(rule, t, sums, plan = herdOf(t).plan) {
+  if (!breeding(rule, t, sums).hours) return [];
+  const all = heads(t),
+    room = rule(271, t.levels[STABLE]),
+    open = all.map((n, k) => (n < room ? plan[k] : 0));
+  const wild =
+    all[1] < rule(274) && total(all) < grass(rule, t.land) ? rule(275) : 0;
+  return KINDS.map((_, k) => {
+    const foals = open[k]
+      ? ((rule(273, all[0]) * open[k]) / total(open)) *
+        (k === 2 ? 1 + rule(339, t.x, t.y) : 1)
+      : 0;
+    const each = foals + (k === 1 ? wild : 0);
+    return each && Math.max(0, 1 - herdOf(t).owed[k]) / each;
+  });
+}
 
 /** "2 yeguas y 1 mula", for the reports. */
 export function lostAnimals(list = []) {
@@ -151,10 +170,18 @@ export function stable({ draft, fmt, market, pace, rule, sums, tile }) {
     }`;
   }
   function plan(t) {
-    const parts = draft().plan ?? herdOf(t).plan;
-    return `<section class="foals"><h3>¿Para qué son las crías?</h3><p>De cada ${PARTS} que nacen:</p>${KINDS.map(
+    const parts = draft().plan ?? herdOf(t).plan,
+      soon = arrivals(rule(), t, sums()(t), parts),
+      full = rule()(271, t.levels[STABLE]);
+    const note = (k) =>
+      heads(t)[k] >= full
+        ? "No entran más: sus crías van para los otros."
+        : soon[k]
+          ? `${k === 1 ? "El próximo" : "La próxima"}, en ${hours(soon[k])}`
+          : "";
+    return `<section class="foals"><h3>¿Para qué son las crías?</h3><p>No hay que domarlas: cada cría ya es yegua, caballo o mula, según lo que elijas. De cada ${PARTS} que nacen:</p>${KINDS.map(
       ({ name, many }, k) =>
-        `<div class="step"><span>${name}</span><span class="parts" aria-hidden="true">${[0, 1, 2, 3].map((n) => `<i${n < parts[k] ? ' class="on"' : ""}></i>`).join("")}</span><b>${parts[k]}</b><button data-foals="${k}" aria-label="Más crías para ${many}" ${parts[k] === PARTS ? "disabled" : ""}>+</button></div>`,
+        `<div class="step"><span>${name}${note(k) && `<small>${note(k)}</small>`}</span><span class="parts" aria-hidden="true">${[0, 1, 2, 3].map((n) => `<i${n < parts[k] ? ' class="on"' : ""}></i>`).join("")}</span><b>${parts[k]}</b><button data-foals="${k}" aria-label="Más crías para ${many}" ${parts[k] === PARTS ? "disabled" : ""}>+</button></div>`,
     ).join("")}</section>`;
   }
   function feed(t) {
@@ -194,7 +221,7 @@ export function stable({ draft, fmt, market, pace, rule, sums, tile }) {
         : `<p class="${level ? "why" : ""}">${next.why}</p>`;
       return `${counts(t)}${deals(t)}
         ${level ? `${birth}${feed(t)}${plan(t)}${slaughter(t)}` : `<p>Con el primer nivel llegan ${fmt(rule()(276))} yeguas y empiezan a nacer crías.</p>`}
-        <details class="tuck" data-fold="how" ${draft().how ? "open" : ""}><summary>Cómo funciona</summary><p>Las yeguas crían. Vos elegís si las crías quedan como yeguas, se doman como caballos o son mulas. Cada nivel del Establo da lugar para ${fmt(rule()(271, 1))} más de cada una.</p>
+        <details class="tuck" data-fold="how" ${draft().how ? "open" : ""}><summary>Cómo funciona</summary><p>Las yeguas crían. Vos elegís cuántas crías son yeguas, caballos o mulas, y se suman solas. Cada nivel del Establo da lugar para ${fmt(rule()(271, 1))} más de cada una.</p>
         <p>Primero comen pasto. Los que sobran comen ${fmt(rule()(272))} de alimento por hora cada uno. Si falta, dejan de criar y se pierden de a poco.</p>
         <p>Cada jinete nuevo usa un caballo, y si lo licenciás, el caballo vuelve al pueblo. En una batalla, el que gana se queda con la mitad de los caballos de los caídos.</p>
         <p>Los lanceros y fusileros también pueden salir a caballo: elegís cuántos llevan cuando mandás la tropa, y vuelven con ellos.</p>

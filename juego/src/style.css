@@ -3217,8 +3217,12 @@ button.line {
 button.line:hover {
   background: var(--alto);
 }
+.afoot small time {
+  color: inherit;
+  font: inherit;
+}
 /* It opens somewhere on the map. */
-button.line[data-post]::after {
+button.line:is([data-post], [data-trail])::after {
   content: "";
   flex: none;
   width: 7px;

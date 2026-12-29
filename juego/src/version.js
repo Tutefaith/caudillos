@@ -31,6 +31,10 @@ export function edition({
     hear(name) {
       if (page && name) published = name;
     },
+    /** There is another version than this one, whoever went for it. */
+    get waiting() {
+      return published !== page;
+    },
     /** There is another version, and nobody has gone for it from here yet. */
     get old() {
       return published !== page && recall() !== page + ">" + published;

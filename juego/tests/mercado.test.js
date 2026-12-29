@@ -8,6 +8,7 @@ import {
   arranging,
   circles,
   clockOf,
+  crammed,
   CONVOYS,
   DAILY,
   EVERY,
@@ -76,11 +77,22 @@ test("La carga tiene que estar en el galpón y entrar en las carretas", () => {
   );
   assert.match(
     loading({ goods: [1, 0, 0, 0, 0], has, carts: 0 }),
-    /Todas tus carretas/,
+    /Todas las carretas de tu mercado/,
   );
   const town = { levels: [1, 0, 0, 0, 0, 0, 0, 0, 0, 2] };
   assert.equal(room(rule, town, 9), rule(21, 2));
   assert.equal(room(rule, { ...town, carts: 40 }, 9), 40);
+});
+test("Lo que no entra dice de qué carretas habla y qué hacer", () => {
+  const say = (o) => crammed({ carts: 10, load: 450, fleet: 600, ...o });
+  assert.match(say({ need: "hacen falta" }), /entran 10, y hacen falta 450/);
+  for (const text of [say(), say({ carts: 0 })])
+    assert.match(text, /tu mercado.*vuelvan, retirá una oferta o ampliá/);
+  // Si ni con todas entra, esperar no sirve.
+  const never = say({ fleet: 300, need: "hacen falta", fixed: true });
+  assert.match(never, /llevan 300, y hacen falta 450\. Ampliá el mercado/);
+  assert.doesNotMatch(never, /vuelvan/);
+  assert.match(say({ fleet: 300 }), /Mandá menos o ampliá/);
 });
 test("Un trato no pasa de dos a uno, para ningún lado", () => {
   const most = rule(50),

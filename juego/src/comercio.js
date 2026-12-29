@@ -6,6 +6,7 @@ import { ChevronDown, Handshake, Warehouse } from "lucide";
 import { safe } from "./game.js";
 import { FAIR } from "./crisis.js";
 import { BEASTS, drove, HORSE, MULE } from "./establo.js";
+import { crammed } from "./mercado.js";
 import { RUNGS, TYPICAL } from "./trato.js";
 
 const SHOP = 9,
@@ -99,7 +100,11 @@ export function commerce(on) {
     if (amount > on.has(t, give))
       return `En ${safe(t.name)} tenés ${fmt(on.has(t, give))}.`;
     if (amount > on.carts(t))
-      return `En las carretas libres entran ${fmt(on.carts(t))}.`;
+      return crammed({
+        carts: on.carts(t),
+        load: amount,
+        fleet: on.rule(21, t.levels[SHOP]),
+      });
     return "";
   }
   function stall(city) {
@@ -190,7 +195,12 @@ export function commerce(on) {
     if (gold > on.has(t, GOLD))
       return `Son ${fmt(gold)} de oro, y en ${safe(t.name)} tenés ${fmt(on.has(t, GOLD))}.`;
     return gold > on.carts(t)
-      ? `Tus carretas llevan el oro, y en las libres entran ${fmt(on.carts(t))}.`
+      ? crammed({
+          carts: on.carts(t),
+          load: gold,
+          fleet: on.rule(21, t.levels[SHOP]),
+          need: "el oro son",
+        })
       : "";
   }
   function yard(city) {
@@ -273,7 +283,15 @@ export function commerce(on) {
     if (on.draft.every) return "";
     if (waiting(h) < least())
       return `Esperá a que junte por lo menos ${fmt(least())}.`;
-    return on.carts(t) < least() ? "No tenés carretas libres." : "";
+    return on.carts(t) < least()
+      ? crammed({
+          carts: on.carts(t),
+          load: least(),
+          fleet: on.rule(21, t.levels[SHOP]),
+          need: "hacen falta",
+          fixed: true,
+        })
+      : "";
   }
   function fetching(h) {
     const t = on.town(),
