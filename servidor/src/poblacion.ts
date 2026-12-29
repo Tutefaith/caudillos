@@ -11,7 +11,7 @@ type Three = [number, number, number];
  * 13, 14 to 17, 18 to 49, and 50 or more. */
 const GROUPS = 10;
 /** Slots of a settlement where its people and its herd begin. */
-const [FOLK, HEAD] = [64, 96];
+const [FOLK, HEAD, STREET] = [64, 96, 128];
 const LADS = 5;
 const MEN = 7;
 /** Villagers of each group, and after them the part of a person that each one is
@@ -59,6 +59,8 @@ export interface Household extends Dependents, Land {
   people: number;
   room: number;
   stock: Five;
+  /** The shops, as reglas/negocios.js tells them. */
+  street: number[];
   /** Levels of all the places, which only the herd asks for. */
   works: number[];
 }
@@ -142,6 +144,7 @@ export function formerly(
 
 /** Lets the time go by in a settlement. */
 export function dwell(h: Household) {
+  const herd = herdOf({ herd: h.herd, land: h.land, levels: h.works });
   const a = live([
     ...h.gives,
     ...h.levels,
@@ -166,7 +169,8 @@ export function dwell(h: Household) {
     // Whoever is not known by age yet, or was counted by somebody who did not
     // know about ages, is given the usual one.
     ...Array.from({ length: HEAD - FOLK }, (_, n) => h.folk[n] ?? 0),
-    ...herdOf({ herd: h.herd, land: h.land, levels: h.works }),
+    ...Array.from({ length: STREET - HEAD }, (_, n) => herd[n] ?? 0),
+    ...h.street,
   ]);
   return {
     folk: a.slice(FOLK, FOLK + 2 * GROUPS),

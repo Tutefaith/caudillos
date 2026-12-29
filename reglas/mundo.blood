@@ -583,6 +583,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 250 && op < 260 { return arms(op,a,b,c) }
     if op >= 260 && op < 266 { return craft(op,a,b,c) }
     if op >= 266 && op < 270 { return health(op,a,b,c,d) }
+    if op > 300 && op < 310 { return shops(op,a,b,c) }
     if op >= 320 && op < 324 { return horsemen(op,a,b,c) }
     if op >= 230 && op < 250 { return fame(op,a,b,c,d) }
     if op >= 310 && op < 320 { return ordnance(op,a,b) }

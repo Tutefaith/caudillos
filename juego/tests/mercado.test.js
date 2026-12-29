@@ -29,15 +29,17 @@ const rule = rulebook(
     readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
   ),
 );
+/** Somebody with a mercado at a level. */
+const at = (level) => ({ levels: new Array(9).fill(0).concat(level) });
 const has = [1000, 500, 200, 0, 300];
 
 test("Los tratos abren en el nivel que dicen las reglas", () => {
-  assert.equal(reach(rule, OPENS - 1, false), 0);
-  assert(reach(rule, OPENS, false) > 0);
-  assert.equal(reach(rule, OPENS, true), 2 * reach(rule, OPENS, false));
+  assert.equal(reach(rule, at(OPENS - 1), false), 0);
+  assert(reach(rule, at(OPENS), false) > 0);
+  assert.equal(reach(rule, at(OPENS), true), 2 * reach(rule, at(OPENS), false));
 });
 test("Se le ofrece a quien está cerca, y a la propia facción desde más lejos", () => {
-  const far = reach(rule, 3, false),
+  const far = reach(rule, at(3), false),
     towns = [
       { id: 1, x: far + 1, y: 0, faction: 0 },
       { id: 2, x: far + 1, y: 0, faction: 2 },
@@ -45,7 +47,7 @@ test("Se le ofrece a quien está cerca, y a la propia facción desde más lejos"
       { id: 4, x: far * 2 + 1, y: 0, faction: 2 },
     ];
   assert.deepEqual(
-    partners(rule, { x: 0, y: 0 }, 3, towns, 2).map((t) => t.id),
+    partners(rule, { ...at(3), x: 0, y: 0 }, towns, 2).map((t) => t.id),
     [3, 2],
   );
 });

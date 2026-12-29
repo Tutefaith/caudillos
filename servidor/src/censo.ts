@@ -1,5 +1,6 @@
 import type { SqlStorage } from "@cloudflare/workers-types";
 import { workAt } from "../../reglas/lugares.js";
+import { stallAt, tradeAt } from "../../reglas/negocios.js";
 
 // What the world tells about itself to whoever runs the game. Everything here
 // reads; the few counters are written while the world does something else.
@@ -25,6 +26,8 @@ interface Ground {
   /** Villagers, since there are any. */
   people?: number;
   res: number[];
+  /** The trade in each place for one, since there are any. */
+  shops?: number[];
   troops: number[];
   x: number;
   y: number;
@@ -46,10 +49,15 @@ const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const landOf = ({ land }: Ground): number[] =>
   typeof land === "string" ? JSON.parse(land) : (land ?? []);
 
+/** Where the trades begin among the works that the admin sees. */
+const TRADE = 40;
 /** The works of a settlement with their levels, whatever its shape. */
 const works = (town: Ground) =>
   town.levels.flatMap((level, place): [number, number][] => {
-    const work = workAt(place, landOf(town));
+    const work =
+      stallAt(place) < 0
+        ? workAt(place, landOf(town))
+        : TRADE + tradeAt(town.shops ?? [], place);
     return level && work >= 0 ? [[work, level]] : [];
   });
 

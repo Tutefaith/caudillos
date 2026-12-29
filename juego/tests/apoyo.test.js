@@ -205,7 +205,7 @@ test("Se eligen los soldados que van, y el viaje es el del más lento", async ()
   state.towns[1].idle = [12, 0, 4];
   const { asked, help, sent } = start(state);
   help.learn([card({ asked: 20, sent: 12, what: 5 })], ["k"]);
-  assert.match(help.card("k"), /12 de 20 soldados/);
+  assert.match(help.card("k"), /Faltan 8 soldados/);
   const page = help.give("k");
   // Only the towns with somebody to send, and nobody is chosen for them.
   assert.doesNotMatch(page, /Pueblo 1|name="k1"/);

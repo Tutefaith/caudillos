@@ -763,11 +763,20 @@ export function talkPage({ root, talk, day, notice, faction, help }) {
     else if (into) enter(into);
     else manage(rest);
   };
+  /** Only what they take to get there changes with each number: the next field
+   * is being touched right now, and must not go away. */
+  function recount() {
+    const page = document.createElement("template");
+    page.innerHTML = help.give(aid);
+    const why = sheet.querySelector(".why"),
+      fresh = page.content.querySelector(".why");
+    if (why && fresh) why.textContent = fresh.textContent;
+  }
   sheet.onchange = ({ target }) => {
     const { name, value, checked, type } = target;
     if (view === "ask" || view === "give") {
       help.choose(target);
-      return drawSheet();
+      return /^k\d$/.test(name) ? recount() : drawSheet();
     }
     if (target.form) return;
     // Whatever the server answers is drawn again from the start.

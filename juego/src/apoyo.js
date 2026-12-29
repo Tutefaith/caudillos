@@ -133,6 +133,14 @@ export function support({
     what === SOLDIERS
       ? `${fmt(n)} ${n === 1 ? "soldado" : "soldados"}`
       : `${fmt(n)} de ${thing(what)}`;
+  /** What is asked for. Soldiers may be there from before, so it says how many
+   * are missing. */
+  const heading = (c) => {
+    const lacks = c.asked - c.sent;
+    if (c.what === SOLDIERS && c.open && lacks > 0)
+      return `${lacks === 1 ? "Falta" : "Faltan"} ${load(c.what, lacks)}`;
+    return `${fmt(Math.min(c.sent, c.asked))} de ${load(c.what, c.asked)}`;
+  };
   /** A town asks for goods once at a time, and the same with soldiers. */
   const pending = (t, what) =>
     state().apoyo.open.find(
@@ -212,7 +220,7 @@ export function support({
         : c.open
           ? remaining(c.until, now())
           : "Cerrado";
-      return `<div class="aid${c.open ? "" : " over"}">${tile(c.what === SOLDIERS ? "lancero" : goods[c.what])}<div><b>${fmt(Math.min(c.sent, c.asked))} de ${load(c.what, c.asked)}</b><i style="--va:${Math.min(1, c.sent / c.asked)}"></i><small>${c.open ? `${safe(c.place)} (${c.x}, ${c.y}). ` : ""}${status}.</small>${c.gave.length ? `<small>Mandaron: ${c.gave.map((g) => `${safe(g.user)} ${fmt(g.n)}`).join(", ")}.</small>` : ""}</div>${
+      return `<div class="aid${c.open ? "" : " over"}">${tile(c.what === SOLDIERS ? "lancero" : goods[c.what])}<div><b>${heading(c)}</b><i style="--va:${Math.min(1, c.sent / c.asked)}"></i><small>${c.open ? `${safe(c.place)} (${c.x}, ${c.y}). ` : ""}${status}.</small>${c.gave.length ? `<small>${c.what === SOLDIERS ? "Hay o van" : "Mandaron"}: ${c.gave.map((g) => `${safe(g.user)} ${fmt(g.n)}`).join(", ")}.</small>` : ""}</div>${
         !c.open
           ? ""
           : c.mine

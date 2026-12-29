@@ -49,9 +49,16 @@ const NAMES = [
   "hospital",
   "parque",
   "canon",
+  "pulperia2",
+  "fonda",
+  "tahona2",
+  "saladero",
+  "curtiembre",
+  "plateria",
+  "almacen",
 ];
 export const COLS = 6,
-  ROWS = 8;
+  ROWS = 9;
 const KINDS = [
   "",
   "peon",

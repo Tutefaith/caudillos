@@ -3,6 +3,7 @@
 // buildings and tests/plano.test.js checks that both agree. What is in each
 // number is in reglas/lugares.js: whatever is added there needs its site here.
 import { lotAt, OUTER, PLACES, workAt, ZONES } from "../../reglas/lugares.js";
+import { STALLS } from "../../reglas/negocios.js";
 import { land, shore } from "./shore.js";
 
 const COS = Math.cos(0.3),
@@ -53,10 +54,12 @@ export const SITES = [
   [28.2, -27.4],
   [34.9, -21.8],
   [36, -12.2],
-  null,
-  null,
-  null,
-  null,
+  // The shops, where nothing taller hides them: behind the barracks, the
+  // comandancia and the galpón, and on the way to the country.
+  spot(-12.2, -4.8),
+  spot(-0.9, -9.2),
+  spot(6.4, -9.2),
+  spot(-12.2, -9.5),
   // The establo, by the way to the country.
   spot(-6.9, -16),
 ];
@@ -266,6 +269,11 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
   if (levels[FORGE]) yard(1.9, 16.6, 2.3, 1.7);
   if (levels[HOSPITAL]) yard(-2, 15.9, 2.1, 1.3);
   if (levels[PARK]) yard(-17.7, 5.7, 2.2, 1.9);
+  for (const n of STALLS)
+    if (levels[n]) {
+      const [u, v] = plot(...SITES[n]);
+      yard(u, v + 0.5, 1.9, 1.5);
+    }
   for (const [a, b, c, e, w, first] of STREETS)
     if (first <= s) line(...spot(a, b), ...spot(c, e), w);
   for (const road of reach(fields, map)) line(...road);
@@ -424,6 +432,17 @@ const GIRTH = {
   cortadera1: 0.5,
   cortadera2: 0.5,
 };
+/** What each trade looks like, by its number. */
+export const FRONTS = [
+  "",
+  "pulperia2",
+  "fonda",
+  "tahona2",
+  "saladero",
+  "curtiembre",
+  "plateria",
+  "almacen",
+];
 // Across the street from the church, where the sick are looked after.
 const ANNEX = [-11.6, 10.7];
 // In front of it, where the bricks wait while it grows.
@@ -437,7 +456,7 @@ export const CHURCH = spot(-6.6, 5.8);
 /** Everything that stands in the settlement besides the ten buildings and the
  * houses of the neighbours, which are in src/barrio.js. With a `chapel` (see
  * src/misiones.js) the church is there earlier and grows. */
-export function pieces(map, levels, lots = FIRST_LAND, chapel = 0) {
+export function pieces(map, levels, lots = FIRST_LAND, chapel = 0, shops = []) {
   const s = stage(levels),
     list = [];
   // `wild` is the place a piece belongs to while nobody works there, and null
@@ -507,6 +526,10 @@ export function pieces(map, levels, lots = FIRST_LAND, chapel = 0) {
     add("hospital", at(-2, 15.1), 0.72 + 0.012 * levels[HOSPITAL], 2.1);
   if (levels[PARK])
     add("parque", at(-17.7, 5.2), 0.8 + 0.012 * levels[PARK], 2);
+  for (const [i, n] of STALLS.entries()) {
+    const face = FRONTS[Math.abs(shops[i] ?? 0)];
+    if (levels[n] && face) add(face, SITES[n], 0.72 + 0.012 * levels[n], 1.75);
+  }
   if (s > 2)
     for (const [u, v] of [
       [-4.4, 1.7],

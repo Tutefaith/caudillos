@@ -2,6 +2,7 @@
 // settlement. The whole of it is laid out once for each place, in the order in
 // which it fills, and what is shown is only how far it got. That way a new
 // house never moves the others. It is all scenery and the rules know nothing.
+import { STALLS } from "../../reglas/negocios.js";
 import {
   COMMONS,
   FIELDS,
@@ -72,13 +73,10 @@ const segment = (x, y, [a, b, c, d]) => {
 
 // The first lots, around the plaza, chosen by hand.
 const FIRST = [
-  [-12.2, -4.8],
   [6.4, 5.2],
-  [-0.9, -9.4],
+  [2.8, -9.3],
   [-17.6, 9.3],
-  [5.6, -9.2],
   [-17.7, 0.2],
-  [-12.2, -9.6],
   [-17.7, -4.6],
   [-17.8, -9.4],
   [2.4, -13.8],
@@ -124,6 +122,7 @@ const TAKEN = [
   [1.9, 16.3, 2], // the smithy
   [-2, 15.2, 2], // the hospital
   [-17.7, 5.4, 2.1], // the park of artillery
+  ...STALLS.map((n) => [...plot(...SITES[n]), 1.6]), // the shops
 ];
 /** Whether a street may go through here. */
 function open(map, x, z) {
