@@ -8,6 +8,18 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-60",
+    title: "Más gente y menos peones",
+    items: [
+      {
+        title: "Para los pueblos que crecen",
+        text: "A los pueblos grandes les faltaban peones casi siempre. Ahora cada nivel de las afueras pide 2 peones y no 3, y cada nivel de los negocios ocupa a 1 vecino y no a 2. Las casas rinden más al crecer: el nivel 1 da 40 lugares y cada nivel siguiente, 2 más que el anterior, hasta 58 en el 10. La gente llega al mismo ritmo. Nadie pierde vecinos ni tropa, y las casas que ya tenés dan sus lugares nuevos solas. Lo avisaron en el Discord.",
+        poster: AT + "2026-12-29-60-gente.jpg",
+        alt: "Qué cambia por nivel. Peones en las afueras: de 3 a 2. Vecinos en cada negocio: de 2 a 1. Lugares que da el nivel 10 de las casas: de 40 a 58.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-59",
     title: "Si el chasqui vuelve, la orden también",
     items: [
