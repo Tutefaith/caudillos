@@ -502,10 +502,16 @@ export const players = (env: Bindings, fresh: boolean, realm: Realm) =>
 /** What somebody has built and done, for their page of the panel. */
 export async function player(env: Bindings, who: unknown, realm: Realm) {
   const account = await env.DOMINIOS_DB.prepare(
-    `SELECT id, name, id IN (SELECT user_id FROM staff) AS staff, id IN (SELECT user_id FROM apart) AS apart FROM "user" WHERE username=?`
+    `SELECT id, name, id IN (SELECT user_id FROM staff) AS staff, id IN (SELECT user_id FROM apart) AS apart, id IN (SELECT user_id FROM admin) AS admin FROM "user" WHERE username=?`
   )
     .bind(typeof who === "string" ? who.toLowerCase() : "")
-    .first<{ apart: number; id: string; name: string; staff: number }>();
+    .first<{
+      admin: number;
+      apart: number;
+      id: string;
+      name: string;
+      staff: number;
+    }>();
   if (!account) {
     return { player: null };
   }
@@ -532,6 +538,29 @@ export async function setApart(db: D1Database, who: unknown, out: boolean) {
     .run();
   known.clear();
   return { apart: out };
+}
+
+/** Whether somebody may call everybody in the chat. It is asked for every call,
+ * so the open pages only have to learn what to offer. */
+export async function setAdmin(env: Bindings, who: unknown, on: boolean) {
+  const name = typeof who === "string" ? who.toLowerCase() : "";
+  const [, found] = await env.DOMINIOS_DB.batch<{ id: string }>([
+    env.DOMINIOS_DB.prepare(
+      on
+        ? 'INSERT OR IGNORE INTO admin (user_id) SELECT id FROM "user" WHERE username=?'
+        : 'DELETE FROM admin WHERE user_id=(SELECT id FROM "user" WHERE username=?)'
+    ).bind(name),
+    env.DOMINIOS_DB.prepare('SELECT id FROM "user" WHERE username=?').bind(
+      name
+    ),
+  ]);
+  const [account] = found.results;
+  if (account) {
+    await chat(env, "rol", { admin: on, id: account.id }).catch(
+      () => undefined
+    );
+  }
+  return { admin: Boolean(account) && on };
 }
 
 /** The steps of somebody new, in order, and how to know they took each. */

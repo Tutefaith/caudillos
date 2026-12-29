@@ -10,7 +10,7 @@ import { isAPIError } from "better-auth/api";
 import { username } from "better-auth/plugins/username";
 import engine from "../../reglas/engine.wasm?url&inline";
 import { settings } from "./avisos";
-import { chat, chatRoom } from "./charla";
+import { chat, chatRoom, isAdmin, RESERVED } from "./charla";
 import { christen, googleOptions, hasGoogle, join } from "./google";
 import {
   bring,
@@ -31,6 +31,7 @@ import {
   players,
   present,
   pulse,
+  setAdmin,
   setApart,
   stumble,
   touch,
@@ -83,6 +84,7 @@ const PRIVATE = new Set([
   "enlinea",
   "jugadores",
   "jugador",
+  "admin",
   "apartar",
   "respaldo",
   "denuncias",
@@ -94,6 +96,7 @@ const PRIVATE = new Set([
   "invitar",
 ]);
 const STAFF = new Set([
+  "admin",
   "apartar",
   "denuncias",
   "enlinea",
@@ -119,6 +122,8 @@ function reply(data: unknown, status = 200, session?: Headers) {
 }
 const error = (message: string, status = 400) =>
   reply({ error: message }, status);
+/** These mean everybody in the chat. Whoever already had one keeps it. */
+const reserved = () => error("Ese nombre está reservado. Probá con otro.", 409);
 const limited = () => error("Demasiados intentos. Espera un minuto.", 429);
 interface Command {
   act?: string;
@@ -394,6 +399,9 @@ async function enter(
   });
   if (!attempt.success) {
     return limited();
+  }
+  if (action === "register" && RESERVED.test(name)) {
+    return reserved();
   }
   // Better Auth requires an email identifier. Users only supply a username.
   const email = `${normalized}@players.invalid`;
@@ -811,6 +819,7 @@ async function forStaff(
   const fresh = input.fresh === true;
   const realm = (await realmOf(env, input.world)) ?? (await place(env, MAIN));
   const answers: Record<string, () => Promise<object>> = {
+    admin: () => setAdmin(env, who, act === "dar"),
     apartar: () => setApart(env.DOMINIOS_DB, who, act === "apartar"),
     denuncias: () => chat<object>(env, action, {}),
     enlinea: () => present(env, fresh, realm),
@@ -897,6 +906,9 @@ async function newcomer(
       : leaveAccount(env, auth, action, input, headers, id);
   }
   if (action === "nombre") {
+    if (RESERVED.test(input.name)) {
+      return reserved();
+    }
     if (!(await christen(db, id, input.name))) {
       return error("Ese nombre ya está en uso. Probá con otro.", 409);
     }
@@ -1153,13 +1165,14 @@ async function talkIn(
     ...seat.caudillo,
     faction: faction ?? seat.caudillo.faction,
   };
-  // Nobody stays out of the chat because of this.
+  // Nobody stays out of the chat because of these.
+  const admin = await isAdmin(env.DOMINIOS_DB, seat.id).catch(() => false);
   const brought = await broughtBy(env.DOMINIOS_DB, seat.id).catch(() => 0);
   return connect(
     env.DOMINIOS_CHARLA,
     chatRoom,
     {},
-    { ...seat, at, brought, caudillo }
+    { ...seat, admin, at, brought, caudillo }
   );
 }
 
