@@ -14,11 +14,13 @@ export const HIT = 0.35,
   PICK = 0.43;
 const AIM = 0.42; // pointing before the shot
 const FADE = 0.15;
-const SOFT = { walk: 0.18, run: 0.24, graze: 0.6, lie: 0.9 };
+const SOFT = { walk: 0.18, run: 0.24, guard: 0.28, graze: 0.6, lie: 0.9 };
+const OTHER = 0.4; // how many blows are of the second kind
 const LOOP = new Set([
   "idle",
   "walk",
   "run",
+  "guard",
   "work",
   "pick",
   "chop",
@@ -31,7 +33,9 @@ const LOOP = new Set([
 // Who has no clip of a kind does the closest thing.
 const INSTEAD = {
   run: "walk",
+  guard: "idle",
   attack: "work",
+  attack2: "attack",
   shoot: "attack",
   reload: "idle",
   graze: "idle",
@@ -103,9 +107,8 @@ export function glide(o, x, z, dt, heading, going, quick = 13) {
     o.angle += o.spin * h;
   }
   const soft = 1 - Math.exp(-dt * 7);
-  o.lean += (clamp(o.spin * o.pace * 0.032, -0.2, 0.2) - o.lean) * soft;
-  o.pitch +=
-    (clamp(((o.pace - was) / dt) * 0.012, -0.07, 0.07) - o.pitch) * soft;
+  o.lean += (clamp(o.spin * o.pace * 0.04, -0.24, 0.24) - o.lean) * soft;
+  o.pitch += (clamp(((o.pace - was) / dt) * 0.018, -0.1, 0.1) - o.pitch) * soft;
 }
 
 /** One body with a skeleton: a pile of clips where each new one covers the
@@ -164,6 +167,13 @@ export class Actor {
     });
     if (covered) this.layers.splice(0, covered);
   }
+  /** The next blow. Two in a row may be different, and so may two neighbours. */
+  blow() {
+    this.blows = (this.blows ?? 0) + 1;
+    return this.clips.attack2 && chance(this.seed + this.blows * 7.3) < OTHER
+      ? "attack2"
+      : "attack";
+  }
   /** Is a clip that plays once still going? */
   busy(left = 0) {
     const { top } = this;
@@ -181,9 +191,10 @@ export function gait(actor, pace, scale = 1) {
 }
 
 /** Chooses the clip of a body from what is happening to it.
- * now: { pace, scale, work, tool, saw, beat, rest, due, struck, engaged, ranged, hurt, cheer,
- *        dead, mounted, dt }
- * due is how long until the next blow, or undefined when none is coming. */
+ * now: { pace, scale, work, tool, saw, beat, rest, due, struck, engaged, ranged, wary, hurt,
+ *        cheer, dead, mounted, dt }
+ * due is how long until the next blow, or undefined when none is coming. wary says
+ * that there was a fight a moment ago, so nobody shoulders the weapon yet. */
 export function direct(actor, now) {
   if (now.saw) {
     // Two bodies on one blade: the saw keeps the time of both.
@@ -194,11 +205,19 @@ export function direct(actor, now) {
     }
     return;
   }
-  if (now.dead) return void actor.play("die", { fade: 0.1 });
+  if (now.dead)
+    // Not everybody falls at the same speed.
+    return void actor.play("die", {
+      fade: 0.1,
+      rate: 0.88 + chance(actor.seed + 9) * 0.3,
+    });
   const { top } = actor,
     lead = now.ranged ? SHOT : HIT,
-    strike = now.ranged ? "shoot" : "attack",
-    striking = top?.name === strike && actor.busy();
+    strike = () => (now.ranged ? "shoot" : actor.blow()),
+    striking =
+      (now.ranged
+        ? top?.name === "shoot"
+        : top?.name === "attack" || top?.name === "attack2") && actor.busy();
   const walking =
     !now.mounted && now.pace > (/walk|run/.test(actor.playing) ? 0.16 : 0.34);
   // The rules just struck. If nobody saw it coming, catch up with the blow.
@@ -207,7 +226,7 @@ export function direct(actor, now) {
       top.landed = true;
       if (Math.abs(top.t - lead) > 0.12) top.t = lead;
     } else {
-      const late = actor.play(strike, {
+      const late = actor.play(strike(), {
         t: lead - 0.06,
         fade: 0.07,
         again: true,
@@ -224,7 +243,7 @@ export function direct(actor, now) {
       return;
     }
     if (now.due <= (now.ranged ? AIM : HIT)) {
-      const blow = actor.play(strike, {
+      const blow = actor.play(strike(), {
         t: Math.max(0, lead - now.due),
         fade: now.ranged ? 0.2 : 0.12,
         again: true,
@@ -253,7 +272,7 @@ export function direct(actor, now) {
   if (now.cheer) return void actor.play("cheer");
   if (now.mounted && now.pace > 0.34)
     return void actor.play(gait(actor, now.pace, now.scale), { t: 0 });
-  actor.play(now.rest ?? "idle", {
+  actor.play(now.rest ?? (now.engaged || now.wary ? "guard" : "idle"), {
     fade: /walk|run/.test(actor.playing) ? 0.22 : undefined,
   });
 }

@@ -1,5 +1,5 @@
 // Which figure plays each part, and what it is told about what goes on.
-import { chips, foresee, glide } from "./actuar.js";
+import { chance, chips, foresee, glide } from "./actuar.js";
 
 const TROOP = [
   null,
@@ -149,6 +149,7 @@ export function soldier(figures, o, game, dt, lag, tint) {
     work: state === 2,
     due,
     engaged,
+    wary: o.fought < 1.4,
     // Bringing up the team also makes a gun wait.
     struck: struck && (!gun || state === 3),
     hurt,
@@ -160,6 +161,15 @@ export function fallen(figures, o, dt, tint, alpha) {
   if (o.fall === undefined) {
     o.fall = (o.seed * 7) % 1;
     o.spin = o.lean = o.pitch = 0;
+    // The blow turns each one a different way. A gun stays where it was.
+    o.twist = o.k === CANNON ? 0 : (chance(o.seed * 41) - 0.5) * 1.9;
+    o.down = 0;
+  }
+  if (o.down < 0.7) {
+    const eased = (t) => t * t * (3 - 2 * t),
+      was = eased(o.down / 0.7);
+    o.down = Math.min(0.7, o.down + dt);
+    o.angle += o.twist * (eased(o.down / 0.7) - was);
   }
   const who =
     o.k === CANNON
