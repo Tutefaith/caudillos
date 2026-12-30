@@ -17,6 +17,10 @@ export const UPDATES = [
         title: "Por qué se volvió tu ejército",
         text: "Si alguien de tu facción o de la Coalición toma una ciudad mientras tu ejército espera para pelear, ahora te llega un parte. Dice qué ciudad fue y que la tropa vuelve entera. Si la tomaron mientras viajaba, también lo dice. La idea salió de la charla.",
       },
+      {
+        title: "Escribir una cantidad",
+        text: "Al tocar una casilla de cantidad queda marcado todo el número: lo que escribas lo reemplaza, sin borrar antes. Si la tocás otra vez, corregís una sola cifra. La idea salió del Discord.",
+      },
     ],
   },
   {
