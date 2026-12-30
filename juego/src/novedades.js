@@ -15,6 +15,7 @@ export const UPDATES = [
     letter: {
       link: ["Tute en GitHub", "https://github.com/Tutefaith"],
       thanks: "¡Grande, Tute!",
+      signed: ["Ata", "creador de Caudillos"],
     },
     items: [
       {
@@ -1546,7 +1547,7 @@ export function newsroom({
   const anchor = ([says, href]) =>
     `<a href="${href}" target="_blank" rel="noopener">${says}</a>`;
   /** A letter: all of it on one sheet, with its picture, the medal and a seal. */
-  const written = ({ id, items, letter: { link, thanks } }) => {
+  const written = ({ id, items, letter: { link, thanks, signed } }) => {
     const [{ title, text, poster, alt }, ...rest] = items;
     return `<p class="when">${dateOf(id)}</p>
       <div class="clip"><img src="${poster}" width="960" height="540" alt="${alt}"></div>
@@ -1557,7 +1558,7 @@ export function newsroom({
             `<p class="also"><b>${it.title}${/\p{L}$/u.test(it.title) ? "." : ""}</b> ${it.text}${it.link ? ` ${anchor(it.link)}.` : ""}</p>`,
         )
         .join("")}
-      <p class="signed">El equipo de Caudillos</p>
+      <p class="signed"><span>${signed[0]}<small>${signed[1]}</small></span></p>
       <nav>${anchor(link)}
         <button type="button" id="news-next" class="primary">${thanks}</button></nav>`;
   };

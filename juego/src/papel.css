@@ -707,6 +707,10 @@
   border: 12px solid #0000;
   border-image: var(--hoja) 42 fill / 16px stretch;
 }
+#info .hp {
+  gap: 3px;
+  white-space: nowrap;
+}
 #info .life {
   background: color-mix(in srgb, var(--raya) 40%, #0000);
 }
@@ -727,7 +731,7 @@
   }
   /* The sheet may be short: the tab stays by its head. */
   #asa {
-    top: min(150px, 100% - 364px);
+    top: max(132px, min(150px, 100% - 364px));
   }
 }
 
@@ -966,4 +970,13 @@
 }
 #groups [data-new] {
   border: 1px solid #cdb78c59;
+}
+@media (max-height: 480px) and (min-width: 621px) {
+  #info {
+    padding: 0 2px;
+    gap: 8px;
+  }
+  #info .portrait {
+    width: 44px;
+  }
 }

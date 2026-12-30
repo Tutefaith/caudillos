@@ -5637,7 +5637,12 @@ details.pass summary {
 }
 #dialog.letter .signed {
   margin: 12px 0 0;
-  font-style: italic;
+  font: italic 27px/1 var(--titulo);
+}
+.letter .signed small {
+  display: block;
+  margin-top: 4px;
+  font: italic 14px/1.2 var(--texto);
 }
 .letter :is(.also, nav) a {
   color: var(--punzo);
