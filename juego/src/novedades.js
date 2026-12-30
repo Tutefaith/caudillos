@@ -10,6 +10,24 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-19",
+    title: "Correo, mulas y banderas",
+    items: [
+      {
+        title: "Para qué sirve el correo",
+        text: "Al mandar un chasqui, la casilla del correo ahora lo cuenta: vuelve siempre al mismo lugar y mantiene al día esa parte del mapa. Ocupa a ese chasqui hasta que lo cortes en la posta.",
+      },
+      {
+        title: "Mulas que se compran",
+        text: "Si no te alcanzan para un ataque lejano, además de criarlas te dice dónde comprarlas: en Salta con cualquier mercado, o a otro caudillo desde el nivel 3. Con un botón que te lleva.",
+      },
+      {
+        title: "Banderas de cerca",
+        text: "Al acercar mucho la vista quedaban manchas y tejas estiradas detrás de la tela. Ya no. Lo avisaron en el Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-16",
     title: "Qué hacer y para qué sirve",
     items: [
