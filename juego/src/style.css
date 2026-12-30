@@ -3483,6 +3483,9 @@ button.line b {
 .swap > .why {
   margin: 0;
 }
+.go [data-words] + small {
+  white-space: nowrap;
+}
 .swap.haggle {
   grid-template-columns: auto minmax(0, 2fr) minmax(0, 3fr);
   margin-top: 18px;
