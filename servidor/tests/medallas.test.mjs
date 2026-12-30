@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
-import { origin, site } from "./site.mjs";
+import { listen, origin, site } from "./site.mjs";
 
+/** Tables that are not ours. */
+const INNER = /^(_cf|sqlite)/;
 const TEXT = "hizo la interfaz y el arte de las obras";
 
 async function town(t) {
@@ -30,7 +32,7 @@ async function town(t) {
     return { cookie, name, password };
   };
   const seen = async (who) => (await call("session", {}, who)).medals;
-  return { call, db, join, seen };
+  return { call, db, join, mf, seen };
 }
 
 test("Only the team gives the medal, and everybody sees it", async (t) => {
@@ -94,21 +96,84 @@ test("Only the team gives the medal, and everybody sees it", async (t) => {
   assert.deepEqual(await seen(rosa), []);
 });
 
-test("It leaves with the account", async (t) => {
-  const { call, db, join, seen } = await town(t);
-  const [rosa, juan] = await Promise.all(["Rosa", "Juan"].map(join));
+test("It leaves with the account, and nothing else ever kept it", async (t) => {
+  const { call, db, join, mf, seen } = await town(t);
+  const [rosa, juan, boss] = await Promise.all(
+    ["Rosa", "Juan", "Jefe"].map(join)
+  );
   await db
     .prepare(
-      `INSERT INTO medal (user_id,text,at) SELECT id,'',1 FROM "user" WHERE name='Rosa'`
+      `INSERT INTO staff (user_id) SELECT id FROM "user" WHERE name='Jefe'`
     )
     .run();
-  assert.equal((await seen(juan)).length, 1);
+  await call("medalla", { act: "dar", merit: TEXT, who: "Rosa" }, boss);
+  for (const who of [rosa, juan]) {
+    const caudillo = {
+      emblem: 1,
+      faction: 1,
+      first: "Ana",
+      last: who.name,
+      portrait: 1,
+      skill: 1,
+      story: "",
+    };
+    await call("caudillo", { caudillo, caudilloRevision: 0 }, who);
+    const order = { name: who.name, op: "fundacion", province: 1 };
+    await call("mundo", { order }, who);
+  }
+  const enter = async (who) => {
+    const seat = listen(
+      await mf.dispatchFetch(`${origin}/api/dominios/charla`, {
+        headers: {
+          "cf-connecting-ip": randomBytes(4).join("."),
+          cookie: who.cookie,
+          origin,
+          upgrade: "websocket",
+        },
+      })
+    );
+    return { ...seat, hello: await seat.next((m) => m.t === "hola") };
+  };
+  /** Everything that the chat, the world and its score, and the database say. */
+  const kept = async () => {
+    const chat = await enter(juan);
+    chat.close();
+    const { results } = await db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+      .all();
+    const tables = {};
+    for (const { name } of results.filter((r) => !INNER.test(r.name))) {
+      tables[name] = (
+        await db.prepare(`SELECT * FROM "${name}"`).all()
+      ).results;
+    }
+    const { medal, ...rest } = tables;
+    return {
+      medal,
+      rest: JSON.stringify([
+        chat.hello,
+        await call("respaldo", {}, boss),
+        await call("mundo", { order: { marcador: true, op: "estado" } }, juan),
+        rest,
+      ]),
+    };
+  };
+  const rosaTalks = await enter(rosa);
+  rosaTalks.send({ room: "mundo", t: "decir", text: "Buenas" });
+  await rosaTalks.next((m) => m.message?.text === "Buenas");
+  rosaTalks.close();
+
+  const before = await kept();
+  assert.equal(before.medal.length, 1);
+  assert(before.rest.includes("Buenas"));
+  assert(!before.rest.includes(TEXT));
+
   await call("delete", { password: rosa.password }, rosa);
+  const after = await kept();
+  assert.deepEqual(after.medal, []);
+  assert(!after.rest.includes("Buenas"));
+  assert(!after.rest.includes(TEXT));
   assert.deepEqual(await seen(juan), []);
-  assert.equal(
-    (await db.prepare("SELECT COUNT(*) AS n FROM medal").first()).n,
-    0
-  );
 });
 
 test("Without the table everybody still gets in", async (t) => {
