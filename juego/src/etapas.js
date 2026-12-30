@@ -89,10 +89,15 @@ function there(w, i) {
   if (!w[i + 22] || w[i + 22] === 3) return true;
   return Math.hypot(w[i + 8] - w[i + 2], w[i + 9] - w[i + 3]) < NEAR;
 }
-/** Where each soldier who marches will stand. */
-export const posts = (w, ids) =>
+/** Where each soldier of yours who marches will stand. A rival can be selected
+ * too, and where he goes is his secret. */
+export const posts = (w, ids, me) =>
   ids
     .filter(
-      (i) => w[i] > 1 && w[i] <= 4 && (w[i + 22] === 1 || w[i + 22] === 2),
+      (i) =>
+        w[i + 1] === me &&
+        w[i] > 1 &&
+        w[i] <= 4 &&
+        (w[i + 22] === 1 || w[i + 22] === 2),
     )
     .map((i) => [w[i + 8], w[i + 9], w[i + 22] === 2]);

@@ -86,9 +86,9 @@ test("Entran doce órdenes y ninguna más", () => {
 });
 test("La tropa marcha en filas y se ve dónde va a quedar cada uno", () => {
   const { game, w, men } = field([8, 8, 6]);
-  assert.deepEqual(posts(w, men), []);
+  assert.deepEqual(posts(w, men, 0), []);
   game.act([[2, men, 0, 0, -20, -8]]);
-  const places = posts(w, men);
+  const places = posts(w, men, 0);
   assert.equal(places.length, men.length);
   assert.equal(new Set(places.map(String)).size, men.length);
   const first = {},
@@ -99,4 +99,12 @@ test("La tropa marcha en filas y se ve dónde va a quedar cada uno", () => {
   }
   const times = Object.values(first);
   assert(Math.max(...times) - Math.min(...times) < 3);
+});
+test("De un rival elegido no se ve adónde va", () => {
+  const { game, w } = field(),
+    foes = game.all(1).filter((i) => w[i] > 1 && w[i] <= 4);
+  game.issue(1, [2, foes, 0, 0, 10, 5]);
+  assert(foes.every((i) => w[i + 22] === 1));
+  assert.deepEqual(posts(w, foes, 0), []);
+  assert.equal(posts(w, foes, 1).length, foes.length);
 });

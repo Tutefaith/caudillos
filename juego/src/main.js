@@ -2704,7 +2704,10 @@ function turn(t) {
     }
     const due = paused ? [] : stages.due(w);
     if (due.length) game.act(due);
-    world.marks = { posts: posts(w, selected), ahead: stages.ahead(selected) };
+    world.marks = {
+      posts: posts(w, selected, game.me),
+      ahead: stages.ahead(selected),
+    };
     world.adapt(gap, t, budgetOf(battlePace(saving)));
     world.draw(
       previewIds ?? selected,
