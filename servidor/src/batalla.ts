@@ -32,6 +32,8 @@ export interface Side {
 }
 export interface Fight {
   id: string;
+  /** How hard it rains there, from 0 to 1. It is only seen. */
+  lluvia?: number;
   place: string;
   /** Of its world. Before there were several, none. */
   season?: number;
@@ -156,6 +158,7 @@ export class Batalla {
     const seen = said <= this.forgotten ? said : Math.min(said, room.turn);
     this.send(socket, {
       t: "inicio",
+      lluvia: room.lluvia,
       log: this.log.filter(([n]) => n > seen),
       place: room.place,
       setup: room.setup,
