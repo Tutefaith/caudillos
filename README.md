@@ -20,7 +20,7 @@ Llegás con seis lanceros y dos fusileros, elegís provincia y fundás tu pueblo
 - **Vecinos con lanza.** La herrería guarda lanzas. Cuando atacan el pueblo, los hombres que están en casa las toman y pelean al lado de la tropa. Siguen trabajando, no cobran ni marchan, y valen la mitad que un lancero. De los que caen, la mitad muere y la otra queda herida. Las fuentes y los números están en [docs/tropas.md](docs/tropas.md).
 - **Artillería.** El parque de artillería cuida un cañón por nivel, con sus tres hombres. Para salir lo tiran cuatro mulas del Establo. El cañón rompe mangrullos y edificios desde donde no le contestan, pero va despacio, tarda en acomodarse y no se defiende de cerca. Si perdés la batalla, el otro se queda con la mitad. No se puede llevar contra los pueblos que empiezan. Las fuentes y los números están en [docs/artilleria.md](docs/artilleria.md).
 - **Zanja y palo a pique.** Una obra más del pueblo, para defenderlo. Los primeros niveles cavan una zanja alrededor de la comandancia y desde el cuarto se suman estacas. Quien ataca tiene que entrar por un portón, meterse en la zanja o abrir una brecha, a mano o a cañonazos. Los tuyos pasan sin trabarse. Los pueblos que ya existen empiezan sin ella. Las fuentes, los números y cómo se midió están en [docs/zanja.md](docs/zanja.md).
-- **Lugares ricos.** En el mapa aparecen vetas de plata y de piedra, montes, hacienda alzada y campos fértiles. Mandás gente de tu pueblo a trabajarlos, con soldados que la cuiden, y lo que sacan vuelve solo en carretas. Lo que se saca de una mina se termina para siempre y aparece otra veta en otro lado; el resto vuelve a crecer. En las sierras hay muchos más minerales que en la pampa. Otro caudillo puede disputarte el lugar. Las minas y canteras de tu propio pueblo también se agotan, en la sierra más tarde, y después el oro y la piedra salen del comercio. Las fuentes, los números y cómo se midieron están en [docs/vetas.md](docs/vetas.md).
+- **Lugares ricos.** En el mapa aparecen vetas de plata y de piedra, montes, hacienda alzada y campos fértiles. Mandás gente de tu pueblo a trabajarlos, con soldados que la cuiden, y lo que sacan vuelve solo en carretas. Lo que se saca de una mina se termina para siempre y aparece otra veta en otro lado; el resto vuelve a crecer. En las sierras hay muchos más minerales que en la pampa. Otro caudillo puede disputarte el lugar. Las minas y canteras del pueblo bajan de rendimiento hasta un piso. Mejorarlas frena la caída y dejarlas descansar recupera el rendimiento. Las fuentes, los números y cómo se midieron están en [docs/vetas.md](docs/vetas.md).
 - **Mejoras.** La herrería también mejora, de a una cosa por vez, lo que lleva la tropa (armas y ropa) y las herramientas del pueblo (arados, hachas y sierras, picos). Los soldados pelean con lo que había cuando salieron. El equipo no ayuda contra la tropa que te gana, así que el triángulo queda igual. Las fuentes, los números y cómo se midieron están en [docs/herreria.md](docs/herreria.md).
 - **Heridos.** Una parte de los que caen no muere: queda herida, vuelve a su pueblo y se repone sola, con tiempo y comida. Mientras tanto no cobra, no pelea ni trabaja. El hospital sube la parte que se salva y acorta la espera, y la capilla suma cuando te atacan. Nunca se salva más de la mitad. Las fuentes y los números están en [docs/salud.md](docs/salud.md).
 - **Campo.** De ahí salen los cinco recursos: alimento, madera, oro, piedra y cueros. Todo pueblo tiene lugar para una chacra, un aserradero, una mina y una cantera, y seis lugares más que dependen de su tierra. Al este están **las afueras**: un monte, un llano y una sierra con ocho lugares más. Se abre uno cada dos niveles de comandancia, hasta cinco, así que hay que elegir a qué se dedica el pueblo. La vaquería caza ganado cimarrón y da cueros, que hacen falta para los jinetes y las carretas de colonos. Mejorar una obra nunca pide el recurso que da, y cada edificio pide solo dos o tres recursos ([docs/costos.md](docs/costos.md)). Pasás de una zona a la otra con **Centro | Campo | Afueras** o arrastrando.
@@ -64,6 +64,8 @@ La salida siguiente arranca como la última: quién dirige y si en los puestos d
 | Los dos    | En tiempo real, uno contra otro                         |
 | Uno solo   | En tiempo real, y la IA maneja al ausente               |
 | Nadie      | Se calcula con la fuerza de cada bando y algo de suerte |
+
+Un ejército no tiene tope. Pelean a la vez 90 de los que atacan y 110 de los que defienden; los demás esperan en la reserva y van entrando a medida que caen los de adelante. Los que no llegan a entrar vuelven enteros. Los números están en [docs/reservas.md](docs/reservas.md).
 
 Importa qué tropa mandás. A igual costo, cada una le gana a otra y pierde con la tercera:
 
@@ -162,6 +164,8 @@ Un **grupo** es una charla cerrada, de hasta 20 personas. Quien lo arma le pone 
 Desde un grupo se puede **pedir ayuda**: qué recurso, cuánto y para qué pueblo. El pedido queda en la charla como una tarjeta, que leen solo los de la misma facción en ese mundo, y ellos mandan desde ahí lo que quieran con las carretas de su mercado. Dice dónde queda ese pueblo porque su dueño lo pide, y nada más del mapa. Dura dos días y hay uno por pueblo. En un día se puede recibir hasta lo que los pueblos propios producen en seis horas, y 1.500 como mínimo, sumando a todos los que mandan. Quien está bajo la protección de principiante puede pedir, pero no mandar. Está en [apoyo.ts](servidor/src/apoyo.ts) y [apoyo.js](juego/src/apoyo.js).
 
 Del mismo modo se pide **tropa para defender** un pueblo: hasta 55 soldados prestados por pueblo, por 48 horas. Siguen siendo de quien los manda, que les paga y los puede llamar; comen donde están, y ahí nadie puede atacar con ellos. Las bajas se reparten en proporción. Todo lo que pasa con ellos, y cómo se midió el tope, está en [docs/auxilio.md](docs/auxilio.md).
+
+También se puede **mandar a defender** un pueblo conocido de la misma facción sin que nadie lo pida, desde el mapa. Entran hasta 110 por pueblo, sumando los de todos y los que vienen. Se quedan sin límite de tiempo: esa tropa come solo los víveres que le dio su pueblo y vuelve sola cuando se terminan. Quien la recibe la puede mandar de vuelta, o cerrarle la tranquera en la Comandancia.
 
 ### Avisos en el celular
 
@@ -480,21 +484,12 @@ node discord/foro.js                       # quién espera respuesta en #ideas y
 node discord/foro.js responder HILO texto.md  # contesta en ese hilo
 node discord/foro.js contestar MENSAJE texto.md  # contesta un mensaje de #general
 node discord/foro.js marcar HILO Hecha     # le pone la etiqueta de cómo va
-node discord/ensayo.js                     # prueba qué contestaría el bot, sin tocar Discord
+node discord/ensayo.js                     # prueba modelos con la guía, sin tocar Discord
 ```
 
-**El bot que contesta:** es un Worker aparte, `caudi-bot`, en [discord/bot](discord/bot/wrangler.jsonc). No tiene dirección pública ni llega a los datos del juego.
+**Respuestas en Discord.** Caudillos · Comunidad responde a los jugadores con la cuenta de caudi-bot. El [Worker del mismo nombre](discord/bot/worker.js) quedó sin cron. Aunque se publique con `CAUDI_PRENDIDO=si`, no lee Discord, no consulta Workers AI ni envía respuestas pendientes o avisos de preguntas a #moderación. Se conserva el Durable Object `Memoria` con sus datos.
 
-- **Cómo escucha.** Una vez por minuto mira qué canales e hilos cambiaron, lee solo esos y contesta a quien lo nombró. Lo que tiene que recordar está en un Durable Object: hasta dónde leyó, a quién le contestó en el último día y cuánto gastó. El texto de un mensaje no se guarda, y el de una respuesta se borra al publicarla. Está en [ronda.js](discord/bot/ronda.js).
-- **Qué sabe.** Solo [guia.md](discord/bot/guia.md), que va entera en cada pregunta. Con cada novedad hay que actualizarla: una prueba falla si la última no está. Lo que no sabe, lo dice, y deja la pregunta en #moderación.
-- **Con qué piensa.** Un modelo de Workers AI, sin nombres ni números de nadie. Las reglas y la lectura de lo que contesta están en [pensar.js](discord/bot/pensar.js).
-- **Cuánto gasta.** Cloudflare regala 10.000 neuronas por día a toda la cuenta. El bot para en 8.000, avisa una vez a cada persona y sigue al otro día. Contesta hasta 6 veces por hora a cada una.
-- **Prenderlo.** Se publica apagado. Contesta solo con `CAUDI_PRENDIDO` en `si`, y arranca desde ese momento: lo que se dijo antes no lo contesta. El token va en el secret `DISCORD_BOT_TOKEN`.
-
-```sh
-cd discord
-bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
-```
+Los avisos de «Mandar al equipo» a #moderación y las publicaciones en #novedades funcionan por separado. El ensayo manual sigue usando [guia.md](discord/bot/guia.md), que se actualiza con cada novedad.
 
 ## Cómo está hecho
 
@@ -535,6 +530,7 @@ bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
 - [respeto.ts](servidor/src/respeto.ts) lleva el respeto de cada caudillo y su partida. La gente de la partida ya está contada en la tropa del pueblo donde para, y ahí solo se anota cuántos son, de dónde salieron y dónde están. Las pantallas están en [juego/src/respeto.js](juego/src/respeto.js).
 - [auxiliares.ts](servidor/src/auxiliares.ts) anota los jinetes que mandó una nación. Nunca están en la tropa del pueblo ni de la marcha: van aparte, y así no pueden terminar siendo soldados de nadie. Las pantallas están en [juego/src/auxiliares.js](juego/src/auxiliares.js).
 - [herreria.ts](servidor/src/herreria.ts) guarda las lanzas de cada pueblo y cuenta quién salió y quién cayó. La ventana está en [juego/src/herreria.js](juego/src/herreria.js), hecha de secciones: cada cosa nueva que se forje es otra sección, con su propia tabla.
+- [registro.ts](servidor/src/registro.ts) anota lo que cada uno puso en marcha y cuándo terminó, y [juego/src/enmarcha.js](juego/src/enmarcha.js) lo muestra junto con las colas de todos los pueblos. Ninguna regla lo lee. Está explicado en [docs/registro.md](docs/registro.md).
 - [mejoras.ts](servidor/src/mejoras.ts) guarda lo que mejoró cada pueblo. Cada marcha se lleva anotado con qué salió, y cada batalla, con qué pelea cada lado. La ventana está en [juego/src/mejoras.js](juego/src/mejoras.js).
 - [artilleria.ts](servidor/src/artilleria.ts) cuenta los cañones de un ejército, que van en quinto lugar después de las carretas, y dice qué fue de ellos después de una batalla. Las ventanas están en [juego/src/artilleria.js](juego/src/artilleria.js). La figura la arma `node tools/canon.mjs` y el estampido `node tools/canonazo.mjs`, los dos desde `juego/`.
 - [ciudades.ts](servidor/src/ciudades.ts) sortea lo que les pasa a las ciudades y anota quién ayudó a cada una. Los textos están en [juego/src/crisis.js](juego/src/crisis.js), y la ficha, los partes y la marca del mapa en [juego/src/ciudades.js](juego/src/ciudades.js).

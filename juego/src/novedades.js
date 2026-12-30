@@ -10,6 +10,162 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-33",
+    title: "Ejércitos de cualquier tamaño",
+    items: [
+      {
+        title: "Ya no hay un tope de 90",
+        text: "Mandá a todos los que quieras en un solo ataque. En el campo pelean 90 a la vez y los demás esperan en la reserva: entran por tu lado a medida que caen los de adelante. La idea salió del Discord.",
+      },
+      {
+        title: "Los pueblos también se defienden con todos",
+        text: "Pelean 110 a la vez y el resto va entrando. Antes, los que no tenían lugar se quedaban mirando.",
+      },
+      {
+        title: "Cuántos te quedan",
+        text: "Durante la batalla, debajo de tu tropa, dice cuántos hay en reserva. Tocalo para ver quiénes son. La reserva del otro no se ve.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-32",
+    title: "Defender a los tuyos",
+    items: [
+      {
+        title: "Sin que te lo pidan",
+        text: "Tocá un pueblo de tu facción y elegí Mandar a defender. La tropa se queda mientras le dure la comida que le des, sin límite de tiempo. En cada pueblo entran hasta 110 soldados que nadie pidió, sumando los de todos. Cuando se termina la comida, vuelve sola: si no le alcanza para el camino, algunos mueren de hambre. La idea salió del Discord.",
+      },
+      {
+        title: "Si la recibís vos",
+        text: "Te avisa un parte cuando sale y otro cuando llega. No gasta tu comida y la podés mandar de vuelta cuando quieras, también en camino. Si preferís no recibirla, cerrale la tranquera en la Comandancia.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-29",
+    title: "Las minas y canteras ya no se agotan",
+    items: [
+      {
+        title: "Vale la pena ampliarlas",
+        text: "Cada nivel da más por hora, frena la caída y sube el mínimo que podés sacar. Las que ya se habían agotado vuelven a producir en ese mínimo. Tocá el edificio para ver cuánto rinde y qué ganás al mejorarlo. La idea la propuso FArgie en la charla.",
+      },
+      {
+        title: "Podés dejarlas descansar",
+        text: "En descanso se libera a los peones y la veta se recupera sin producir. Del mínimo al 100 % tarda 30 días, o 15 en el mundo rápido. Tocá Volver a trabajar cuando quieras retomar la extracción.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-27",
+    title: "Qué tenés en marcha",
+    items: [
+      {
+        title: "Todo en un solo lugar",
+        text: "Abajo, en cualquier pantalla, está el botón En marcha. Muestra las obras, las mejoras, la tropa que se entrena y los viajes de todos tus pueblos, con lo que falta para cada cosa y lo que sigue en la cola. Tocá una para ir al lugar. La idea salió del Discord.",
+      },
+      {
+        title: "Qué pasó mientras no estabas",
+        text: "Ahí mismo hay un registro con lo que empezó y lo que terminó, y a qué hora. Se anota desde hoy. Además, el cuartel, la posta y el parque de artillería ahora muestran su propia cola.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-25",
+    title: "La interfaz de época, más prolija",
+    items: [
+      {
+        title: "Papel, cuero y lacre, mejor terminados",
+        text: "Es la misma interfaz que hizo Tute, repasada pantalla por pantalla. Lo que elegís se marca siempre en rojo, los botones de papel tienen su borde y los controles deslizantes son una gota de lacre. Si hay más para leer abajo, en casi todos los navegadores la hoja se desvanece en el borde en vez de cortarse.",
+      },
+      {
+        title: "Más pueblo a la vista",
+        text: "En el teléfono, la tarjeta de avisos ocupa mucho menos y los recursos de arriba respiran. Los carteles del pueblo que quedaban a medias detrás de una barra o de la tarjeta ahora se esconden, y vuelven cuando movés la vista. Esto también vale para la clásica.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-22",
+    title: "Colores para daltónicos",
+    items: [
+      {
+        title: "Colores bien distintos",
+        text: "En el menú, en Colores, elegí Bien distintos. Las facciones usan paños que no se confunden entre sí, y los avisos cambian el verde por azul. Se cambia al momento, también en plena batalla, y queda guardado en tu aparato.",
+        poster: AT + "2026-12-30-22-colores.jpg",
+        alt: "El mismo mapa con los colores comunes y con los bien distintos",
+      },
+      {
+        title: "Señales para todos",
+        text: "Aunque no lo actives, ya no hace falta el color para entender. En batalla, los rivales pisan un aro cortado y su barra de vida va en tramos. Lo que te falta va subrayado, lo que podés mejorar lleva una flechita, y en el mapa cada facción tiene su escudo con un dibujo propio.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-21",
+    title: "Quién defiende una ciudad libre",
+    items: [
+      {
+        title: "La guarnición sigue ahí",
+        text: "Podés mandar la tropa sin tu caudillo. Para tomar una ciudad libre tenés que vencer a su guarnición. Si rechaza tu ataque, ahora el parte te lo dice.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-20",
+    title: "Enlaces en la charla",
+    items: [
+      {
+        title: "Se tocan y se copian",
+        text: "Las direcciones web que se escriben en cualquier charla ahora se abren en otra pestaña. Y el texto de los mensajes se puede marcar y copiar, también con el clic derecho. Lo pidieron en el Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-19",
+    title: "Arreglos chicos",
+    items: [
+      {
+        title: "Por qué se volvió tu ejército",
+        text: "Si alguien de tu facción o de la Coalición toma una ciudad mientras tu ejército espera para pelear, ahora te llega un parte. Dice qué ciudad fue y que la tropa vuelve entera. Si la tomaron mientras viajaba, también lo dice. La idea salió de la charla.",
+      },
+      {
+        title: "Escribir una cantidad",
+        text: "Al tocar una casilla de cantidad queda marcado todo el número: lo que escribas lo reemplaza, sin borrar antes. Si la tocás otra vez, corregís una sola cifra. La idea salió del Discord.",
+      },
+      {
+        title: "Sombras de las aves",
+        text: "Parecían otras aves, más grises. Ahora son una mancha suave y chata, cerca de cada una, y también pasan por los techos. Lo avisaron en el Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-18",
+    title: "Qué tan grande es cada facción",
+    items: [
+      {
+        title: "Se ve antes de elegir",
+        text: "Al crear tu caudillo, cada facción dice cuántos caudillos tiene y cuál es la más grande y la más chica. Cuenta a los que tienen un pueblo y entraron en los últimos 10 días. En un mundo nuevo también lo ves al llegar. La idea salió del Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-17",
+    title: "Correo, mulas y banderas",
+    items: [
+      {
+        title: "Para qué sirve el correo",
+        text: "Al mandar un chasqui, la casilla del correo ahora lo cuenta: vuelve siempre al mismo lugar y mantiene al día esa parte del mapa. Ocupa a ese chasqui hasta que lo cortes en la posta.",
+      },
+      {
+        title: "Mulas que se compran",
+        text: "Si no te alcanzan para un ataque lejano, además de criarlas te dice dónde comprarlas: en Salta con cualquier mercado, o a otro caudillo desde el nivel 3. Con un botón que te lleva.",
+      },
+      {
+        title: "Banderas de cerca",
+        text: "Al acercar mucho la vista quedaban manchas y tejas estiradas detrás de la tela. Ya no. Lo avisaron en el Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-16",
     title: "Qué hacer y para qué sirve",
     items: [
