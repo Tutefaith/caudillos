@@ -560,9 +560,10 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
               ["ask", `<button data-view="ask"><b>Pedir ayuda</b></button>`],
             ]
           : [
+              ["letter", "<p>Chat privado</p>"],
               [
                 "shut",
-                `<button data-shut="${safe(r.room)}" aria-label="Cerrar el chat con ${safe(r.other.user)}"><span>Chat privado</span><b>Cerrar chat</b></button>`,
+                `<button data-shut="${safe(r.room)}" aria-label="Cerrar el chat con ${safe(r.other.user)}"><b>Cerrar chat</b></button>`,
               ],
             ],
       );
