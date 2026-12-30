@@ -744,6 +744,9 @@
     box-shadow: none;
     color: var(--tintero);
   }
+  #r-era {
+    background: none;
+  }
   #r-find {
     margin-block: 0;
     background: #2c1a0f;
