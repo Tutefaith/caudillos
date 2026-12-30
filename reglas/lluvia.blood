@@ -1,0 +1,127 @@
+/// Rain. It comes and goes over a whole province, by the date of the world and
+/// nothing else, so everybody who looks at a place sees the same sky and nothing
+/// has to be kept. Each climate has its own share of every quarter of the year.
+/// Alone it changes no rule. Why these numbers is told in docs/lluvia.md.
+namespace dominios
+
+/// Showers are drawn one for each slot, twelve a day. In minutes of a day: how
+/// long a slot is, the shortest and the longest shower, how long it takes to
+/// come and to go, and how long the ground takes to dry.
+const BOUTS: f64 = 12.0
+const BOUT: f64 = 120.0
+const SHORTEST: f64 = 40.0
+const LONGEST: f64 = 110.0
+const BREWING: f64 = 9.0
+const DRYING: f64 = 60.0
+/// Climates: 0 none, 1 the north of the littoral, 2 the Río de la Plata, 3 the
+/// interior, 4 the wet north, 5 the high valleys, 6 the puna, 7 the dry west,
+/// 8 the north of Chile, 9 its centre, 10 its south, 11 the tropics.
+const CLIMATE: [u64; 32] = [
+    0, 2,2,2,1, 3,3,4,4, 7,7,7,7, 3,2,1, 5,5,5,6, 11,8,9,10, 1,11,11, 0,0,0, 3,3
+]
+/// Part of the time that it rains in summer, autumn, winter and spring.
+const SHOWERS: [f64; 48] = [
+    0.0,0.0,0.0,0.0,
+    0.22,0.23,0.16,0.24,
+    0.15,0.17,0.13,0.17,
+    0.13,0.09,0.03,0.09,
+    0.22,0.12,0.03,0.08,
+    0.18,0.06,0.01,0.07,
+    0.07,0.01,0.0,0.01,
+    0.05,0.03,0.02,0.02,
+    0.0,0.01,0.04,0.0,
+    0.0,0.06,0.16,0.03,
+    0.03,0.14,0.24,0.09,
+    0.24,0.13,0.05,0.16
+]
+
+fn showery(p: f64, season: f64) -> f64 {
+    if !(p >= 0.0 && p < 32.0 && season >= 0.0 && season < 4.0) { return 0.0 }
+    SHOWERS[CLIMATE[p.to_u64()]*4+season.to_u64()]
+}
+/// One of the rolls of a slot of a province, from 0 to 1.
+fn cloud(p: f64, slot: f64, n: u64) -> f64 { omens(p,slot,480+n).to_f64()/4294967296.0 }
+fn gentle(t: f64) -> f64 {
+    let k = std.num.max(0.0,std.num.min(1.0,t))
+    k*k*(3.0-2.0*k)
+}
+/// How strong the shower of a slot is, `after` minutes from the start of it.
+/// With `wet`, how much of it the ground still keeps.
+fn shower(p: f64, slot: f64, after: f64, wet: bool) -> f64 {
+    let odds = showery(p,quarter(slot/BOUTS))*BOUT/((SHORTEST+LONGEST)/2.0)
+    if slot < 0.0 || cloud(p,slot,0) >= odds { return 0.0 }
+    let from = cloud(p,slot,1)*BOUT
+    let lasts = SHORTEST+(LONGEST-SHORTEST)*cloud(p,slot,2)
+    let out = if wet { DRYING } else { BREWING }
+    let since = after-from
+    if since <= 0.0 || since >= lasts+(if wet { DRYING } else { 0.0 }) { return 0.0 }
+    let left = if wet { lasts+DRYING-since } else { lasts-since }
+    (0.35+0.65*cloud(p,slot,3))*gentle(since/BREWING)*gentle(left/out)
+}
+/// How hard it rains in a province on a day of the season, from 0 to 1, or how
+/// wet its ground is. No shower goes on for longer than two slots after its own.
+fn rainfall(p: f64, day: f64, wet: bool) -> f64 {
+    if !(p >= 1.0 && p < 32.0 && day >= 0.0) { return 0.0 }
+    let at = day*BOUTS
+    let slot = std.f64.floor(at)
+    let most: f64 = 0.0
+    for k in 0..3u64 {
+        let back = k.to_f64()
+        most = std.num.max(most,shower(p,slot-back,(at-slot+back)*BOUT,wet))
+    }
+    most
+}
+
+fn skies(op: u32, a: f64, b: f64) -> f64 {
+    if op == 480 { return rainfall(a,b,false) }
+    if op == 481 { return rainfall(a,b,true) }
+    if op == 482 { return showery(a,b) }
+    0.0
+}
+
+test "It rains for as long as the climate of each province says" {
+    let all: f64 = 0.0
+    for p in 1..32u64 {
+        let time = Vec.filled<f64>(4,0.0)
+        let rain = Vec.filled<f64>(4,0.0)
+        for n in 0..4320u64 {
+            let day = n.to_f64()/48.0
+            let q = quarter(day).to_u64()
+            let v = skies(480,p.to_f64(),day)
+            assert v >= 0.0 && v <= 1.0
+            // The ground is never dry under the rain.
+            assert skies(481,p.to_f64(),day) >= v-0.000001
+            time[q] += 1.0
+            if v > 0.0 { rain[q] += 1.0 }
+        }
+        for q in 0..4u64 {
+            let asked = showery(p.to_f64(),q.to_f64())
+            let share = rain[q]/time[q]
+            // A quarter lasts some twenty days of the season: luck still shows.
+            assert if asked == 0.0 { share < 0.02 } else { share < asked*1.4+0.05 && share > asked*0.6-0.04 }
+            all += share
+        }
+    }
+    assert all/124.0 > 0.04 && all/124.0 < 0.14
+}
+test "Never everywhere, and it comes and goes little by little" {
+    for n in 0..2160u64 {
+        let day = n.to_f64()/24.0
+        let places: f64 = 0.0
+        for p in 1..32u64 {
+            let v = skies(480,p.to_f64(),day)
+            if v > 0.0 { places += 1.0 }
+            assert std.f64.abs(skies(480,p.to_f64(),day+1.0/14400.0)-v) < 0.03
+        }
+        assert places < 16.0
+    }
+    assert skies(480,0.0,3.0) == 0.0 && skies(480,99.0,3.0) == 0.0 && skies(480,4.0,-1.0) == 0.0
+}
+test "The littoral is far wetter than the dry west" {
+    for q in 0..4u64 {
+        assert showery(4.0,q.to_f64()) > 4.0*showery(12.0,q.to_f64())
+        assert showery(4.0,q.to_f64()) > showery(1.0,q.to_f64())
+    }
+    // Chile has its rain in the winter, and the north has it in the summer.
+    assert showery(23.0,2.0) > showery(23.0,0.0) && showery(7.0,0.0) > showery(7.0,2.0)
+}

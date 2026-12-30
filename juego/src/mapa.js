@@ -14,6 +14,7 @@ import { livery, EMPIRE, NOBODY } from "./world.js";
 import { dye, picture, sheets, spot, COLS as SHEET } from "./icons.js";
 import { arrange, gather, geography, HAMLETS, looks, rule } from "./rotulos.js";
 import { Ground } from "./terreno.js";
+import { Showers } from "./chaparron.js";
 import { isNight, onWear } from "./tema.js";
 
 export const provinces = [
@@ -130,6 +131,7 @@ export class Chart {
     this.deals = [];
     this.rich = [];
     this.dry = new Set();
+    this.showers = new Showers(this.cols, this.rows, this.land);
     this.cleared = new Set();
     this.posts = [];
     this.veins = [];
@@ -321,6 +323,7 @@ export class Chart {
     province = 0,
     deals = [],
     dry = [],
+    rain = [],
     posts = [],
     veins = [],
     armies = [],
@@ -332,6 +335,7 @@ export class Chart {
   }) {
     this.deals = deals;
     this.dry = new Set(dry.map(([p]) => p));
+    this.wetten(rain);
     this.towns = towns;
     this.marches = marches;
     Object.assign(this, {
@@ -372,6 +376,12 @@ export class Chart {
     if (news !== this.news) this.ground.tint(this.tint);
     this.news = news;
     this.redraw();
+  }
+  /** Where it rains, as [province, how hard]. Says whether it changed. */
+  wetten(rain) {
+    const changed = this.showers.set(rain);
+    if (changed) this.redraw();
+    return changed;
   }
   select(cell) {
     this.chosen = cell;
@@ -469,6 +479,7 @@ export class Chart {
       c.drawImage(this.mist.canvas, ox, oy, ...size);
       c.imageSmoothingQuality = "high";
     }
+    this.showers.draw(c, { ox, oy, s, width: W, height: H });
     if (s > GRID) this.grid(s);
     // The painting melts into the sea around it.
     const fade = Math.min(60, 7 * s);

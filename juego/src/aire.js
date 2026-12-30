@@ -39,8 +39,8 @@ export class Air {
   dust(x, z, size, alpha) {
     const { world } = this,
       r = world.rand,
-      dry = this.dusty(x, z) * (world.game.dry ? 1.5 : 1);
-    if (!dry) return;
+      dry = this.dusty(x, z) * (world.game.dry ? 1.5 : 1 - (world.wet ?? 0));
+    if (dry < 0.05) return;
     world.puff(x + (r() - 0.5) * 0.2, 0.06, z + (r() - 0.5) * 0.14, {
       vx: (r() - 0.5) * 0.3,
       vy: 0.1 + r() * 0.12,
@@ -145,7 +145,9 @@ export class Air {
       r = world.rand;
     if (!dt) return;
     this.quiet -= dt;
-    if (!this.flock && this.quiet < 0) {
+    // Nobody flies under the rain, neither birds nor insects.
+    const pours = world.rain > 0.15;
+    if (!this.flock && this.quiet < 0 && !pours) {
       const [dx, dz, row] = BIRDS[Math.floor(r() * BIRDS.length)],
         side = [-dz, dx],
         off = (r() - 0.5) * world.ey,
@@ -190,7 +192,7 @@ export class Air {
       }
     }
     // Seeds and small insects, lit from behind.
-    const wanted = world.fine ? 16 : 0;
+    const wanted = world.fine && !pours ? 16 : 0;
     while (this.motes.length < wanted)
       this.motes.push({
         x: world.x + (r() * 2 - 1) * world.ex,

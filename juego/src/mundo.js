@@ -175,7 +175,8 @@ import { crowd, guests, sendBack } from "./auxilio.js";
 import { envelope } from "./recado.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
-import { ambience, say, setMood } from "./sonido.js";
+import { ambience, rainfall, say, setMood } from "./sonido.js";
+import { showers, skyOf } from "./lluvia.js";
 import {
   built,
   describe,
@@ -377,6 +378,7 @@ export function realm({
     lag = 0,
     last = 0,
     heard = 0,
+    dripped = 0,
     second = 0,
     // Who invited them, until they have a town.
     host = null,
@@ -1414,6 +1416,22 @@ export function realm({
   /** How far a town is seen from. Battles keep the limit of the camera. */
   const FARTHEST = 0.46;
   const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** How it rains in a town, and how wet its ground is. */
+  const sky = (t) => skyOf(rule, land(t.x, t.y), age()?.day, !!t.dry);
+  /** The clouds come and go while somebody looks. */
+  function overcast() {
+    if (tab === "mapa")
+      return chart?.wetten(
+        showers(
+          rule,
+          age()?.day,
+          country.dry.map(([p]) => p),
+        ),
+      );
+    if (tab !== "pueblo" || !village) return;
+    Object.assign(village, sky(town()));
+    village.life.pour(village.rain);
+  }
   function raise() {
     if (!town() || !world) return;
     // With a work to look at, everything else is as it is.
@@ -1468,6 +1486,7 @@ export function realm({
     });
     village.town = t.id;
     village.dry = !!t.dry;
+    Object.assign(village, sky(t));
     const { w } = village;
     village.life = new Life({
       id: t.id,
@@ -1483,6 +1502,7 @@ export function realm({
       crowd: people,
       herd: t.herd,
       shops: t.shops,
+      rain: village.rain,
       before,
       // What is only being looked at does not go up in front of anybody.
       still: quiet() || !!peek,
@@ -4365,6 +4385,11 @@ export function realm({
       ),
       deals: state.deals,
       dry: country.dry,
+      rain: showers(
+        rule,
+        age()?.day,
+        country.dry.map(([p]) => p),
+      ),
       province: state.towns.length ? 0 : (draft.province ?? 1),
     });
   }
@@ -4455,7 +4480,9 @@ export function realm({
   }
   function ticking() {
     attempt(dated);
-    if (!state?.towns.length) return;
+    if (!state) return;
+    attempt(overcast);
+    if (!state.towns.length) return;
     attempt(counts);
     for (const el of root.querySelectorAll("[data-until]"))
       el.textContent = span(left(Number(el.dataset.until)));
@@ -4767,6 +4794,9 @@ export function realm({
       talk.close();
       setMood(null);
       clearTimeout(timer);
+      // The drops fade out, and then they stop.
+      rainfall(0, 0.4);
+      setTimeout(() => root.hidden && rainfall(0, 6), 5000);
       field.style.visibility = "";
       document.body.classList.remove("reign", "boarded");
       document.title = "Caudillos";
@@ -4817,6 +4847,12 @@ export function realm({
         second = t;
         ticking();
       }
+      // It stops being heard when they go somewhere else.
+      const wet = tab === "pueblo" && village && !covered ? village.rain : 0;
+      if (t - dripped > 400) {
+        rainfall(wet, Math.min(1, (t - dripped) / 1000));
+        dripped = t;
+      }
       if (tab !== "pueblo" || !village || covered) return false;
       const pause = rest();
       if (t - last < pause && !world.blank) return false;
@@ -4833,6 +4869,8 @@ export function realm({
       village.events.length = 0;
       if (rig.step(dt)) follow();
       const nap = pause === NAPPING && saving() < 2;
+      // Drops that fall in jumps would be a flicker.
+      world.drowsy = nap;
       if (!nap) world.adapt(gap, t, budgetOf(pause));
       world.draw([], 0, dt, lag / 0.05);
       place();

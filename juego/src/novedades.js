@@ -10,12 +10,29 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-3",
+    id: "2026-12-30-4",
     title: "Los carteles avisan siempre",
     items: [
       {
         title: "Saber qué podés mejorar",
         text: "Cuando te alcanza para una obra, el sello del edificio se pone más vivo. Faltaba en los negocios, y tampoco avisaba con dos obras en marcha, aunque pudieras dejar una en espera. Ahora avisa en los dos casos. Si ya hay una esperando, se apagan todos. Lo avisó un jugador en el Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-3",
+    title: "Llueve",
+    items: [
+      {
+        title: "La lluvia, provincia por provincia",
+        text: "Ahora hay días de lluvia. El cielo se pone gris, las calles se llenan de charcos y la gente se apura o busca techo. Llueve más en el Litoral que en Cuyo, cambia con la época del año y nunca llueve donde hay sequía. Todos ven lo mismo en el mismo lugar. Por ahora no cambia ninguna regla. La idea salió del Discord.",
+        video: AT + "2026-12-30-3-lluvia.mp4",
+        poster: AT + "2026-12-30-3-lluvia.jpg",
+        alt: "La plaza de un pueblo bajo la lluvia. La tierra está oscura y con charcos, y la gente pasa apurada entre la iglesia y el cabildo.",
+      },
+      {
+        title: "En el mapa y en las batallas",
+        text: "En el mapa ves una mancha suave sobre las provincias donde llueve. En una batalla se ve la lluvia, pero la tropa mira, tira y camina igual que siempre. Con los gráficos en Mínimos no hay gotas: quedan el suelo mojado y los charcos.",
       },
     ],
   },
