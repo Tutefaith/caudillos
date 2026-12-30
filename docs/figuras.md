@@ -6,9 +6,9 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 
 - Uno por figura: `juego/public/caudillos/figuras/<nombre>.glb`, glTF 2.0 binario, sin extensiones obligatorias ni compresión de malla.
 - Los guiones que los generan van en `juego/art/figuras/` y se ejecutan con Blender 4.5 sin ventana. Todo tiene que poder rehacerse desde ahí.
-- Personas: `lancero`, `fusilero`, `peon`, `jinete` (solo la persona montada), `lanza` (montada, los guerreros de las naciones indígenas), `coracero` (montado, el jinete de los Unitarios), `caudillo` (montado, más vistoso), `vecino`, `paisano`, `mujer`, `cura`.
+- Personas: `lancero`, `fusilero`, `peon`, `jinete` (solo la persona montada), `lanza` (montada, los guerreros de las naciones indígenas), `coracero` (montado), `veterano`, `colorado` (montado), `litoral` y `montonero` (la tropa distinguida de cada facción), `caudillo` (montado, más vistoso), `vecino`, `paisano`, `mujer`, `cura`.
 - Animales: `caballo`, `vaca`, `buey`, `oveja`, `perro`, `gallina`, `nandu`.
-- Peso total de la carpeta: 4,5 MB como máximo. Cada modelo se baja recién cuando hace falta: `lanza` solo en la batalla contra un malón.
+- Peso total de la carpeta: 7,5 MB como máximo, y las personas 4,5 MB. Cada modelo se baja recién cuando hace falta: `lanza` solo en la batalla contra un malón, y la tropa distinguida de una facción solo cuando esa facción pelea.
 
 ## Malla
 
@@ -33,17 +33,17 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 - `extras.stride` en la animación `walk` y `run`: cuántas unidades avanza un ciclo entero. Hoy son 1,12 a pie y 1,9 a caballo. Los pies no pueden patinar.
 - Quién tiene qué:
 
-| Figura                       | Animaciones                                              |
-| ---------------------------- | -------------------------------------------------------- |
-| lancero                      | idle walk run guard brace attack attack2 hurt die cheer  |
-| fusilero                     | idle walk run guard shoot reload attack hurt die cheer   |
-| peon                         | idle walk run work pick chop saw above below hurt die    |
-| lanza                        | idle walk run guard attack attack2 hurt die cheer        |
-| jinete, coracero, caudillo   | idle walk run guard charge attack attack2 hurt die cheer |
-| vecino, paisano, mujer, cura | idle walk                                                |
-| caballo                      | idle walk run graze hurt die                             |
-| vaca, oveja, gallina, nandu  | idle walk graze (vaca además lie)                        |
-| buey, perro                  | idle walk                                                |
+| Figura                               | Animaciones                                              |
+| ------------------------------------ | -------------------------------------------------------- |
+| lancero                              | idle walk run guard brace attack attack2 hurt die cheer  |
+| fusilero                             | idle walk run guard shoot reload attack hurt die cheer   |
+| peon                                 | idle walk run work pick chop saw above below hurt die    |
+| lanza                                | idle walk run guard attack attack2 hurt die cheer        |
+| jinete, coracero, colorado, caudillo | idle walk run guard charge attack attack2 hurt die cheer |
+| vecino, paisano, mujer, cura         | idle walk                                                |
+| caballo                              | idle walk run graze hurt die                             |
+| vaca, oveja, gallina, nandu          | idle walk graze (vaca además lie)                        |
+| buey, perro                          | idle walk                                                |
 
 ## Montar
 
@@ -51,12 +51,13 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 
 ## Galas
 
-Cada facción tiene una tropa en la que es mejor, con figura propia (`PRIDE` en [elenco.js](../juego/src/elenco.js)). Además, en batalla cada tropa muestra las armas y la ropa que hizo la herrería de su bando, de 0 a 3. Las reglas ya guardan esos dos números, y lo que se ve no los cambia.
+Cada facción tiene una tropa en la que es mejor, con figura propia (`PRIDE` en [elenco.js](../juego/src/elenco.js)). Además, en batalla cada tropa muestra las armas y la ropa que hizo la herrería de su bando, de 0 a 3: el 1 suma detalles blancos, el 2 dorados, y el 3 capa y bandera, o una mochila cargada en los fusileros. Las reglas ya guardan esos dos números, y lo que se ve no los cambia.
 
 - `gala-<figura>.glb` son piezas que se ponen encima de la figura y cuelgan de sus mismos huesos, en el mismo orden. No trae movimientos. Las hace [galas.mjs](../juego/art/figuras/galas.mjs).
 - Cada malla dice en `extras.galas` qué tramos de sus índices se usan: `kind` (`armas` o `ropa`), de qué nivel a cuál (`min`, `max`) y para quién (`own`: 1 la tropa propia, 0 las demás, −1 todas).
 - Se bajan recién cuando alguien las lleva puestas, y no suman poses: es un dibujo más con los mismos huesos.
-- Hoy las tienen `jinete`, `coracero` y `caballo`. Con gráficos livianos las tropas son imágenes, y ahí no se ven.
+- El recuadro de cada figura se agranda justo lo que ocupa lo que lleva puesto.
+- Las tienen todas las tropas, el caudillo y el caballo. El `peon` y los guerreros de otras naciones, no. Con gráficos livianos las tropas son imágenes, y ahí no se ven.
 
 ## Cómo se dibujan
 

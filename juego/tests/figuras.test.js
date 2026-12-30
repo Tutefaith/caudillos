@@ -521,11 +521,17 @@ test("the charge, the kneeling lancer and the bayonet", () => {
   assert.deepEqual(facing(w, i), {});
 });
 
-test("El jinete unitario es el coracero, y la herrería solo se ve en batalla", () => {
+test("Cada facción tiene una tropa distinguida, y la herrería solo se ve en batalla", () => {
   const w = new Float64Array(80),
     rider = (civ, team = 0, more = {}) => ({ k: 4, civ, team, ...more });
   w[31] = -1;
   assert.deepEqual(gala(w, rider(0)), { own: true, armas: 0, ropa: 0 });
+  // Every faction has one, and only one.
+  const best = [4, 3, 4, 2, 2];
+  for (let civ = 0; civ < 10; civ++)
+    for (const k of [2, 3, 4])
+      assert.equal(!!gala(w, { k, civ, team: 0 }), best[civ % 5] === k);
+  assert.equal(gala(w, { k: 1, civ: 0, team: 0 }), null);
   // Plain, for a faction that is no better on horseback.
   assert.equal(gala(w, rider(3)), null);
   // Arms and clothing of each side, where the rules keep them.
@@ -534,10 +540,39 @@ test("El jinete unitario es el coracero, y la herrería solo se ve en batalla", 
   assert.deepEqual(gala(w, rider(3, 1)), { own: false, armas: 0, ropa: 3 });
   // The same faction in its second colour is still the same.
   assert.equal(gala(w, rider(5)).own, true);
-  // Neither a caudillo nor other nations, who have no smithy of a town.
-  assert.equal(gala(w, rider(0, 0, { leader: true })), null);
+  // A caudillo wears the best of it. Other nations have no smithy of a town.
+  assert.deepEqual(gala(w, rider(3, 0, { leader: true })), {
+    own: true,
+    armas: 2,
+    ropa: 1,
+  });
   assert.equal(gala(w, rider(0, 1, { warrior: true })), null);
   // In a town game those numbers are its food and its wood.
   w[31] = 0;
   assert.deepEqual(gala(w, rider(0)), { own: true, armas: 0, ropa: 0 });
+});
+
+test("Lo que se lleva puesto entra en el recuadro de cada figura", () => {
+  const read = (name) =>
+      parse(
+        bytes(
+          readFileSync(
+            new URL(`../public/caudillos/figuras/${name}.glb`, import.meta.url),
+          ),
+        ),
+      ),
+    s = new Skeleton(read("jinete")),
+    body = read("gala-jinete").lods.at(-1),
+    clip = s.clips.idle,
+    layer = { clip, t: 0.2, loop: true },
+    empty = () => [1e9, -1e9, 1e9, -1e9],
+    kept = new Map();
+  s.outline(clip, read("jinete").lods.at(-1));
+  const plain = s.reach(layer, 1, empty()),
+    full = s.reach(layer, 1, empty(), s.outline(clip, body, kept));
+  // The feather and the flag go above, and nothing gets smaller.
+  assert(full[3] > plain[3] + 0.2);
+  assert(full[0] <= plain[0] && full[1] >= plain[1] && full[2] <= plain[2]);
+  assert.equal(kept.size, 1);
+  assert.deepEqual(s.reach(layer, 1, empty()), plain);
 });

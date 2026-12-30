@@ -298,6 +298,10 @@ def lanza():
     yield 'cheer', cheer
 def jinete(): yield from rider('jinete')
 def coracero(): yield from rider('jinete')
+def colorado(): yield from rider('jinete')
+def veterano(): yield from fusilero()
+def montonero(): yield from lancero()
+def litoral(): yield from lancero()
 def caudillo(): yield from rider('caudillo')
 
 # ---- townspeople

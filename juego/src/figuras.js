@@ -94,7 +94,7 @@ void main(){
 /** The pieces of a dress that somebody wears, as runs of its triangles for each
  * level of detail. The same for all who wear the same. */
 function wearing(model, { own, armas, ropa }) {
-  const key = `${own ? 1 : 0}${armas}${ropa}`;
+  const key = (own ? 16 : 0) + armas * 4 + ropa;
   let worn = model.worn.get(key);
   if (!worn) {
     const level = { armas, ropa },
@@ -111,9 +111,21 @@ function wearing(model, { own, armas, ropa }) {
         }
         return out;
       });
+    // Only the triangles that are worn, to know how much room they take.
+    const { index, ...body } = model.body,
+      used = new Set();
+    for (const g of model.galas.at(-1))
+      if (
+        level[g.kind] >= g.min &&
+        level[g.kind] <= g.max &&
+        (g.own < 0 || g.own === (own ? 1 : 0))
+      )
+        for (let k = 0; k < g.count; k++) used.add(index[g.start + k]);
     worn = {
       model,
       runs,
+      body: { ...body, only: [...used] },
+      bounds: new Map(),
       triangles: runs.map((l) => l.reduce((s, r) => s + r.count, 0) / 3),
     };
     model.worn.set(key, worn);
@@ -321,10 +333,12 @@ export class Figures {
       galas: lods.map((l, n) =>
         (l.galas ?? []).map((g) => ({
           ...g,
+          start: g.from,
           from: levels[n].from + g.from * 4,
         })),
       ),
       worn: new Map(),
+      body: lods[0].galas && lods.at(-1),
     };
   }
 
@@ -548,16 +562,24 @@ export class Figures {
       c,
       z,
     ];
-    const box = [1e9, -1e9, 1e9, -1e9];
+    const box = [1e9, -1e9, 1e9, -1e9],
+      item = { parts: [], alpha, z: o.pz, cell: null };
     const around = (actor, dx, dy) => {
-      const own = [1e9, -1e9, 1e9, -1e9];
-      for (const l of actor.layers) actor.model.bones.reach(l, angle, own);
+      const own = [1e9, -1e9, 1e9, -1e9],
+        { bones } = actor.model,
+        { gala } = item.parts.find((p) => p.actor === actor) ?? {};
+      for (const l of actor.layers)
+        bones.reach(
+          l,
+          angle,
+          own,
+          gala ? bones.outline(l.clip, gala.body, gala.bounds) : undefined,
+        );
       box[0] = Math.min(box[0], own[0] + dx);
       box[1] = Math.max(box[1], own[1] + dx);
       box[2] = Math.min(box[2], own[2] + dy);
       box[3] = Math.max(box[3], own[3] + dy);
     };
-    const item = { parts: [], alpha, z: o.pz, cell: null };
     const part = (actor, matrix, team, coat) => {
       let gala = null;
       if (who.gala && (actor === b.rider || actor === b.mount)) {
@@ -572,12 +594,12 @@ export class Figures {
     }
     if (b.rider) {
       const { rider, mount } = b;
-      let seat = root;
+      part(rider, mount ? null : root, who.team, who.cloth ?? who.coat);
       if (mount) {
         const { bones, silla } = mount.model,
           rest = bones.rest[Math.max(0, silla)];
         item.seat = silla;
-        seat = null; // known once the horse has a pose
+        // The place of the rider is known once the horse has a pose.
         around(
           rider,
           rest[3],
@@ -589,7 +611,6 @@ export class Figures {
         box[2] -= swing;
         box[3] += swing;
       } else around(rider, 0, 0);
-      part(rider, seat, who.team, who.cloth ?? who.coat);
     }
     for (const c of b.crew ?? []) {
       if (c.gone) continue;
@@ -605,12 +626,6 @@ export class Figures {
         c.coat,
       );
       around(c.actor, (cx - x) / scale, (-(cz - z) * FLAT) / scale);
-    }
-    // Feathers and a wide saddlecloth, beyond the outline of the body.
-    if (who.gala) {
-      box[0] -= 0.06;
-      box[1] += 0.06;
-      if (who.gala.ropa) box[3] += 0.24;
     }
     const [kx, ky] = this.px,
       lean = Math.abs(roll) + Math.abs(pitch) + 0.02;
