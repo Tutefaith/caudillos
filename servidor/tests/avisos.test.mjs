@@ -402,6 +402,46 @@ test("A work that ends rings unless its owner is looking", async (t) => {
   assert.deepEqual(await heard(0), []);
 });
 
+test("The work that waited is told with the one that ended", async (t) => {
+  const { ask, edit, heard, play } = await neighbours(t);
+  const FARM = 1;
+  const HOUSES = 6;
+  const wait = (what) =>
+    play(0, { espera: true, op: "construir", town: 1, what });
+  const end = [
+    "UPDATE job SET start=?1-each, done=?1 WHERE what=?2",
+    [Date.now() - 60_000, FARM],
+  ];
+  await play(0, { op: "construir", town: 1, what: FARM });
+  await play(0, { op: "construir", town: 1, what: 2 });
+  await wait(HOUSES);
+  await edit(end);
+  await ask("cartel");
+  const [begun, ...more] = await heard(1);
+  assert.equal(more.length, 0);
+  assert.ok(begun.body.startsWith("Nivel 2. Empezó y se pagó"), begun.body);
+  assert.ok(begun.body.includes("Casas, nivel 2"), begun.body);
+
+  // Without enough, what is missing is said only once.
+  await edit("DELETE FROM job");
+  await play(0, { op: "construir", town: 1, what: FARM });
+  await wait(FARM);
+  await edit(
+    end,
+    ["DELETE FROM job WHERE what<>?", [FARM]],
+    [
+      "UPDATE town SET res='[0,0,0,0,0]', at=? WHERE id=1",
+      [Date.now() - 60_000],
+    ]
+  );
+  await ask("cartel");
+  const [lacking] = await heard(1);
+  assert.ok(lacking.body.includes("Falta madera, oro y piedra"), lacking.body);
+  await edit(["UPDATE espera SET at=1", []]);
+  await ask("cartel");
+  assert.deepEqual(await heard(0), []);
+});
+
 test("A store rings when something new does not fit", async (t) => {
   const { ask, edit, heard, play } = await neighbours(t);
   const ids = ["persona-0", "persona-1"];

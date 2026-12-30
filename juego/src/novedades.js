@@ -10,7 +10,7 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-3",
+    id: "2026-12-30-2",
     title: "Una carta para Tute",
     letter: {
       link: ["Tute en GitHub", "https://github.com/Tutefaith"],
@@ -36,7 +36,7 @@ export const UPDATES = [
     ],
   },
   {
-    id: "2026-12-30-2",
+    id: "2026-12-30",
     title: "La cantera, la chacra y la vaquería crecen",
     items: [
       {
@@ -49,7 +49,7 @@ export const UPDATES = [
     ],
   },
   {
-    id: "2026-12-30",
+    id: "2026-12-29-66",
     title: "Cambiar sin equivocarse",
     items: [
       {

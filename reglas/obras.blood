@@ -1,0 +1,34 @@
+/// The works of a town that go on at once, and the one that waits for its turn.
+/// It is paid for when it begins, so it may have to wait for the goods as well.
+/// What was measured to choose these numbers is told in docs/espera.md.
+namespace dominios
+
+/// Works that go on at the same time in a town, and those that may wait.
+const BUILDERS: f64 = 2.0
+const HELD_BACK: f64 = 1.0
+/// Hours, at most, until somebody counts again whether there is enough.
+const COUNTED: f64 = 1.0
+
+/// Hours until so much of a good comes in at some rate, or until it is worth
+/// counting it again.
+fn gathered(lack: f64, rate: f64) -> f64 {
+    if lack <= 0.0 { return 0.0 }
+    if rate <= 0.0 { return COUNTED }
+    std.num.min(COUNTED,lack/rate)
+}
+/// 470: 0 the works at once, 1 those that wait; 471: hours to look again for a
+/// good that lacks `a` and comes in at `b` an hour.
+fn works_queue(op: u32, a: f64, b: f64) -> f64 {
+    if op == 470 { return if a == 0.0 { BUILDERS } else { HELD_BACK } }
+    if op == 471 { return gathered(a,b) }
+    0.0
+}
+
+test "Nobody waits longer than it takes, nor stops counting" {
+    assert works_queue(470,0.0,0.0) == 2.0 && works_queue(470,1.0,0.0) == 1.0
+    assert gathered(0.0,50.0) == 0.0 && gathered(-3.0,0.0) == 0.0
+    assert gathered(25.0,50.0) == 0.5
+    // What does not come in, or takes days, is looked at every hour.
+    assert gathered(25.0,0.0) == COUNTED && gathered(25.0,-9.0) == COUNTED
+    assert gathered(9000.0,50.0) == COUNTED
+}
