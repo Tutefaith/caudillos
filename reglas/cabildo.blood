@@ -18,13 +18,18 @@ const SETTLED: f64 = 1.0
 const WILLING: f64 = 5.0
 /// Points of respect.
 const MERCY: f64 = 2.0
+/// Storehouses of a single good that they fill at most.
+const FULL: f64 = 2.0
 
 fn council(a: u64) -> f64 {
-    let all: [f64; 8] = [ASSEMBLY,BENCH,HEARING,VERDICT,HURRY,SETTLED,WILLING,MERCY]
-    if a < 8 { all[a] } else { 0.0 }
+    let all: [f64; 9] = [ASSEMBLY,BENCH,HEARING,VERDICT,HURRY,SETTLED,WILLING,MERCY,FULL]
+    if a < 9 { all[a] } else { 0.0 }
 }
 
 test "Whoever comes in once a day answers them all" {
     assert BENCH*ASSEMBLY >= 48.0
     assert VERDICT/ASSEMBLY <= 0.2
+}
+test "Their goods go over the storehouse, but not without end" {
+    assert council(8u64) > 1.0 && council(8u64) <= 3.0
 }

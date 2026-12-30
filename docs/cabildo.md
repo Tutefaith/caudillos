@@ -16,7 +16,7 @@ Los vecinos traen asuntos a quien gobierna, para que un solo pueblo dé algo que
 - **Llega uno cada 20 horas y esperan hasta tres.** Quien duerme o falta dos días no pierde ninguno. No hay avisos en el celular ni reloj a la vista.
 - **Ignorarlos no castiga:** el pueblo sigue igual que hoy.
 - **Llegan solo al primer pueblo**, desde la comandancia en nivel 3. Tener más pueblos no trae más asuntos.
-- Los recursos equivalen a 4 horas de todo lo que produce ese pueblo, y no se pierden aunque el galpón esté lleno.
+- Los recursos equivalen a 4 horas de todo lo que produce ese pueblo. Pueden pasar el galpón, pero solo hasta el doble. Quien ya tenía más lo conserva, y cada respuesta dice antes de elegir cuánto entra de verdad.
 
 ## Por qué esos números
 
@@ -33,3 +33,9 @@ Cuánto más se junta en total respondiendo que sin responder, eligiendo siempre
 Si elige gente, tropa y respeto cuando puede, junta entre 9 y 12 % más de recursos al día 90, y se queda además con lo otro. Las obras no van más rápido por esto: las frena el tiempo, no la falta de recursos.
 
 Dos pueblos contra uno, los dos respondiendo, al día 90: 29 % más entrando cada 2 horas y 26 % cada 8. Sin Cabildo eran 35 % y 31 %.
+
+## Por qué hasta el doble del galpón
+
+Hasta fines de diciembre de 2026 entraba todo, sin límite. Simulado 90 días con el servidor de verdad, un pueblo que respondía siempre juntaba entre 2 y 2,8 millones de un solo recurso, con un galpón de 37.000. Así el galpón dejaba de importar, y un saqueo no movía nada.
+
+Con el tope, lo más que se junta es 74.000. Cinco maneras de jugar, en tres zonas, terminan todas sus obras casi el mismo día que antes: medio día de diferencia como mucho.

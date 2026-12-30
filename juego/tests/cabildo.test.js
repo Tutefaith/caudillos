@@ -56,6 +56,13 @@ test("Every matter has two answers and says what comes of each", () => {
     say({ goods: [0, 120, 0, 120, 0] }),
     /\+120 madera \+120 piedra/,
   );
+  // What does not fit is told before choosing.
+  const offered = [0, 120, 0, 120, 0];
+  assert.match(
+    say({ goods: [0, 120, 0, 0, 0], offered }),
+    /\+120 madera \+0 de 120 piedra/,
+  );
+  assert.match(say({ goods: [0, 0, 0, 0, 0], offered }), /No entra nada/);
 });
 test("It tells how many wait, and is quiet when none does", () => {
   const seen = (waiting, t) =>

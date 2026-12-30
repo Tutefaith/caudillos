@@ -43,7 +43,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 # El Cabildo
 
 - Desde la comandancia en nivel 3, los vecinos de tu primer pueblo traen asuntos. En el panel del pueblo hay dos respuestas, las dos buenas.
-- Pueden dejar recursos (lo que el pueblo produce en 4 horas, aunque el galpón esté lleno), 12 personas, 5 de tus hombres como lanceros sin costo, hasta 3 horas menos de la obra más larga, o 2 puntos de respeto.
+- Pueden dejar recursos (lo que el pueblo produce en 4 horas, hasta el doble de lo que guarda el galpón; lo que ya tengas de más no se pierde), 12 personas, 5 de tus hombres como lanceros sin costo, hasta 3 horas menos de la obra más larga, o 2 puntos de respeto.
 - Llega uno cada 20 horas (cada 10 en el mundo x2) y esperan hasta tres, así que en dos días sin entrar no perdés nada.
 
 # Recursos
