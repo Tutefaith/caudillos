@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it as test } from "node:test";
-import { past, rules } from "./past.mjs";
+import { past, rules, seat } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -267,6 +267,115 @@ describe("The cities", { concurrency: 4 }, () => {
       [winner.ciudades[0].stage, winner.ciudades[0].until],
       [ON, now + DAY]
     );
+  });
+
+  test("Whoever gets to a city that is being lost goes back whole", async (t) => {
+    const { ask, reopen, world } = await open(t, {
+      ruler: 1,
+      troops: [10, 5, 0, 0, 0],
+    });
+    await reopen(
+      `UPDATE town SET troops='[20,6,4,0,0]' WHERE id=2`,
+      `UPDATE town SET herd=json_set(herd,'$.horses',9) WHERE id=2`,
+      // Three outlaws follow the caudillo.
+      `INSERT INTO respeto VALUES ('persona-1',100,100,${Date.now()},0,0,'{"0":3}',2,1,0,'[]')`
+    );
+    const [camp] = (await ask(1)).towns;
+    assert.deepEqual(camp.troops, [20, 6, 4, 0, 0]);
+    await ask(0, {
+      hero: false,
+      kind: "ataque",
+      op: "marchar",
+      play: true,
+      town: 1,
+      troops: [45, 30, 15],
+      x: X,
+      y: Y,
+    });
+    await reopen(arrive());
+    const [fight] = (await ask(0)).battles;
+    await world("entrar", { id: fight.id, seat: seat(0, 2) });
+    // Now it has begun, and help comes from the other town.
+    await ask(1, {
+      caballos: 5,
+      hero: true,
+      kind: "refuerzo",
+      op: "marchar",
+      town: 2,
+      troops: [8, 2, 1],
+      x: X,
+      y: Y,
+    });
+    const sent = [11, 2, 1, 0, 0];
+    assert.deepEqual((await ask(1)).marches[0].troops, sent);
+    await reopen(arrive());
+    let state = await ask(1);
+    assert.deepEqual(at(state, 4).troops, sent);
+    const { data } = await world("resultado", {
+      id: fight.id,
+      outcome: {
+        allied: [0, 0],
+        foe: [0, 0, 0],
+        foeHero: false,
+        guns: [0, 0],
+        hero: false,
+        left: [30, 20, 10],
+        militia: 0,
+        riding: 0,
+        won: true,
+      },
+    });
+    assert.ok(!data?.error, JSON.stringify(data));
+    state = await ask(1);
+    // The city is lost with those who fought, and nobody else.
+    assert.equal(at(state, 4), undefined);
+    const [home] = state.marches;
+    assert.equal(home.kind, "vuelta");
+    assert.deepEqual(home.troops, sent);
+    const told = state.reports.filter((r) => r.kind === "tarde");
+    assert.equal(told.length, 1);
+    assert.equal(told[0].place, "Paraná");
+    assert.deepEqual(told[0].troops, sent);
+    const city = at(await ask(0), 4);
+    assert.deepEqual(city.troops.slice(0, 3), [30, 20, 10]);
+    await reopen(arrive());
+    state = await ask(1);
+    const [own] = state.towns;
+    assert.deepEqual(own.troops, [20, 6, 4, 0, 0]);
+    const { tables } = (await world("respaldo")).data;
+    const row = (id) => tables.town.find((o) => o.id === id);
+    // Nothing happened to the caudillo, who did not fight.
+    const chief = tables.player.find((o) => o.id === "persona-1");
+    assert.deepEqual([chief.home, chief.healed], [2, 0]);
+    assert.equal(JSON.parse(row(2).herd).horses, 9);
+    // The three are still of the party.
+    assert.deepEqual(
+      [tables.respeto[0].men, tables.respeto[0].town],
+      ['{"0":3}', 2]
+    );
+  });
+
+  test("Whoever gets to a city that was already lost is told so", async (t) => {
+    const { ask, reopen } = await open(t, {
+      ruler: 1,
+      troops: [10, 5, 0, 0, 0],
+    });
+    await ask(1, {
+      hero: false,
+      kind: "refuerzo",
+      op: "marchar",
+      town: 2,
+      troops: [6, 0, 0],
+      x: X,
+      y: Y,
+    });
+    await reopen("UPDATE town SET owner='persona-0' WHERE id=4", arrive());
+    const state = await ask(1);
+    const [told] = state.reports;
+    assert.deepEqual([told.kind, told.place], ["tarde", "Paraná"]);
+    assert.deepEqual(told.troops, [6, 0, 0, 0, 0]);
+    assert.equal(state.marches[0].kind, "vuelta");
+    assert.deepEqual(state.marches[0].troops, [6, 0, 0, 0, 0]);
   });
 
   test("A famine is seen in the harvest and takes nobody away", async (t) => {
