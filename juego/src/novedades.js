@@ -10,7 +10,7 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-19",
+    id: "2026-12-30-17",
     title: "Correo, mulas y banderas",
     items: [
       {
