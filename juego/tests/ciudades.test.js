@@ -173,10 +173,18 @@ test("Las carretas a la feria no llegan ni antes ni después", () => {
   assert.equal(stop({ amount: 500, give: 4, take: 0 }), "");
   assert.match(stop({ amount: 500, give: 1, take: 1 }), /distinto/);
   assert.match(
-    stop({}, {}, { stage: 0, since: now + 5 * HOUR }),
+    stop({ give: 4, take: 0 }, {}, { stage: 0, since: now + 5 * HOUR }),
     /dentro de 4 h/,
   );
-  assert.match(stop({}, { far: 30 * 3600 }), /ya terminó/);
+  assert.match(stop({ give: 4, take: 0 }, { far: 30 * 3600 }), /ya terminó/);
+  // Nothing leaves until both are chosen, and then the button says it.
+  assert.equal(stop({}), "Elegí qué das y qué recibís.");
+  const words = (draft) => board([event({ kind: FAIR })], { draft }).deal();
+  assert.equal(words({ give: 4 }), "Mandar");
+  assert.match(
+    words({ amount: 500, give: 4, take: 0 }),
+    /^Mandar 500 de cueros por \d+ de alimento$/,
+  );
 });
 test("La orden lleva el evento, el pueblo y lo elegido", () => {
   const on = board([event()], { draft: { aid: "600", pass: 2 } });

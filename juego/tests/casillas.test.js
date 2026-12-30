@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boxes } from "../src/casillas.js";
+import { boxes, listing } from "../src/casillas.js";
 
 /** As much of a page as the board needs: a tree, attributes and events. */
 class Node {
@@ -64,9 +64,11 @@ class Node {
   }
   contains = (n) => n === this || this.all.includes(n);
   querySelector(what) {
-    const name = /^input\[name="(.+)"\]$/.exec(what)[1];
+    const [, kind, name] = /^(\w+)\[name="(.+)"\]$/.exec(what);
     return (
-      this.all.find((n) => n.nodeName === "INPUT" && n.name === name) ?? null
+      this.all.find(
+        (n) => n.nodeName === kind.toUpperCase() && n.name === name,
+      ) ?? null
     );
   }
   querySelectorAll = () => this.all.filter((n) => n.type === "number");
@@ -218,4 +220,70 @@ test("What was written for one place is not left in another", (t) => {
   draw();
   assert.equal(get("name").value, "");
   assert.equal(get("food").value, "50");
+});
+test("The list of towns is not filled again when nothing changed", () => {
+  // Filled again while open, some browsers stay at the town they were in.
+  const wrote = [];
+  const select = {
+    set innerHTML(html) {
+      wrote.push(html);
+    },
+    set value(id) {
+      wrote.push(id);
+    },
+  };
+  listing(select, "<a>", 1);
+  listing(select, "<a>", 1);
+  assert.deepEqual(wrote.splice(0), ["<a>", 1]);
+  // From the map only which one changes, and with a new town, all of it.
+  listing(select, "<a>", 2);
+  assert.deepEqual(wrote.splice(0), [2]);
+  listing(select, "<a><b>", 2);
+  assert.deepEqual(wrote, ["<a><b>", 2]);
+});
+test("An open list stays while the board changes around it", (t) => {
+  const { document } = globalThis;
+  t.after(() => (globalThis.document = document));
+  let goods = "<option>1</option>",
+    chosen = "";
+  const list = () => {
+    const made = node("select", { type: "select-one", name: "give" });
+    made.filled = 0;
+    made.inside = `${goods}<option value="2"${chosen && ' selected=""'}>2</option>`;
+    made.value = chosen;
+    Object.defineProperty(made, "innerHTML", {
+      get: () => made.inside,
+      set(html) {
+        made.inside = html;
+        made.filled += 1;
+      },
+    });
+    return made;
+  };
+  globalThis.document = {
+    activeElement: null,
+    createElement: () => ({
+      set innerHTML(page) {
+        this.content = page;
+      },
+    }),
+  };
+  const board = node("section"),
+    get = () => board.all.find((n) => n.name === "give"),
+    render = () => node("page", {}, [node("form", {}, [list(), node("p")])]);
+  const draw = boxes(board, { render, about: () => board });
+  draw();
+  const open = (globalThis.document.activeElement = get());
+  draw();
+  assert.equal(get(), open);
+  // Choosing something does not fill it again either.
+  chosen = open.value = "2";
+  draw();
+  assert.deepEqual([get(), open.value, open.filled], [open, "2", 0]);
+  goods = "";
+  draw();
+  assert.deepEqual([get(), open.filled], [open, 1]);
+  globalThis.document.activeElement = null;
+  draw();
+  assert.notEqual(get(), open);
 });

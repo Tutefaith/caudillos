@@ -3584,8 +3584,14 @@ button.line b {
   gap: 8px;
   font-size: 13px;
 }
-.swap .go {
+.swap > :is(.go, .why) {
   grid-column: 1/-1;
+}
+.swap > .why {
+  margin: 0;
+}
+.go [data-words] + small {
+  white-space: nowrap;
 }
 .swap.haggle {
   grid-template-columns: auto minmax(0, 2fr) minmax(0, 3fr);
