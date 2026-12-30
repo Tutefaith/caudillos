@@ -20,6 +20,7 @@ import {
   invitations,
   welcomeBy,
 } from "./invitaciones";
+import { medals, setMedal } from "./medallas";
 import {
   arrive,
   credit,
@@ -85,6 +86,7 @@ const PRIVATE = new Set([
   "enlinea",
   "jugadores",
   "jugador",
+  "medalla",
   "admin",
   "apartar",
   "respaldo",
@@ -107,6 +109,7 @@ const STAFF = new Set([
   "enlinea",
   "jugador",
   "jugadores",
+  "medalla",
   "metricas",
   "recados",
   "resolver",
@@ -148,6 +151,8 @@ interface Command {
   from?: string;
   /** The code of the friend who invited them. */
   invite?: string;
+  /** What the medal of a player says. */
+  merit?: unknown;
   message?: number;
   name: string;
   /** What they tell the team. */
@@ -350,7 +355,7 @@ interface Player {
 }
 
 async function profile(env: Bindings, user: Player, load = false) {
-  const [row, worlds, keepsakes] = await Promise.all([
+  const [row, worlds, keepsakes, worn] = await Promise.all([
     env.DOMINIOS_DB.prepare(
       'SELECT revision, snapshot, caudillo, caudillo_revision, skill_at, EXISTS(SELECT 1 FROM staff WHERE staff.user_id=player.user_id) AS staff, (SELECT group_concat("providerId") FROM account WHERE "userId"=player.user_id) AS doors, (SELECT COUNT(*) FROM guest WHERE host_id=player.user_id AND played IS NOT NULL) AS brought FROM player WHERE user_id = ?'
     )
@@ -368,6 +373,7 @@ async function profile(env: Bindings, user: Player, load = false) {
     signs(env),
     // Nobody stays out of the game because of these.
     keepsakesOf(env.DOMINIOS_DB, user.id).catch(() => []),
+    medals(env.DOMINIOS_DB).catch(() => []),
   ]);
   const save: Snapshot | null = row?.snapshot ? JSON.parse(row.snapshot) : null;
   return {
@@ -391,6 +397,8 @@ async function profile(env: Bindings, user: Player, load = false) {
     keepsakes,
     // How many friends they brought who really play.
     brought: row?.brought ?? 0,
+    // Everybody who helped to make the game, to show it next to their name.
+    medals: worn,
     // How this account may enter.
     google: hasGoogle(env) ? row?.doors?.includes("google") : undefined,
     password: row?.doors?.includes("credential"),
@@ -899,6 +907,7 @@ async function forStaff(
     enlinea: () => present(env, fresh, realm),
     jugador: () => player(env, who, realm),
     jugadores: () => players(env, fresh, realm),
+    medalla: () => setMedal(db, who, act === "dar", input.merit),
     metricas: () => metrics(env, fresh, realm),
     recados: () => notes(db, input.seenNotes),
     resolver: () => chat<object>(env, action, { act, days, message }),

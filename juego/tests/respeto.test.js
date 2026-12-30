@@ -24,6 +24,7 @@ const panels = (respeto, more = {}) =>
     face: () => "",
     fmt: (n) => String(Math.floor(n)),
     leader: () => "Ana <Paz>",
+    merit: () => "",
     now: () => 1000,
     pace: () => 1,
     plural: (n, one, many) => `${n} ${n === 1 ? one : many}`,

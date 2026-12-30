@@ -3,6 +3,7 @@
 // each city is worth. It is only asked for when somebody opens it.
 import { REIGN, THEM } from "./epoca.js";
 import { civs, safe } from "./game.js";
+import { insignia } from "./insignia.js";
 import { nextSeason } from "./mundos.js";
 
 const number = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
@@ -96,7 +97,7 @@ export function scoreSheet(
   const best = caudillos
     .map(
       ({ faction, points, user: name }) =>
-        `<li${name === user ? ' class="mine"' : ""}>${banner(faction)}<span>${safe(name)}<small>${civs[faction][0]}</small></span><b>${fmt(points)}</b></li>`,
+        `<li${name === user ? ' class="mine"' : ""}>${banner(faction)}<span>${safe(name)}${insignia(name)}<small>${civs[faction][0]}</small></span><b>${fmt(points)}</b></li>`,
     )
     .join("");
   return `${left}

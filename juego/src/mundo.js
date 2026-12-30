@@ -48,6 +48,7 @@ import {
   WORKS as BUILDING,
 } from "./epoca.js";
 import { LOTS } from "../../reglas/lugares.js";
+import { framed, insignia, merit } from "./insignia.js";
 import { honour } from "./invitaciones.js";
 import { elective, gathers, MAIN, nextSeason } from "./mundos.js";
 import { around, risen, later, news as unlike } from "./vista.js";
@@ -1169,9 +1170,10 @@ export function realm({
       return state;
     },
     clockTag,
-    face: () => portrait(me().portrait),
+    face: () => framed(accounts.player.user, portrait(me().portrait)),
     fmt,
     leader: () => `${me().first} ${me().last}`,
+    merit: () => merit(accounts.player.user),
     now,
     pace,
     plural,
@@ -2413,8 +2415,8 @@ export function realm({
     said.closest("form").querySelector(".go").disabled = !!stop;
   }
 
-  const head = (face, skin, title, text) =>
-    `<header>${face ? tile(face, skin) : ""}<div><h2>${safe(title)}</h2><small>${text}</small></div></header>`;
+  const head = (face, skin, title, text, user) =>
+    `<header>${face ? framed(user, tile(face, skin)) : ""}<div><h2>${safe(title)}</h2><small>${text}</small></div></header>`;
   const where = (x, y) =>
     provinces[land(x, y)]
       ? `${provinces[land(x, y)]}. ${terrain(x, y)}.`
@@ -2505,11 +2507,12 @@ export function realm({
         : at < 0
           ? "No sabés quién la gobierna."
           : user
-            ? `De ${safe(user)}, ${civs[faction][0]}.`
+            ? `De ${safe(user)}${insignia(user)}, ${civs[faction][0]}.`
             : empire
               ? "Del Imperio del Brasil."
               : "Sin caudillo que la gobierne.";
       const info =
+        merit(user) +
         (mine ? `<p>Tierra: ${describe(mine.land)}.</p>` : "") +
         (at < 0
           ? '<p class="seen">Nadie tuyo pasó cerca todavía. Mandá un chasqui para saber cómo está.</p>'
@@ -2534,6 +2537,7 @@ export function realm({
         faction >= 0 ? faction : empire ? 10 : 11,
         title,
         `${owner} ${where(x, y)}`,
+        user,
       );
       const note = user && !mine ? letter(user, faction) : "";
       const dealer =

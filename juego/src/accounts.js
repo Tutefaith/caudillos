@@ -1,4 +1,5 @@
 import { CircleUserRound, Cloud, CloudUpload, LogOut, Copy } from "lucide";
+import { award, merit } from "./insignia.js";
 import { answered, invitation, invited as called, sender } from "./convite.js";
 import { civs, maps, safe } from "./game.js";
 import { meter } from "./medidor.js";
@@ -78,6 +79,7 @@ export function playerAccounts({
       season: player?.worlds.find((o) => o.id === w.id)?.season ?? w.season,
     }));
   function setPlayer(data) {
+    award(data?.medals);
     player = data?.user
       ? {
           user: data.user,
@@ -431,6 +433,7 @@ export function playerAccounts({
       "Mi cuenta",
       `
       <h3 id="player-name"></h3>
+      ${merit(player.user, true)}
       <div class="save-slot">${icon(Cloud, 24)}<div><small>Práctica guardada en la nube</small><p>${saved ? civs[saved.civ][0] + " · " + maps[saved.map][0] + " · " + clock(saved.seconds) : "Todavía no hay una partida guardada."}</p></div></div>
       ${saved && player.caudillo ? '<button class="primary" id="cloud-load">Cargar partida</button>' : ""}
       ${canSave() ? '<button id="cloud-save">' + icon(CloudUpload, 19) + "Guardar en la nube</button>" : ""}

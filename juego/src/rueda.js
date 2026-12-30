@@ -13,6 +13,7 @@ import {
 } from "lucide";
 import { calling, CROWD, KINDS } from "./charla.js";
 import { civs, safe } from "./game.js";
+import { insignia, meritOf } from "./insignia.js";
 import { honour, titleOf } from "./invitaciones.js";
 import { livery } from "./world.js";
 
@@ -237,7 +238,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
       { last, n } = m.answers ?? {};
     const own = view ? 0 : (talk.threads.get(m.id)?.unread ?? 0);
     return `<div class="line${m.mine ? " mine" : ""}${active ? " open" : ""}${can ? " can" : ""}${talk.forMe(m) ? " named" : ""}${m.all ? " call" : ""}${follows(m, before) ? " same" : ""}" data-id="${m.id}">
-      <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${safe(m.user)}</button>` : `<b>${safe(m.user)}</b>`}${laurel(m)}${rank(m)} <span>${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
+      <p>${flag(m.faction)}${can ? `<button class="who" aria-expanded="${active}">${safe(m.user)}</button>` : `<b>${safe(m.user)}</b>`}${insignia(m.user)}${laurel(m)}${rank(m)} <span>${said(m, talk.user)}</span></p><time>${day(m.at)}</time>${
         talk.settings && !active
           ? `<div class="quick" aria-hidden="true"><button tabindex="-1" title="Reaccionar">${icon(SmilePlus)}</button>${view || letter() ? "" : `<button tabindex="-1" data-act="responder" title="Responder">${icon(MessageSquareReply)}</button>`}</div>`
           : ""
@@ -251,7 +252,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
           : ""
       }${
         active
-          ? `<div class="acts"><small>${safe(m.name)}. ${civs[m.faction][0]}.${m.brought ? ` ${titleOf(m.brought)}.` : ""}</small>${actions(m)}</div>`
+          ? `<div class="acts"><small>${safe(m.name)}. ${civs[m.faction][0]}.${m.brought ? ` ${titleOf(m.brought)}.` : ""}${meritOf(m.user) ? ` ${safe(meritOf(m.user))}.` : ""}</small>${actions(m)}</div>`
           : ""
       }</div>`;
   }
@@ -273,10 +274,10 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
         ? ""
         : `<p class="empty">Cuando alguien te nombre con @ o responda en un hilo tuyo, lo vas a encontrar acá.</p>`) +
       (mentions.length
-        ? `<h3>Te nombraron</h3>${mentions.map((m) => `<button class="row${fresh.has(m.id) ? " new" : ""}" data-jump="${m.id}"><small>${flag(m.faction)}<b>${safe(m.user)}</b>${rank(m)} ${m.all ? "a todos " : ""}en ${m.thread ? "un hilo de " : ""}${place(m)}<time>${day(m.at)}</time></small><span>${said(m, talk.user)}</span></button>`).join("")}`
+        ? `<h3>Te nombraron</h3>${mentions.map((m) => `<button class="row${fresh.has(m.id) ? " new" : ""}" data-jump="${m.id}"><small>${flag(m.faction)}<b>${safe(m.user)}</b>${insignia(m.user)}${rank(m)} ${m.all ? "a todos " : ""}en ${m.thread ? "un hilo de " : ""}${place(m)}<time>${day(m.at)}</time></small><span>${said(m, talk.user)}</span></button>`).join("")}`
         : "") +
       (threads.length
-        ? `<h3>Tus hilos</h3>${threads.map((o) => `<button class="row${o.unread ? " new" : ""}" data-unfold="${o.id}"><small>${flag(o.faction)}<b>${safe(o.user)}</b> en ${place(o)}${o.unread ? `<i class="fresh">${count(o.unread)} sin leer</i>` : ""}</small><span>${said(o, talk.user)}</span></button>`).join("")}`
+        ? `<h3>Tus hilos</h3>${threads.map((o) => `<button class="row${o.unread ? " new" : ""}" data-unfold="${o.id}"><small>${flag(o.faction)}<b>${safe(o.user)}</b>${insignia(o.user)} en ${place(o)}${o.unread ? `<i class="fresh">${count(o.unread)} sin leer</i>` : ""}</small><span>${said(o, talk.user)}</span></button>`).join("")}`
         : "")
     );
   }
@@ -310,7 +311,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
         ? `<h3>Te invitaron</h3>${talk.invites
             .map(
               (i) =>
-                `<div class="invited"><p>${flag(i.faction)}<b>${safe(i.user)}</b> te invita a <b>${safe(i.name)}</b><small>${people(i.n)}</small></p>${
+                `<div class="invited"><p>${flag(i.faction)}<b>${safe(i.user)}</b>${insignia(i.user)} te invita a <b>${safe(i.name)}</b><small>${people(i.n)}</small></p>${
                   sure === "nombre " + i.room
                     ? blame(i.room)
                     : `<div><button class="yes" data-join="${i.room}">Entrar</button><button data-refuse="${i.room}">Rechazar</button><button class="plain" data-sure="nombre ${i.room}">Denunciar el nombre</button></div>`
@@ -351,7 +352,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
               `¿Sacar a ${safe(p.user)} del grupo?`,
               `<button data-out="${safe(p.user)}">Sacar</button>`,
             )
-          : `<p class="muted"><span>${flag(p.faction)}<b>${safe(p.user)}</b><small>${safe(p.name)}${p.owner ? ". Lleva el grupo" : ""}</small></span>${asked && !p.owner ? out(p.user) : ""}</p>`,
+          : `<p class="muted"><span>${flag(p.faction)}<b>${safe(p.user)}</b>${insignia(p.user)}<small>${safe(p.name)}${p.owner ? ". Lleva el grupo" : ""}</small></span>${asked && !p.owner ? out(p.user) : ""}</p>`,
       )
       .join(
         "",

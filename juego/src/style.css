@@ -1196,6 +1196,72 @@ kbd {
   color: #d8a24a;
 }
 
+/* The medal of who gives a hand with the game: small next to a name, large
+   where there is room, and the silver frame of their picture. */
+.insignia {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  vertical-align: -3px;
+}
+.insignia svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#talk .insignia {
+  margin-inline: 0 4px;
+}
+.medalla {
+  display: block;
+  width: 80px;
+  aspect-ratio: 5/7;
+  background: url("../art/insignia.webp") center / contain no-repeat;
+}
+.merito {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.3;
+}
+.merito > i {
+  flex: none;
+  margin: 0;
+}
+.merito .medalla {
+  width: 64px;
+}
+.condecorado {
+  position: relative;
+  flex: none;
+  padding: 4px;
+  background: linear-gradient(
+    135deg,
+    #fbf9f2,
+    #a5a298 30%,
+    #ece9df 48%,
+    #8d897e 72%,
+    #d3cfc4
+  );
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px #3a332a,
+    0 1px 4px #0009;
+}
+#board .condecorado .tile {
+  margin: 0;
+  box-shadow: 0 0 0 1px #3a332a;
+}
+.condecorado .insignia {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 1px 1px #0009);
+}
+
 /* The score of the season */
 #dialog.marcador {
   width: min(520px, 96%);
@@ -4048,7 +4114,7 @@ button.line b {
 #talk .line:has(+ .same) {
   padding-bottom: 6px;
 }
-#talk .line.same :is(.flag, .laurel, p > b),
+#talk .line.same :is(.flag, .insignia, .laurel, p > b),
 #talk .line.same .who:not(:focus-visible) {
   position: absolute;
   width: 1px;

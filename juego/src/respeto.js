@@ -119,6 +119,7 @@ export function respect(on) {
     const row = (text, n) =>
       `<div class="step"><span>${text}</span><b>${n}</b></div>`;
     return `<header>${on.face()}<div><h2>${safe(on.leader())}</h2><small>${on.status()}<br>${on.skill()}</small></div></header>
+      ${on.merit()}
       <div class="step stand"><span>Respeto</span><b>${RUNGS[rung]} · ${point(value)}</b></div>${scale(value)}
       <p>${ahead ? `Con ${fmt(ahead.at)} lo ${ahead.rung === 1 ? "siguen" : "pueden seguir"} hasta ${fmt(ahead.men)}${ahead.rung === NATION_RUNG ? ", también jinetes de los pueblos que tengan tratado y amistad con vos" : ""}.` : `Lo pueden seguir hasta ${fmt(most())}, y no hay más arriba.`} ${room >= 0.05 ? `Ahora podés ganar ${points(room)} más.` : `Ya ganaste todo lo que se puede ${day()}.`}</p>
       ${followers()}
