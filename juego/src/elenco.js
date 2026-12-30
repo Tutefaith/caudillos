@@ -104,12 +104,39 @@ const NIMBLE = {
   [CANNON]: 4,
 };
 
+/** How far apart two who fight hand to hand are seen. The rules bring them chest
+ * to chest, and then every lunge went through the other. */
+const ARM = 2,
+  HORSE = 0.35;
+
+/** What a unit steps back from the one in front, only to be seen. */
+export function room(o, w, i, dt) {
+  const j = w[i + 7],
+    foe = j && w[j] > 0 && w[j] <= 4 && w[j + 1] !== w[i + 1] && w[j + 1] !== 2;
+  let bx = 0,
+    bz = 0;
+  if (foe && w[i] <= 4 && w[i] !== 3) {
+    const dx = w[i + 2] - w[j + 2],
+      dz = w[i + 3] - w[j + 3],
+      far = Math.hypot(dx, dz) || 1,
+      apart = ARM + ((w[i] === 4) + (w[j] === 4)) * HORSE,
+      back = Math.min(0.6, Math.max(0, apart - far) / 2);
+    bx = (dx / far) * back;
+    bz = (dz / far) * back;
+  }
+  const soft = 1 - Math.exp(-dt * 6);
+  o.bx = (o.bx ?? 0) + (bx - (o.bx ?? 0)) * soft;
+  o.bz = (o.bz ?? 0) + (bz - (o.bz ?? 0)) * soft;
+  return [o.bx, o.bz];
+}
+
 /** Takes a unit to where the rules put it, without jerks. */
 export function march(o, x, z, w, i, dt) {
+  const [bx, bz] = room(o, w, i, dt);
   glide(
     o,
-    x,
-    z,
+    x + bx,
+    z + bz,
     dt,
     Math.atan2(w[i + 16], w[i + 17]) || 0,
     w[i + 18] === 1,
