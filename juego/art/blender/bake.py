@@ -4,11 +4,13 @@ from units import pose,ANIMS,clear
 from pueblo import *
 from barrio import *
 from negocios import *
+from mina import *
 PPU=60; UP=math.sin(math.atan2(41,38)) # screen height of one world unit of altitude = cos(elev)
 def maskmode(on):
     s=bpy.context.scene; s.cycles.use_denoising=not on; s.cycles.samples=6 if on else SAMPLES; s.view_settings.view_transform='Raw' if on else 'AgX'
     if not on: s.view_settings.look='AgX - Medium High Contrast'
-    c=bpy.data.objects.get('catcher'); c.hide_render=on
+    c=bpy.data.objects.get('catcher')
+    if c: c.hide_render=on
     for m in bpy.data.materials:
         if not m.use_nodes: continue
         n=m.node_tree.nodes; l=m.node_tree.links; o=next((x for x in n if x.type=='OUTPUT_MATERIAL' and x.is_active_output),None)
@@ -28,7 +30,7 @@ args=sys.argv[sys.argv.index('--')+1:]; mode=args[0]; SAMPLES=int(os.environ.get
 if mode=='b':
     os.makedirs(OUT+'/w',exist_ok=True)
     for n in args[1:]:
-        LOADED.clear(); MATS.clear(); rnd.seed(7); s=reset(SAMPLES); M=cloth(); catcher(80); build(n,M); _,a,w,h,z=SPR[n]; k=1.5 if False else 1
+        LOADED.clear(); MATS.clear(); rnd.seed(7); s=reset(SAMPLES); M=cloth(); n in('hoja','trozadora') or catcher(80); build(n,M); _,a,w,h,z=SPR[n]; k=1.5 if False else 1
         s.view_settings.exposure=.5 if n[:4] in('arbo','mata','mont','frut') else .15; an=frame(w,h,z); bare=n[:5] in('arbol','mata1','mata2','mata3','pasto','seco1','seco2','corta','roca1','roca2','roca3','cerro') or n in('monte','veta','cantera','frutales','ruina','obra')
         shot(f'{OUT}/w/{n}',not bare); json.dump(an,open(f'{OUT}/w/{n}.json','w')); print('##',n,flush=True)
 else:

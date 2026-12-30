@@ -384,7 +384,7 @@ function person(name) {
         }),
     ];
   }
-  if (name === "peon")
+  if (name === "peon") {
     clips.work = [
       1.1,
       (t) => {
@@ -407,6 +407,12 @@ function person(name) {
         });
       },
     ];
+    // The same blow, at the pace of the pick.
+    clips.pick = [1.6, clips.work[1]];
+    clips.chop = clips.pick;
+    for (const saw of ["saw", "above", "below"])
+      clips[saw] = [1.6, clips.work[1]];
+  }
   if (armed || name === "peon") {
     clips.hurt = [
       0.35,

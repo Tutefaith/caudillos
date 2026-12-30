@@ -47,6 +47,8 @@ Se simularon 90 días con las reglas de verdad y pueblos parejos, que reclutan c
 | 10             | 2       | 348   | 687                                   | 217                      | 1,25 veces      |
 | 10             | 4       | 696   | 881                                   | 303                      | 1,74 veces      |
 
+La tabla es de antes de las afueras y de que las casas dieran más lugar. Desde el 29 de diciembre de 2026, un pueblo solo con todo en nivel 5 tiene hombres para 107 soldados, en 8 para 180 y en 10 para 234. La proporción entre uno y varios pueblos no cambia, porque sale del lugar de cada uno.
+
 **Los malones.** El más grande que le puede tocar a un pueblo con todo en nivel 5 es de 27, en 8 de 52 y en 10 de 72. Con cuatro pueblos y la tropa repartida quedan 39, 61 y 75 en cada uno. Todavía se pueden cuidar los cuatro, pero ya no sobra para salir a atacar con todo.
 
 ## A quién perjudica

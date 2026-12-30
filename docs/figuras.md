@@ -26,21 +26,21 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 ## Movimiento
 
 - Animaciones horneadas a 30 cuadros por segundo, sin desplazar la raíz. Los nombres son exactos.
-- Ciclos: `idle` (3 a 5 s, respira, cambia el peso, mira), `walk`, `run`, `work`. El primer cuadro y el último coinciden.
+- Ciclos: `idle` (3 a 5 s, respira, cambia el peso, mira), `walk`, `run`, `work`, `pick` (el pico llega a la roca a 0,43 s), `chop` (el hacha llega al tronco al mismo tiempo), y los de la sierra, `saw`, `above` y `below`, que duran 1,6 s. El primer cuadro y el último coinciden.
 - Una sola vez: `attack` (el golpe llega a 0,35 s), `shoot` (el disparo sale a 0,1 s, incluye el retroceso), `reload`, `hurt` (0,35 s), `die` (termina quieto en el suelo), `cheer`.
 - `extras.stride` en la animación `walk` y `run`: cuántas unidades avanza un ciclo entero. Hoy son 1,12 a pie y 1,9 a caballo. Los pies no pueden patinar.
 - Quién tiene qué:
 
-| Figura | Animaciones |
-|---|---|
-| lancero | idle walk run attack hurt die cheer |
-| fusilero | idle walk run shoot reload attack hurt die cheer |
-| peon | idle walk run work hurt die |
-| jinete, lanza, caudillo | idle walk run attack hurt die cheer |
-| vecino, paisano, mujer, cura | idle walk |
-| caballo | idle walk run graze hurt die |
-| vaca, oveja, gallina, nandu | idle walk graze (vaca además lie) |
-| buey, perro | idle walk |
+| Figura                       | Animaciones                                           |
+| ---------------------------- | ----------------------------------------------------- |
+| lancero                      | idle walk run attack hurt die cheer                   |
+| fusilero                     | idle walk run shoot reload attack hurt die cheer      |
+| peon                         | idle walk run work pick chop saw above below hurt die |
+| jinete, lanza, caudillo      | idle walk run attack hurt die cheer                   |
+| vecino, paisano, mujer, cura | idle walk                                             |
+| caballo                      | idle walk run graze hurt die                          |
+| vaca, oveja, gallina, nandu  | idle walk graze (vaca además lie)                     |
+| buey, perro                  | idle walk                                             |
 
 ## Montar
 
@@ -59,6 +59,10 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 ## Quién trabaja en el campo
 
 `vida.js` reparte a la gente por lugar y por tipo de obra: `workOf(lugar, tierra)` de [plano.js](../juego/src/plano.js) dice qué se trabaja en cada uno de los diez lugares. Con más de seis lugares trabajados, cada uno muestra menos manos, para que el campo lleno cueste casi lo mismo que antes. Los arrieros de la vaquería son la figura `jinete` con ropa de vecino (`go: "herd"`), no hay un modelo aparte.
+
+El peón lleva un zapapico: carpe con la azada (`work`) y, frente a la roca de la mina o la cantera, pega con la punta (`pick`). El hachero usa el mismo mango con otra cabeza (`chop`): el zapapico y el hacha tienen un hueso cada uno, y cada ciclo achica a cero el que no usa. A `crew` se le pasa el color de la roca, y [aire.js](../juego/src/aire.js) suelta polvo y esquirlas de ese color en cada golpe. Trabajan de costado, para que el golpe no lo tape la espalda.
+
+Para aserrar deja el zapapico: esos ciclos achican su hueso a cero. `saw` es de dos frente a frente, `above` va parado sobre el tronco alto y `below` debajo. Las manos hacen un vaivén de 23 cm para cada lado y la hoja es una imagen aparte que mueve `show`, en [vida.js](../juego/src/vida.js), con el mismo reloj (`beat`). Sin figuras se dibuja la sierra de antes, con su gente en la imagen.
 
 ## El barrio
 
