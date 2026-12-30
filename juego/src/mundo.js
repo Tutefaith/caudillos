@@ -48,7 +48,7 @@ import {
   WORKS as BUILDING,
 } from "./epoca.js";
 import { LOTS } from "../../reglas/lugares.js";
-import { decorated, insignia, merit } from "./insignia.js";
+import { decorated, merit } from "./insignia.js";
 import { honour } from "./invitaciones.js";
 import { elective, gathers, MAIN, nextSeason } from "./mundos.js";
 import { around, risen, later, news as unlike } from "./vista.js";
@@ -2507,7 +2507,7 @@ export function realm({
         : at < 0
           ? "No sabés quién la gobierna."
           : user
-            ? `De ${safe(user)}${insignia(user)}, ${civs[faction][0]}.`
+            ? `De ${safe(user)}, ${civs[faction][0]}.`
             : empire
               ? "Del Imperio del Brasil."
               : "Sin caudillo que la gobierne.";
