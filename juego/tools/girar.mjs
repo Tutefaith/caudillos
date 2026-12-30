@@ -1,5 +1,5 @@
-// Puts new renders of buildings that are already in the sheets in their place,
-// for the trial of the straight town. What each one had is cleared first.
+// Puts new renders of buildings that are already in the sheets in their place:
+// that is how the town was put straight. What each one had is cleared first.
 //   node tools/girar.mjs <renders directory> <turn> <side>
 // The turn, the side and SUELTO are the ones of the renders, for the chimney.
 import sharp from "sharp";

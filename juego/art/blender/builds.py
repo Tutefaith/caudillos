@@ -290,7 +290,7 @@ SPR={'comandancia':(comandancia,.3,9.5,8.5,1.5),'casa':(rancho,.45,5.4,4.4,.5),'
 'cerro1':(rock1([('namaqualand_cliff_02',0,.3,-.25,.27,.1)]),0,10,7,.8),'cerro2':(rock1([('namaqualand_cliff_02',0,.2,-.3,.21,-.35),('namaqualand_boulder_02',.4,-.9,-.05,.55,.4)]),0,8,6,.6),'cerro3':(rock1([('namaqualand_boulder_02',0,0,-.1,1.1,.5),('namaqualand_boulder_03',1.3,-.4,-.1,.9,2),('namaqualand_boulder_05',-1.2,-.5,-.05,.9,1)]),0,6.4,5,.5)}
 def build(name,M):
     P=bpy.data.objects.new('root',None); bpy.context.scene.collection.objects.link(P); f,a,*_=SPR[name]; f(P,M); P.rotation_euler=(0,0,turned(name,a)); lean(P,float(os.environ.get('COSTADO',0))); return P
-# A trial: GIRO is the turn of the streets, in radians, in place of the usual .3.
+# GIRO is the turn of the streets, in radians, in place of the usual .3.
 # Each building is out of line by its own little, up to SUELTO.
 def turned(name,a):
     if 'GIRO' not in os.environ: return a

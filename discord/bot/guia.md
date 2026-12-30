@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-4.
+Novedades incluidas hasta: 2026-12-30-5.
 
 # Qué es Caudillos
 
@@ -29,6 +29,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 1 vecino y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran el alimento y los cueros que sobran de la cosecha, nunca lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Con cada nivel el galpón esconde un poco menos de oro.
 - Ver cómo queda, en el panel de una obra: muestra el pueblo con el próximo nivel, sin gastar nada.
+- El pueblo se dibuja derecho, en línea con la zanja (antes, torcido). Es solo la vista: obras y batallas siguen igual.
 - Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis. También espera el segundo nivel de un edificio en obra.
 - No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %.

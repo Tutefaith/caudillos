@@ -7,9 +7,9 @@ import { STALLS } from "../../reglas/negocios.js";
 import { stageOf } from "../../reglas/tamanos.js";
 import { land, shore } from "./shore.js";
 
-/** How much the streets are turned, in radians. It was always 0.3. The trial of
- * the straight town builds with GIRO=0 or GIRO=0.12, and the renders of the
- * buildings have to be made with the same turn: see art/blender/README.md. */
+/** How much the streets are turned, in radians. They were at 0.3 until the
+ * town was put straight with its ditch. The renders of the buildings have the
+ * same turn: see art/blender/README.md. */
 export const TURN = Number(
   import.meta.env?.VITE_GIRO ?? globalThis.process?.env?.VITE_GIRO ?? 0,
 );
