@@ -27,7 +27,8 @@ import {
 } from "lucide";
 import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
-import { boxes } from "./casillas.js";
+import { pick, swap } from "./cambio.js";
+import { boxes, listing } from "./casillas.js";
 import { shield } from "./caudillo.js";
 import { pathfinder, stops } from "./caminos.js";
 import { Talk } from "./charla.js";
@@ -2165,13 +2166,32 @@ export function realm({
         working({ shops: [], ...t }, EMPORIUM),
       ),
     );
+  /** What is in the form. Nobody chooses the goods but whoever plays. */
+  const swapping = () => ({
+    amount: draft.amount ?? 100,
+    give: draft.give,
+    take: draft.take,
+  });
+  const swapped = (t) => {
+    const { amount, give, take } = swapping();
+    return swap({
+      amount,
+      give,
+      take,
+      has: give === undefined ? 0 : has(t, give),
+      rate: change(t),
+      space: take === undefined ? 0 : cap(t) - has(t, take),
+    });
+  };
   function trade(t) {
     const side = customs(state.restaurador, me().faction),
       rate = change(t),
-      amount = draft.amount ?? 100;
+      { amount, give, take } = swapping(),
+      { said, stop } = swapped(t);
     return `<form data-form="cambiar" class="swap">
-      <input name="amount" type="number" min="1" max="${Math.floor(cap(t))}" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${options(draft.give ?? 1)}</select>
-      <span>por <output>${fmt(amount * rate)}</output></span><select name="take" aria-label="Recibís">${options(draft.take ?? 0)}</select><button class="go">Cambiar</button></form>${reason(SHOPPING)}${side ? `<p class="epoca">${side === 1 ? "La aduana es de tu facción: te dan un 15 % más." : `La aduana es de ${THEM[state.restaurador.faction]}: te dan un 15 % menos.`}</p>` : ""}`;
+      <input name="amount" type="number" min="1" max="${Math.floor(cap(t))}" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(wares, give, { hint: "Das…" })}</select>
+      <span>por <output>${fmt(amount * rate)}</output></span><select name="take" aria-label="Recibís">${pick(wares, take, { hint: "Recibís…", except: give })}</select>
+      <p class="why" data-check="cambiar">${stop}</p><button class="go" data-words="cambiar" ${stop ? "disabled" : ""}>${said}</button></form>${reason(SHOPPING)}${side ? `<p class="epoca">${side === 1 ? "La aduana es de tu facción: te dan un 15 % más." : `La aduana es de ${THEM[state.restaurador.faction]}: te dan un 15 % menos.`}</p>` : ""}`;
   }
   /** Sends goods to another settlement of the same person. */
   function shipping(t) {
@@ -2392,23 +2412,36 @@ export function realm({
         Math.min(levied(), callable(town()), spareRanks(state)),
         true,
       );
+    for (const said of board.querySelectorAll("[data-words]")) {
+      const text = dealing(said.dataset.words);
+      if (said.dataset.said === text) continue;
+      said.dataset.said = text;
+      said.innerHTML = text;
+    }
     // A city may have more than one thing to send to.
     for (const said of board.querySelectorAll("[data-check]")) recheck(said);
   }
+  /** The words of a button that says what is about to be changed. */
+  const dealing = (kind) =>
+    kind === "cambiar"
+      ? swapped(town()).said
+      : (kind === "feriar" ? turmoil : trades).deal(rule(14, ...focus.cell));
   function recheck(said) {
     const { check } = said.dataset,
       stop =
         check === "enviar"
           ? overload(town())
-          : check === "ofrecer"
-            ? objection(town())
-            : check === "socorrer" || check === "feriar"
-              ? turmoil.check(check, rule(14, ...focus.cell))
-              : /^(comerciar|arrear|acopiar)$/.test(check)
-                ? trades.check(check, rule(14, ...focus.cell))
-                : check === "faena"
-                  ? lodes.check(focus.cell)
-                  : camp.check(check, focus.cell);
+          : check === "cambiar"
+            ? swapped(town()).stop
+            : check === "ofrecer"
+              ? objection(town())
+              : check === "socorrer" || check === "feriar"
+                ? turmoil.check(check, rule(14, ...focus.cell))
+                : /^(comerciar|arrear|acopiar)$/.test(check)
+                  ? trades.check(check, rule(14, ...focus.cell))
+                  : check === "faena"
+                    ? lodes.check(focus.cell)
+                    : camp.check(check, focus.cell);
     if (said.textContent !== stop) said.textContent = stop;
     said.closest("form").querySelector(".go").disabled = !!stop;
   }
@@ -3380,6 +3413,8 @@ export function realm({
     )
       draft[name] = Number(value);
     else draft[name] = value;
+    // The same is never on both sides.
+    if (name === "give" && draft.take === draft.give) delete draft.take;
     if (name === "province") charted();
     // Another town has other soldiers.
     if (name === "mto" && draft.move === "traer")
@@ -3392,7 +3427,7 @@ export function realm({
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|guns|hero|horses|partida|auxiliares|demas|food|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos)$/.test(
+      /^(t\d|guns|hero|horses|partida|auxiliares|demas|food|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take)$/.test(
         name,
       )
     )
@@ -3470,9 +3505,7 @@ export function realm({
       return send({
         op: "cambiar",
         town: t.id,
-        give: draft.give ?? 1,
-        take: draft.take ?? 0,
-        amount: draft.amount ?? 100,
+        ...swapping(),
       });
     if (kind === "enviar") {
       const { every } = draft,
@@ -4349,10 +4382,13 @@ export function realm({
       honour(accounts.player.brought),
     );
     const select = root.querySelector("select[aria-label='Asentamiento']");
-    select.innerHTML = state.towns
-      .map((t) => `<option value="${t.id}">${safe(t.name)}</option>`)
-      .join("");
-    select.value = here;
+    listing(
+      select,
+      state.towns
+        .map((t) => `<option value="${t.id}">${safe(t.name)}</option>`)
+        .join(""),
+      here,
+    );
     for (const b of root.querySelectorAll("nav button"))
       b.setAttribute("aria-pressed", b.dataset.tab === tab);
     pais.hidden = sources.hidden = tab !== "mapa";
