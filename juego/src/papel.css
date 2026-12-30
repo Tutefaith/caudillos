@@ -477,8 +477,11 @@
 #plots button b {
   background: var(--lacre-castano-apagado) center / 100% 100%;
 }
-#plots .empty b {
+#plots :is(.empty, .waits) b {
   background: var(--lacre-verde-apagado) center / 100% 100%;
+}
+.held > svg {
+  color: var(--aviso);
 }
 #plots .ready b {
   background: var(--lacre-castano) center / 100% 100%;
