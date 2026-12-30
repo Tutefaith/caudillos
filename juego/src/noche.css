@@ -1,0 +1,57 @@
+/* The interface of papel.css by candlelight, for whoever plays at night: smoked
+   paper with ivory ink and black leather. It changes the values and nothing of
+   what papel.css lays out. tema.js puts `data-noche` on the page when
+   it is chosen in the menu. */
+:root[data-noche] {
+  --tintero: #f0e3c6;
+  --sepia: #d3be96;
+  --punzo: #ff9a7d;
+  --sello: #e0674d;
+  --raya: #a98a5c;
+  --reloj: #f2bd6e;
+  --lienzo: #6f5d41;
+  --marco: #2a2018;
+  --lapiz: #bba57c;
+  --laurel: #e0b04e;
+  --vida: #8fb04c;
+  --penumbra: #0007, #000d;
+  --velo: #0a0502bf;
+  --fondo: #33281d;
+  --rombo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='9'%3E%3Cpath d='M23 0l5 4.5-5 4.5-5-4.5zM11 2.5l3 2-3 2-3-2zM35 2.5l3 2-3 2-3-2z' fill='%23a98a5c'/%3E%3C/svg%3E");
+  --hoja: url("../art/hud-hoja-noche.webp");
+  --tira: url("../art/hud-tira-noche.webp");
+  --badana: linear-gradient(#0a050273, #0a0502a0), var(--cuero) 0 0 / 288px;
+}
+:where([data-noche])
+  :is(
+    #board,
+    #news,
+    #talk,
+    #dialog,
+    #tarjeta:not(.chica),
+    #places,
+    #riches,
+    #info,
+    #chart,
+    #notice,
+    #tooltip
+  ) {
+  /* What is chosen is written in dark over ivory. */
+  --tinta: #1d130b;
+  --linea: #a98a5c5c;
+  --panel: #ffe9b80d;
+  --alto: #ffe9b814;
+  --hueco: #ffe9b812;
+  --toque: #ffe9b826;
+  --suave: #dfcda6;
+  --aviso: #f2bd6e;
+  --oro: #ecc67c;
+  --bien: #b9d17f;
+  --amigo: #b9d17f;
+  --sobre: #5a4322;
+  color-scheme: dark;
+}
+/* The logs are nearly as dark as the paper. */
+[data-noche] .tile.madera {
+  filter: brightness(1.7);
+}

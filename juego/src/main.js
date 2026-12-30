@@ -5,6 +5,8 @@ import "@fontsource/unna/latin-700.css";
 import "@fontsource/archivo/latin-500.css";
 import "@fontsource/archivo/latin-700.css";
 import "./style.css";
+import "./papel.css";
+import "./noche.css";
 import {
   Copy,
   createElement,
@@ -42,6 +44,7 @@ import {
   MessagesSquare,
   Move,
   Gauge,
+  Moon,
   Activity,
   ChartColumn,
   Megaphone,
@@ -95,6 +98,7 @@ import {
 import { meter } from "./medidor.js";
 import { version } from "./version.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
+import { isNight, PAPERS, wearChosen, wearKept } from "./tema.js";
 import { workshop } from "./taller.js";
 import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
@@ -233,6 +237,7 @@ try {
   if (saved >= 70 && saved <= 130) uiScale = saved;
 } catch {}
 applyScale(uiScale, false);
+wearKept();
 // How much to spare: 0 paints everything, 1 half the pictures with less detail
 // and 2 the least that can be played. Whoever cannot keep up goes to 1 alone,
 // and is tried again a week later. What a person chose is never touched.
@@ -1974,6 +1979,14 @@ const preferences = () => `<div class="scale-control">
    ).join("")}</div>
    <small>${GRAPHICS[saving][1]}.</small>
  </div>
+ <div class="graphics papers">
+   <span>${icon(Moon, 18)}Papel</span>
+   <div class="switches" role="group" aria-label="Papel">${PAPERS.map(
+     ([label], i) =>
+       `<button data-paper="${i}" aria-pressed="${Number(isNight()) === i}">${label}</button>`,
+   ).join("")}</div>
+   <small>${PAPERS[Number(isNight())][1]}.</small>
+ </div>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
  <button id="updates">${icon(Megaphone)}Novedades</button>
  ${realm.on && realm.leaderLocked ? `<button id="chat-settings">${icon(AtSign)}Ajustes de la charla</button>` : ""}
@@ -2029,6 +2042,11 @@ function bindPreferences(back) {
         world.ratio = world.maxRatio;
         world.resize();
       }
+      back();
+    };
+  for (const b of document.querySelectorAll("#dialog [data-paper]"))
+    b.onclick = () => {
+      wearChosen(Number(b.dataset.paper));
       back();
     };
   $("#guide").onclick = guide;
