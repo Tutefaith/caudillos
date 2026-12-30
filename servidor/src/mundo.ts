@@ -398,6 +398,8 @@ const listed = (words: string[]) =>
     : (words[0] ?? "");
 /** Works that go on at once in a town. */
 const crews = () => rule(470);
+/** A page looks again at its town every half a minute. */
+const UNSEEN = 45_000;
 
 type Goods = [number, number, number, number, number];
 /** Whoever leaves to fight, or may have to on the way. */
@@ -3426,7 +3428,9 @@ export class Mundo {
     const isLeft =
       order.espera === true && (isBusy || jobs.some((j) => j.what === what));
     if (isBusy && !isLeft) {
-      refuse("Tus albañiles ya tienen dos obras.");
+      refuse(
+        `${this.justBegan(town, jobs, now)}Tus albañiles ya tienen dos obras.`
+      );
     }
     const held = this.waiting.live(town.id);
     if (held?.what === what) {
@@ -3441,6 +3445,10 @@ export class Mundo {
       refuse("Esa obra ya cambió. Miralo de nuevo.");
     }
     if (!isLeft) {
+      const began = this.justBegan(town, jobs, now);
+      if (began && !covers(town.res, plan.price)) {
+        refuse(`${began}Ahora no te alcanzan los recursos.`);
+      }
       this.erect(town, plan, now);
       return;
     }
@@ -3458,6 +3466,15 @@ export class Mundo {
       what,
       why: "",
     });
+  }
+
+  /** Whoever gives an order may not have seen yet that the work that waited took
+   * the crew or the goods they were counting on. */
+  private justBegan(town: Town, jobs: Job[], now: number) {
+    const job = jobs.find((j) => j.sola && now - j.start < UNSEEN);
+    return job
+      ? `Recién empezó sola la obra que esperaba: ${nameOf(town, job)}. `
+      : "";
   }
 
   /** Takes away the work that waits. Nothing was paid for it. */

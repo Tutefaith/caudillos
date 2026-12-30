@@ -130,6 +130,7 @@ import {
   coming as gaining,
   held,
   offer,
+  lesson,
   worklist,
 } from "./obras.js";
 import { CAMP, veins } from "./vetas.js";
@@ -1177,6 +1178,7 @@ export function realm({
         ? rule(301, 0, level, r)
         : rule(1, workOf(what, t.land), level, r),
     );
+  const queueing = lesson();
   const works = worklist({
     bring: (t, price) => depot.bring(t, price),
     each,
@@ -2999,7 +3001,9 @@ export function realm({
       east = afield(t),
       crowded = home.counsel(t),
       // While peons are missing, no other work of the country is worth it.
-      lacking = home.missing(t) > 0;
+      lacking = home.missing(t) > 0,
+      place = (site) =>
+        site === 2 ? [2, 3, 4].find((n) => !t.levels[n]) : site;
     const steps = [
       ...(crowded ? [[false, ...crowded]] : []),
       [
@@ -3076,10 +3080,21 @@ export function realm({
         "Juntá un ejército y reclamá una ciudad histórica para tu facción.",
       ],
     ];
-    const step = steps.find(([done]) => !done);
+    // With both crews busy, the next thing can already be left waiting.
+    const waits = queueing.due(rule, t, state.towns);
+    const step = waits
+      ? [
+          false,
+          steps
+            .filter(([done, site]) => !done && site >= 0)
+            .map(([, site]) => place(site))
+            .find((n) => !jobs(t, "obra").some((j) => j.what === n)) ?? HOUSES,
+          "Tus dos cuadrillas están ocupadas. Dejá otra obra en espera: empieza sola, aunque no estés.",
+        ]
+      : steps.find(([done]) => !done);
     if (!step) return "";
     const [, site, text] = step;
-    const target = site === 2 ? [2, 3, 4].find((n) => !t.levels[n]) : site;
+    const target = waits ? site : place(site);
     return `<button class="advice" ${site < 0 ? 'data-tab="mapa"' : `data-site="${target}"`}><small>Para seguir</small>${text}</button>`;
   }
   /** Whether there is a person on the other side: nobody is going to come in for
@@ -3267,7 +3282,13 @@ export function realm({
       );
     }
     const part = (task) => attempt(task, "") ?? "";
-    lines.push(part(() => works.row(t) || works.hint(t)));
+    lines.push(
+      part(
+        () =>
+          works.row(t) ||
+          (queueing.due(rule, t, state.towns) ? "" : works.hint(t)),
+      ),
+    );
     return `${part(truce.line)}${[...attempt(perils, []), ...matters()].join("")}${part(() => advice(t))}
       ${lines.some(Boolean) ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${part(traffic)}

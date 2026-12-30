@@ -33,7 +33,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis. También espera el segundo nivel de un edificio en obra.
 - No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %.
-- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más. El nivel 1 tarda uno o dos minutos; el 5, de 10 a 26; el 10, de 4 a 10 horas.
+- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5; el 10, de 2 horas y media a 7 con la comandancia en 10.
 
 Nivel 1 (alimento, madera, oro, piedra, cueros):
 
