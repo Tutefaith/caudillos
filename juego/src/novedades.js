@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-35",
+    title: "Sin figuras cortadas",
+    items: [
+      {
+        title: "Ya no titilan pedazos de otros",
+        text: "A veces aparecían pedazos de soldados o animales encima de los vecinos y de la tropa, en el pueblo y en las batallas. Ya no pasa. Lo encontró y lo arregló Tute, un jugador. ¡Gracias!",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-33",
     title: "Ejércitos de cualquier tamaño",
     items: [
