@@ -21,6 +21,10 @@ export const UPDATES = [
         title: "Escribir una cantidad",
         text: "Al tocar una casilla de cantidad queda marcado todo el número: lo que escribas lo reemplaza, sin borrar antes. Si la tocás otra vez, corregís una sola cifra. La idea salió del Discord.",
       },
+      {
+        title: "Sombras de las aves",
+        text: "Parecían otras aves, más grises. Ahora son una mancha suave y chata, cerca de cada una, y también pasan por los techos. Lo avisaron en el Discord.",
+      },
     ],
   },
   {
