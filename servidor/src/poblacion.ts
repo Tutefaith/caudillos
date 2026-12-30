@@ -149,7 +149,7 @@ export function formerly(
   );
   const rates = gives.map((n, r) => n * more[r]) as Five;
   rates[0] += meat * more[4];
-  rates[0] = sky < 1 ? Math.floor(rates[0] * sky) : rates[0];
+  rates[0] = sky === 1 ? rates[0] : Math.floor(rates[0] * sky);
   rates[0] -= home.people / 2 + food;
   rates[2] -= total(wanted) * fit * rule(WAGE, 1) + gold;
   return rates;

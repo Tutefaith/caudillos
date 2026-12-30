@@ -2,6 +2,10 @@
 /// nothing else, so everybody who looks at a place sees the same sky and nothing
 /// has to be kept. Each climate has its own share of every quarter of the year.
 /// Alone it changes no rule. Why these numbers is told in docs/lluvia.md.
+///
+/// A storm is another thing: now and then it rains for days over one province,
+/// the roads turn to mud, the rivers grow and whoever leaves gets there later.
+/// The server decides when, and docs/temporal.md tells why these numbers.
 namespace dominios
 
 /// Showers are drawn one for each slot, twelve a day. In minutes of a day: how
@@ -72,10 +76,66 @@ fn rainfall(p: f64, day: f64, wet: bool) -> f64 {
     most
 }
 
-fn skies(op: u32, a: f64, b: f64) -> f64 {
-    if op == 480 { return rainfall(a,b,false) }
-    if op == 481 { return rainfall(a,b,true) }
+/// Storms, in hours: 0 how long one lasts, 1 the least from the end of one to
+/// the next and 2 what luck adds.
+const STORMS: [f64; 3] = [18.0,20.0,28.0]
+/// Where it rains less than this part of the time there are no storms.
+const RAINY: f64 = 0.08
+/// What mud adds to a way, by who goes: carts and guns sink, those on foot
+/// less, horses hardly, and chasquis know where to go through.
+const MUD_CART: f64 = 0.20
+const MUD_FOOT: f64 = 0.10
+const MUD_HORSE: f64 = 0.05
+/// A ford of a river that grew is like so many cells of mud, and nothing makes
+/// a way longer than this.
+const SWOLLEN: f64 = 8.0
+const WORST: f64 = 1.25
+/// How hard it rains at least while one lasts.
+const STEADY: f64 = 0.6
+/// The good side: grass and crops grow better.
+const LUSH: f64 = 1.1
+
+/// Province where the next storm falls, never one without towns. The wetter it is by then, the likelier.
+fn stormy(roll: f64, season: f64) -> f64 {
+    let all: f64 = 0.0
+    for p in 1..PROVINCES+1 {
+        let v = showery(p.to_f64(),season)
+        if v >= RAINY { all += v }
+    }
+    let left = std.num.clamp(roll,0.0,0.999999)*all
+    for p in 1..PROVINCES+1 {
+        let v = showery(p.to_f64(),season)
+        if v >= RAINY {
+            if left < v { return p.to_f64() }
+            left -= v
+        }
+    }
+    0.0
+}
+/// What mud adds for a kind of traveller: see march_pace.
+fn mire(k: f64) -> f64 {
+    if k == 6.0 { return 0.0 }
+    if k == 4.0 { return MUD_HORSE }
+    if k == 0.0 || k == 5.0 { return MUD_CART }
+    if k == CANNON { return WORST-1.0 }
+    MUD_FOOT
+}
+/// By how much a way takes longer: what all of it costs, how much of that is
+/// under a storm and how many fords it crosses in there.
+fn mud(k: f64, cost: f64, under: f64, fords: f64) -> f64 {
+    if !(cost > 0.0 && under > 0.0) { return 1.0 }
+    std.num.min(WORST,1.0+mire(k)*(std.num.min(cost,under)+SWOLLEN*fords)/cost)
+}
+
+fn skies(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
+    // With a storm (c) it never stops, though not always as hard.
+    if op == 480 { return std.num.max(rainfall(a,b,false),if c > 0.0 { STEADY } else { 0.0 }) }
+    if op == 481 { return if c > 0.0 { 1.0 } else { rainfall(a,b,true) } }
     if op == 482 { return showery(a,b) }
+    if op == 483 { return if a >= 0.0 && a < 3.0 { STORMS[a.to_u64()] } else { 0.0 } }
+    if op == 484 { return stormy(a,quarter(b)) }
+    if op == 485 { return mud(a,b,c,d) }
+    if op == 486 { return LUSH }
     0.0
 }
 
@@ -87,10 +147,10 @@ test "It rains for as long as the climate of each province says" {
         for n in 0..4320u64 {
             let day = n.to_f64()/48.0
             let q = quarter(day).to_u64()
-            let v = skies(480,p.to_f64(),day)
+            let v = skies(480,p.to_f64(),day,0.0,0.0)
             assert v >= 0.0 && v <= 1.0
             // The ground is never dry under the rain.
-            assert skies(481,p.to_f64(),day) >= v-0.000001
+            assert skies(481,p.to_f64(),day,0.0,0.0) >= v-0.000001
             time[q] += 1.0
             if v > 0.0 { rain[q] += 1.0 }
         }
@@ -109,13 +169,13 @@ test "Never everywhere, and it comes and goes little by little" {
         let day = n.to_f64()/24.0
         let places: f64 = 0.0
         for p in 1..32u64 {
-            let v = skies(480,p.to_f64(),day)
+            let v = skies(480,p.to_f64(),day,0.0,0.0)
             if v > 0.0 { places += 1.0 }
-            assert std.f64.abs(skies(480,p.to_f64(),day+1.0/14400.0)-v) < 0.03
+            assert std.f64.abs(skies(480,p.to_f64(),day+1.0/14400.0,0.0,0.0)-v) < 0.03
         }
         assert places < 16.0
     }
-    assert skies(480,0.0,3.0) == 0.0 && skies(480,99.0,3.0) == 0.0 && skies(480,4.0,-1.0) == 0.0
+    assert skies(480,0.0,3.0,0.0,0.0) == 0.0 && skies(480,99.0,3.0,0.0,0.0) == 0.0 && skies(480,4.0,-1.0,0.0,0.0) == 0.0
 }
 test "The littoral is far wetter than the dry west" {
     for q in 0..4u64 {
@@ -124,4 +184,28 @@ test "The littoral is far wetter than the dry west" {
     }
     // Chile has its rain in the winter, and the north has it in the summer.
     assert showery(23.0,2.0) > showery(23.0,0.0) && showery(7.0,0.0) > showery(7.0,2.0)
+}
+
+test "Mud holds back carts and guns, and never too much" {
+    // Half of the way, without a river.
+    assert mud(0.0,40.0,20.0,0.0) == 1.1 && mud(3.0,40.0,40.0,0.0) == 1.1
+    for k in 0..7u64 {
+        let who = k.to_f64()
+        assert mud(who,40.0,0.0,0.0) == 1.0 && mud(who,0.0,0.0,0.0) == 1.0
+        assert mud(who,40.0,20.0,1.0) >= mud(who,40.0,20.0,0.0)
+        assert mud(who,1.0,1.0,5.0) <= WORST && mud(CANNON,40.0,40.0,0.0) >= mud(who,40.0,40.0,0.0)
+    }
+    assert mud(6.0,40.0,40.0,2.0) == 1.0 && mud(4.0,40.0,40.0,0.0) < mud(2.0,40.0,40.0,0.0)
+}
+test "Storms fall where it rains" {
+    for q in 0..4u64 {
+        let wet: f64 = 0.0
+        for n in 0..1000u64 {
+            let p = stormy(n.to_f64()/1000.0,q.to_f64())
+            assert p >= 1.0 && p <= PROVINCES.to_f64() && showery(p,q.to_f64()) >= RAINY
+            if CLIMATE[p.to_u64()] == 1 || CLIMATE[p.to_u64()] == 2 { wet += 1.0 }
+        }
+        assert wet > 200.0
+        assert stormy(1.0,q.to_f64()) > 0.0 && stormy(-1.0,q.to_f64()) > 0.0
+    }
 }

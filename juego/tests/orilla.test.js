@@ -66,15 +66,16 @@ test("Tampoco los demás, a pie, montados o aliados", () => {
 test("Solo cambian las batallas nuevas con río", () => {
   assert.deepEqual(
     maps.map((_, map) => battleground(rule, map)),
-    [190, 71, 32, 33],
+    [510, 391, 352, 353],
   );
   // The ones of the world too, whatever else their cell has.
   let rivers = 0;
   for (let x = 0; x < 228; x += 3)
     for (let y = 0; y < 248; y += 3) {
       const ground = rule(361, x, y);
-      assert.equal(ground >= 160, ground % 10 === RIVER);
-      if (ground >= 160) rivers++;
+      const loose = Math.floor(ground / 160) % 2 === 1;
+      assert.equal(loose, ground % 10 === RIVER);
+      if (loose) rivers++;
     }
   assert(rivers > 0);
 });

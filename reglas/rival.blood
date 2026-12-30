@@ -4,7 +4,12 @@ namespace dominios
 
 /// Orders a group in loose ranks. Identifiers sit in aux from IDS onwards.
 const IDS: u64 = 9001
-fn march(mut w: [f64], aux: [f64], count: u64, j: u64, x: f64, z: f64) {
+fn march(mut w: [f64], mut aux: [f64], count: u64, j: u64, x: f64, z: f64) {
+    if j == 0 && ranked(w) && !pressed(w,aux,count) {
+        let men: u64 = 0
+        for n in 0..count { if soldier(w,aux[IDS+n].to_u64()) { men += 1 } }
+        if men > 0 && men == count { parade(mut w,mut aux,count,x,z); return }
+    }
     let movers: u64 = 0
     let wide: f64 = 0.0
     for n in 0..count {
@@ -115,6 +120,6 @@ fn command_rival(mut w: [f64], mut aux: [f64]) -> bool {
     if w[1] < w[30] { return false }
     w[30] = w[1]+75.0
     for n in 0..fighters { posture(mut w,aux[IDS+n].to_u64(),0.0) }
-    march(mut w,aux,fighters,first(w,0.0,5.0),-13.0,14.0)
+    march(mut w,mut aux,fighters,first(w,0.0,5.0),-13.0,14.0)
     true
 }

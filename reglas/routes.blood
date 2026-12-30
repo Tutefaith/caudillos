@@ -193,7 +193,7 @@ fn steer(mut w: [f64], mut g: [u16], i: u64) {
     if j > 0 && w[j] == STAKES { let (a,b) = foothold(w,i,j); tx = a; tz = b }
     if shy(w,g,i,j,tx,tz) && head(mut w,mut g,i,j,tx,tz,true) { return }
     // There is no way: this will do as a post.
-    if !head(mut w,mut g,i,j,tx,tz,false) && j == 0 { w[i+22] = 0.0; post(mut w,i) }
+    if !head(mut w,mut g,i,j,tx,tz,false) && j == 0 { settled(mut w,i); post(mut w,i) }
 }
 /// Sets it, and says whether there is a way.
 fn head(mut w: [f64], mut g: [u16], i: u64, j: u64, tx: f64, tz: f64, around: bool) -> bool {

@@ -6,11 +6,14 @@ import { STALLS } from "../../reglas/negocios.js";
 import {
   COMMONS,
   FIELDS,
+  PEN,
   plot,
   roadway,
   SITES,
   spot,
+  STRAIGHT,
   streetway,
+  UP,
 } from "./plano.js";
 import { land, shore } from "./shore.js";
 
@@ -80,7 +83,7 @@ const FIRST = [
   [-17.7, -4.6],
   [-17.8, -9.4],
   [2.4, -13.8],
-  [-9.4, -13.8],
+  [STRAIGHT ? -11.8 : -9.4, -13.8],
   [-23, 0.6],
   [-23, 5.4],
   [-15.2, -13.8],
@@ -89,6 +92,11 @@ const FIRST = [
 // The streets that there may be, across and down, in the grid of the town.
 const U = [-33.6, -27, -20.4, -15, -9.4, -3.6, 9.2, 15.8, 22.4, 29, 35.6, 42.2],
   V = [-24.4, -18.2, -11.8, -7, -2.6, 2.5, 8.6, 13.4, 19.2, 25, 30.8];
+// Straight, the corners of the field are nearer and its sides further.
+if (STRAIGHT) {
+  U.push(48.8);
+  V.splice(0, 2, -23.2, -17.5);
+}
 // Where the other bank or the other side of the sierra can be reached.
 const PASS = {
   0: [
@@ -117,13 +125,25 @@ const TAKEN = [
   [-5.6, 14.5, 1.3],
   [-9.6, 14, 1.2],
   [-0.4, -5, 1.2],
-  [-6.4, -15.9, 2.1], // the establo
-  [-9.2, -16.7, 1.2],
-  [1.9, 16.3, 2], // the smithy
+  [...PEN, 2.1], // the establo
+  [PEN[0] - 2.8, PEN[1] - 0.8, 1.2],
+  [1.9, 16.3 - UP, 2], // the smithy
   [-2, 15.2, 2], // the hospital
   [-17.7, 5.4, 2.1], // the park of artillery
   ...STALLS.map((n) => [...plot(...SITES[n]), 1.6]), // the shops
 ];
+/** Beyond the old town the streets were made by walking: with the rest so
+ * straight, there they wave a little, and the lots with them. */
+const wave = (u, v) => {
+  if (!STRAIGHT || u < 10) return [u, v];
+  const k = Math.min(1, (u - 10) / 6);
+  return [
+    u + 0.35 * k * Math.sin(v * 0.3),
+    v + 0.55 * k * Math.sin(u * 0.26 + v * 0.1),
+  ];
+};
+// And no two houses are quite in line.
+const [ASIDE, AHEAD] = STRAIGHT ? [0.5, 0.45] : [0.3, 0.2];
 /** Whether a street may go through here. */
 function open(map, x, z) {
   if (Math.abs(x) > 37.4 || z > 29.4) return false;
@@ -138,7 +158,7 @@ function layout(map, seed) {
     at = (i, j) => i * V.length + j;
   for (const u of U)
     for (const v of V) {
-      const [x, z] = spot(u, v);
+      const [x, z] = spot(...wave(u, v));
       nodes.push({ u, v, x, z, links: [], cost: Infinity });
     }
   const old = streetway();
@@ -314,16 +334,17 @@ function layout(map, seed) {
       for (let a = 0; a < cols; a++)
         for (let b = 0; b < rows; b++) {
           // Neighbours are never quite in line.
-          const u =
+          const p =
               U[i] +
               0.65 +
               ((a + 0.5) * w) / cols +
-              (luck(seed, i, j, a, b) - 0.5) * 0.3,
-            v =
+              (luck(seed, i, j, a, b) - 0.5) * ASIDE,
+            q =
               V[j] +
               down +
               (b + 0.5) * deep +
-              (luck(seed, b, a, j, i) - 0.5) * 0.2;
+              (luck(seed, b, a, j, i) - 0.5) * AHEAD;
+          const [u, v] = wave(p, q);
           if (!fits(u, v, 1.15)) continue;
           claim(u, v, 1.15, false, {
             turn: a + b * cols + Math.floor(luck(seed, i, j) * 12),

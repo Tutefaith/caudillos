@@ -3029,6 +3029,9 @@ p.truce {
 .alarm.event.dry {
   background: #54401c;
 }
+.alarm.event.wet {
+  background: #2b3a45;
+}
 /* What the neighbours ask, with its two answers */
 .council button {
   display: flex;

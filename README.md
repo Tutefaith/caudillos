@@ -247,6 +247,7 @@ Desde la comandancia podés entrenar peones y ordenar la movilización. La movil
 | Guardar un grupo del 1 al 9                             | N y el número, el botón +, o mantener apretado un grupo que ya existe                      |
 | Llamar a un grupo                                       | Su número o un toque. Dos seguidos llevan la cámara y Mayús lo suma a lo seleccionado      |
 | Avanzar peleando                                        | F, o Avanzar, y clic en el lugar                                                           |
+| Dar una orden para después                              | Mayús y clic derecho, o Mayús y clic si elegiste Avanzar. Hasta doce por grupo             |
 | Cambiar la postura                                      | Botones Ataque, Defensiva, Mantener y Alto el fuego                                        |
 | Cambiar la formación                                    | Botones Línea, Abierta y Cerrada                                                           |
 | Mover, atacar, recoger, terminar una obra o reparar     | Clic derecho sobre el destino                                                              |
@@ -269,6 +270,8 @@ La postura dice qué hace cada soldado por su cuenta:
 | Alto el fuego     | No ataca, ni aunque le peguen. Con cualquier otra postura vuelve el fuego a discreción |
 
 Una orden directa de atacar se cumple en cualquier postura, y al terminar se quedan ahí. **Avanzar** marcha a un lugar y pelea con lo que encuentra en el camino. La marcha común no se detiene a pelear, así que también sirve para retirarse. Cuando manda la IA, el que ataca avanza peleando y el que defiende cuida su línea cerca de los muros.
+
+Un grupo marcha en filas que miran hacia donde va: lanceros adelante, fusileros atrás, jinetes a los dos costados y cañones al fondo. Se acomodan mientras caminan y llegan juntos, al paso del más lento. Al cañón no lo espera nadie. Si un enemigo a la vista viene hacia ellos, los jinetes dejan de esperar y salen a su encuentro, para que los lanceros no queden solos adelante. Para ir rápido, mandá a los jinetes solos. Si atacan a alguien, si usás **Cargar** o si alguno tiene un enemigo a la vista a menos de 12 pasos, no hay filas y cada uno va a su propio paso: por eso retirarse no lleva más que antes. Mientras marchan, unos aros chicos muestran dónde va a quedar cada uno. Los números están en [reglas/filas.blood](reglas/filas.blood).
 
 La formación dice cómo se paran y cómo marchan:
 
@@ -333,7 +336,7 @@ Cada nivel se ve distinto, igual en el pueblo y en la batalla: los tres primeros
 
 Para abrir una brecha, elegí tropa y tocá un tramo de estacas. El cañón lo hace desde lejos y mucho más rápido que diez lanceros. En los duelos y en la práctica no hay zanja.
 
-Las prácticas guardadas y las batallas empezadas antes de la niebla, las lomas, el monte y la zanja siguen sin ellos.
+Las prácticas guardadas y las batallas empezadas antes de la niebla, las lomas, el monte, la zanja y las filas siguen sin ellos.
 
 En **Esc → Tamaño de interfaz** ajustás los paneles del 70 % al 130 % sin cambiar el zoom del mapa. **Gráficos** elige entre completos, a 60 cuadros por segundo; livianos, a 30 y con menos detalle; y mínimos, a 10 en el pueblo y 20 en batalla, sin humo ni pájaros. Tras 20 segundos sin tocar nada, el pueblo baja a 10 cuadros y vuelve apenas movés el mouse o tocás la pantalla. Si el equipo no alcanza, el juego baja la nitidez y, en último caso, pasa solo a los livianos. Lo que elijas a mano se respeta. Hay música, ruidos del lugar y voces, que empiezan con el primer toque. En el menú se apagan por separado con **Música**, **Ambiente** y **Voces**, y **Volumen** regula todo junto. Todas las preferencias quedan guardadas en este navegador.
 
@@ -500,6 +503,7 @@ bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
   - [reglas/terrain.blood](reglas/terrain.blood): ríos, sierras y lagunas, terreno transitable, dónde se puede construir y la preparación de cada mapa.
   - [reglas/routes.blood](reglas/routes.blood): rutas con campos de distancia que comparte todo un grupo. Cada campo se calcula solo hasta donde alguien lo necesita, y hay lugar para uno por soldado: 41 KB cada uno, 2,3 MB en una batalla de 54.
   - [reglas/rival.blood](reglas/rival.blood): decisiones del rival y órdenes en formación.
+  - [reglas/filas.blood](reglas/filas.blood): cómo marcha un grupo: qué lugar le toca a cada uno, hacia dónde mira y a qué paso va.
   - [reglas/orders.blood](reglas/orders.blood): comprueba que cada orden sea legítima antes de aplicarla. Es la única entrada para las órdenes de una persona.
   - [reglas/mundo.blood](reglas/mundo.blood): reglas del mundo (costos, tiempos, marchas, ciudades) y el cálculo de las batallas sin nadie presente. Las usan igual el servidor y el navegador.
   - [reglas/poblacion.blood](reglas/poblacion.blood): la gente de un pueblo por edad y sexo, los peones, los conchabados y la tropa: cuántos entran, quién trabaja, qué comen, qué cobran y quién se va o muere si no alcanza. Avanza de a una hora del mundo, así que da lo mismo cuántas veces se mire.

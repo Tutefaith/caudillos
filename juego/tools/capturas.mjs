@@ -272,6 +272,15 @@ async function play(
     localStorage.setItem("caudillos-ahorro", "0");
     // What is new was already told.
     localStorage.setItem("caudillos-novedades", "2099-01-01");
+    // The cards that invite to something would cover the town.
+    localStorage.setItem(
+      "caudillos-avisos",
+      JSON.stringify({
+        invitar: "cerrado",
+        celular: "cerrado",
+        discord: "cerrado",
+      }),
+    );
     // And the book of the chronicle would open by itself.
     localStorage.setItem(
       "caudillos-cronica",

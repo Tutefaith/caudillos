@@ -22,6 +22,7 @@ import {
   PLACED,
   SITES,
   spot,
+  UP,
   STABLE,
   stage,
   workOf,
@@ -238,7 +239,7 @@ export class Life {
     this.clearings.push([...spot(-11.5, 4.6), 3.6]);
     if (levels[16]) this.clearings.push([...spot(-6, 13.5), 4]);
     // Nor in front of the smithy, where they would hide it.
-    if (levels[FORGE]) this.clearings.push([...spot(2.6, 19.4), 4.2]);
+    if (levels[FORGE]) this.clearings.push([...spot(2.6, 19.4 - UP), 4.2]);
     this.drove = o.herd;
     this.path = paths(levels, 1, this.lots, hood.streets, map);
     /** What the ground is painted from. It is only painted again when `key`
@@ -642,7 +643,7 @@ export class Life {
         });
     // The smith at his anvil.
     if (levels[17])
-      this.add("peon", spot(1.6, 17.5), {
+      this.add("peon", spot(1.6, 17.5 - UP), {
         go: "work",
         angle: Math.PI / 2,
         state: "act",

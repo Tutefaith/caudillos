@@ -110,9 +110,9 @@ fn buy_spare(mut a: [f64], short: bool) {
     if short && a[NET+2] > 0.0 { a[NET+2] = 0.0 }
 }
 
-fn shops(op: u32, a: f64, b: f64, c: f64) -> f64 {
+fn shops(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
     if op == 301 { return if b >= 1.0 && b <= TOP && c >= 0.0 && c < 5.0 { tidy(PREMISES[c.to_u64()]*power(1.58,b-1.0),5.0) } else { -1.0 } }
-    if op == 302 { return if b >= 1.0 && b <= TOP { std.f64.floor(FITTING*power(1.86,b-1.0)*(1.0-0.04*std.num.max(0.0,c-1.0))) } else { -1.0 } }
+    if op == 302 { return if b >= 1.0 && b <= TOP { std.f64.floor(unhurried(b,d)*FITTING*power(1.86,b-1.0)*(1.0-0.04*std.num.max(0.0,c-1.0))) } else { -1.0 } }
     if op == 303 { return stalls(a) }
     if op == 304 { return if a >= 1.0 && a <= TRADES { seat_of(a) } else { 99.0 } }
     if op == 305 { return traffic(a,b) }

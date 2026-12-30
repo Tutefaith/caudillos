@@ -10,6 +10,85 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-13",
+    title: "Los últimos niveles tardan más",
+    items: [
+      {
+        title: "Qué cambia",
+        text: "Las obras de nivel 8 tardan 4 veces más, las de nivel 9, 7 veces, y las de nivel 10, 12 veces. Con la comandancia en 10, un nivel 10 lleva entre 1 y 4 días. Hasta el nivel 7 no cambia nada, y los precios tampoco. Las obras empezadas y la que ya tenías en espera conservan su tiempo.",
+      },
+      {
+        title: "Por qué",
+        text: "Un pueblo quedaba terminado muy temprano: entrando seguido, el día 11 de una temporada de 90, y después no había nada para construir. Sí, vas a esperar más por los últimos niveles. A cambio hay obras por hacer durante buena parte de la temporada, y entrar a cada rato da menos ventaja sobre quien entra pocas veces por día.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-12",
+    title: "El Cabildo llena hasta el doble del galpón",
+    items: [
+      {
+        title: "Un tope para lo que traen los vecinos",
+        text: "Los recursos del Cabildo entraban siempre, sin límite. Con el tiempo se podían juntar millones, y el galpón dejaba de importar. Ahora llenan hasta el doble de lo que guarda tu galpón. Si ya tenés más, no perdés nada: lo gastás cuando quieras.",
+      },
+      {
+        title: "Lo sabés antes de elegir",
+        text: "Cada respuesta dice cuánto entra de verdad. Si no entra nada, también lo dice, y podés elegir la otra o gastar primero: los asuntos esperan.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-11",
+    title: "Temporales",
+    items: [
+      {
+        title: "Cuando se larga en serio",
+        text: "Cada tanto, un temporal cae 18 horas sobre una provincia. Los caminos se embarran y quien sale tarda más: hasta un 20 % las carretas, un 25 % los cañones, un 10 % a pie y un 5 % a caballo. Los chasquis, igual que siempre. A cambio, el campo da un 10 % más de alimento. La idea nos la mandó un jugador por X.",
+        video: AT + "2026-12-30-11-temporal.mp4",
+        poster: AT + "2026-12-30-11-temporal.jpg",
+        alt: "El mapa con un temporal sobre Buenos Aires. El panel de un ataque muestra cuánto tarda la tropa y dice que el camino está embarrado.",
+      },
+      {
+        title: "Lo sabés antes de mandar",
+        text: "El tiempo de viaje que ves ya cuenta el barro, y al lado dice por qué. Lo que ya salió no cambia, y la vuelta tampoco. Hay un solo temporal por vez en todo el país, y tu pueblo te avisa cuándo escampa.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-10",
+    title: "El pueblo, derecho",
+    items: [
+      {
+        title: "Las calles acompañan a la zanja",
+        text: "Las calles, las casas y la iglesia estaban torcidas respecto de la zanja y los palos. Ahora van derechas, con los edificios dibujados de nuevo, y cada uno queda apenas corrido, para que no parezca una cuadrícula. Es solo cómo se ve: tus obras, sus niveles y las batallas siguen igual. La idea salió del Discord.",
+        video: AT + "2026-12-30-10-derecho.mp4",
+        poster: AT + "2026-12-30-10-derecho.jpg",
+        alt: "El mismo pueblo partido al medio: a la izquierda, como era, con las calles y las casas en diagonal, y a la derecha, como es ahora, con todo en línea con la zanja.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-9",
+    title: "La tropa marcha en filas",
+    items: [
+      {
+        title: "Cada uno en su lugar",
+        text: "En las batallas, un grupo ya no llega desparramado. Los lanceros van adelante, los fusileros atrás, los jinetes a los costados y los cañones al fondo, a su paso. Llegan casi juntos, y unos aros en el piso muestran dónde va a quedar cada uno. Si querés que los jinetes se adelanten, mandalos solos. Lo hizo Tute, un jugador, como la interfaz nueva. ¡Gracias!",
+        video: AT + "2026-12-30-9-filas.mp4",
+        poster: AT + "2026-12-30-9-filas.jpg",
+        alt: "Un grupo mezclado de lanceros, fusileros y jinetes recibe una orden. En el piso aparecen aros claros con el lugar de cada uno, y la tropa se acomoda en filas mientras camina.",
+      },
+      {
+        title: "Con el enemigo encima",
+        text: "Si alguno del grupo tiene un enemigo a la vista a menos de 12 pasos, no hay filas: cada uno va lo más rápido que puede. Así podés retirarte sin esperar a nadie. Y si alguien viene hacia ustedes, los jinetes no esperan y salen a su encuentro. Las batallas que ya empezaron siguen como estaban.",
+      },
+      {
+        title: "Órdenes en espera",
+        text: "En la computadora, con Mayús y clic derecho dejás la próxima orden para cuando terminen la anterior. Entran hasta doce. Una orden común borra las que esperaban.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-8",
     title: "Elegí tu interfaz",
     items: [
@@ -73,7 +152,7 @@ export const UPDATES = [
     items: [
       {
         title: "La lluvia, provincia por provincia",
-        text: "Ahora hay días de lluvia. El cielo se pone gris, las calles se llenan de charcos y la gente se apura o busca techo. Llueve más en el Litoral que en Cuyo, cambia con la época del año y nunca llueve donde hay sequía. Todos ven lo mismo en el mismo lugar. Por ahora no cambia ninguna regla. La idea salió del Discord.",
+        text: "Ahora hay días de lluvia. El cielo se pone gris, las calles se llenan de charcos y la gente se apura o busca techo. Llueve más en el Litoral que en Cuyo, cambia con la época del año y nunca llueve donde hay sequía. Todos ven lo mismo en el mismo lugar. Por ahora no cambia ninguna regla. La idea nos la mandó un jugador por X.",
         video: AT + "2026-12-30-3-lluvia.mp4",
         poster: AT + "2026-12-30-3-lluvia.jpg",
         alt: "La plaza de un pueblo bajo la lluvia. La tierra está oscura y con charcos, y la gente pasa apurada entre la iglesia y el cabildo.",

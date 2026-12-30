@@ -111,3 +111,22 @@ El mismo método, con afueras, negocios y los edificios nuevos, por eso los núm
 - **Se pierde algo:** los cueros se usan la mitad, y el parque de artillería pide galpón 8, y no 7, para llegar al nivel 10.
 
 Se probó con siempre dos recursos, y la piedra trababa más. También hacerlo solo hasta el nivel 3: rinde menos, y en el 4 cada edificio empezaría a pedir cosas nuevas sin razón a la vista.
+
+## Cuánto tardan los últimos niveles
+
+Cada nivel tarda 1,86 veces más que el anterior. Los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso ([reglas/obras.blood](../reglas/obras.blood)). Hasta el nivel 7 todo sigue igual. La comandancia acelera un 4 % por nivel, también en esos tres. Es **una decisión del juego**.
+
+Con la comandancia en 10, según la obra: el nivel 8 tarda de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85. En el mundo x2, la mitad.
+
+**Por qué.** Se jugaron 90 días con el servidor de verdad, sin que nadie ataque. Día de la última obra:
+
+| Cuánto más tardan (8, 9, 10) | Entra 16 veces por día | Entra 4 veces por día |
+| ---------------------------- | ---------------------- | --------------------- |
+| Como antes                   | 11                     | 26                    |
+| 3, 5 y 8 veces               | 36 a 38                | 45 a 47               |
+| **4, 7 y 12 veces**          | **48 a 50**            | **57 a 60**           |
+| 5, 10 y 18 veces             | 59 a 69                | 72 a 75               |
+
+- Con obras largas, entrar más seguido ayuda menos. Al día 14 la distancia era de 310 niveles contra 173, y pasa a ser de 224 contra 170.
+- **Lo que no arregla:** con el galpón lleno y obras de días, sobra producción. Lo que apura el Cabildo, 3 horas, pesa menos en esas obras.
+- Una obra empezada conserva su hora de final. La que esperaba desde antes del cambio empieza con el tiempo de antes: lo recuerda la columna `before` de `espera`.

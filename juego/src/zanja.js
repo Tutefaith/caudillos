@@ -1,4 +1,5 @@
 import { luck } from "./barrio.js";
+import { STRAIGHT } from "./plano.js";
 import { land } from "./shore.js";
 // The ditch and the palisade of a settlement, as they are seen: in the town, in
 // peace, and in the battle, where they are rules. Those are in
@@ -60,15 +61,16 @@ export const inBattle = (rule) => {
 // In peace there are more houses than in a battle, which is fought for the
 // heart of the town, so the works go around the whole old part of it. Those who
 // came later live outside. From the front, on the left, and back to it.
+const NORTH = STRAIGHT ? -3 : -1.95;
 const AROUND = [
   [-20, 33.2],
   [-33.2, 33.2],
   [-35, 31],
   [-35, 8.6],
   [-33.9, 3.4],
-  [-31.2, -0.6],
-  [-27.6, -1.95],
-  [-5.6, -1.95],
+  [-31.2, NORTH + 1.35],
+  [-27.6, NORTH],
+  [-5.6, NORTH],
   [-3.4, 0.4],
   [-3.4, 31],
   [-5.2, 33.2],
