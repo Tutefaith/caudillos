@@ -176,19 +176,19 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 
 # Temporada y mundos
 
-- El Mundo 1 empezó el 27 de diciembre de 2026 y la temporada dura 90 días, de 1810 a 1852. Cada dos o tres días se abre un capítulo de la Crónica, y casi todos cambian alguna regla mientras duran. Tocando la fecha ves qué rige y hasta cuándo. Lo que viene es sorpresa.
+- El Mundo 1 empezó el 27 de diciembre de 2026 y la temporada dura 90 días, de 1810 a 1852. Cada 2 o 3 días se abre un capítulo de la Crónica, y casi todos cambian alguna regla mientras duran. Tocando la fecha ves qué rige y hasta cuándo. Lo que viene es sorpresa.
 - Gana la facción que más puntos junta gobernando ciudades. Está en Marcador. Desde el día 63 y medio, la que va primera es el Restaurador, y las demás pueden sumarse a la Coalición.
 - Desde el día 90 no se ataca. Una semana después empieza otra temporada con el mapa vacío. Quedan la cuenta, el caudillo y los mensajes privados; no los pueblos, la tropa ni los recursos.
-- El Mundo 2 va al doble de velocidad y dura 45 días. Todavía no abrió y no hay fecha anunciada.
+- El Mundo 2 va al doble de velocidad y dura 45 días. No abrió y no hay fecha.
 
 # Hablar con otros y ajustes
 
 - La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Un grupo es para hasta 20 personas de cualquier facción: botón de las dos personas, nombre, e invitás. Los mensajes se borran a los 30 días. Tocando un mensaje se silencia o denuncia. Cerrar chat saca un privado de tu lista: no borra nada, y vuelve si te escriben o desde Ajustes.
 - Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee solo el equipo y no se contesta. Antes dice qué datos van.
-- Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y para qué pueblo, y queda una tarjeta que ven solo los de tu facción. Cada uno manda lo que quiera en sus carretas. Dura 2 días y hay un pedido abierto de recursos por pueblo. En un día podés recibir hasta lo que tus pueblos producen en 6 horas, y 1500 como mínimo. Con protección de principiante podés pedir, pero no mandar.
+- Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y para qué pueblo, y queda una tarjeta que ven solo los de tu facción. Cada uno manda lo que quiera en sus carretas. Dura 2 días, uno abierto por pueblo. En un día podés recibir hasta lo que tus pueblos producen en 6 horas, y 1500 como mínimo. Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda y comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Se quedan 48 horas, más si vuelve a pedir. Cualquiera de los dos los hace volver antes, salvo en plena batalla. Se van si falta comida u oro. Las bajas se reparten, y los heridos se curan en su pueblo.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar a hasta 10 casilleros. Da un título y laureles, nunca recursos.
-- Avisos en el celular: en el menú. De ataques, obras terminadas y galpones llenos. En iPhone hace falta iOS 16.4 y agregar el juego a la pantalla de inicio.
+- Avisos en el celular: en el menú. De ataques, obras terminadas y galpones llenos. En iPhone, con iOS 16.4 y el juego agregado a la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
 - En el menú están el sonido (y que suene con el iPhone en silencio), el papel (Claro, Oscuro o como tu equipo) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. La interfaz la hizo Tute, un jugador.
 
