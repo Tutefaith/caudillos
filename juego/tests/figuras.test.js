@@ -14,7 +14,7 @@ import {
   gait,
   glide,
 } from "../src/actuar.js";
-import { CANNON, facing, fallen, march } from "../src/elenco.js";
+import { CANNON, facing, fallen, march, rushed } from "../src/elenco.js";
 import { Game } from "../src/game.js";
 import { NAMES, figure } from "../tools/figuras-prueba.mjs";
 
@@ -496,9 +496,13 @@ test("the charge, the kneeling lancer and the bayonet", () => {
   w[j + 7] = i;
   w[i + 18] = 1;
   assert.equal(facing(w, i).charge, true);
-  assert.equal(facing(w, j).brace, true);
-  w[i + 18] = 0;
-  assert.equal(facing(w, j).brace, false);
+  w[i + 16] = 1;
+  assert.equal(rushed(w, j, [i, j]), true);
+  w[i + 16] = -1; // it goes away
+  assert.equal(rushed(w, j, [i, j]), false);
+  w[i + 16] = 1;
+  w[i + 18] = 0; // it stands still
+  assert.equal(rushed(w, j, [i, j]), false);
   w[j + 1] = 0;
   assert.deepEqual(facing(w, i), {});
 });

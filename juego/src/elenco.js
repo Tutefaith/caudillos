@@ -130,8 +130,21 @@ export function room(o, w, i, dt) {
   return [o.bx, o.bz];
 }
 
-/** What there is to see of the one in front: the rider who charges, the lancer
- * who kneels before a horse that comes, and the rifle with somebody upon it. */
+/** Is an enemy horse coming at this one, who stands and waits? */
+export function rushed(w, i, all) {
+  return all.some((j) => {
+    if (w[j] !== 4 || w[j + 18] !== 1) return false;
+    if (w[j + 1] === w[i + 1] || w[j + 1] === 2) return false;
+    const dx = w[i + 2] - w[j + 2],
+      dz = w[i + 3] - w[j + 3],
+      far = Math.hypot(dx, dz);
+    // It has to come this way, not go by.
+    return far > 1.4 && far < 7 && dx * w[j + 16] + dz * w[j + 17] > 0.7 * far;
+  });
+}
+
+/** What there is to see of the one in front: the rider who charges, and the
+ * rifle with somebody upon it. */
 export function facing(w, i) {
   const j = w[i + 7];
   if (!j || !(w[j] > 0) || w[j + 1] === w[i + 1] || w[j + 1] === 2) return {};
@@ -139,7 +152,6 @@ export function facing(w, i) {
     man = w[j] <= 4;
   return {
     charge: w[i] === 4 && far < 9,
-    brace: w[i] === 2 && w[j] === 4 && w[j + 18] === 1 && far > 1.6 && far < 7,
     near: w[i] === 3 && man && far < 1.6,
   };
 }
@@ -178,6 +190,11 @@ export function soldier(figures, o, game, dt, lag, tint) {
   const cheer =
     (w[2] > 0 && w[2] - 1 === o.team) ||
     (o.fought > 0.7 && o.fought < 2.4 && o.seed < 0.5 && !w[i + 7]);
+  // A look around now and then is enough.
+  if (k === 2 && !o.warrior && (o.looked = (o.looked ?? o.seed) - dt) <= 0) {
+    o.looked = 0.2;
+    o.brace = state === 0 && rushed(w, i, game.all());
+  }
   const gun = k === CANNON,
     who = gun
       ? { ...uniform(o, tint), ...battery(o, state === 1, dt) }
@@ -195,6 +212,7 @@ export function soldier(figures, o, game, dt, lag, tint) {
     struck: struck && (!gun || state === 3),
     hurt,
     cheer,
+    brace: o.brace && state === 0 && !engaged,
     ...facing(w, i),
   });
 }

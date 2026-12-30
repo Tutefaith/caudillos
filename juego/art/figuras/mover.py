@@ -92,7 +92,7 @@ def lancero():
         sag = dict(knee, hips=(-.03, -.48, .06), turn=(-34, 10, -4), spine=(-8, 34, -6), head=(0, 44, -8), left=(.01, .55, .27), grip=(-.34, .9, .28), aim=(12, 78))
         reel = dict(knee, hips=(-.06, -.46, .08), turn=(-38, 2, 6), spine=(-12, 12, 8), head=(-10, 18, 16), left=(.0, .62, .27), grip=(-.4, .9, .3), aim=(2, 76))
         tip = dict(reel, hips=(-.14, -.52, .14), turn=(-44, 26, 10), spine=(-14, 22, 10), head=(-16, 30, 16), left=(-.1, .5, .42), grip=(-.36, .6, .42), aim=(30, 48), loose=.6, right=(-.52, .5, .42), footL=(.16, .2, 8, 0, 14))
-        down = dict(tip, hips=(-.34, -.785, .3), turn=(-50, 84, 14), spine=(-6, 4, 12), head=(-66, 78, 10), left=(-.38, .05, 1.0), right=(-1.12, .05, .62), loose=1, grip=(.02, .03, .62), aim=(38, 0), footR=(.1, -.22, -44, 0, 112), footL=(.4, -.02, -20, 0, 104), poleL=(.8, .2, .2), poleR=(-.8, .2, .2), clavL=(6, 0), clavR=(6, 0))
+        down = dict(tip, hips=(-.34, -.785, .3), turn=(-50, 84, 14), spine=(-6, 4, 12), head=(-66, 78, 10), left=(-.38, .05, 1.0), right=(-1.12, .05, .62), loose=1, grip=(.02, .03, .62), aim=(38, 0), footR=(.27, -.35, -50, 0, 104), footL=(.42, -.19, -46, 0, 104), poleL=(.8, .2, .2), poleR=(-.8, .2, .2), clavL=(6, 0), clavR=(6, 0))
         hop = dict(down, hips=(-.35, -.765, .31), turn=(-50, 82, 12), spine=(-6, -2, 10))
         return once(crumple([(0, guard), (.08, blow), (.23, sink), (.37, knee), (.46, sag), (.64, reel), (.8, tip), (1.0, down), (1.07, hop), (1.18, down), (1.6, down)], 1.6), wind=.1, settle=10)
     yield 'die', die
@@ -118,9 +118,21 @@ def fall(start, hit, a=20, b=62, speed=1.12, seconds=1.9, yaw=0, side=1, take_='
     return out, hp
 def crumple(keys, seconds):
     """A keyed fall: the knees give way, one reaches the ground and the trunk follows it. Nothing goes through the ground."""
-    F = int(seconds * 30) + 1; G, H = act(s, curve(keys, F)); P = s.fk(G, H); up = np.max([RADIUS[b] - P[:, ID[b], 1] for b in RADIUS], 0); lift = np.maximum(up, 0)
-    if lift.max() > 0: H[:, 1] += lift
-    return G, H
+    F = int(seconds * 30) + 1; G, H = act(s, curve(keys, F)); P = s.fk(G, H); trunk = [b for b in RADIUS if not b.startswith(('shin', 'foot'))]
+    H[:, 1] += np.maximum(np.max([RADIUS[b] - P[:, ID[b], 1] for b in trunk], 0), 0); P = s.fk(G, H)
+    # Lying down, a knee that would go under the ground stretches the leg instead of holding up the whole body.
+    for S in 'LR':
+        A, B, C = 'thigh' + S, 'shin' + S, 'foot' + S; L = np.linalg.norm(s.d(A, B)) + np.linalg.norm(s.d(B, C)); w = ss(.5, .22, P[:, 0, 1])
+        for f in range(F):
+            low = RADIUS['shinL'] - P[f, ID[B], 1]
+            if w[f] <= 0 or low <= 0: continue
+            r, a = P[f, ID[A]], P[f, ID[C]]; d = (a - r) * [1, 0, 1]; n = np.linalg.norm(d); y = max(a[1], .07); full = np.sqrt(max((L * .998) ** 2 - (r[1] - y) ** 2, 0)); lo, hi = n, full; pole = P[f, ID[B]] - (r + a) / 2; keep = [G[f, ID[b + S]].copy() for b in ('foot', 'toe')]
+            for _ in range(12):
+                m = (lo + hi) / 2; k, _e = s.reach(G, f, r, A, B, C, r * [1, 0, 1] + unit(d) * m + [0, y, 0], pole)
+                if k[1] < RADIUS['shinL']: lo = m
+                else: hi = m
+            s.reach(G, f, r, A, B, C, r * [1, 0, 1] + unit(d) * (n + (hi - n) * w[f]) + [0, y, 0], pole); G[f, ID[C]], G[f, ID['toe' + S]] = keep
+    P = s.fk(G, H); lift = np.maximum(np.max([RADIUS[b] * .7 - P[:, ID[b], 1] for b in RADIUS], 0), 0); H[:, 1] += lift; return G, H
 def raw(n, a=0, b=None): t = Take(take(n), s.J, s.tips, a, b); h = t.hips * [1, 1, 1]; h = h - [h[0, 0], 0, h[0, 2]]; q = ry(-_mean_yaw(t.G[:1, 0])); low = s.fk(t.G, h)[:, :, 1].min(); return once((q @ t.G, h @ q.T - [0, low - .03, 0]))
 MUSKET = dict(grip=(-.27, .93, .13), aim=(-10, 87), slide=.575, left=(.25, .86, .04), poleL=(.8, -.4, -.7), poleR=(-.6, -.5, -.7), footR=(-.12, -.03, -20, 0, 0), footL=(.11, .04, 16, 0, 0))
 AIM = dict(hips=(-.01, -.045, .0), turn=(-48, 0, 0), spine=(-8, 5, 0), head=(-5, 8, -12), footL=(.09, .2, -6, 0, 0), footR=(-.13, -.17, -66, 0, 0), grip=(-.085, 1.335, .16), aim=(1.5, 0), two=1, along=.37, clavR=(7, 4), clavL=(4, 6), poleR=(-1, -.25, -.1), poleL=(.35, -1, .1), top=1)
@@ -229,7 +241,7 @@ def peon():
         sag = dict(knee, hips=(.01, -.5, .02), turn=(10, 12, 4), spine=(8, 36, 6), head=(6, 48, 10), grip=(-.62, .03, .32), aim=(-54, 0), left=(.03, .54, .28), right=(-.05, .57, .28))
         reel = dict(sag, hips=(.05, -.46, .08), turn=(18, 0, -6), spine=(12, 14, -8), head=(12, 22, -16), left=(.1, .6, .3))
         tip = dict(reel, hips=(.16, -.54, .16), turn=(34, 30, -12), spine=(12, 20, -10), head=(18, 34, -16), left=(.4, .36, .5), right=(.0, .5, .45))
-        down = dict(tip, hips=(.32, -.785, .3), turn=(46, 86, -5), spine=(6, 4, -4), head=(70, 80, -6), left=(1.08, .05, .62), right=(.34, .05, 1.0), footR=(-.32, -.06, 24, 0, 104), footL=(-.08, -.28, 44, 0, 112), poleL=(.8, .2, .2), poleR=(-.8, .2, .2))
+        down = dict(tip, hips=(.32, -.785, .3), turn=(46, 86, -5), spine=(6, 4, -4), head=(70, 80, -6), left=(1.08, .05, .62), right=(.34, .05, 1.0), footR=(-.42, -.24, 46, 0, 104), footL=(-.25, -.4, 48, 0, 104), poleL=(.8, .2, -.7), poleR=(-.8, .2, -.7))
         return once(crumple([(0, HOE), (.09, blow), (.27, sink), (.42, knee), (.54, sag), (.76, reel), (.92, tip), (1.12, down), (1.19, dict(down, hips=(.33, -.765, .31), turn=(46, 83, -5))), (1.3, down), (1.7, down)], 1.7), wind=.1, settle=10)
     yield 'die', die
 # ---- riders: the origin is the saddle, the horse brings its own rise and fall
@@ -247,7 +259,7 @@ def rider(kind):
     yield 'walk', lambda: s.clip(*ride(carry_, 33, two=1., rock=1.25), True, extras={'stride': 1.34}, speed=1.2, wind=.3)
     yield 'run', lambda: s.clip(*ride(gal, 19, rock=2.2, bob=.065, lean=17, phase=-.6), True, extras={'stride': 2.85}, speed=4.2, wind=.2)
     # The charge: up on the stirrups, over the neck of the horse, the point ahead. The caudillo shows the way with the sabre on high.
-    go = dict(gal, hips=(0, .09, .05), spine=(-14, 6, 0), turn=(-10, 0, 0), head=(14, -14, 0), grip=(-.2, .74, .52), aim=(-3, 5), poleR=(-1, -.2, -.3), clavR=(6, 16), left=(.06, .3, .36)) if kind == 'jinete' else dict(gal, hips=(0, .1, .02), spine=(-10, 2, 0), head=(8, -10, 0), grip=(-.33, 1.12, .12), aim=(-4, 60), poleR=(-1, .1, -.2), clavR=(20, 4), left=(.06, .3, .36))
+    go = dict(gal, hips=(0, .09, .05), spine=(-14, 6, 0), turn=(-10, 0, 0), head=(14, -14, 0), grip=(-.2, .74, .52), aim=(-3, 5), poleR=(-1, -.2, -.3), clavR=(6, 16), left=(.06, .3, .36)) if kind == 'jinete' else dict(gal, hips=(0, .1, .02), spine=(-10, 2, 0), head=(8, -10, 0), grip=(-.36, 1.02, .36), aim=(-6, 38), poleR=(-1, .1, -.2), clavR=(20, 4), left=(.06, .3, .36))
     yield 'charge', lambda: s.clip(*ride(go, 19, rock=2.3, bob=.075, lean=24, phase=-.6, arm=.9), True, extras={'stride': 2.85}, speed=4.6, wind=.2)
     r = dict(carry_, grip=(-.3, .42, .2), aim=(20, 130))
     def waiting(): return stance([(0, r), (.45, dict(r, turn=(-8, -3, 2), spine=(-8, -2, 2), head=(8, 4, 0), grip=(-.34, .55, .12), aim=(4, 126))), (.95, dict(r, turn=(4, 0, -2), spine=(6, 6, -2), head=(-6, 2, 0), grip=(-.33, .47, .27), aim=(-6, 112))), (1.3, dict(r, grip=(-.3, .44, .22), aim=(26, 124)))], 1.6)
