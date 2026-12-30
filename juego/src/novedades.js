@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-32",
+    title: "Defender a los tuyos",
+    items: [
+      {
+        title: "Sin que te lo pidan",
+        text: "Tocá un pueblo de tu facción y elegí Mandar a defender. La tropa se queda mientras le dure la comida que le des, sin límite de tiempo. En cada pueblo entran hasta 110 soldados que nadie pidió, sumando los de todos. Cuando se termina la comida, vuelve sola: si no le alcanza para el camino, algunos mueren de hambre. La idea salió del Discord.",
+      },
+      {
+        title: "Si la recibís vos",
+        text: "Te avisa un parte cuando sale y otro cuando llega. No gasta tu comida y la podés mandar de vuelta cuando quieras, también en camino. Si preferís no recibirla, cerrale la tranquera en la Comandancia.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-29",
     title: "Las minas y canteras ya no se agotan",
     items: [
