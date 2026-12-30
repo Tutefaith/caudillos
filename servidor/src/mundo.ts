@@ -25,6 +25,7 @@ import {
 } from "../../reglas/negocios.js";
 import type { Report } from "../../reglas/partes.js";
 import { type Plea, SOLDIERS, SUPPORT, Support } from "./apoyo";
+import { amongKin, HOMELAND } from "./arraigo";
 import {
   type Army,
   army,
@@ -143,7 +144,15 @@ import {
   type Troops,
   withMore,
 } from "./motor";
-import { elective, levyAge, MAIN, type Realm, seasons, turnOf } from "./mundos";
+import {
+  elective,
+  gathers,
+  levyAge,
+  MAIN,
+  type Realm,
+  seasons,
+  turnOf,
+} from "./mundos";
 import {
   beside,
   cellOf,
@@ -884,6 +893,8 @@ const forCity = ({ kind, trip }: March) =>
 /** Levels of the works that give each of the goods. */
 const crops = ({ land, levels }: Pick<Town, "land" | "levels">) =>
   goods((r) => sum(levels.filter((_, i) => workAt(i, land) === YIELDS[r])));
+/** Levels of the works in the outskirts. */
+const beyond = (levels: number[]) => sum(OUTER.map((n) => levels[n] ?? 0));
 /** How many people fit in a settlement, troops and all. */
 const roomOf = (town: Pick<Town, "land" | "levels">) =>
   roomFor(town.levels[HOUSES], town.levels[HOME], crops(town));
@@ -2244,6 +2255,7 @@ export class Mundo {
       ...land,
       ...dependents,
       barred: (barred - town.at) / beat,
+      beyond: beyond(manned(town)),
       bred: bredAt(town.x, town.y),
       clock: 1 - (town.at % beat) / beat,
       fire: this.fire(town, town.at),
@@ -3148,13 +3160,7 @@ export class Mundo {
       refuse("Ya tenés un asentamiento.");
     }
     const name = readName(order.name);
-    const [x, y] =
-      order.junto === true
-        ? (this.beside(host) ??
-          refuse(
-            "Ya no queda lugar cerca de quien te invitó. Elegí una provincia."
-          ))
-        : this.placeIn(order.province, order.vecina);
+    const [x, y] = this.firstPlace(player, order, now, host);
     const { id } = this.found(player.id, name, x, y, { first: true, now });
     this.report(player.id, now, { kind: "llegada", place: name, troops: BAND });
     this.storeHero({
@@ -3163,6 +3169,54 @@ export class Mundo {
       home: id,
       shield: now + Math.round(SHIELD / this.haste),
     });
+  }
+
+  /** Next to their friend, close to their faction or in the province that they
+   * chose, as they asked. */
+  private firstPlace(
+    player: Player,
+    order: Record<string, unknown>,
+    now: number,
+    host?: string
+  ): [number, number] {
+    if (order.junto === true) {
+      return (
+        this.beside(host) ??
+        refuse(
+          "Ya no queda lugar cerca de quien te invitó. Elegí una provincia."
+        )
+      );
+    }
+    return order.cerca === true && this.realm && gathers(this.realm)
+      ? this.amongKin(player.leader.faction, now)
+      : this.placeIn(order.province, order.vecina);
+  }
+
+  /** Close to those of a faction who still play. */
+  private amongKin(faction: number, now: number): [number, number] {
+    const taken = this.occupied();
+    const towns = this.rows<{
+      faction: number;
+      home: number;
+      x: number;
+      y: number;
+    }>(
+      `SELECT t.x, t.y, json_extract(p.leader,'$.faction') AS faction,
+         p.home=t.id AND (p.shield>?1 OR COALESCE(f.seen,0)>?2) AS home
+       FROM town t JOIN player p ON p.id=t.owner LEFT JOIN fate f ON f.owner=t.owner ORDER BY t.id`,
+      now,
+      now - AWAY / this.rush
+    ).map((t) => ({ ...t, home: t.home === 1 }));
+    const land = HOMELAND[faction] ?? 1;
+    const spot = amongKin(
+      meadows().filter(({ x, y }) => !taken(x, y)),
+      towns,
+      faction,
+      { x: rule(22, land, 0), y: rule(22, land, 1) }
+    );
+    return spot
+      ? [spot.x, spot.y]
+      : refuse("No queda lugar para otro pueblo en todo el país.");
   }
 
   /** Where the caudillo of whoever invited them lives. */
@@ -5022,7 +5076,11 @@ export class Mundo {
     order: Record<string, unknown>,
     now: number
   ) {
-    const guest = this.lent.find(order.tropa);
+    // Pages from before lost which ones on the way here. They load again.
+    if (order.prestada === undefined) {
+      outdated();
+    }
+    const guest = this.lent.find(order.prestada);
     const town = guest && this.town(guest.town);
     if (
       !(guest && town) ||

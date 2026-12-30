@@ -119,6 +119,13 @@ test("Lo que promete cada negocio es lo que después deja", () => {
   for (const trade of [SALTING, TANNERY])
     assert.ok(worth(sums, poor, STALLS[0], trade, 5).goods[GOLD] <= 0);
 });
+test("Cada nivel de un negocio ocupa a un solo vecino", () => {
+  assert.equal(sums(town({ 0: [PUB, 3], 1: [SALTING, 2] })).clerks, 5);
+  assert.match(
+    panels({ trade: SALTING }).panel(town(), STALLS[0]),
+    /Cada nivel ocupa a un vecino\./,
+  );
+});
 test("Se elige entre los que faltan, y uno cerrado lo dice", () => {
   const t = town({ 0: [PUB, 3] });
   const list = panels({}).panel(t, STALLS[1]);

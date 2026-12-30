@@ -7,6 +7,7 @@ import { herdSlots } from "./establo.js";
 import { chill, hearth } from "./lena.js";
 import { manned } from "./minas.js";
 import { claimed } from "./obras.js";
+import { OUTER } from "../../reglas/lugares.js";
 import { street } from "../../reglas/negocios.js";
 import { placesOf } from "./tierra.js";
 
@@ -35,6 +36,9 @@ const NOBODY = [0, 0, 0, 0, 0];
 /** Levels of the works that give each of the goods. */
 const crops = (t, levels = t.levels) =>
   FIVE.map((r) => sum(placesOf(r, t.land).map((n) => levels[n])));
+
+/** Those of the works in the outskirts, which ask for fewer peons. */
+const beyond = (levels) => sum(OUTER.map((n) => levels[n] ?? 0));
 
 /** The villagers of each group. */
 export const folkOf = (t) => t.folk.slice(0, GROUPS);
@@ -92,6 +96,7 @@ export function ledger(module) {
     ]);
     a[35] = (t.wagons ?? 0) + recruits[3];
     a[36] = sum(t.draw ?? []);
+    a[37] = beyond(manned(t));
     a.set(folk, 64);
     // Every new rider takes a horse out of the herd.
     a.set(herdSlots(rule, t, recruits[2]), 96);
@@ -193,7 +198,15 @@ export function cramped(rule, t, sums) {
  * themselves tell it, hour by hour. */
 export const relief = (t, sums) => sums(t, { wait: 240 }).wait;
 /** Peons that the works of a good need. */
-export const peonsFor = (rule, t, good) => rule(124, crops(t, manned(t))[good]);
+export function peonsFor(rule, t, good) {
+  const levels = manned(t),
+    there = placesOf(good, t.land).filter((n) => OUTER.includes(n));
+  return rule(
+    124,
+    crops(t, levels)[good],
+    sum(there.map((n) => levels[n] ?? 0)),
+  );
+}
 /** Hired hands that fit in the works of a good. */
 export const jobsFor = (rule, t, good) => rule(84, crops(t, manned(t))[good]);
 /** How many of a kind can be recruited: soldiers from among the men, and carts

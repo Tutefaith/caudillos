@@ -194,11 +194,13 @@ async function pair(t) {
   assert.equal(state.towns[1].troops[0], 70);
   assert.equal(state.tropa.used, 70);
   // The men came back to the first one, but there is no place for them all.
-  state = await edit("UPDATE town SET people=300, folk='[]' WHERE id=1");
+  state = await edit("UPDATE town SET people=340, folk='[]' WHERE id=1");
   const { left } = state.tropa;
   assert.equal(left, most - 70);
   assert.ok(state.towns[0].folk[7] > left);
-  state = await ask(drill(left - 10));
+  // No more than fifty at once.
+  await ask(drill(40));
+  state = await ask(drill(left - 50));
   await ask(drill(11), "sumar 10 más");
   state = await ask(drill(10));
   assert.equal(state.tropa.left, 0);

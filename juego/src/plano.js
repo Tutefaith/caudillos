@@ -305,8 +305,8 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
   };
 }
 
-// Works grow with their level: name, place around the centre, first level and
-// size. Ten of them share the country, so none goes beyond some four paces.
+// Works grow with their level: name, place around the centre, first level,
+// size and, for what something better replaces, the last level. Ten of them share the country, so none goes beyond some four paces.
 const WORKSHOPS = {
   1: [
     ["granja", -1.9, -0.7, 1, 0.85],
@@ -324,19 +324,32 @@ const WORKSHOPS = {
     ["arbol1", -1.2, -3.9, 1, 0.75],
     ["arbol4", 1.4, -3.7, 1, 0.8],
     ["arbol2", 3.7, -2.6, 1, 0.7],
-    ["troncos", -2.9, -0.4, 1, 0.7],
-    ["tablas", 2.9, 0.9, 3, 0.7],
-    ["cobertizo", 0.6, -2, 5, 0.7],
+    // A camp of woodcutters, then a high saw under straw, then a tiled shed.
+    ["troncos", -2.9, -0.4, 1, 0.45, 3],
+    ["tocones", 1.9, -1.5, 1, 0.65, 4],
+    ["lena", 3.2, -0.7, 2, 0.6],
+    ["tablas", 2.9, 1.2, 3, 0.6, 8],
+    ["troncos", -2.9, -0.4, 4, 0.75],
+    ["cobertizo", 0.6, -2, 5, 0.7, 6],
     ["troncos", -2.8, 1.6, 6, 0.8],
-    ["tablas", 2.3, 2.7, 9, 0.7],
+    ["aserradero", 0.6, -2.2, 7, 0.72],
+    ["tablones", 3, 1.5, 9, 0.62],
+    ["carretada", -2.6, 3.7, 10, 0.62],
   ],
   3: [
-    ["bocamina", 0, -1.3, 1, 0.9],
-    ["mineral", -2.2, 1, 2, 0.8],
+    // An open cut with a shaft, then a mouth of timber, then the great mine.
+    // The rest stays in front of it, away from what the neighbours have.
+    ["cata", 0, -1.3, 1, 0.9, 3],
+    ["torno", 2.9, 1.5, 2, 0.83, 9],
+    ["mineral", -2.2, 1, 3, 0.8],
+    ["bocamina", 0, -1.3, 4, 0.9, 6],
     ["cobertizo", -3.7, -0.9, 5, 0.65],
-    ["mineral", 0, 3.4, 6, 0.8],
-    ["bocamina", 3.7, -2.2, 8, 0.65],
-    ["mineral", 3.7, 0.4, 9, 0.8],
+    ["lavadero", 0.3, 3.75, 6, 0.8],
+    ["cerro", 0, -1.3, 7, 1.15],
+    ["mina", 0, -1.2, 7, 0.9],
+    ["fundicion", 1.1, 2.4, 8, 0.83],
+    ["barras", -2.2, 0, 9, 0.72],
+    ["castillete", 2.9, 1.5, 10, 0.83],
   ],
   4: [
     ["frente", 0, -1.3, 1, 0.85],
@@ -407,6 +420,14 @@ const GIRTH = {
   iglesia: 2.6,
   capilla: 1.7,
   bocamina: 1.9,
+  cata: 1.9,
+  torno: 0.7,
+  lavadero: 1.1,
+  cerro: 1.65,
+  mina: 0.8,
+  fundicion: 1,
+  barras: 0.8,
+  castillete: 1,
   frente: 2,
   huerta: 1.9,
   surcos: 0,
@@ -426,6 +447,11 @@ const GIRTH = {
   cabria: 0.8,
   troncos: 1,
   tablas: 1,
+  tocones: 0.7,
+  lena: 0.9,
+  tablones: 1.3,
+  carretada: 1.3,
+  aserradero: 1.9,
   parva: 1,
   cueros: 1.3,
   varal: 0.9,
@@ -555,13 +581,17 @@ export function pieces(
   for (const n of FIELDS) {
     const kind = workOf(n, lots),
       wild = !levels[n],
-      grown = WORKSHOPS[kind].filter(([, , , first]) => levels[n] >= first);
+      grown = WORKSHOPS[kind].filter(
+        ([, , , first, , last = 99]) => levels[n] >= first && levels[n] <= last,
+      );
     for (const [name, u, v, scale] of wild
       ? WILD[kind]
       : grown.map(([name, u, v, , scale]) => [name, u, v, scale]))
       add(
         name,
-        beside(n, u, v),
+        (kind === 2 || kind === 3) && !wild
+          ? within(map, n, u, v, (GIRTH[name] ?? 1.3) * scale * 0.8)
+          : beside(n, u, v),
         scale,
         slim(name) ? 0.8 : undefined,
         wild ? n : null,
@@ -576,6 +606,22 @@ export const beside = (n, u, v) => [
 ];
 /** Where a mine has the mill for its ore, once there is one. */
 export const millOf = (n, level) => (level > 2 ? beside(n, -2.3, 3) : null);
+/** Where a sawmill has its saws. From the fourth level the log is up high. */
+export const sawsOf = (n, level) =>
+  [[0, 0.2], ...(level > 7 ? [[-0.3, 3.1]] : [])].map(([u, v]) => ({
+    at: beside(n, u, v),
+    high: level > 3,
+  }));
+/** What a sawmill or a mine gains does not get lost at the edge of the map or in
+ * the water: it goes a little closer. */
+const within = (map, n, u, v, room) => {
+  for (const near of [1, 0.9, 0.8, 0.7]) {
+    const [x, z] = beside(n, u * near, v),
+      at = [Math.max(-38.3, Math.min(38.3, x)), z];
+    if (shore(map, ...at) > room) return at;
+  }
+  return beside(n, u, v);
+};
 /** How a building looks at a given level. */
 export function face(k, level, s) {
   if (k === 6)
