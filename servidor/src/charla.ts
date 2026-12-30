@@ -270,6 +270,9 @@ const title = (value: unknown) => {
   return READS.test(name) ? name : refuse("Ponele un nombre al grupo.");
 };
 const isTeam = (room: string) => room.startsWith("g:");
+/** Where it is kept up to which message somebody closed a letter: with what they
+ * have read, under a name that no room has. */
+const shutOf = (room: string) => `x:${room}`;
 const teamRoom = (team: number) => `g:${team}`;
 const teamIn = (room: unknown) => Number(TEAM.exec(String(room))?.[1] ?? 0);
 const pair = (a: string, b: string) => `d:${[a, b].sort().join(":")}`;
@@ -418,6 +421,10 @@ export class Charla {
     this.sql.exec("DELETE FROM message WHERE at<?", now - KEEP);
     this.sql.exec("DELETE FROM report WHERE done=1 AND at<?", now - KEEP);
     this.sql.exec("DELETE FROM invite WHERE at<?", now - KEEP);
+    // Of a letter where nothing is left, not even that it was closed.
+    this.sql.exec(
+      `DELETE FROM seen WHERE room LIKE '${shutOf("d:")}%' AND substr(room,${shutOf("").length + 1}) NOT IN (SELECT room FROM message WHERE room LIKE 'd:%')`
+    );
     this.tidy();
   }
 
@@ -605,6 +612,8 @@ export class Charla {
         return this.say(socket, person, told, admin);
       case "visto":
         return this.mark(person, told);
+      case "guardar":
+        return this.putAway(person, told);
       case "silenciar":
       case "escuchar": {
         const other =
@@ -1372,15 +1381,19 @@ export class Charla {
       room: this.label(person, room),
       seen: seen.get(room) ?? 0,
     });
-    const letters = this.rows<{ room: string }>(
-      `SELECT room FROM message WHERE room LIKE 'd:%' AND (room LIKE ?1 OR room LIKE ?2)
-       GROUP BY room ORDER BY MAX(id) DESC LIMIT ${LETTERS}`,
+    // Those they closed go last, and are said to be so.
+    const letters = this.rows<{ room: string; shut: number }>(
+      `SELECT m.room, COALESCE(MAX(s.last),0) AS shut FROM message m LEFT JOIN seen s ON s.person=?3 AND s.room='${shutOf("")}'||m.room
+       WHERE m.room LIKE 'd:%' AND (m.room LIKE ?1 OR m.room LIKE ?2) AND m.hidden=0 AND m.author NOT IN (${SILENT}?3)
+       GROUP BY m.room ORDER BY MAX(m.id)<=shut, MAX(m.id) DESC LIMIT ${LETTERS}`,
       `d:${person.id}:%`,
-      `d:%:${person.id}`
+      `d:%:${person.id}`,
+      person.id
     )
-      .map(({ room }) => ({
+      .map(({ room, shut }) => ({
         ...open(room),
         other: this.facing(person, room),
+        ...(shut && { shut }),
       }))
       .filter((r) => r.other && r.messages.length);
     const circles = this.circles(person);
@@ -1403,6 +1416,7 @@ export class Charla {
         ...letters,
       ],
       settings: this.settings(person),
+      shuts: true,
       threads: this.following(person, calls),
       user: person.user,
     });
@@ -1426,6 +1440,43 @@ export class Charla {
         room === "menciones" ? room : this.roomOf(person, room),
         id as number
       );
+    }
+  }
+
+  /** Closes a letter up to a message, or opens it again with a zero. Nothing of
+   * what was said is touched, and only their own pages are told. With the next
+   * message it is open again, without having to write anything. */
+  private putAway(person: Person, { id, room }: Told) {
+    if (!(Number.isSafeInteger(id) && (id as number) >= 0)) {
+      return;
+    }
+    const where = this.roomOf(person, room);
+    if (!where.startsWith("d:")) {
+      return;
+    }
+    // What was not said yet cannot be closed.
+    const last = Math.min(id as number, this.newest());
+    if (last) {
+      this.mark(person, { id: last, room });
+      this.sql.exec(
+        "INSERT INTO seen (person,room,last) VALUES (?1,?2,?3) ON CONFLICT(person,room) DO UPDATE SET last=?3",
+        person.id,
+        shutOf(where),
+        last
+      );
+    } else {
+      this.sql.exec(
+        "DELETE FROM seen WHERE person=? AND room=?",
+        person.id,
+        shutOf(where)
+      );
+    }
+    for (const tab of this.ctx.getWebSockets(person.id)) {
+      this.tell(tab, {
+        id: last,
+        room: this.label(person, where),
+        t: "cerrado",
+      });
     }
   }
 
@@ -1946,7 +1997,13 @@ export class Charla {
     this.sql.exec("DELETE FROM person WHERE id=?", id);
     this.sql.exec("DELETE FROM side WHERE person=?", id);
     this.sql.exec("DELETE FROM mute WHERE person=?1 OR other=?1", id);
-    this.sql.exec("DELETE FROM seen WHERE person=?1 OR room='@'||?1", id);
+    // Also what others kept of their letters with them.
+    this.sql.exec(
+      "DELETE FROM seen WHERE person=?1 OR room='@'||?1 OR room LIKE ?2 OR room LIKE ?3",
+      id,
+      `%d:${id}:%`,
+      `%d:%:${id}`
+    );
     this.sql.exec("DELETE FROM ban WHERE person=?", id);
     this.sql.exec("DELETE FROM report WHERE author=?1 OR reporter=?1", id);
     this.regroup(told.filter((who) => who !== id));
