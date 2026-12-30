@@ -8,6 +8,7 @@ import { isRaid } from "./naciones.js";
 import { mark } from "./senas.js";
 import { shrines } from "./iglesia.js";
 import { turmoil } from "./ciudades.js";
+import { sail } from "./teclas.js";
 import { nations } from "./territorios.js";
 import { livery, EMPIRE, NOBODY } from "./world.js";
 import { dye, picture, sheets, spot, COLS as SHEET } from "./icons.js";
@@ -204,6 +205,14 @@ export class Chart {
       this.y -= (to[1] - from[1]) / this.scale;
       this.redraw();
     }
+  }
+  /** The keys move it. Against the border there is nothing to draw again. */
+  sail(way, dt) {
+    if (!this.scale) return;
+    const [x, y] = sail(this, way, dt);
+    if (x === this.x && y === this.y) return;
+    Object.assign(this, { x, y });
+    this.redraw();
   }
   zoom(by, px, py) {
     const [x, y] = this.at(px, py);

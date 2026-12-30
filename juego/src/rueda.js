@@ -204,7 +204,8 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
     bottom = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 60;
   }
   const letter = () => room[0] === "@";
-  const group = () => talk.rooms.get(room)?.group;
+  const current = () => nav.querySelector("[aria-current=true]");
+  const group = () => talk.visible(room)?.group;
   const place = (m) => roomName(talk.rooms.get(m.room) ?? { room: "mundo" });
   const here = () => (view === "thread" ? "#" + talk.thread?.id : room);
 
@@ -289,6 +290,9 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
       (s
         ? `${box("world", "Participar en Mundo", "Si lo apagás, dejás de recibir lo que se dice en Mundo y desaparece de tu lista. Podés volver cuando quieras.")}${box("mentions", "Que me nombren con @ en Mundo", "Si lo apagás, tu nombre queda como texto común y no te llega como mención. Tampoco los avisos para todos.", !s.world)}
           <fieldset><legend>Quién me puede escribir en privado${talk.grouped ? " o invitar a un grupo" : ""}</legend>${LETTERS.map(([id, title, about]) => `<label><input type="radio" name="letters" value="${id}"${s.letters === id ? " checked" : ""}><span><b>${title}</b>${about ? `<small>${about}</small>` : ""}</span></label>`).join("")}</fieldset>`
+        : "") +
+      (talk.closed.length
+        ? `<h3>Chats cerrados</h3>${talk.closed.map((r) => `<p class="muted"><span>${roomName(r)}</span><button data-open="${safe(r.room)}">Abrir</button></p>`).join("")}`
         : "") +
       `<h3>Personas silenciadas</h3>${muted.length ? muted.map((u) => `<p class="muted"><span>${safe(u)}</span><button data-hear="${safe(u)}">Volver a escuchar</button></p>`).join("") : `<p class="empty">No silenciaste a nadie. Para hacerlo, tocá un mensaje suyo.</p>`}`
     );
@@ -469,10 +473,12 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
 
   // Drawing -----------------------------------------------------------------
   function rooms() {
-    const mine = talk.yours;
+    const mine = talk.yours,
+      { activeElement: held } = document,
+      before = [...nav.children].indexOf(current());
     fill(
       nav,
-      [...talk.rooms.values()].map((r) => {
+      talk.shown.map((r) => {
         const now = r.room === room && (!view || view === "thread"),
           n = now && !view ? 0 : talk.unread(r.room);
         return [
@@ -481,6 +487,11 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
         ];
       }),
     );
+    // One that changes place would lose the focus, or be left out of sight.
+    if (nav.contains(held)) held.focus({ preventScroll: true });
+    const tab = current();
+    if (before > [...nav.children].indexOf(tab))
+      tab?.scrollIntoView({ block: "nearest", inline: "nearest" });
     for (const b of top.querySelectorAll(":scope > [data-view]"))
       b.setAttribute("aria-pressed", b.dataset.view === view);
     for (const [what, name, on, n] of [
@@ -505,17 +516,17 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
       return void (made && show("group"));
     }
     if (view === "thread" && !talk.thread) leave();
-    if (!talk.rooms.has(room) && talk.rooms.size) {
+    if (!talk.visible(room) && talk.shown.length) {
       stash();
       // What was being said there is not for whoever reads the next one.
       input.blur();
-      room = talk.rooms.keys().next().value;
+      room = talk.shown[0].room;
       came = true;
       open = 0;
       input.value = drafts.get(room) ?? "";
     }
     if (["group", "ask", "give"].includes(view) && !group()) leave();
-    const r = talk.rooms.get(room),
+    const r = talk.visible(room),
       page = Boolean(view) && view !== "thread",
       thread = view === "thread" && talk.thread,
       shut = !page && letter() && talk.settings?.letters === "nadie";
@@ -536,15 +547,27 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
           give: "Mandar ayuda",
           team: "Mandar al equipo",
         }[view] ?? "Ajustes de la charla");
-    about.hidden = Boolean(view) || !r?.group;
+    // An older server does not know how to put a letter away.
+    about.hidden = Boolean(view) || !(r?.group || (letter() && talk.shuts));
     if (!about.hidden)
-      fill(about, [
-        [
-          "group",
-          `<button data-view="group"><span>${people(r.group.people.length)}</span><b>${r.group.asked ? "Invitar<i> y administrar</i>" : "Ver el grupo"}</b></button>`,
-        ],
-        ["ask", `<button data-view="ask"><b>Pedir ayuda</b></button>`],
-      ]);
+      fill(
+        about,
+        r.group
+          ? [
+              [
+                "group",
+                `<button data-view="group"><span>${people(r.group.people.length)}</span><b>${r.group.asked ? "Invitar<i> y administrar</i>" : "Ver el grupo"}</b></button>`,
+              ],
+              ["ask", `<button data-view="ask"><b>Pedir ayuda</b></button>`],
+            ]
+          : [
+              ["letter", "<p>Chat privado</p>"],
+              [
+                "shut",
+                `<button data-shut="${safe(r.room)}" aria-label="Cerrar el chat con ${safe(r.other.user)}"><b>Cerrar chat</b></button>`,
+              ],
+            ],
+      );
     // The team can be told also that the chat does not work.
     if (!r && view !== "team") {
       rooms();
@@ -655,9 +678,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
     }
     draw();
     if (!view || view === "thread") land();
-    nav
-      .querySelector("[aria-current=true]")
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    current()?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   function show(what, key = "") {
     if (!view) back = bottom ? -1 : lines.scrollTop;
@@ -736,6 +757,22 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
     const b = e.target.closest("[data-room]");
     if (b) enter(b.dataset.room);
   };
+  about.addEventListener("click", (e) => {
+    const { shut } = e.target.closest("button")?.dataset ?? {};
+    if (!shut) return;
+    const who = roomName(talk.rooms.get(shut));
+    if (!talk.shut(shut))
+      return notice("Se cortó la charla. Probá en unos segundos.", 3000);
+    input.value = "";
+    enter(talk.shown[0]?.room);
+    drafts.delete(shut);
+    notice(
+      `Cerraste el chat con ${who}. Vuelve si te escribe, o desde Ajustes de la charla.`,
+      4500,
+    );
+    // What was pressed is gone.
+    (current() ?? lines).focus({ preventScroll: true });
+  });
   // A mouse has no other way to reach the last ones.
   nav.addEventListener(
     "wheel",
@@ -811,6 +848,7 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
       enter: into,
       jump: to,
       unfold: id,
+      open: closed,
       ...rest
     } = e.target.closest("button")?.dataset ?? {};
     if (hear) talk.tell({ t: "escuchar", who: hear });
@@ -819,7 +857,10 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
     else if (to) jump(talk.mentions.find((m) => m.id === Number(to)));
     else if (id) unfold(Number(id), talk.threads.get(Number(id)).room);
     else if (into) enter(into);
-    else manage(rest);
+    else if (closed) {
+      talk.reopen(closed);
+      enter(closed);
+    } else manage(rest);
   };
   /** Only what they take to get there changes with each number: the next field
    * is being touched right now, and must not go away. */
