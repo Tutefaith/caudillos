@@ -1,6 +1,6 @@
 # La lluvia
 
-Llueve por provincia, según la época del año y la zona. Todos los que miran el mismo lugar ven el mismo cielo. Se ve en el pueblo, en el mapa y en las batallas, y se oye un rato. **No cambia ninguna regla**: ni cosechas, ni viajes, ni lo que ve o tira la tropa.
+Llueve por provincia, según la época del año y la zona. Todos los que miran el mismo lugar ven el mismo cielo. Se ve en el pueblo, en el mapa y en las batallas. **No cambia ninguna regla**: ni cosechas, ni viajes, ni lo que ve o tira la tropa.
 
 Las reglas están en [reglas/lluvia.blood](../reglas/lluvia.blood), el dibujo en [juego/src/lluvia.js](../juego/src/lluvia.js) y [juego/src/chaparron.js](../juego/src/chaparron.js), y el sonido en [juego/src/goteo.js](../juego/src/goteo.js).
 
@@ -11,7 +11,7 @@ Las reglas están en [reglas/lluvia.blood](../reglas/lluvia.blood), el dibujo en
 - Un chaparrón dura entre 40 y 110 minutos, y el suelo tarda una hora más en secarse. Un año del juego pasa en unos dos días, así que la lluvia sigue el reloj de quien juega y no el calendario.
 - Primero se tiene que leer el juego. Las gotas son pocas y finas, y en la batalla son menos.
 - Con gráficos livianos hay muy pocas gotas y con los mínimos, ninguna. Tampoco hay si el aparato pide reducir el movimiento. El suelo mojado y los charcos quedan en todos los casos.
-- El sonido acompaña y se va: entra en unos segundos, dura cerca de un minuto y no vuelve hasta un cuarto de hora después. Un trueno lejano, muy cada tanto y solo si llueve fuerte. No hay viento. Se apaga con el botón de Ambiente.
+- El sonido está hecho pero apagado hasta que lo escuchemos. Acompaña y se va: entra en unos segundos, dura cerca de un minuto y no vuelve hasta un cuarto de hora después. Un trueno lejano, muy cada tanto y solo si llueve fuerte. No hay viento. Se apaga con el botón de Ambiente.
 
 ## Cuánto llueve
 

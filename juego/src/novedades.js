@@ -22,11 +22,7 @@ export const UPDATES = [
       },
       {
         title: "En el mapa y en las batallas",
-        text: "En el mapa ves una mancha suave sobre las provincias donde llueve. En una batalla se ve la lluvia, pero la tropa mira, tira y camina igual que siempre.",
-      },
-      {
-        title: "Se oye un rato y se va",
-        text: "Cuando empieza, se oye bajito cerca de un minuto y se apaga sola. Si no la querés, está en el botón de Ambiente del sonido. Con los gráficos en Mínimos no hay gotas: quedan el suelo mojado y los charcos.",
+        text: "En el mapa ves una mancha suave sobre las provincias donde llueve. En una batalla se ve la lluvia, pero la tropa mira, tira y camina igual que siempre. Con los gráficos en Mínimos no hay gotas: quedan el suelo mojado y los charcos.",
       },
     ],
   },

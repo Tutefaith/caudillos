@@ -170,7 +170,7 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 # Eventos, pueblos originarios e Iglesia
 
 - Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días solo hay contrabandistas. A quien no entra por 10 días no le pasa nada.
-- Lluvia: por provincia, según zona y época, igual para todos. Se ve en pueblo, mapa y batalla; no cambia ninguna regla. El sonido se saca con Ambiente; con gráficos Mínimos no hay gotas.
+- Lluvia: por provincia, según zona y época, igual para todos. Se ve en pueblo, mapa y batalla; no cambia ninguna regla. Con gráficos Mínimos no hay gotas.
 - Hay 15 naciones originarias. El trato mejora con obsequios, trueques y tratados (duran 5 días) y empeora si fundás en su tierra. Las tolderías no se atacan.
 - Auxiliares: con tratado y 50 de trato, algunas naciones mandan de 2 a 8 jinetes, a 25 de alimento cada uno. Se piden en su ficha, un grupo por jugador. No cobran ni ocupan lugar, comen como un jinete, defienden y salen con cualquier ejército; para atacar hacen falta al menos tantos soldados tuyos. Se vuelven a su tierra si se vence o rompe el tratado, si falta comida o si queda la mitad. Cada caído baja 2 el trato.
 - La Iglesia tiene 15 lugares en el mapa. El trato va de 0 a 100 y arranca en 50: una visita suma 6 (cada 12 horas) y una limosna, 8 (cada 24). Desde 60 podés levantar una capilla por pueblo: 200 de alimento, 500 de madera, 150 de oro y 400 de piedra, 12 horas. Cura al caudillo en la mitad del tiempo, se salva un 15 % más de los que caen en defensa y los malones se avisan 4 horas antes.
