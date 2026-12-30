@@ -8,6 +8,7 @@ import {
   claimed,
   coming,
   held,
+  lesson,
   offer,
   turn,
   worklist,
@@ -106,6 +107,30 @@ test("Se avisa que hay lugar para una más, y cuál empezó sola", () => {
   assert.ok(!begun(before, town([work(SAW)])));
   assert.ok(!begun(after, after));
   assert.match(list.alone(after, after.jobs[2]), /ya se pagó/);
+});
+test("Se enseña a dejar una en espera hasta que lo hacen una vez", () => {
+  const kept = {},
+    store = () => ({
+      getItem: (k) => kept[k] ?? null,
+      setItem: (k, v) => (kept[k] = v),
+    });
+  const full = town([work(FARM), work(SAW)]),
+    due = (page, t, towns = [t]) => page.due(rule, t, towns);
+  const page = lesson(store);
+  assert.ok(!due(page, town([work(FARM)])), "todavía hay una cuadrilla libre");
+  assert.ok(due(page, full));
+  assert.ok(due(page, full), "mirar no alcanza para aprender");
+  assert.ok(!due(page, full, [full, town([], wait(HOUSES))]));
+  assert.ok(!due(page, full) && !due(lesson(store), full), "queda aprendido");
+  // Also if it began while they were away, or from another device.
+  const alone = town([work(FARM), work(HOUSES, { sola: 1 })]);
+  assert.ok(!due(lesson(), alone));
+  // Without anywhere to keep it, the game goes on.
+  const none = lesson(() => {
+    throw new Error("cerrado");
+  });
+  assert.ok(due(none, full));
+  assert.ok(!due(none, alone) && !due(none, full));
 });
 test("El lugar que espera ya está tomado", () => {
   const t = town([], { what: STALLS[0], trade: 1, why: "" });

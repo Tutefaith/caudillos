@@ -203,6 +203,35 @@ test("Without enough it waits, and begins when the goods come", async (t) => {
   near(town.res[1], res[1], 5, "It was paid twice");
 });
 
+test("Whoever did not see it begin is told why their order did not go", async (t) => {
+  const { build, later, put, wait } = await village(t);
+  await build(FARM);
+  await build(SAW);
+  await wait(HOUSES);
+  await later(ended(1000, FARM));
+  // On their page there is still a crew about to be free.
+  await build(STORE, {}, "Recién empezó sola la obra que esperaba: Casas. Tus");
+  // Later it is no news.
+  await later([
+    "UPDATE job SET start=start-?1 WHERE what=?2",
+    [120_000, HOUSES],
+  ]);
+  await build(STORE, {}, "Tus albañiles ya tienen dos obras.");
+
+  // Nor are there the goods that they were counting on.
+  await later(ended(1000, SAW), ended(1000, HOUSES), put({ res: RICH }));
+  await build(FARM);
+  await build(SAW);
+  await wait(HOUSES);
+  const [food, wood] = price(HOUSES, 8);
+  await later(
+    ended(1000, FARM),
+    ended(1000, SAW),
+    put({ at: Date.now(), res: [food + 50, wood + 50, 60, 60, 60] })
+  );
+  await build(STORE, {}, "Casas. Ahora no te alcanzan los recursos.");
+});
+
 test("With what the works give it begins on its own", async (t) => {
   const { build, later, look, put, wait } = await village(t);
   await build(FARM);
