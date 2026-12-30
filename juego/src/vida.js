@@ -804,8 +804,11 @@ export class Life {
   }
   mine(n, level) {
     // Close to the rock and half sideways, so that the pick is seen to land.
-    this.crew(n, -1.2, -0.75, -2, -1.4, false, ORE);
-    if (level > 1) this.crew(n, 1.95, -0.6, 1.1, -1.1, true, ORE);
+    // The rocks of the open cut are smaller than those of the mouth of timber.
+    if (level > 3) this.crew(n, -1.2, -0.75, -2, -1.4, false, ORE);
+    else this.crew(n, -0.9, -0.85, -1.7, -1.5, false, ORE);
+    if (level > 3) this.crew(n, 1.95, -0.6, 1.1, -1.1, true, ORE);
+    else if (level > 1) this.crew(n, 1.58, -0.7, 0.73, -1.2, true, ORE);
     if (level > 3) this.crew(n, -1.6, 0.8, -2.2, 1, true);
     const mill = millOf(n, level);
     if (mill) {
