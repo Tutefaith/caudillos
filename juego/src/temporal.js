@@ -33,5 +33,5 @@ export const effects = (rule) => {
   const [carts, foot, horse, guns] = [CARTS, FOOT, HORSE, GUNS].map((k) =>
     percent(rule(485, k, 1, 1, 0)),
   );
-  return `Los que salen tardan más por el barro: las carretas hasta un ${carts}, a pie un ${foot}, a caballo un ${horse} y con cañones un ${guns}. Los que ya salieron y los que vuelven, igual que siempre. Las chacras y las vaquerías dan un ${percent(rule(486))} más de alimento.`;
+  return `Quien sale tarda más por el barro: las carretas hasta un ${carts}, los cañones un ${guns}, a pie un ${foot} y a caballo un ${horse}. No cambia para los que ya salieron ni para los que vuelven. El campo da un ${percent(rule(486))} más de alimento.`;
 };

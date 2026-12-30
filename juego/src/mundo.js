@@ -542,6 +542,12 @@ export function realm({
   };
   const peace = () => age()?.reign === OVER;
   /** Somebody else in the Coalition, if this caudillo is in it. */
+  /** The storm of now: the towns hear of it before the map does. */
+  const storm = () => {
+    const wet = state?.towns.find((t) => t.storm > now());
+    if (wet) return { province: land(wet.x, wet.y), until: wet.storm };
+    return country.storm?.until > now() ? country.storm : undefined;
+  };
   const sworn = (user) => !!state.restaurador?.aliados?.includes(user);
   const slowness = (kinds, hero, t = town()) => {
     const guide = hero ? me().skill : 0;
@@ -569,7 +575,7 @@ export function realm({
           pass,
         ),
       ),
-      slow = mud(rule, country.storm, hero ? [...kinds, RIDER] : kinds, way),
+      slow = mud(rule, storm(), hero ? [...kinds, RIDER] : kinds, way),
       { cost, route } = way,
       seconds = cost * slowness(kinds, hero, t) * slow;
     mired = Math.max(mired, slow);
@@ -580,8 +586,15 @@ export function realm({
   const march = (kinds, x, y, hero, t = town()) =>
     travel(kinds, x, y, hero, t, usual.pass(draft));
   /** Carts to somebody who offers something, also if nobody knows where. */
-  const drive = (o) =>
-    o.x === null ? o.far * slowness([0]) : travel([0], o.x, o.y);
+  const drive = (o) => {
+    if (o.x !== null) return travel([0], o.x, o.y);
+    // Without knowing the way, as if all of it were mud.
+    const { x, y } = town(),
+      wet = storm()?.province === land(x, y),
+      slow = wet ? rule(485, 0, o.far, o.far, 0) : 1;
+    mired = Math.max(mired, slow);
+    return o.far * slowness([0]) * slow;
+  };
   const ready = (t) => state.hero.home === t.id && state.hero.healed <= now();
   /** Whoever was chosen to go. */
   function going(t) {
@@ -759,7 +772,7 @@ export function realm({
       ...(state.convoys ?? []).map((c) => c.at),
       ...(state.incoming ?? []).map((m) => m.arrive),
       ...state.towns.flatMap((t) => (t.dry ? [t.dry] : [])),
-      ...(country.storm ? [country.storm.until] : []),
+      ...(storm() ? [storm().until] : []),
     ].filter((t) => t > now() - 5000);
     const next = Math.min(...events) - now() + 400;
     timer = setTimeout(poll, clamp(next, 1500, 30_000));
@@ -1332,7 +1345,7 @@ export function realm({
           rule,
           age()?.day,
           country.dry.map(([p]) => p),
-          country.storm?.province,
+          storm()?.province,
         ),
       );
     if (tab !== "pueblo" || !village) return;
@@ -3341,7 +3354,7 @@ export function realm({
   /** With a storm, why it takes longer goes next to the first time to get
    * somewhere that the board tells, whichever form it is in. */
   function explained(html) {
-    const why = bogged(mired, provinces[country.storm?.province]);
+    const why = bogged(mired, provinces[storm()?.province]);
     if (!why) return html;
     const told = html.match(/<div class="step road">.*?<\/b><\/div>/s);
     if (told) return html.replace(told[0], () => told[0] + why);
@@ -4246,12 +4259,12 @@ export function realm({
       ),
       deals: state.deals,
       dry: country.dry,
-      storm: country.storm,
+      storm: storm(),
       rain: showers(
         rule,
         age()?.day,
         country.dry.map(([p]) => p),
-        country.storm?.province,
+        storm()?.province,
       ),
       province: state.towns.length ? 0 : (draft.province ?? 1),
     });
