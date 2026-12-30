@@ -11,6 +11,7 @@
 /// formaciones.blood. Only 12 and 13 of a worker are free: 11 must stay at 0.
 /// In soldiers 11 below zero marks the militia: see milicia.blood.
 /// For producers 22 enables a rally, 23 is its target (0 = ground at 8/9).
+/// In soldiers on the march 23 goes below zero: see filas.blood.
 /// Keeping rally orders separate from 7 lets a citadel keep firing.
 /// Team header +9 is the talent, +10 the mounted leader generation.
 /// Slots 6000 onward hold projectiles, and from SEEN what each side sees of the
@@ -222,7 +223,7 @@ fn quarry(mut w: [f64], i: u64, target: u64, reach: f64) -> u64 {
     let j = target
     if w[i+22] == 1.0 { return j }
     if w[i+22] == 2.0 { return onward(mut w,i,j,reach) }
-    let told = w[i+23].to_u64()
+    let told = told(w,i)
     let mood = w[i+12]
     // Whoever pursues an order stays where it ends.
     if told != 0 && j == told { post(mut w,i) }
@@ -264,10 +265,10 @@ fn posture(mut w: [f64], i: u64, mood: f64) {
     if w[i+12] == mood { return }
     w[i+12] = mood
     if mood == 3.0 {
-        w[i+23] = 0.0
+        if w[i+23] > 0.0 { w[i+23] = 0.0 }
         if w[i+22] == 2.0 { w[i+22] = 1.0 }
     }
-    w[i+7] = w[i+23]
+    w[i+7] = told(w,i).to_f64()
     if w[i+22] == 3.0 { w[i+22] = 0.0 }
     if w[i+22] == 0.0 { post(mut w,i) }
 }
@@ -427,7 +428,7 @@ fn act(mut w: [f64], i: u64, dt: f64) {
         } else { walking = mobile }
     } else if walking && sq(w[i+8]-w[i+2])+sq(w[i+9]-w[i+3]) < 0.17 {
         walking = false
-        w[i+22] = 0.0
+        settled(mut w,i)
     }
     if !mobile { return }
     if k > 1.0 && w[i+13] != 0.0 { dress(mut w,i,dt) }
@@ -438,10 +439,9 @@ fn act(mut w: [f64], i: u64, dt: f64) {
         let dz = w[i+21]-w[i+3]
         let d = std.num.max(0.001,std.f64.sqrt(dx*dx+dz*dz))
         if k == CANNON { w[i+10] = std.num.max(w[i+10],UNLIMBER) }
-        let speed: f64 = if k == 4.0 { 4.6 } else if k == CANNON { HAUL } else if k == 1.0 { 2.45 } else { 2.9 }
-        if civ == 3.0 { speed *= 1.15 }
-        if w[h+9] == 3.0 { speed *= 1.10 }
-        if k > 1.0 && w[i+13] != 0.0 { speed *= 1.0+CLOSED_SLOW*std.num.min(0.0,formed(w[i+13])) }
+        let speed = stride(w,i)
+        let along = cadence(w,i)
+        if along > 0.0 && along < speed { speed = along }
         if hilly(w) { speed *= climb(w,i,dx/d,dz/d) }
         let pace: f64 = if among(w,i) { hinder(k) } else { 1.0 }
         if dug_in(w) { pace = std.num.min(pace,trudge(w,i)) }
@@ -515,7 +515,7 @@ fn tick(mut w: [f64], dt: f64) {
                     w[j+23] = 0.0
                     if w[j] >= 5.0 { w[j+22] = 0.0 }
                 }
-                if w[j+7] == i.to_f64() { w[j+7] = if w[j] <= 4.0 { w[j+23] } else { 0.0 } }
+                if w[j+7] == i.to_f64() { w[j+7] = if w[j] <= 4.0 { told(w,j).to_f64() } else { 0.0 } }
                 j += 24
             }
         }
@@ -670,8 +670,8 @@ pub fn start(mut w: [f64], civ: f64, map: f64, enemy: f64, skill: f64, foe: f64)
 }
 
 @export("order")
-pub fn order(mut w: [f64], aux: [f64], count: u32, target: u32, x: f64, z: f64) {
-    march(mut w,aux,count.to_u64(),target.to_u64(),x,z)
+pub fn order(mut w: [f64], mut aux: [f64], count: u32, target: u32, x: f64, z: f64) {
+    march(mut w,mut aux,count.to_u64(),target.to_u64(),x,z)
 }
 
 @export("command")

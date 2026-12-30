@@ -64,11 +64,11 @@ pub fn issue(mut w: [f64], mut aux: [f64], team: f64, op: u32, count: u32, targe
     let pz = within(z,32.0)
     if op == 1 { return if sold(k) && !battle(w) { buy(mut w,i,k,px,pz) } else { -4.0 } }
     if op == 2 {
-        march(mut w,aux,kept,j,px,pz)
+        march(mut w,mut aux,kept,j,px,pz)
         return 1.0
     }
     if op == 10 {
-        march(mut w,aux,kept,0,px,pz)
+        march(mut w,mut aux,kept,0,px,pz)
         for n in 0..kept {
             let unit = aux[IDS+n].to_u64()
             if soldier(w,unit) { w[unit+22] = 2.0 }

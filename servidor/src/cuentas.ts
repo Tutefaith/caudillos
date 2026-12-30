@@ -238,7 +238,7 @@ function validSave(save: Snapshot | undefined): save is Snapshot {
         inRange(data[i], 13) &&
         inRange(data[i + 1], 2) &&
         validTarget(data[i + 7]) &&
-        validTarget(data[i + 23]) &&
+        (validTarget(data[i + 23]) || isPace(data, i)) &&
         inRange(data[i + 12], 14)
       )
     ) {
@@ -255,6 +255,13 @@ function validSave(save: Snapshot | undefined): save is Snapshot {
     }
   }
   return true;
+}
+
+/** While a soldier marches, slot 23 holds his pace and where he will face, below
+ * zero. See reglas/filas.blood. */
+function isPace(data: number[], i: number): boolean {
+  const kind = data[i];
+  return kind > 1 && kind <= 4 && data[i + 23] < 0 && data[i + 23] > -128;
 }
 
 async function bodyOf(

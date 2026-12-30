@@ -1113,6 +1113,25 @@ export class World {
       0,
     ]);
   }
+  /** Where those who are selected will stand, and the places after that one. */
+  orders() {
+    const { posts = [], ahead = [] } = this.marks ?? {},
+      bone = [0.95, 0.91, 0.8],
+      amber = [0.95, 0.55, 0.16];
+    /** Thicker than the ring of who is selected: the grass hides a thin one. */
+    const spot = (x, z, r, fighting) => {
+      const y = this.floor(x, z);
+      this.disc(x, y, z, r * 1.5, r * 1.5 * FLAT, [0.1, 0.08, 0.05], 0.5, 2);
+      this.disc(x, y, z, r, r * FLAT, fighting ? amber : bone, 1, 1, [
+        Math.min(0.4, 3.2 / (r * this.unit)),
+        0,
+        0,
+      ]);
+    };
+    for (const [x, z, fighting] of posts) spot(x, z, 0.24, fighting);
+    for (const [x, z, fighting] of ahead)
+      for (const r of [0.4, 0.95]) spot(x, z, r, fighting);
+  }
   sync(selection, hover, dt, alpha) {
     const { game } = this,
       { w, map, skins, previous: old } = game;
@@ -1428,6 +1447,7 @@ export class World {
     for (const { posts, a, b } of this.objects.values())
       if (posts)
         this.shade(a, b, this.mound((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
+    this.orders();
     this.glade.step(this.objects.values(), dt);
     if (!this.still) this.air.step(dt);
     // Low grass and flowers never hide anybody, so they need no sorting.

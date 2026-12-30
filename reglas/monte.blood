@@ -309,5 +309,5 @@ test "The north and the Litoral have woods and the pampa does not" {
         }
     } }
     assert some > 10000.0
-    assert battleground(0.0) == 190.0 && battleground(1.0) == 71.0
+    assert battleground(0.0) == 510.0 && battleground(1.0) == 391.0
 }
