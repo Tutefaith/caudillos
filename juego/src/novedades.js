@@ -11,8 +11,12 @@ const AT = "caudillos/novedades/",
 export const UPDATES = [
   {
     id: "2026-12-30-7",
-    title: "El tamaño que te quede cómodo",
+    title: "Se lee mejor",
     items: [
+      {
+        title: "Volvió la letra simple",
+        text: "A varios les costaba leer la letra nueva. Los textos, los botones y los números vuelven a la de antes. Los títulos siguen con la letra de época, y el papel, el cuero y el lacre quedan como están.",
+      },
       {
         title: "Todo más grande o más chico",
         text: "El tamaño de interfaz del menú solo cambiaba las batallas. Era un error. Ahora agranda o achica también el pueblo, el mapa, la charla y los carteles. Movelo y lo ves cambiar detrás del menú. En pantallas chicas llega hasta donde entra todo. Lo avisaron en el Discord. ¡Gracias!",

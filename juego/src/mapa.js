@@ -62,7 +62,7 @@ export const NEAREST = 64;
 const upTo = (most, s) => most * (1 + Math.max(0, s - 40) / 60);
 /** Thick of the numbers on the borders: above, the columns; aside, the rows. */
 export const EDGE = [15, 25];
-const LETTER = '"Unna texto", "Times New Roman", serif';
+const LETTER = "Archivo, sans-serif";
 const plateFont = (bold) => `${bold ? 700 : 500} ${bold ? 13 : 12}px ${LETTER}`;
 /** The ribbon with its edge and its ink, and the leather of the borders. */
 const inks = () =>

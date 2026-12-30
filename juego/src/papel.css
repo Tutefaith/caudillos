@@ -4,26 +4,9 @@
    out of tools/hud.mjs, and noche.css has the same by candlelight. No blur and
    no animation: each one is painted once.
 
-   Leather is what can be touched, paper is what is read. */
-@font-face {
-  /* The letter of the titles, for everything: a bit larger, because its small
-     letters are lower than those of Archivo. */
-  font-family: "Unna texto";
-  font-weight: 400 500;
-  font-display: swap;
-  src: url("@fontsource/unna/files/unna-latin-400-normal.woff2") format("woff2");
-  size-adjust: 116%;
-}
-@font-face {
-  font-family: "Unna texto";
-  font-weight: 600 700;
-  font-display: swap;
-  src: url("@fontsource/unna/files/unna-latin-700-normal.woff2") format("woff2");
-  size-adjust: 116%;
-}
+   Leather is what can be touched, paper is what is read. The titles are of the
+   time and the rest is in a plain letter, which is read better when small. */
 :root {
-  --texto: "Unna texto", "Times New Roman", serif;
-  --cifras: "Archivo", "Helvetica Neue", sans-serif;
   --marfil: #f6e9ca;
   --tintero: #2b1a0e;
   --sepia: #5a3f24;
@@ -111,11 +94,6 @@
 #asa {
   right: 10px;
 }
-/* What is written small needs some more body: the thin strokes of this letter
-   are lost on a screen, and more so on a phone. */
-:is(#board, #news, #talk, #dialog, #tarjeta, #info, #places) {
-  -webkit-text-stroke: 0.2px;
-}
 /* The letter is closed with wax, next to who signs it. */
 .letter .signed {
   display: flex;
@@ -131,11 +109,6 @@
 /* What cannot be done yet also says why. */
 .recruit.off small {
   color: var(--tintero);
-}
-/* The figures of Unna are not all as wide: a clock would dance every second. */
-#realm time,
-.stores td {
-  font-family: var(--cifras);
 }
 /* The double rule of a printer, with its lozenge */
 #board :is(section, form):not(.alarm *) > h3,
@@ -314,8 +287,6 @@
   background: #0003;
 }
 #r-stock b {
-  font-family: var(--titulo);
-  font-size: 19px;
   text-shadow: 0 1px 1px #000;
 }
 #r-stock small {
