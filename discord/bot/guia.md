@@ -121,7 +121,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 - Guardá grupos, mandá cada tropa contra la que le gana y usá el terreno. Con Avanzar marcha peleando con lo que encuentre.
-- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Unos aros marcan su lugar. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. Solos van rápido. En la compu, Mayús y clic derecho deja hasta 12 órdenes en espera.
+- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Aros marcan su lugar. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. Solos van rápido. En la compu, Mayús y clic derecho deja 12 órdenes en espera.
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
 - Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles. Formarse lleva 4 s.
 - Niebla: ves lo que ven los tuyos. Desde una loma se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
