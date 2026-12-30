@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-4",
+    title: "Los carteles avisan siempre",
+    items: [
+      {
+        title: "Saber qué podés mejorar",
+        text: "Cuando te alcanza para una obra, el sello del edificio se pone más vivo. Faltaba en los negocios, y tampoco avisaba con dos obras en marcha, aunque pudieras dejar una en espera. Ahora avisa en los dos casos. Si ya hay una esperando, se apagan todos. Lo avisó un jugador en el Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-3",
     title: "Llueve",
     items: [

@@ -473,8 +473,9 @@
 #plots button:is(*, .ready, .doing, .empty, .shut) :is(b, b svg) {
   color: #fff0d8;
 }
-/* Bright wax is what can be built or enlarged now, dull wax what cannot. Red is
-   kept for what calls: an attack, a battle, something not read. */
+/* Bright wax is what can be built, enlarged or left waiting now, dull wax what
+   cannot. Red is kept for what calls: an attack, a battle, something not
+   read. */
 #plots button b {
   background: var(--lacre-castano-apagado) center / 100% 100%;
 }
