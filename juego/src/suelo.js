@@ -191,6 +191,8 @@ void main(){
  // Rain: everything darkens, and earth more than grass. Where feet go there are
  // puddles, that mirror a grey sky and are the last to dry.
  if(wet>0.){
+  // Without sun the straw of the grass goes out.
+  c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.94,1.03,.97),.34*wet*(1.-bare));
   c=mix(c,c*mix(vec3(.84,.88,.85),vec3(.66,.64,.62),bare),wet);
   float low=grain(pos*vec2(.12,.19)+.71).b+(mid.b-.5)*.16+(le-.42)*.05-(s.b>.02?.2:0.);
   float brim=mix(.82,.59,wet),trail=smoothstep(.55,.85,bare),pool=smoothstep(brim,brim+.035,low)*trail;
