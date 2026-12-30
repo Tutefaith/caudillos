@@ -14,7 +14,7 @@ import {
   gait,
   glide,
 } from "../src/actuar.js";
-import { march } from "../src/elenco.js";
+import { CANNON, fallen, march } from "../src/elenco.js";
 import { Game } from "../src/game.js";
 import { NAMES, figure } from "../tools/figuras-prueba.mjs";
 
@@ -224,6 +224,68 @@ test("Un golpe que nadie vio venir se muestra igual", () => {
   direct(a, { ...calm, struck: true, engaged: true, due: 1.05 });
   assert.equal(a.playing, "attack");
   assert(a.top.t > HIT - 0.1 && a.top.t <= HIT);
+});
+const published = (name) =>
+  new Skeleton(
+    parse(
+      bytes(
+        readFileSync(
+          new URL(`../public/caudillos/figuras/${name}.glb`, import.meta.url),
+        ),
+      ),
+    ),
+  );
+test("Entre golpe y golpe queda en guardia, y se afloja cuando termina la pelea", () => {
+  for (const name of ["lancero", "jinete", "lanza", "caudillo", "fusilero"]) {
+    const a = new Actor(published(name).clips, 0.3);
+    direct(a, { ...calm, engaged: true, due: 0.9 });
+    assert.equal(a.playing, "guard", name);
+    direct(a, { ...calm, wary: true });
+    assert.equal(a.playing, "guard", name);
+    direct(a, calm);
+    assert.equal(a.playing, "idle", name);
+  }
+  // Who has no guard waits as always.
+  const peon = new Actor(published("peon").clips, 0.3);
+  direct(peon, { ...calm, wary: true });
+  assert.equal(peon.top.clip.name, "idle");
+});
+test("Hay dos golpes distintos, y los dos llegan a tiempo", () => {
+  for (const name of ["lancero", "jinete", "lanza", "caudillo"]) {
+    const a = new Actor(published(name).clips, 0.3),
+      seen = new Set(),
+      hits = [];
+    let due = 1.05;
+    live(
+      a,
+      () => {
+        due -= 1 / 60;
+        const struck = due <= 0;
+        if (struck) due = 1.05;
+        return { engaged: true, due, struck };
+      },
+      21,
+      () => {
+        if (due !== 1.05) return;
+        seen.add(a.playing);
+        hits.push(a.top.t);
+      },
+    );
+    assert.deepEqual([...seen].sort(), ["attack", "attack2"], name);
+    for (const t of hits) near(t, HIT, 0.04);
+  }
+});
+test("Cada uno cae para un lado, y un cañón no gira", () => {
+  const figures = { add: () => true },
+    turned = (k, seed) => {
+      const o = { k, seed, angle: 1 };
+      for (let n = 0; n < 120; n++) fallen(figures, o, 1 / 60, [1, 1, 1], 1);
+      return o.angle - 1;
+    };
+  const all = [0.11, 0.37, 0.52, 0.93].map((seed) => turned(2, seed));
+  assert.equal(new Set(all.map((n) => n.toFixed(2))).size, 4);
+  for (const n of all) assert(Math.abs(n) <= 0.95);
+  assert.equal(turned(CANNON, 0.37), 0);
 });
 test("Quien muere no se levanta, y las capas no se acumulan", () => {
   const a = cast("jinete");

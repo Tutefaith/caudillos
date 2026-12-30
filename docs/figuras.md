@@ -26,21 +26,22 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 ## Movimiento
 
 - Animaciones horneadas a 30 cuadros por segundo, sin desplazar la raíz. Los nombres son exactos.
-- Ciclos: `idle` (3 a 5 s, respira, cambia el peso, mira), `walk`, `run`, `work`, `pick` (el pico llega a la roca a 0,43 s), `chop` (el hacha llega al tronco al mismo tiempo), y los de la sierra, `saw`, `above` y `below`, que duran 1,6 s. El primer cuadro y el último coinciden.
-- Una sola vez: `attack` (el golpe llega a 0,35 s), `shoot` (el disparo sale a 0,1 s, incluye el retroceso), `reload`, `hurt` (0,35 s), `die` (termina quieto en el suelo), `cheer`.
+- Ciclos: `idle` (3 a 5 s, respira, cambia el peso, mira), `walk`, `run`, `guard` (la espera entre dos golpes, con el arma lista), `work`, `pick` (el pico llega a la roca a 0,43 s), `chop` (el hacha llega al tronco al mismo tiempo), y los de la sierra, `saw`, `above` y `below`, que duran 1,6 s. El primer cuadro y el último coinciden.
+- Una pista que cambia despacio guarda menos cuadros: `glb.py` saca los que sobran y al leerla se completan en línea recta.
+- Una sola vez: `attack` y `attack2` (dos golpes distintos, los dos llegan a 0,35 s; `actuar.js` los alterna), `shoot` (el disparo sale a 0,1 s, incluye el retroceso), `reload`, `hurt` (0,35 s), `die` (termina quieto en el suelo), `cheer`.
 - `extras.stride` en la animación `walk` y `run`: cuántas unidades avanza un ciclo entero. Hoy son 1,12 a pie y 1,9 a caballo. Los pies no pueden patinar.
 - Quién tiene qué:
 
-| Figura                       | Animaciones                                           |
-| ---------------------------- | ----------------------------------------------------- |
-| lancero                      | idle walk run attack hurt die cheer                   |
-| fusilero                     | idle walk run shoot reload attack hurt die cheer      |
-| peon                         | idle walk run work pick chop saw above below hurt die |
-| jinete, lanza, caudillo      | idle walk run attack hurt die cheer                   |
-| vecino, paisano, mujer, cura | idle walk                                             |
-| caballo                      | idle walk run graze hurt die                          |
-| vaca, oveja, gallina, nandu  | idle walk graze (vaca además lie)                     |
-| buey, perro                  | idle walk                                             |
+| Figura                       | Animaciones                                            |
+| ---------------------------- | ------------------------------------------------------ |
+| lancero                      | idle walk run guard attack attack2 hurt die cheer      |
+| fusilero                     | idle walk run guard shoot reload attack hurt die cheer |
+| peon                         | idle walk run work pick chop saw above below hurt die  |
+| jinete, lanza, caudillo      | idle walk run guard attack attack2 hurt die cheer      |
+| vecino, paisano, mujer, cura | idle walk                                              |
+| caballo                      | idle walk run graze hurt die                           |
+| vaca, oveja, gallina, nandu  | idle walk graze (vaca además lie)                      |
+| buey, perro                  | idle walk                                              |
 
 ## Montar
 
