@@ -81,6 +81,7 @@ import {
   productionPanel,
 } from "./orders.js";
 import { HIGH } from "./lomas.js";
+import { Stages, posts } from "./etapas.js";
 import { Groups, digit } from "./grupos.js";
 import { Duel, Siege } from "./duel.js";
 import { realm as openRealm } from "./mundo.js";
@@ -195,6 +196,7 @@ let world,
   aiming = false, // choosing where to advance
   arming = 0, // until when the next number keeps a group
   groups = new Groups(),
+  stages = new Stages(),
   keys = new Set(),
   drag = null,
   pointer = [0, 0],
@@ -346,6 +348,7 @@ function start(match, saved = false) {
   setMood("batalla");
   selected = game.battle ? troops() : [game.bases[me]];
   groups = new Groups(game.id ?? link?.code);
+  stages = new Stages();
   hover = 0;
   dirty = "";
   timeAccumulator = 0;
@@ -471,6 +474,27 @@ function keep(n) {
   play();
   update();
 }
+/** Sends orders to people, who forget what they had waiting. */
+function send(...orders) {
+  stages.drop(
+    orders.flatMap(([, ids]) => ids),
+    w,
+  );
+  return game.act(orders);
+}
+/** Leaves an order for when they end the ones they have. */
+function queue(op, j, x, z) {
+  const what = [op, [], j, 0, x, z];
+  what.born = w[j + 19];
+  if (!stages.add(movable(), what, w))
+    return notice("Ya tienen doce órdenes en espera");
+  world.pulse(x, z, j || op === 10 ? [0.95, 0.55, 0.16] : [0.95, 0.91, 0.8]);
+  notice(
+    j ? "Después, atacar" : op === 10 ? "Después, avanzar" : "Después, ahí",
+    850,
+  );
+  play();
+}
 /** The next click says where to advance. */
 function aim(on) {
   if (on && !soldiers(selected))
@@ -483,16 +507,17 @@ function aim(on) {
     play();
   }
 }
-function advanceTo(j, x, z) {
+function advanceTo(j, x, z, later = false) {
   // On an enemy, it is an order to attack him.
   if (j && w[j + 1] === 1 - game.me) {
     cancel();
-    return order(j, x, z);
+    return order(j, x, z, later);
   }
   if (paused) return notice("Reanudá la partida para dar órdenes");
   if (!game.land(x, z, 0.2)) return notice("Destino inaccesible");
   cancel();
-  game.act([[10, movable(), 0, 0, x, z]]);
+  if (later) return queue(10, 0, x, z);
+  send([10, movable(), 0, 0, x, z]);
   world.target(x, z);
   notice("Avanzan peleando", 850);
   play(2);
@@ -648,7 +673,7 @@ function manoeuvres() {
       image: icon(Hand, 24),
       tip: "Cancela las órdenes actuales",
       run: () => {
-        game.act([[3, selected]]);
+        send([3, selected]);
         play();
       },
     },
@@ -674,7 +699,7 @@ function seek(mine) {
   const s = game.me ? -1 : 1,
     [x, z] = FRONT.map((n) => n * s);
   const near = mine.some((i) => Math.hypot(w[i + 2] - x, w[i + 3] - z) < 7);
-  if (near || game.act([[10, mine, 0, 0, x, z]])[0] < 0)
+  if (near || send([10, mine, 0, 0, x, z])[0] < 0)
     return notice("Nadie a la vista · Mandá jinetes a explorar", 2200);
   rig.stop();
   escort = { ids: mine };
@@ -707,7 +732,7 @@ function charge() {
   const targets = [...groups].sort((a, b) => b[1].length - a[1].length);
   const rest = targets.splice(8).flatMap(([, ids]) => ids);
   if (rest.length) targets[0][1].push(...rest);
-  game.act(targets.map(([j, ids]) => [2, ids, j, 0, w[j + 2], w[j + 3]]));
+  send(...targets.map(([j, ids]) => [2, ids, j, 0, w[j + 2], w[j + 3]]));
   rig.stop();
   escort = { ids: mine };
   notice("¡A la carga!", 850);
@@ -784,7 +809,7 @@ function actions(i) {
     if (k === 1) [6, 7, 8, 9].forEach(buy);
     if (k <= 4) {
       add("Detener", icon(Hand, 24), "Cancela las órdenes actuales", () => {
-        game.act([[3, selected]]);
+        send([3, selected]);
         play();
       });
       if (k !== 1)
@@ -1270,7 +1295,7 @@ function chart() {
     (world.z - z) * 10,
   );
 }
-function order(j, x, z) {
+function order(j, x, z, later = false) {
   if (paused) return notice("Reanudá la partida para dar órdenes");
   // Your own stakes are ground like any other: whoever goes there, passes.
   if (j && w[j] === STAKES && w[j + 1] === game.me) j = 0;
@@ -1282,8 +1307,9 @@ function order(j, x, z) {
       return notice("Destino no válido");
     update();
     notice("Destino · " + action.label, 1450);
-  } else {
-    if (game.act([[2, selected, j, 0, x, z]])[0] < 0)
+  } else if (later) return queue(2, j, x, z);
+  else {
+    if (send([2, selected, j, 0, x, z])[0] < 0)
       return notice(j ? "Lo perdieron de vista" : "Destino no válido");
     if (!j && lofty(x, z) && soldiers(selected))
       notice("A la loma · Desde arriba ven más lejos y tiran mejor", 2200);
@@ -1331,10 +1357,10 @@ function minimap(e) {
       .filter(([i, d]) => d < Math.max(1.25, w[i + 6]))
       .sort((a, b) => a[1] - b[1])[0]?.[0];
     if (aiming) return cancel();
-    order(j || 0, x, z);
+    order(j || 0, x, z, e.shiftKey);
   } else if (aiming) {
     dragMini = false;
-    advanceTo(0, x, z);
+    advanceTo(0, x, z, e.shiftKey);
   } else {
     escort = null;
     rig.go(x, z);
@@ -1364,7 +1390,7 @@ field.onpointerdown = (e) => {
       cancel();
       return;
     }
-    order(world.hit(x, y), ...world.spot(x, y));
+    order(world.hit(x, y), ...world.spot(x, y), e.shiftKey);
     return;
   }
   if (e.button === 1) e.preventDefault();
@@ -1469,7 +1495,7 @@ window.onpointerup = (e) => {
         : ids,
     );
   } else if (pan && !touch) return;
-  else if (aiming) advanceTo(j, tx, tz);
+  else if (aiming) advanceTo(j, tx, tz, e.shiftKey);
   else if (building) {
     if (!game.valid(building, tx, tz)) {
       notice("Elegí terreno libre para construir");
@@ -2219,7 +2245,7 @@ function guide() {
     "Cómo jugar",
     "help",
     `<p>Destruí la comandancia rival y protegé la tuya. Enfrente: ${civs[game.civs[1 - game.me]][0]}.</p>
- <p>${icon(MousePointerClick)} Clic para seleccionar, arrastrá para formar un grupo. Mayús suma unidades. Clic derecho para mover, recoger, construir o atacar.</p>
+ <p>${icon(MousePointerClick)} Clic para seleccionar, arrastrá para formar un grupo. Mayús suma unidades. Clic derecho para mover, recoger, construir o atacar. Con Mayús, esa orden espera a que terminen la anterior.</p>
  <p>${icon(Move)} Llevá el mouse al borde del mapa o arrastrá con el botón central. La rueda acerca y el minimapa te lleva a cualquier punto. También andan WASD y las flechas.</p>
  <p>${icon(Pickaxe)} Mandá peones a una granja, frutales, monte, oro o piedra. Poné varios en una obra para acelerarla. Las casas aumentan tu límite hasta 60.</p>
  <p>${icon(Flag)} Seleccioná la comandancia o un cuartel y hacé clic derecho para fijar el destino de las próximas unidades. Los peones pueden ir directo a trabajar o reparar. Clic en un puesto de la cola para cancelarlo. Mayús + clic entrena hasta cinco.</p>
@@ -2244,7 +2270,7 @@ function rules() {
  <p>${icon(Star)} Tu caudillo gana respeto peleando parejo, tratando bien a los vecinos y ayudando a las ciudades. No pega más fuerte: con 25 de respeto lo empieza a seguir una partida de bandoleros vencidos, y con 60, jinetes de una nación amiga con tratado. Se cuentan con la tropa del pueblo, comen y cobran como los demás, y solo salen con él. Tocá a tu caudillo en el panel para ver cómo le va.</p>
  <p>${icon(Handshake)} Una nación que tiene tratado con vos y te tiene confianza te puede mandar auxiliares: jinetes que pelean con vos sin cobrar ni ocupar lugar. No son tuyos. Se vuelven a su tierra si se vence o se rompe el tratado, si te quedás sin comida o si cae la mitad.</p>
  <p>${icon(Shield)} A igual costo, el lancero le gana al jinete, el jinete al fusilero y el fusilero al lancero. Vale también cuando no va nadie. Mezclá tu tropa según a quién enfrentes.</p>
- <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
+ <p>${icon(MousePointerClick)} En la batalla: arrastrá para seleccionar, clic derecho para mover o atacar. Con Mayús, esa orden espera a que terminen la anterior. G selecciona a todos. Con el dedo, tocá la tropa y después el destino.</p>
  ${command()}
  <p>${icon(Castle)} Las ciudades históricas se conquistan y le dan ventajas a toda tu facción. Los pueblos sólo se saquean: nadie te puede quitar uno.</p>
  <p>${icon(WheatOff)} A las ciudades históricas les pasan cosas: hambrunas, epidemias y motines, que las dejan con menos defensa mientras duran, y ferias, donde se cambia mejor. Se anuncian un día antes en el mapa. Desde la ficha de la ciudad podés mandar carretas con alimento u oro: si entre todos juntan lo que falta, termina antes. La guarnición no pierde a nadie.</p>
@@ -2645,6 +2671,9 @@ function turn(t) {
       hover = world.hit(...pointer);
       field.style.cursor = cursor();
     }
+    const due = paused ? [] : stages.due(w);
+    if (due.length) game.act(due);
+    world.marks = { posts: posts(w, selected), ahead: stages.ahead(selected) };
     world.adapt(gap, t, budgetOf(battlePace(saving)));
     world.draw(
       previewIds ?? selected,

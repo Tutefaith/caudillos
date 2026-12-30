@@ -1,0 +1,305 @@
+/// How a group marches: in ranks that face where it goes, with the lancers in
+/// front, the riflemen behind them, the riders on both wings and the guns last.
+/// They form on the way and arrive together, at the pace of the slowest. Guns are
+/// so slow that nobody waits for them.
+///
+/// While a soldier marches nobody told him whom to attack, so slot 23 is free. It
+/// holds, below zero, eight times the way he will face, out of sixteen, plus the
+/// pace he keeps, that never gets to eight.
+namespace dominios
+
+/// Most men abreast, and how much wider than deep a small group is.
+const ABREAST: u64 = 14
+const WIDE: f64 = 2.2
+/// Room between riders and between guns, next to that between men on foot, and
+/// between the infantry and its wings.
+const SADDLE: f64 = 1.25
+const CARRIAGE: f64 = 2.0
+const WING: f64 = 1.1
+/// Nobody goes slower than this part of what he could, nor does a group wait for
+/// who is this many times farther than the rest.
+const AMBLE: f64 = 0.45
+const STRAGGLE: f64 = 1.5
+/// Whoever is sent nearer than this keeps facing the same way.
+const SIDESTEP: f64 = 2.5
+const ROUND: f64 = 6.283185307179586
+
+/// Whether the match began with this. The older ones go on as they were.
+fn ranked(w: [f64]) -> bool { ground_of(w)/320%2 == 1 }
+/// Whom a soldier was told to attack, or 0.
+fn told(w: [f64], i: u64) -> u64 { if w[i+23] > 0.0 { w[i+23].to_u64() } else { 0 } }
+/// The pace that his group keeps, or 0 if he goes as fast as he can.
+fn cadence(w: [f64], i: u64) -> f64 {
+    if w[i+23] >= 0.0 || w[i+7] != 0.0 || w[i+22] < 1.0 || w[i+22] > 2.0 { return 0.0 }
+    let v = -w[i+23]
+    v-8.0*std.f64.floor(v/8.0)
+}
+/// He got there, or as near as he could: he turns to where the rest look.
+fn settled(mut w: [f64], i: u64) {
+    if w[i+23] < 0.0 {
+        let a = std.f64.floor(-w[i+23]/8.0)*ROUND/16.0
+        w[i+16] = std.f64.cos(a)
+        w[i+17] = std.f64.sin(a)
+        w[i+23] = 0.0
+    }
+    w[i+22] = 0.0
+}
+/// How fast a soldier goes on open ground.
+fn stride(w: [f64], i: u64) -> f64 {
+    let k = w[i]
+    let h = base(w[i+1])
+    let speed: f64 = if k == 4.0 { 4.6 } else if k == CANNON { HAUL } else if k == 1.0 { 2.45 } else { 2.9 }
+    if w[h+4] == 3.0 { speed *= 1.15 }
+    if w[h+9] == 3.0 { speed *= 1.10 }
+    if k > 1.0 && w[i+13] != 0.0 { speed *= 1.0+CLOSED_SLOW*std.num.min(0.0,formed(w[i+13])) }
+    speed
+}
+
+/// Sorts a part of the list by how far each one is along a direction.
+fn sort(w: [f64], mut aux: [f64], from: u64, to: u64, ux: f64, uz: f64) {
+    let a = from
+    while a < to {
+        let best = a
+        let far: f64 = -1000000.0
+        for b in a..to {
+            let i = aux[IDS+b].to_u64()
+            let d = w[i+2]*ux+w[i+3]*uz
+            if d > far { far = d; best = b }
+        }
+        let i = aux[IDS+best]
+        // The rest keep their order, so that equals never trade places.
+        while best > a { aux[IDS+best] = aux[IDS+best-1]; best -= 1 }
+        aux[IDS+a] = i
+        a += 1
+    }
+}
+/// Whether there is a place there, on the same side of the water and the stakes.
+fn room(w: [f64], x: f64, z: f64, px: f64, pz: f64) -> bool {
+    if !clear(w,px,pz) || walled(w,x,z,px,pz) { return false }
+    let steps = std.f64.ceil(hypot(px-x,pz-z)*2.0)
+    let t: f64 = 1.0
+    while t < steps {
+        if !land(map_of(w),x+(px-x)*t/steps,z+(pz-z)*t/steps,0.1) { return false }
+        t += 1.0
+    }
+    true
+}
+/// Gives a place to those of a part of the list, row after row. The middle of the
+/// first row is `ahead` and `aside` of x z. Returns how many rows it took.
+fn block(mut w: [f64], mut aux: [f64], from: u64, to: u64, cols: u64, gap: f64, ahead: f64, aside: f64, x: f64, z: f64, ux: f64, uz: f64) -> u64 {
+    sort(w,mut aux,from,to,ux,uz)
+    let next = from
+    let row: u64 = 0
+    while next < to && row < 40 {
+        let a = ahead-row.to_f64()*gap
+        let left = std.num.min(cols,to-next)
+        // The last row stands in the middle.
+        let shift = (cols-left).to_f64()/2.0
+        let free: u64 = 0
+        for n in 0..cols {
+            let b = aside+(n.to_f64()-(cols.to_f64()-1.0)/2.0+shift)*gap
+            if free < left && room(w,x,z,x+ux*a-uz*b,z+uz*a+ux*b) { free += 1 }
+        }
+        sort(w,mut aux,next,next+free,uz,-ux)
+        let end = next+free
+        for n in 0..cols {
+            let b = aside+(n.to_f64()-(cols.to_f64()-1.0)/2.0+shift)*gap
+            let px = x+ux*a-uz*b
+            let pz = z+uz*a+ux*b
+            if next < end && room(w,x,z,px,pz) {
+                send(mut w,aux[IDS+next].to_u64(),0,px,pz,true)
+                next += 1
+            }
+        }
+        row += 1
+    }
+    while next < to { send(mut w,aux[IDS+next].to_u64(),0,x,z,true); next += 1 }
+    row
+}
+/// Sends the first of the list, all of them soldiers, to a place in ranks.
+fn parade(mut w: [f64], mut aux: [f64], count: u64, x: f64, z: f64) {
+    let mx: f64 = 0.0
+    let mz: f64 = 0.0
+    let hx: f64 = 0.0
+    let hz: f64 = 0.0
+    let wide: f64 = 0.0
+    // By arm: lancers, riflemen, guns and riders, as the rules number them.
+    let sizes = [0u64,0u64,0u64,0u64]
+    for n in 0..count {
+        let i = aux[IDS+n].to_u64()
+        mx += w[i+2]/count.to_f64()
+        mz += w[i+3]/count.to_f64()
+        hx += w[i+16]
+        hz += w[i+17]
+        wide += wider(w[i+13])/count.to_f64()
+        let arm: u64 = if w[i] == 2.0 { 0 } else if w[i] == 3.0 { 1 } else if gun(w,i) { 2 } else { 3 }
+        sizes[arm] += 1
+    }
+    let ux = x-mx
+    let uz = z-mz
+    if hypot(ux,uz) < SIDESTEP && hypot(hx,hz) > 0.3*count.to_f64() { ux = hx; uz = hz }
+    let far = hypot(ux,uz)
+    if far < 0.001 { ux = 1.0; uz = 0.0 } else { ux /= far; uz /= far }
+    // The list by arms, each one still in its order.
+    let from: u64 = 0
+    for k in [2.0f64,3.0f64,CANNON,4.0f64] {
+        let n = from
+        while n < count {
+            if w[aux[IDS+n].to_u64()] == k {
+                let i = aux[IDS+n]
+                let b = n
+                while b > from { aux[IDS+b] = aux[IDS+b-1]; b -= 1 }
+                aux[IDS+from] = i
+                from += 1
+            }
+            n += 1
+        }
+    }
+    let gap = GAP+wide
+    let foot = sizes[0]+sizes[1]
+    let riders = sizes[3]
+    let main = if foot > 0 { foot } else { riders }
+    let cols: u64 = 1
+    while cols < ABREAST && (cols*cols).to_f64() < main.to_f64()*WIDE { cols += 1 }
+    let lances = (sizes[0]+cols-1)/cols
+    let rifles = (sizes[1]+cols-1)/cols
+    let front = ((lances+rifles).to_f64()-1.0)/2.0*gap
+    if foot > 0 {
+        let rows = block(mut w,mut aux,0,sizes[0],cols,gap,front,0.0,x,z,ux,uz)
+        rows += block(mut w,mut aux,sizes[0],foot,cols,gap,front-rows.to_f64()*gap,0.0,x,z,ux,uz)
+        block(mut w,mut aux,foot,foot+sizes[2],std.num.max(1u64,cols/2),gap*CARRIAGE,front-rows.to_f64()*gap-0.6,0.0,x,z,ux,uz)
+    } else { block(mut w,mut aux,0,sizes[2],7,gap*CARRIAGE,if riders > 0 { -2.6 } else { 0.0 },0.0,x,z,ux,uz) }
+    let first = foot+sizes[2]
+    let apart = gap*SADDLE
+    if riders > 0 && foot == 0 {
+        block(mut w,mut aux,first,count,cols,apart,((riders+cols-1)/cols-1).to_f64()*apart/2.0,0.0,x,z,ux,uz)
+    } else if riders > 0 {
+        // Each to the wing he is nearer to, the odd one to the first.
+        sort(w,mut aux,first,count,uz,-ux)
+        let half = first+(riders+1)/2
+        let deep = std.num.max(2u64,std.num.min(4u64,lances+rifles))
+        let files = std.num.max(1u64,((riders+1)/2+deep-1)/deep)
+        let beyond_foot = cols.to_f64()*gap/2.0+WING+(files.to_f64()-1.0)*apart/2.0
+        block(mut w,mut aux,first,half,files,apart,front,-beyond_foot,x,z,ux,uz)
+        block(mut w,mut aux,half,count,files,apart,front,beyond_foot,x,z,ux,uz)
+    }
+    // How long the last one takes, and then the pace of each.
+    let last: f64 = 0.0
+    let sum: f64 = 0.0
+    let walkers: f64 = 0.0
+    for n in 0..count {
+        let i = aux[IDS+n].to_u64()
+        if !gun(w,i) {
+            let t = hypot(w[i+8]-w[i+2],w[i+9]-w[i+3])/stride(w,i)
+            last = std.num.max(last,t)
+            sum += t
+            walkers += 1.0
+        }
+    }
+    if walkers > 0.0 { last = std.num.min(last,STRAGGLE*sum/walkers) }
+    let a = std.f64.atan2(uz,ux)/ROUND*16.0
+    if a < 0.0 { a += 16.0 }
+    let way = std.f64.floor(a+0.5)
+    if way >= 16.0 { way = 0.0 }
+    for n in 0..count {
+        let i = aux[IDS+n].to_u64()
+        let most = stride(w,i)
+        let pace = if gun(w,i) || last < 0.05 { most } else { std.num.min(most,std.num.max(AMBLE*most,hypot(w[i+8]-w[i+2],w[i+9]-w[i+3])/last)) }
+        w[i+23] = -(8.0*way+pace)
+    }
+}
+
+/// Twenty lancers, riflemen and riders all mixed up on the open plain.
+priv fn motley(mut w: [f64], mut aux: [f64], ground: f64) {
+    for slot in mut w { slot = 0.0 }
+    w[0] = 32.0
+    w[8] = 1.0
+    w[20] = 1.0
+    w[28] = ground+1.0
+    w[30] = 1000.0
+    w[31] = -1.0
+    for n in 0..20u64 { aux[IDS+n] = spawn(mut w,2.0+(n%5%3).to_f64(),0.0,-34.0+(n%5).to_f64(),10.0+(n/5).to_f64()).to_f64() }
+    let _ = spawn(mut w,2.0,1.0,38.0,-28.0)
+}
+test "A group marches in ranks, arrives together and faces where it went" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    for op in [2u32,10u32] {
+        motley(mut w,mut aux,321.0)
+        assert issue(mut w,mut aux,0.0,op,20,0,0.0,-10.0,11.5) == 1.0
+        let first: f64 = 0.0
+        let last: f64 = 0.0
+        while last == 0.0 && w[1] < 30.0 {
+            advance(mut w,mut aux,mut g,0.05)
+            let going: u64 = 0
+            for n in 0..20u64 { if w[32+24*n+22] > 0.0 { going += 1 } }
+            if going < 20 && first == 0.0 { first = w[1] }
+            if going == 0 { last = w[1] }
+        }
+        assert last > 0.0 && last < 11.0 && last-first < 1.6
+        for n in 0..20u64 {
+            let i = 32+24*n
+            assert w[i+16] > 0.9 && w[i+23] == 0.0
+            for m in 0..20u64 {
+                let j = 32+24*m
+                if w[i] == 2.0 && w[j] == 3.0 { assert w[i+2] > w[j+2] }
+                // Nobody on foot stands beyond a rider on both sides of him.
+                if w[i] == 4.0 && w[j] < 4.0 { assert std.f64.abs(w[i+3]-11.5) > std.f64.abs(w[j+3]-11.5) }
+            }
+        }
+    }
+}
+test "Riders alone wait for nobody, and older battles march as they did" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    motley(mut w,mut aux,321.0)
+    let riders: u64 = 0
+    for n in 0..20u64 { if w[32+24*n] == 4.0 { aux[IDS+riders] = (32+24*n).to_f64(); riders += 1 } }
+    issue(mut w,mut aux,0.0,2,riders.to_u32(),0,0.0,0.0,10.0)
+    let fast: f64 = 0.0
+    for n in 0..riders { fast = std.num.max(fast,cadence(w,aux[IDS+n].to_u64())) }
+    assert fast > 4.4
+    motley(mut w,mut aux,1.0)
+    issue(mut w,mut aux,0.0,2,20,0,0.0,0.0,10.0)
+    for n in 0..20u64 { assert w[32+24*n+23] == 0.0 && cadence(w,32+24*n) == 0.0 }
+}
+test "On the march nobody takes his pace for a target" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    motley(mut w,mut aux,321.0)
+    issue(mut w,mut aux,0.0,10,20,0,0.0,0.0,11.5)
+    // Someone in the way, whom they meet and leave behind.
+    let foe = spawn(mut w,2.0,1.0,-15.0,11.5)
+    let dead = false
+    for n in 0..500u64 {
+        if n == 40 { for m in 0..20u64 { aux[IDS+m] = (32+24*m).to_f64() }; issue(mut w,mut aux,0.0,11,20,0,0.0,0.0,0.0) }
+        advance(mut w,mut aux,mut g,0.05)
+        for m in 0..20u64 {
+            let j = w[32+24*m+7]
+            assert j == 0.0 || j == foe.to_f64()
+        }
+        if w[foe] == 0.0 { dead = true }
+    }
+    assert dead
+    for n in 0..20u64 { assert w[32+24*n+22] == 0.0 && std.f64.abs(w[32+24*n+2]) < 5.0 }
+}
+test "Guns come behind at their own pace" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    motley(mut w,mut aux,321.0)
+    let piece = spawn(mut w,CANNON,0.0,-30.0,14.0)
+    for n in 0..20u64 { aux[IDS+n] = (32+24*n).to_f64() }
+    aux[IDS+20] = piece.to_f64()
+    issue(mut w,mut aux,0.0,2,21,0,0.0,-10.0,11.5)
+    let slowest: f64 = 9.0
+    let rear: f64 = 0.0
+    for n in 0..20u64 {
+        if w[32+24*n] < 4.0 {
+            slowest = std.num.min(slowest,cadence(w,32+24*n))
+            rear = std.num.min(rear,w[32+24*n+8])
+        }
+    }
+    assert slowest > 1.2 && w[piece+8] < rear
+}

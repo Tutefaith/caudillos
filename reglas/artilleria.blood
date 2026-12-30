@@ -46,7 +46,7 @@ fn batteries(mut w: [f64], team: f64, count: f64, from: u64, ahead: f64) {
 /// anybody on its own.
 fn lay(mut w: [f64], i: u64) -> u64 {
     if w[i+22] == 1.0 { return 0 }
-    let told = w[i+23].to_u64()
+    let told = told(w,i)
     if told != 0 && w[told] > 0.0 { return told }
     if w[i+12] == 3.0 { return 0 }
     let best: u64 = 0
