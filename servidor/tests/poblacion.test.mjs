@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { ledger } from "../../juego/src/poblacion.js";
+import { OUTER, PLACES } from "../../reglas/lugares.js";
+import { PUB, STALLS } from "../../reglas/negocios.js";
 import { past, rules } from "./past.mjs";
 
 const HOUR = 3_600_000;
@@ -348,6 +352,38 @@ test("Whoever works is paid, and hired hands get more out of a work", async (t) 
   [town] = (await ask({ op: "estado" })).towns;
   assert.ok(town.rates[1] < town.gives[1]);
   near(town.rates[1], town.gives[1] * rule(85, 12, PEONS));
+});
+
+test("The outskirts and the shops ask for fewer, and a full town keeps everybody", async (t) => {
+  const engine = await readFile(
+    new URL("../../reglas/engine.wasm", import.meta.url)
+  );
+  const sums = ledger(new WebAssembly.Module(engine));
+  const levels = PLACES.map((_, n) => LEVELS[n] ?? 0);
+  levels[OUTER[0]] = 4;
+  levels[OUTER[2]] = 3;
+  levels[STALLS[0]] = 2;
+  const works = 8 + 7;
+  // As many as there was room for when every level of the houses gave forty.
+  const before = 24 + 4 * 40 + 5 * 16 + 2 * works;
+  const folk = usual(before - 16, 16);
+  const { edit, look } = await open(t, [row(1, 0, { troops: [10, 4, 2, 0] })]);
+  await edit(
+    settle(folk),
+    `UPDATE town SET levels='${JSON.stringify(levels)}', shops='[${PUB},0,0,0]', land='[0,1,2,3,4,4,1,1,0,4,0,2,3,2]'`
+  );
+  const [town] = (await look()).towns;
+  assert.equal(town.room, rule(82, 4, 5, works));
+  assert.equal(town.room, before + 12);
+  assert.ok(town.people >= sum(folk));
+  assert.deepEqual(town.troops, [10, 4, 2, 0, 0]);
+  // The browser makes the same sums as the server.
+  const told = sums(town);
+  assert.equal(told.needed, 3 * 8 + 2 * 7);
+  assert.equal(told.clerks, 2);
+  for (const [r, n] of told.net.entries()) {
+    near(town.rates[r], n);
+  }
 });
 
 test("Hunger takes some people every hour, and never all of them", async (t) => {

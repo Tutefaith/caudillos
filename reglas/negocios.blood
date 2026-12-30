@@ -23,9 +23,9 @@ const FITTING: f64 = 80.0
 const GENTRY: f64 = 5.0
 fn seat_of(trade: f64) -> f64 { if trade == 6.0 { GENTRY } else { 1.0 } }
 
-/// Neighbours who work in each level, paid like the peons. When there are not
+/// Neighbours who work in each level, paid like a peon. When there are not
 /// enough people for everything, they are missed in the country.
-const CLERKS: f64 = 2.0
+const CLERKS: f64 = 1.0
 /// Gold an hour for each level: what every neighbour spends in the pulpería,
 /// the inn on the best of roads, bread for each neighbour, what each of those
 /// over a number spends on silver, and the store.
