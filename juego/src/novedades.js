@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-7",
+    title: "El tamaño que te quede cómodo",
+    items: [
+      {
+        title: "Todo más grande o más chico",
+        text: "El tamaño de interfaz del menú solo cambiaba las batallas. Era un error. Ahora agranda o achica también el pueblo, el mapa, la charla y los carteles. Movelo y lo ves cambiar detrás del menú. En pantallas chicas llega hasta donde entra todo. Lo avisaron en el Discord. ¡Gracias!",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-6",
     title: "La tropa que llega tarde vuelve",
     items: [
