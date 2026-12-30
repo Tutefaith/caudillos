@@ -92,6 +92,11 @@ const FIRST = [
 // The streets that there may be, across and down, in the grid of the town.
 const U = [-33.6, -27, -20.4, -15, -9.4, -3.6, 9.2, 15.8, 22.4, 29, 35.6, 42.2],
   V = [-24.4, -18.2, -11.8, -7, -2.6, 2.5, 8.6, 13.4, 19.2, 25, 30.8];
+// Straight, the corners of the field are nearer and its sides further.
+if (STRAIGHT) {
+  U.push(48.8);
+  V.splice(0, 2, -23.2, -17.5);
+}
 // Where the other bank or the other side of the sierra can be reached.
 const PASS = {
   0: [

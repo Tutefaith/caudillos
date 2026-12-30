@@ -12,7 +12,7 @@ const names = readdirSync(`${dir}/w`)
   .filter((f) => f.endsWith(".json"))
   .map((f) => f.slice(0, -5));
 
-async function sheet({ table, part, file, cloth, shift }) {
+async function sheet({ table, part, file, cloth, shift, paint, stains }) {
   const data = JSON.parse(readFileSync(table)),
     all = data[part],
     mine = names.filter((n) => all[n]),
@@ -113,23 +113,26 @@ async function sheet({ table, part, file, cloth, shift }) {
   }
   await sharp(paper.data, { raw: paper.info })
     .composite(over)
-    .webp({ quality: 88, alphaQuality: 88, effort: 4 })
+    .webp({ ...paint, effort: 6 })
     .toFile(file);
   await sharp(dye.data, { raw: dye.info })
     .composite(stain)
-    .webp({ quality: 80, effort: 4 })
+    .webp({ quality: stains, effort: 6 })
     .toFile(cloth);
   writeFileSync(table, JSON.stringify(data));
   console.log(file, mine.length, "piezas");
 }
+// With this quality the sheets weigh what they did.
 await sheet({
   ...{ table: "art/atlas.json", part: "campo", shift: 2 },
   ...{ file: "art/campo.webp", cloth: "art/divisas.webp" },
+  ...{ paint: { quality: 80, alphaQuality: 80 }, stains: 80 },
 });
 await sheet({
   ...{ table: "art/pueblo.json", part: "pueblo", shift: 2 },
   file: "public/caudillos/caserio.webp",
   cloth: "public/caudillos/ropas.webp",
+  ...{ paint: { quality: 80, alphaQuality: 80 }, stains: 66 },
 });
 // Where the smoke of the comandancia comes from. It was written down for .3.
 const [turn, side] = process.argv.slice(3).map(Number),

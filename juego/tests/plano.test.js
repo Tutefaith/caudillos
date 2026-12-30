@@ -7,6 +7,7 @@ import {
   COUNTRY,
   EAST,
   FIELDS,
+  moved,
   paths,
   pieces,
   SITES,
@@ -42,7 +43,8 @@ test("Los edificios están donde dice el plano, en los cuatro terrenos", () => {
   for (const map of [0, 1, 2, 3]) {
     const game = village(map, levels(1), [0, 0, 0]),
       { w } = game,
-      places = game.all(0).map((i) => [w[i + 2], w[i + 3]]);
+      // The rules keep the places of the old turn, for the battles.
+      places = game.all(0).map((i) => moved(w[i + 2], w[i + 3]));
     for (const [n, at] of SITES.entries()) {
       // Numbers that are kept for something else have no place.
       assert.equal(!!at, !!PLACES[n], `lugar ${n}`);

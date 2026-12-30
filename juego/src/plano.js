@@ -35,7 +35,8 @@ export const SITES = [
   [-13, 14],
   [-27.9, -20.8],
   [-12.9, -19.2],
-  [-13.9, -8],
+  // The mill of a mine does not stand at the gate, nor behind the stakes.
+  [-13.9, STRAIGHT ? -8.8 : -8],
   [-27, -7.8],
   spot(5.7, -4.5),
   spot(-6.4, -4.4),
