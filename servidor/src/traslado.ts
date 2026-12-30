@@ -56,8 +56,12 @@ export async function removals(env: Bindings, now = Date.now()) {
       return world<{ state: State }>(env, "trasladar", order, realm);
     };
     let said = await ask(true);
-    if (said.state === "listo" && !row.look) {
+    const isReady = said.state === "listo" && !row.look;
+    if (row.look || isReady) {
+      // Looking leaves one too, to choose a place with the world as it is.
       await keepOne(env, realm, BEFORE);
+    }
+    if (isReady) {
       said = await ask(false);
     }
     const isOver = row.look || said.state !== "espera";

@@ -316,11 +316,13 @@ test("Only what is written in the database moves one, and it leaves a copy", asy
   // One that is too old is never done.
   await ask(0, Date.now() - 1);
   await ask(1, Date.now() + HOUR);
+  assert.equal(await count(), 0);
   const seen = await tick(2);
-  assert.deepEqual(
-    [seen.done, seen.said.state, await count()],
-    [1, "listo", 0]
-  );
+  assert.deepEqual([seen.done, seen.said.state], [1, "listo"]);
+  // It is there to choose another place, and nothing has moved.
+  assert.ok(await count());
+  await db.prepare("DELETE FROM backup").run();
+  assert.deepEqual([(await look()).towns[0].x, (await look()).towns[0].y], OLD);
   await ask(0, Date.now() + HOUR);
   const moved = await tick(3);
   assert.deepEqual([moved.done, moved.said.state], [1, "hecho"]);
