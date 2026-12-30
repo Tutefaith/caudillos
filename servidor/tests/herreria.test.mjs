@@ -56,7 +56,7 @@ const change = (what, ...values) => [
   values,
 ];
 /** An old world brought up to date, and then changed while it sleeps. */
-async function begin(t, queries, { bindings, levels, troops } = {}) {
+async function begin(t, queries, { levels, troops } = {}) {
   const { alive, write } = await past(t, {
     factions: [LITORAL],
     rows: [town(levels ?? LEVELS.slice(0, 10), troops ?? [10, 0, 0, 0])],
@@ -66,7 +66,7 @@ async function begin(t, queries, { bindings, levels, troops } = {}) {
   await world.play(0, { op: "estado" });
   await world.close();
   await write([["UPDATE player SET home=0,shield=0", []], ...queries]);
-  world = await alive(bindings);
+  world = await alive();
   return { ...world, alive, write };
 }
 const rack = (many, home = 0) => [
@@ -97,9 +97,16 @@ test("The smithy", { concurrency: true }, async (t) => {
 });
 
 async function orders(t) {
-  const { alive, close, play } = await begin(t, [], {
-    bindings: { DOMINIOS_PRISA: "600" },
-  });
+  let { alive, close, play, write } = await begin(t, []);
+  // The work is done while nobody looks, however long the computer takes.
+  const finish = async () => {
+    await close();
+    await write([
+      ["UPDATE job SET start=start-90000000,done=done-90000000", []],
+    ]);
+    ({ close, play } = await alive());
+    return (await play(0, { op: "estado" })).data;
+  };
   let answer = await play(0, { count: 1, op: "lanzas", town: 1 });
   assert.equal(answer.status, 409);
   assert.ok(answer.data.error.includes("herrería"));
@@ -107,29 +114,37 @@ async function orders(t) {
   // It is built like any other place.
   answer = await play(0, { op: "construir", town: 1, what: FORGE });
   assert.equal(answer.status, 200, answer.data.error);
-  let state = await until(play, (s) => s.towns[0].levels[FORGE] === 1);
+  let state = await finish();
+  assert.equal(state.towns[0].levels[FORGE], 1);
   assert.deepEqual(state.towns[0].forge, { lances: 0, out: true });
   for (const count of [0, -1, 1.5, "2", rule(250, 1) + 1]) {
     const bad = await play(0, { count, op: "lanzas", town: 1 });
     assert.ok(bad.status >= 400, `${count} went through`);
   }
-  const before = (await play(0, { op: "estado" })).data.towns[0].res;
+  // What it costs, but for what the works bring between one answer and the other.
+  const asked = Date.now();
+  const [before] = (await play(0, { op: "estado" })).data.towns;
   answer = await play(0, { count: 3, op: "lanzas", town: 1 });
   assert.equal(answer.status, 200, answer.data.error);
+  const hours = (Date.now() - asked) / 3_600_000;
   const [{ jobs, res }] = answer.data.towns;
   assert.ok(jobs.some((j) => j.kind === "lanza" && j.qty === 3));
-  assert.ok(before[1] - res[1] > 3 * rule(251, 1) - 20);
-  assert.ok(before[2] - res[2] > 3 * rule(251, 2) - 20);
+  for (const good of [1, 2]) {
+    const back = 3 * rule(251, good) - (before.res[good] - res[good]);
+    const most = before.rates[good] * hours;
+    assert.ok(back > -1 && back < most + 1, `${good}: ${back} of ${most}`);
+  }
   // Those on their way take room too.
   answer = await play(0, { count: 3, op: "lanzas", town: 1 });
   assert.equal(answer.status, 409);
-  state = await until(play, (s) => s.towns[0].forge.lances === 3);
+  state = await finish();
+  assert.equal(state.towns[0].forge.lances, 3);
   assert.ok(!state.towns[0].jobs.some((j) => j.kind === "lanza"));
   answer = await play(0, { op: "milicia", sale: false, town: 1 });
   assert.deepEqual(answer.data.towns[0].forge, { lances: 3, out: false });
   await close();
-  const again = await alive();
-  ({ data: state } = await again.play(0, { op: "estado" }));
+  ({ play } = await alive());
+  ({ data: state } = await play(0, { op: "estado" }));
   assert.deepEqual(state.towns[0].forge, { lances: 3, out: false });
 }
 
