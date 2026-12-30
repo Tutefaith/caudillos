@@ -7,8 +7,20 @@ import { STALLS } from "../../reglas/negocios.js";
 import { stageOf } from "../../reglas/tamanos.js";
 import { land, shore } from "./shore.js";
 
-const COS = Math.cos(0.3),
-  SIN = Math.sin(0.3);
+/** How much the streets are turned, in radians. It was always 0.3. The trial of
+ * the straight town builds with GIRO=0 or GIRO=0.12, and the renders of the
+ * buildings have to be made with the same turn: see art/blender/README.md. */
+export const TURN = Number(
+  import.meta.env?.VITE_GIRO ?? globalThis.process?.env?.VITE_GIRO ?? 0.3,
+);
+/** With the streets straight the north of the town goes further, so the establo
+ * comes a little closer and the ditch gives way: see src/zanja.js. */
+export const STRAIGHT = TURN < 0.2;
+const NEAR = STRAIGHT ? 1.4 : 0;
+/** And to the south the smithy would touch the stakes. */
+export const UP = STRAIGHT ? 1.1 : 0;
+const COS = Math.cos(TURN),
+  SIN = Math.sin(TURN);
 /** From the askew grid of streets to the field. The comandancia is (0, 0). */
 export const spot = (u, v) => [COS * u + SIN * v - 13, -SIN * u + COS * v + 14];
 /** And back, from the field to that grid. */
@@ -25,11 +37,11 @@ export const SITES = [
   [-15.5, -21],
   [-14.5, -9],
   [-28, -8.5],
-  [-8.88, 8.02],
-  [-20.41, 11.69],
-  [-24.71, 17.1],
-  [-7.52, 15.13],
-  [-9.06, 24.71],
+  spot(5.7, -4.5),
+  spot(-6.4, -4.4),
+  spot(-12.1, -0.5),
+  spot(4.9, 2.7),
+  spot(0.6, 11.4),
   // Six more out in the country. What each one is depends on the land.
   [-20.9, -14.4],
   [-21.8, -27.2],
@@ -40,7 +52,7 @@ export const SITES = [
   // The posta, below the plaza, with room for its horses.
   spot(-5.6, 10.9),
   // The smithy, below the market, away from the straw of the roofs.
-  spot(1.9, 16.3),
+  spot(1.9, 16.3 - UP),
   // The hospital, between the posta and the smithy, with nothing before it.
   spot(-2, 15.2),
   // The park of artillery, on the other side of the barracks.
@@ -62,11 +74,18 @@ export const SITES = [
   spot(6.4, -9.2),
   spot(-12.2, -9.5),
   // The establo, by the way to the country.
-  spot(-6.9, -16),
+  spot(-6.9, -16 + NEAR),
   // The ditch and the palisade go around it all. One asks about them by the
   // gate of the way to the country.
   [-17.4, -2.1],
 ];
+/** Where something of the town goes with the streets as they are now, from
+ * where the rules put it, which is where it was with the old turn. A battle
+ * still finds it there; only the town in peace is drawn turned. */
+export const moved = (x, z) => {
+  const [c, s] = [Math.cos(0.3), Math.sin(0.3)];
+  return spot(c * (x + 13) - s * (z - 14), s * (x + 13) + c * (z - 14));
+};
 const POSTA = 16;
 /** The place of the smithy, which came after it. */
 export const FORGE = 17;
@@ -163,7 +182,9 @@ const EASTWARD = [
 ];
 const TRUNK = {
   gate: [null, GATE],
-  fork: ["gate", [-20.8, -4.4], 0.75],
+  // With the streets straight, the way goes through the ditch before it bends.
+  ...(STRAIGHT && { mouth: ["gate", [GATE[0], -4.4], 0.7] }),
+  fork: [STRAIGHT ? "mouth" : "gate", [-20.8, -4.4], 0.75],
   cross: ["fork", [-21.4, -9.5], 0.75],
   west: ["cross", [-26, -13.9], 0.6],
   corner: ["cross", [-17.8, -10.9], 0.6],
@@ -268,8 +289,8 @@ export function paths(levels, side = 1, lots = FIRST_LAND, more = [], map = 1) {
   yard(0.3, 5.5, 3.6, 2.4);
   if (levels[7]) yard(-12.1, 5, 2.6, 1.6);
   if (levels[POSTA]) yard(-5.8, 11.6, 3.2, 2.2);
-  if (levels[STABLE]) yard(-7.2, -16.1, 2.9, 1.7);
-  if (levels[FORGE]) yard(1.9, 16.6, 2.3, 1.7);
+  if (levels[STABLE]) yard(-7.2, -16.1 + NEAR, 2.9, 1.7);
+  if (levels[FORGE]) yard(1.9, 16.6 - UP, 2.3, 1.7);
   if (levels[HOSPITAL]) yard(-2, 15.9, 2.1, 1.3);
   if (levels[PARK]) yard(-17.7, 5.7, 2.2, 1.9);
   for (const n of STALLS)
@@ -479,7 +500,7 @@ const HEAP = [-2.4, 9.6];
 const slim = (name) => /^(arbol|pasto|seco)/.test(name);
 
 /** Where the animals of the establo are, in the grid of the streets. */
-export const PEN = [-6.4, -15.9];
+export const PEN = [-6.4, -15.9 + NEAR];
 /** Where the church stands, across the plaza. */
 export const CHURCH = spot(-6.6, 5.8);
 /** Everything that stands in the settlement besides the ten buildings and the
@@ -543,19 +564,23 @@ export function pieces(
 
   if (levels[POSTA]) {
     const grown = levels[POSTA] > 5;
-    add(grown ? "posta2" : "posta", at(grown ? -7.6 : -7.3, 11.2), 0.8);
+    add(
+      grown ? "posta2" : "posta",
+      at(grown ? -7.6 : -7.3, STRAIGHT ? 11.5 : 11.2),
+      0.8,
+    );
     add("palenque", at(-7, 13.3), 0.8);
     if (levels[POSTA] > 1) add("corral", at(-3.7, 12.1), 0.55);
     if (levels[POSTA] > 4) add("parva", at(-5.1, 14.5), 0.5);
   }
   if (levels[STABLE]) {
     add("corral", at(...PEN), 0.66);
-    add("cobertizo", at(-9.2, -16.7), 0.5);
-    if (levels[STABLE] > 4) add("parva", at(-8.9, -18.3), 0.45);
+    add("cobertizo", at(-9.2, -16.7 + NEAR), 0.5);
+    if (levels[STABLE] > 4) add("parva", at(-8.9, -18.3 + NEAR), 0.45);
   }
   if (levels[FORGE]) {
-    add("herreria", at(1.9, 16.3), 0.78 + 0.012 * levels[FORGE], 1.9);
-    if (levels[FORGE] > 4) add("troncos", at(4.5, 16.4), 0.5, 0.8);
+    add("herreria", at(1.9, 16.3 - UP), 0.78 + 0.012 * levels[FORGE], 1.9);
+    if (levels[FORGE] > 4) add("troncos", at(4.5, 16.4 - UP), 0.5, 0.8);
   }
   if (levels[HOSPITAL])
     add("hospital", at(-2, 15.1), 0.72 + 0.012 * levels[HOSPITAL], 2.1);
@@ -599,10 +624,11 @@ export function pieces(
   }
   return list;
 }
-/** A point near the centre of a work, in the grid of the streets. */
+/** A point near the centre of a work out in the country. Those keep the turn
+ * they always had, which is the one of their furrows, saws and mines. */
 export const beside = (n, u, v) => [
-  SITES[n][0] + COS * u + SIN * v,
-  SITES[n][1] - SIN * u + COS * v,
+  SITES[n][0] + Math.cos(0.3) * u + Math.sin(0.3) * v,
+  SITES[n][1] - Math.sin(0.3) * u + Math.cos(0.3) * v,
 ];
 /** Where a mine has the mill for its ore, once there is one. */
 export const millOf = (n, level) => (level > 2 ? beside(n, -2.3, 3) : null);

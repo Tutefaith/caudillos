@@ -289,7 +289,21 @@ SPR={'comandancia':(comandancia,.3,9.5,8.5,1.5),'casa':(rancho,.45,5.4,4.4,.5),'
 'roca1':(rock1([('namaqualand_boulder_05',0,0,-.05,.55,.3)]),0,2,1.6,.1),'roca2':(rock1([('namaqualand_boulder_03',0,0,-.05,.5,1.3)]),0,2.4,2,.2),'roca3':(rock1([('namaqualand_boulders_01',0,0,0,1.1,.2)]),0,2.4,1.8,.1),
 'cerro1':(rock1([('namaqualand_cliff_02',0,.3,-.25,.27,.1)]),0,10,7,.8),'cerro2':(rock1([('namaqualand_cliff_02',0,.2,-.3,.21,-.35),('namaqualand_boulder_02',.4,-.9,-.05,.55,.4)]),0,8,6,.6),'cerro3':(rock1([('namaqualand_boulder_02',0,0,-.1,1.1,.5),('namaqualand_boulder_03',1.3,-.4,-.1,.9,2),('namaqualand_boulder_05',-1.2,-.5,-.05,.9,1)]),0,6.4,5,.5)}
 def build(name,M):
-    P=bpy.data.objects.new('root',None); bpy.context.scene.collection.objects.link(P); f,a,*_=SPR[name]; f(P,M); P.rotation_euler=(0,0,a); return P
+    P=bpy.data.objects.new('root',None); bpy.context.scene.collection.objects.link(P); f,a,*_=SPR[name]; f(P,M); P.rotation_euler=(0,0,turned(name,a)); lean(P,float(os.environ.get('COSTADO',0))); return P
+# A trial: GIRO is the turn of the streets, in radians, in place of the usual .3.
+# Each building is out of line by its own little, up to SUELTO.
+def turned(name,a):
+    if 'GIRO' not in os.environ: return a
+    own=random.Random(name).uniform(-1,1)*float(os.environ.get('SUELTO',.05)); return float(os.environ['GIRO'])+own
+# And COSTADO shows a side of what stands square to the camera: what is further
+# goes to one side, as in a cavalier view. Two parents make the shear.
+def lean(P,k):
+    if not k: return
+    import numpy as np
+    u,z,v=np.linalg.svd(np.array([[1,k],[0,1]]))
+    if np.linalg.det(u)<0: u[:,1]*=-1; v[1]*=-1
+    A,B=[bpy.data.objects.new('lean',None) for _ in(0,1)]; [bpy.context.scene.collection.objects.link(o) for o in(A,B)]
+    A.rotation_euler=(0,0,math.atan2(u[1,0],u[0,0])); A.scale=(z[0],z[1],1); B.rotation_euler=(0,0,math.atan2(v[1,0],v[0,0])); B.parent=A; P.parent=B
 def puente(P,M):
     n=36
     for i in range(n): x=-4.3+i*8.6/(n-1); box(M['plank'],P,(x,rnd.uniform(-.05,.05),.12),(.225,3.4+rnd.uniform(-.1,.1),.07),(rnd.uniform(-.01,.01),0,rnd.uniform(-.015,.015)))

@@ -63,6 +63,7 @@ import {
   COUNTRY,
   EAST,
   FIELDS,
+  moved,
   PLACED,
   FORGE,
   HOSPITAL,
@@ -1447,6 +1448,9 @@ export function realm({
     village.town = t.id;
     village.dry = !!t.dry;
     const { w } = village;
+    // The rules know the town as it was before its streets were turned.
+    for (const i of village.all())
+      [w[i + 2], w[i + 3]] = moved(w[i + 2], w[i + 3]);
     village.life = new Life({
       id: t.id,
       map: village.map,
