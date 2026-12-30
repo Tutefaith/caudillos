@@ -150,7 +150,17 @@ const guardar = async (nombre, W, H, punto, calidad, achicar = 1) => {
 }
 
 // Papel de hilo, gastado en los bordes. `doblez` lo pliega en cuatro, como una carta.
-async function papel(nombre, W, H, b, color, doblez) {
+// `orilla` es lo que gana o pierde cada color en el borde: de día está quemado y
+// de noche lo alumbra el candil. `trama` hace que el hilo se note más.
+async function papel(
+  nombre,
+  W,
+  H,
+  b,
+  color,
+  doblez,
+  { orilla = [-0.24, -0.35, -0.52], trama = 1 } = {},
+) {
   const g = ruido(W, H, 1.1),
     m = ruido(W, H, 2),
     q = suave(ruido(W, H, 1.25), W, H, 0.9),
@@ -189,7 +199,7 @@ async function papel(nombre, W, H, b, color, doblez) {
       let k = 1 + g[i] * 0.013 + (f1[i] + f2[i]) * 0.039 + m[i] * 0.026;
       if (doblez)
         k += pliegue(x - W / 2 + q[i] * 0.5) + pliegue(y - H / 2 + q[i] * 0.5);
-      k *= 1 + entre(l[i], -0.25, 0.22);
+      k = (1 + (k - 1) * trama) * (1 + entre(l[i], -0.25, 0.22));
       const sombra = s[max(0, y - round(b * 0.09)) * W + x] * 0.66,
         alfa = a[i] + (1 - a[i]) * sombra;
       return [
@@ -198,7 +208,7 @@ async function papel(nombre, W, H, b, color, doblez) {
             (v *
               k *
               (1 - oxido[i] * [0.28, 0.45, 0.62][j]) *
-              (1 - tostado * [0.24, 0.35, 0.52][j]) *
+              (1 + tostado * orilla[j]) *
               a[i]) /
             max(alfa, 1e-3),
         ),
@@ -336,3 +346,9 @@ for (const [nombre, color, molde] of [
     90,
   );
 }
+
+// Los mismos papeles, ahumados, para la interfaz de noche. Van al final: así los
+// de arriba salen iguales que siempre.
+const CANDIL = { orilla: [1.3, 1, 0.5], trama: 2 };
+await papel("hoja-noche", 620, 620, 40, [56, 46, 35], true, CANDIL);
+await papel("tira-noche", 260, 72, 14, [62, 50, 37], false, CANDIL);
