@@ -9,6 +9,7 @@ import { forgetSamples, stumble } from "./metricas";
 import { world } from "./mundo";
 import { forgetNotes } from "./recados";
 import { opened, remember } from "./temporadas";
+import { forgetRemovals, removals } from "./traslado";
 
 // biome-ignore lint/performance/noBarrelFile: Cloudflare finds these classes here.
 export { Batalla } from "./batalla";
@@ -109,6 +110,11 @@ export default {
           stumble(env.DOMINIOS_DB, `Galpones: ${cause}`)
         )
       );
+      ctx.waitUntil(
+        removals(env).catch((cause) =>
+          stumble(env.DOMINIOS_DB, `Traslados: ${cause}`)
+        )
+      );
       return;
     }
     // The copy comes first, in case something is freed by mistake.
@@ -130,6 +136,7 @@ export default {
     ctx.waitUntil(sweep(env.DOMINIOS_DB));
     ctx.waitUntil(forgetSamples(env.DOMINIOS_DB));
     ctx.waitUntil(forgetNotes(env.DOMINIOS_DB));
+    ctx.waitUntil(forgetRemovals(env.DOMINIOS_DB));
     ctx.waitUntil(chat(env, "limpiar", { now: Date.now() }));
   },
 };
