@@ -2,6 +2,7 @@
 // most. What it gives is honour alone, a title and laurels, never goods.
 import { linkOf } from "./convite.js";
 import { civs, safe } from "./game.js";
+import { insignia } from "./insignia.js";
 
 /** From how many friends each title is. */
 const TITLES = [
@@ -32,7 +33,7 @@ export function inviteSheet({ best, code, guests }, { icons, shield }) {
     ranks = best
       .map(
         ({ emblem, faction, mine: own, n, place, user }) =>
-          `<li${own ? ' class="mine"' : ""}><i>${place}</i>${shield(faction, emblem, honour(n))}<span>${safe(user)}<small>${titleOf(n)}. ${civs[faction][0]}</small></span><b>${count(n)}</b></li>`,
+          `<li${own ? ' class="mine"' : ""}><i>${place}</i>${shield(faction, emblem, honour(n))}<span>${safe(user)}${insignia(user)}<small>${titleOf(n)}. ${civs[faction][0]}</small></span><b>${count(n)}</b></li>`,
       )
       .join("");
   return `<p>Quien cree su cuenta con tu link puede sumarse a tu facción y fundar cerca de tu pueblo.</p>

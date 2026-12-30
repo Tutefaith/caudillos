@@ -14,6 +14,8 @@ import { livery, EMPIRE, NOBODY } from "./world.js";
 import { dye, picture, sheets, spot, COLS as SHEET } from "./icons.js";
 import { arrange, gather, geography, HAMLETS, looks, rule } from "./rotulos.js";
 import { Ground } from "./terreno.js";
+import { Showers } from "./chaparron.js";
+import { isNight, onWear } from "./tema.js";
 
 export const provinces = [
   "",
@@ -60,6 +62,27 @@ export const NEAREST = 64;
 const upTo = (most, s) => most * (1 + Math.max(0, s - 40) / 60);
 /** Thick of the numbers on the borders: above, the columns; aside, the rows. */
 export const EDGE = [15, 25];
+const LETTER = '"Unna texto", "Times New Roman", serif';
+const plateFont = (bold) => `${bold ? 700 : 500} ${bold ? 13 : 12}px ${LETTER}`;
+/** The ribbon with its edge and its ink, and the leather of the borders. */
+const inks = () =>
+  isNight()
+    ? {
+        ribbon: "#33281d",
+        edge: "#a98a5c",
+        ink: "#f0e3c6",
+        strap: "#170e08",
+        number: "#dcc79c",
+      }
+    : {
+        ribbon: "#e4d2a4",
+        edge: "#5a3f24",
+        ink: "#2b1a0e",
+        strap: "#3b2212",
+        number: "#e6d6b2",
+      };
+/** What a plate has to spare at both sides of its name, with its two cuts. */
+const SLACK = 18;
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
 
 /** The turns of a route, without the shares of time. */
@@ -108,6 +131,7 @@ export class Chart {
     this.deals = [];
     this.rich = [];
     this.dry = new Set();
+    this.showers = new Showers(this.cols, this.rows, this.land);
     this.cleared = new Set();
     this.posts = [];
     this.veins = [];
@@ -160,6 +184,7 @@ export class Chart {
     };
   }
   async load() {
+    onWear(() => this.redraw());
     this.icons = await createImageBitmap(await picture(iconSrc));
     this.redraw();
   }
@@ -298,6 +323,7 @@ export class Chart {
     province = 0,
     deals = [],
     dry = [],
+    rain = [],
     posts = [],
     veins = [],
     armies = [],
@@ -309,6 +335,7 @@ export class Chart {
   }) {
     this.deals = deals;
     this.dry = new Set(dry.map(([p]) => p));
+    this.wetten(rain);
     this.towns = towns;
     this.marches = marches;
     Object.assign(this, {
@@ -350,6 +377,12 @@ export class Chart {
     this.news = news;
     this.redraw();
   }
+  /** Where it rains, as [province, how hard]. Says whether it changed. */
+  wetten(rain) {
+    const changed = this.showers.set(rain);
+    if (changed) this.redraw();
+    return changed;
+  }
   select(cell) {
     this.chosen = cell;
     this.redraw();
@@ -387,23 +420,36 @@ export class Chart {
     );
   }
   plate(text, x, y, { bar, bold, alpha = 1 }) {
-    const { c } = this;
-    c.font = `${bold ? 700 : 500} ${bold ? 13 : 12}px Archivo, sans-serif`;
+    const { c } = this,
+      { ribbon, edge, ink } = inks();
+    c.font = plateFont(bold);
     c.textAlign = "left";
     c.textBaseline = "middle";
-    const w = c.measureText(text).width + 12,
+    const w = c.measureText(text).width + SLACK,
       left = Math.round(x - w / 2),
       top = Math.round(y);
-    c.globalAlpha = 0.86 * alpha;
-    c.fillStyle = "#171411";
-    c.fillRect(left, top, w, 18);
+    c.globalAlpha = 0.95 * alpha;
+    c.fillStyle = ribbon;
+    c.strokeStyle = edge;
+    c.lineWidth = 1;
+    // A ribbon of paper, cut like a swallow's tail.
+    c.beginPath();
+    c.moveTo(left, top + 0.5);
+    c.lineTo(left + w, top + 0.5);
+    c.lineTo(left + w - 3, top + 9);
+    c.lineTo(left + w, top + 17.5);
+    c.lineTo(left, top + 17.5);
+    c.lineTo(left + 3, top + 9);
+    c.closePath();
+    c.fill();
+    c.stroke();
     c.globalAlpha = alpha;
     if (bar) {
       c.fillStyle = bar;
       c.fillRect(left, top + 16, w, 3);
     }
-    c.fillStyle = bold ? "#fff8e8" : "#ece4d2";
-    c.fillText(text, left + 6, top + 9);
+    c.fillStyle = ink;
+    c.fillText(text, left + SLACK / 2, top + 9);
     c.globalAlpha = 1;
   }
   draw() {
@@ -433,6 +479,7 @@ export class Chart {
       c.drawImage(this.mist.canvas, ox, oy, ...size);
       c.imageSmoothingQuality = "high";
     }
+    this.showers.draw(c, { ox, oy, s, width: W, height: H });
     if (s > GRID) this.grid(s);
     // The painting melts into the sea around it.
     const fade = Math.min(60, 7 * s);
@@ -542,8 +589,8 @@ export class Chart {
   plates() {
     const { c } = this;
     const labels = this.labels.map((l) => {
-      c.font = `${l.look.bold ? 700 : 500} ${l.look.bold ? 13 : 12}px Archivo, sans-serif`;
-      return { ...l, w: c.measureText(l.text).width + 12 };
+      c.font = plateFont(l.look.bold);
+      return { ...l, w: c.measureText(l.text).width + SLACK };
     });
     const placed = arrange(labels, this.solid);
     const written = [
@@ -631,7 +678,7 @@ export class Chart {
       { c } = this,
       [left, top, right, bottom] = this.ruler(s),
       [x, y] = [left + 8, bottom - 8];
-    c.fillStyle = "#171411b8";
+    c.fillStyle = inks().strap + "e0";
     c.fillRect(left, top, right - left, bottom - top);
     c.strokeStyle = "#ece4d2";
     c.lineWidth = 1.5;
@@ -643,7 +690,7 @@ export class Chart {
     c.moveTo(x + wide / 2, y - 3);
     c.lineTo(x + wide / 2, y);
     c.stroke();
-    c.font = "500 11px Archivo, sans-serif";
+    c.font = `500 11px ${LETTER}`;
     c.textAlign = "center";
     c.textBaseline = "alphabetic";
     c.fillStyle = "#ece4d2";
@@ -659,18 +706,19 @@ export class Chart {
     const { c } = this,
       [, , top] = this.box,
       [tall, wide] = EDGE,
+      { strap, number } = inks(),
       [W, H] = [innerWidth, innerHeight];
-    c.fillStyle = "#171411c4";
+    c.fillStyle = strap + "e6";
     c.fillRect(0, top, W, tall);
     c.fillRect(0, top + tall, wide, H);
-    c.font = "500 11px Archivo, sans-serif";
+    c.font = `500 11px ${LETTER}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     const [x0, y0] = this.at(wide, top + tall).map(Math.floor),
       [x1, y1] = this.at(W, H).map(Math.ceil);
     const row = (from, to, count, step, chosen, write) => {
       const first = Math.ceil(Math.max(0, from) / step) * step;
-      c.fillStyle = "#d3c9b5";
+      c.fillStyle = number;
       for (let n = first; n < Math.min(count, to); n += step)
         // Its neighbours leave room for the chosen one.
         if (chosen === undefined || Math.abs(n - chosen) >= step) write(n);

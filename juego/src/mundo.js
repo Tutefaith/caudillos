@@ -51,6 +51,7 @@ import {
   WORKS as BUILDING,
 } from "./epoca.js";
 import { LOTS } from "../../reglas/lugares.js";
+import { decorated, merit } from "./insignia.js";
 import { honour } from "./invitaciones.js";
 import { elective, gathers, MAIN, nextSeason, shelf } from "./mundos.js";
 import { around, risen, later, news as unlike } from "./vista.js";
@@ -123,7 +124,14 @@ import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { glances } from "./miradas.js";
 import { findings } from "./hallazgos.js";
 import { ends, isOver, manned, mines, pending } from "./minas.js";
-import { begun, claimed, coming as gaining, held, worklist } from "./obras.js";
+import {
+  begun,
+  claimed,
+  coming as gaining,
+  held,
+  offer,
+  worklist,
+} from "./obras.js";
 import { CAMP, veins } from "./vetas.js";
 import { church, SAID } from "./iglesia.js";
 import { horsemen, paceOf, saddled } from "./montados.js";
@@ -147,6 +155,7 @@ import {
   TRADES,
   stallAt,
   STORE as EMPORIUM,
+  usable,
   working,
 } from "./negocios.js";
 import { cares, ward } from "./salud.js";
@@ -167,7 +176,8 @@ import { crowd, guests, sendBack } from "./auxilio.js";
 import { envelope } from "./recado.js";
 import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
-import { ambience, say, setMood } from "./sonido.js";
+import { ambience, rainfall, say, setMood } from "./sonido.js";
+import { showers, skyOf } from "./lluvia.js";
 import {
   built,
   describe,
@@ -206,6 +216,12 @@ const DEALT = [...GOODS, ...BEASTS.map((b) => b.tile)];
 const SOLDIERS = ["ataque", "persecucion", "refuerzo", "vuelta"];
 /** What the board shows for the last place of the header. */
 const PEOPLE = GOODS.length;
+/** What the bright number of a sign says, for whoever hears it. */
+const INVITES = {
+  "": "",
+  ya: ", te alcanza para la obra",
+  espera: ", te alcanza para dejarla en espera",
+};
 const FOOD = 0,
   WOOD = 1,
   GOLD = 2,
@@ -363,6 +379,7 @@ export function realm({
     lag = 0,
     last = 0,
     heard = 0,
+    dripped = 0,
     second = 0,
     // Who invited them, until they have a town.
     host = null,
@@ -781,20 +798,26 @@ export function realm({
   }
 
   const mark = marks(icon);
+  /** What can be done now with the next level of a place, if there is enough to
+   * pay for it: begin it ("ya"), leave it waiting ("espera") or nothing. */
+  function offered(t, n) {
+    const level = planned(t, n) + 1,
+      can = offer(rule, t, n, { has, level, price: priceAt(t, n, level) });
+    if (!can) return "";
+    if (STALLS.includes(n)) return usable(rule, t, n) ? can : "";
+    const kind = kindOf(n, t.land);
+    return t.levels[HOME] < rule(19, workOf(n, t.land)) ||
+      afield(t).shut(n) ||
+      isOver(t, n) ||
+      (ends(kind) && pits.late(t, n, buildTime(t, n, level) / 86_400))
+      ? ""
+      : can;
+  }
   /** Somewhere to use what a town has: a work it can pay, or its soldiers. */
   function outlet(t) {
-    const site =
-      jobs(t, "obra").length < 2 &&
-      [HOUSES, HOME, 1, 2, 3, 4, BARRACKS].find((n) => {
-        const work = workOf(n, t.land),
-          next = planned(t, n) + 1;
-        return (
-          next <= 10 &&
-          !isOver(t, n) &&
-          t.levels[HOME] >= rule(19, work) &&
-          GOODS.every((_, r) => has(t, r) >= rule(1, work, next, r))
-        );
-      });
+    const site = [HOUSES, HOME, 1, 2, 3, 4, BARRACKS].find(
+      (n) => offered(t, n) === "ya",
+    );
     if (typeof site === "number") return { label: "Usarlo en una obra", site };
     return t.levels[BARRACKS]
       ? { label: "Usarlo en tropa", site: BARRACKS }
@@ -1253,9 +1276,10 @@ export function realm({
       return state;
     },
     clockTag,
-    face: () => portrait(me().portrait),
+    face: () => decorated(accounts.player.user, portrait(me().portrait)),
     fmt,
     leader: () => `${me().first} ${me().last}`,
+    merit: () => merit(accounts.player.user),
     now,
     pace,
     plural,
@@ -1393,6 +1417,22 @@ export function realm({
   /** How far a town is seen from. Battles keep the limit of the camera. */
   const FARTHEST = 0.46;
   const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** How it rains in a town, and how wet its ground is. */
+  const sky = (t) => skyOf(rule, land(t.x, t.y), age()?.day, !!t.dry);
+  /** The clouds come and go while somebody looks. */
+  function overcast() {
+    if (tab === "mapa")
+      return chart?.wetten(
+        showers(
+          rule,
+          age()?.day,
+          country.dry.map(([p]) => p),
+        ),
+      );
+    if (tab !== "pueblo" || !village) return;
+    Object.assign(village, sky(town()));
+    village.life.pour(village.rain);
+  }
   function raise() {
     if (!town() || !world) return;
     // With a work to look at, everything else is as it is.
@@ -1447,6 +1487,7 @@ export function realm({
     });
     village.town = t.id;
     village.dry = !!t.dry;
+    Object.assign(village, sky(t));
     const { w } = village;
     // The rules know the town as it was before its streets were turned.
     for (const i of village.all())
@@ -1465,6 +1506,7 @@ export function realm({
       crowd: people,
       herd: t.herd,
       shops: t.shops,
+      rain: village.rain,
       before,
       // What is only being looked at does not go up in front of anybody.
       still: quiet() || !!peek,
@@ -1729,14 +1771,7 @@ export function realm({
         closed = shut(n),
         // Some places wait for what will be built on them one day.
         soon = !level && rule(19, work) > 10,
-        open = !closed && t.levels[HOME] >= rule(19, work),
-        next = planned(t, n) + 1;
-      const ready =
-        open &&
-        !isOver(t, n) &&
-        next <= 10 &&
-        jobs(t, "obra").length < 2 &&
-        GOODS.every((_, r) => has(t, r) >= rule(1, work, next, r));
+        can = soon ? "" : offered(t, n);
       el.hidden = soon;
       if (soon) return;
       el.className = [
@@ -1745,7 +1780,7 @@ export function realm({
           ? "doing"
           : n === waits
             ? "waits"
-            : ready
+            : can
               ? "ready"
               : closed || isOver(t, n)
                 ? "shut"
@@ -1753,12 +1788,13 @@ export function realm({
         focus?.site === n ? "chosen" : "",
       ].join(" ");
       const html = `<b>${job ? icon(Hammer, 13) : n === waits ? icon(Hourglass, 12) : closed ? icon(Lock, 11) : level || "+"}</b><span>${WORKS[work][0]}${isOver(t, n) ? " agotada" : ""}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
-      if (el.dataset.html !== html.replace(/>[\d: dh]+<\/time>/, "")) {
-        el.dataset.html = html.replace(/>[\d: dh]+<\/time>/, "");
+      const said = html.replace(/>[\d: dh]+<\/time>/, "") + can;
+      if (el.dataset.html !== said) {
+        el.dataset.html = said;
         el.innerHTML = html;
         el.setAttribute(
           "aria-label",
-          `${WORKS[work][0]}${isOver(t, n) ? " agotada" : ""}, ${level ? "nivel " + level : closed ? "todavía cerrado" : "sin construir"}${n === waits ? ", con una obra en espera" : ""}`,
+          `${WORKS[work][0]}${isOver(t, n) ? " agotada" : ""}, ${level ? "nivel " + level : closed ? "todavía cerrado" : "sin construir"}${n === waits ? ", con una obra en espera" : job ? "" : INVITES[can]}`,
         );
       }
     });
@@ -1771,20 +1807,29 @@ export function realm({
     el.hidden = !level && !job && !waits && !closed && !row.open.includes(n);
     if (el.hidden) return;
     const name = tradeName(t, n),
-      asleep = level && t.shops[stallAt(n)] < 0;
+      asleep = level && t.shops[stallAt(n)] < 0,
+      can = offered(t, n);
     el.className = [
       level ? "" : "empty",
-      job ? "doing" : waits ? "waits" : closed || asleep ? "shut" : "",
+      job
+        ? "doing"
+        : waits
+          ? "waits"
+          : can
+            ? "ready"
+            : closed || asleep
+              ? "shut"
+              : "",
       focus?.site === n ? "chosen" : "",
     ].join(" ");
     const html = `<b>${job ? icon(Hammer, 13) : waits ? icon(Hourglass, 12) : closed ? icon(Lock, 11) : level || "+"}</b><span>${name}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
-    const said = html.replace(/>[\d: dh]+<\/time>/, "");
+    const said = html.replace(/>[\d: dh]+<\/time>/, "") + can;
     if (el.dataset.html === said) return;
     el.dataset.html = said;
     el.innerHTML = html;
     el.setAttribute(
       "aria-label",
-      `${name}, ${level ? `nivel ${level}${asleep ? ", cerrado" : ""}` : closed ? "todavía no se puede abrir" : "lugar libre"}${waits ? ", con una obra en espera" : ""}`,
+      `${name}, ${level ? `nivel ${level}${asleep ? ", cerrado" : ""}` : closed ? "todavía no se puede abrir" : "lugar libre"}${waits ? ", con una obra en espera" : job ? "" : INVITES[can]}`,
     );
   }
   /** The chapel has a sign when there is one, or when they ask for a plot. */
@@ -2001,6 +2046,10 @@ export function realm({
     chart.y += (at - (high + 24 + top) / 2) / chart.scale;
     chart.redraw();
   }
+  /** Seconds that a level of a building takes. */
+  const buildTime = (t, n, level) =>
+    (rule(2, workOf(n, t.land), level, t.levels[HOME]) * times(BUILDING, t)) /
+    pace();
   function building(n) {
     if (STALLS.includes(n)) return street.panel(town(), n);
     const t = town(),
@@ -2050,8 +2099,7 @@ export function realm({
         ? `<p>${edge.taken ? "Para trabajar otro lugar de las afueras" : "Para trabajar las afueras"} necesitás la comandancia en nivel ${edge.next}. Vos elegís cuál de los ${EAST.length}.</p><button class="quiet" data-site="${HOME}">Ver la comandancia</button>${glimpse(t, n, next)}`
         : `<p>Ya elegiste tus ${edge.taken} lugares de las afueras.</p>`;
     else {
-      const takes =
-          (rule(2, work, next, t.levels[HOME]) * times(BUILDING, t)) / pace(),
+      const takes = buildTime(t, n, next),
         late = ends(kind) && pits.late(t, n, takes / 86_400),
         soon = t.levels.map((_, site) => planned(t, site));
       action = `<div class="step"><span>Nivel ${next}</span><b>${effect(next)}</b></div>
@@ -2538,8 +2586,8 @@ export function realm({
     said.closest("form").querySelector(".go").disabled = !!stop;
   }
 
-  const head = (face, skin, title, text) =>
-    `<header>${face ? tile(face, skin) : ""}<div><h2>${safe(title)}</h2><small>${text}</small></div></header>`;
+  const head = (face, skin, title, text, user) =>
+    `<header>${face ? decorated(user, tile(face, skin)) : ""}<div><h2>${safe(title)}</h2><small>${text}</small></div></header>`;
   const where = (x, y) =>
     provinces[land(x, y)]
       ? `${provinces[land(x, y)]}. ${terrain(x, y)}.`
@@ -2654,12 +2702,14 @@ export function realm({
               user && faction !== me().faction && !sworn(user),
             ));
       const title = mine?.name ?? name;
-      const top = head(
-        city ? "comandancia" : "casa",
-        faction >= 0 ? faction : empire ? 10 : 11,
-        title,
-        `${owner} ${where(x, y)}`,
-      );
+      const top =
+        head(
+          city ? "comandancia" : "casa",
+          faction >= 0 ? faction : empire ? 10 : 11,
+          title,
+          `${owner} ${where(x, y)}`,
+          user,
+        ) + merit(user);
       const note = user && !mine ? letter(user, faction) : "";
       const dealer =
         user &&
@@ -4339,6 +4389,11 @@ export function realm({
       ),
       deals: state.deals,
       dry: country.dry,
+      rain: showers(
+        rule,
+        age()?.day,
+        country.dry.map(([p]) => p),
+      ),
       province: state.towns.length ? 0 : (draft.province ?? 1),
     });
   }
@@ -4429,7 +4484,9 @@ export function realm({
   }
   function ticking() {
     attempt(dated);
-    if (!state?.towns.length) return;
+    if (!state) return;
+    attempt(overcast);
+    if (!state.towns.length) return;
     attempt(counts);
     for (const el of root.querySelectorAll("[data-until]"))
       el.textContent = span(left(Number(el.dataset.until)));
@@ -4665,6 +4722,10 @@ export function realm({
     if (chart) chart.moved = 0;
   }
   return {
+    /** Nothing is happening that somebody has to see at once. */
+    get peace() {
+      return !!state && !dangers(state).length;
+    },
     get on() {
       return !root.hidden;
     },
@@ -4737,6 +4798,9 @@ export function realm({
       talk.close();
       setMood(null);
       clearTimeout(timer);
+      // The drops fade out, and then they stop.
+      rainfall(0, 0.4);
+      setTimeout(() => root.hidden && rainfall(0, 6), 5000);
       field.style.visibility = "";
       document.body.classList.remove("reign", "boarded");
       document.title = "Caudillos";
@@ -4787,6 +4851,12 @@ export function realm({
         second = t;
         ticking();
       }
+      // It stops being heard when they go somewhere else.
+      const wet = tab === "pueblo" && village && !covered ? village.rain : 0;
+      if (t - dripped > 400) {
+        rainfall(wet, Math.min(1, (t - dripped) / 1000));
+        dripped = t;
+      }
       if (tab !== "pueblo" || !village || covered) return false;
       const pause = rest();
       if (t - last < pause && !world.blank) return false;
@@ -4803,6 +4873,8 @@ export function realm({
       village.events.length = 0;
       if (rig.step(dt)) follow();
       const nap = pause === NAPPING && saving() < 2;
+      // Drops that fall in jumps would be a flicker.
+      world.drowsy = nap;
       if (!nap) world.adapt(gap, t, budgetOf(pause));
       world.draw([], 0, dt, lag / 0.05);
       place();

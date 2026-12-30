@@ -5,6 +5,8 @@ import "@fontsource/unna/latin-700.css";
 import "@fontsource/archivo/latin-500.css";
 import "@fontsource/archivo/latin-700.css";
 import "./style.css";
+import "./papel.css";
+import "./noche.css";
 import {
   Copy,
   createElement,
@@ -42,6 +44,7 @@ import {
   MessagesSquare,
   Move,
   Gauge,
+  Moon,
   Activity,
   ChartColumn,
   Megaphone,
@@ -95,6 +98,7 @@ import {
 import { meter } from "./medidor.js";
 import { version } from "./version.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
+import { paperOf, PAPERS, wearChosen, wearKept } from "./tema.js";
 import { workshop } from "./taller.js";
 import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
@@ -234,6 +238,7 @@ try {
   if (saved >= 70 && saved <= 130) uiScale = saved;
 } catch {}
 applyScale(uiScale, false);
+wearKept();
 // How much to spare: 0 paints everything, 1 half the pictures with less detail
 // and 2 the least that can be played. Whoever cannot keep up goes to 1 alone,
 // and is tried again a week later. What a person chose is never touched.
@@ -1544,6 +1549,15 @@ window.onpointermove = (e) => {
       ? r.top - tooltip.offsetHeight - 13
       : r.bottom + 13) + "px";
 };
+// A finger does not hover: it touches the medal of somebody to read it.
+window.addEventListener(
+  "click",
+  (e) => {
+    const medal = e.target.closest?.(".insignia");
+    if (medal && e.pointerType !== "mouse") notice(medal.dataset.tip, 3500);
+  },
+  true,
+);
 function pause() {
   if (mode || game.link) return;
   paused = !paused;
@@ -1891,7 +1905,8 @@ async function home(report = false) {
     $("#loading").hidden = true;
     phone.mend();
     // Whoever comes back from a battle wants its report, not the news.
-    if (!report && !mode && !newSeason()) news.greet(realm.leaderLocked);
+    if (!report && !mode && !newSeason())
+      news.greet(realm.leaderLocked, realm.peace);
     // One thing at a time: with news on screen, the new chapter waits.
     if (!report && !mode && realm.leaderLocked) book.greet();
   } catch (err) {
@@ -1936,12 +1951,14 @@ async function siege(id) {
     notice(err.message, 5000);
   }
 }
-async function takeField(id, { place, setup, sides, team }) {
+async function takeField(id, { lluvia, place, setup, sides, team }) {
   const link = room;
   const match = Game.battle(mod, setup, team);
   match.link = link;
   match.id = id;
   match.place = place;
+  // Only to be seen: nobody sees less, nor walks or shoots worse.
+  match.rain = match.wet = lluvia ?? 0;
   match.names = sides.map((s) => s.name);
   match.leaders = sides.map((s) => s.leader);
   match.warriors = sides.findIndex((s) => isRaid(s.name));
@@ -1975,6 +1992,14 @@ const preferences = () => `<div class="scale-control">
        `<button data-graphics="${i}" aria-pressed="${saving === i}">${label}</button>`,
    ).join("")}</div>
    <small>${GRAPHICS[saving][1]}.</small>
+ </div>
+ <div class="graphics papers">
+   <span>${icon(Moon, 18)}Papel</span>
+   <div class="switches" role="group" aria-label="Papel">${PAPERS.map(
+     ([label], i) =>
+       `<button data-paper="${i}" aria-pressed="${paperOf() === i}">${label}</button>`,
+   ).join("")}</div>
+   <small>${PAPERS[paperOf()][1]}.</small>
  </div>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
  <button id="updates">${icon(Megaphone)}Novedades</button>
@@ -2031,6 +2056,11 @@ function bindPreferences(back) {
         world.ratio = world.maxRatio;
         world.resize();
       }
+      back();
+    };
+  for (const b of document.querySelectorAll("#dialog [data-paper]"))
+    b.onclick = () => {
+      wearChosen(Number(b.dataset.paper));
       back();
     };
   $("#guide").onclick = guide;

@@ -1,12 +1,80 @@
 // What changed in the game, told inside the game, with a short clip of it.
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide";
 
-const AT = "caudillos/novedades/";
+const AT = "caudillos/novedades/",
+  GUIDE = "https://github.com/ataschz/caudillos/blob/main/CONTRIBUTING.md";
 /** Newest first. The id is the date; a second one the same day ends in -2.
  * Clips: H.264 mp4 without sound, 960×540, 4 to 8 s, under 900 KB, and the
  * poster is one of its frames. A poster alone is a picture. `alt` says what is
- * seen in it. */
+ * seen in it. With `letter` it is a letter to somebody, on a single page, and
+ * nobody misses it even if there is something newer. */
 export const UPDATES = [
+  {
+    id: "2026-12-30-4",
+    title: "Los carteles avisan siempre",
+    items: [
+      {
+        title: "Saber qué podés mejorar",
+        text: "Cuando te alcanza para una obra, el sello del edificio se pone más vivo. Faltaba en los negocios, y tampoco avisaba con dos obras en marcha, aunque pudieras dejar una en espera. Ahora avisa en los dos casos. Si ya hay una esperando, se apagan todos. Lo avisó un jugador en el Discord.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-3",
+    title: "Llueve",
+    items: [
+      {
+        title: "La lluvia, provincia por provincia",
+        text: "Ahora hay días de lluvia. El cielo se pone gris, las calles se llenan de charcos y la gente se apura o busca techo. Llueve más en el Litoral que en Cuyo, cambia con la época del año y nunca llueve donde hay sequía. Todos ven lo mismo en el mismo lugar. Por ahora no cambia ninguna regla. La idea salió del Discord.",
+        video: AT + "2026-12-30-3-lluvia.mp4",
+        poster: AT + "2026-12-30-3-lluvia.jpg",
+        alt: "La plaza de un pueblo bajo la lluvia. La tierra está oscura y con charcos, y la gente pasa apurada entre la iglesia y el cabildo.",
+      },
+      {
+        title: "En el mapa y en las batallas",
+        text: "En el mapa ves una mancha suave sobre las provincias donde llueve. En una batalla se ve la lluvia, pero la tropa mira, tira y camina igual que siempre. Con los gráficos en Mínimos no hay gotas: quedan el suelo mojado y los charcos.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-2",
+    title: "Una carta para Tute",
+    letter: {
+      link: ["Tute en GitHub", "https://github.com/Tutefaith"],
+      thanks: "¡Grande, Tute!",
+      signed: ["Ata", "creador de Caudillos"],
+    },
+    items: [
+      {
+        title: "¡Gracias, Tute!",
+        text: "La interfaz nueva que estás viendo, de papel, cuero y lacre, la hizo Tute, un jugador como vos. También son suyas las obras del campo que cambian en cada nivel: el aserradero, la mina, la cantera, la chacra y la vaquería. Desde hoy lleva la primera medalla de colaborador.",
+        poster: AT + "2026-12-30-interfaz.jpg",
+        alt: "El mismo pueblo partido al medio: a la izquierda, con los paneles negros de antes, y a la derecha, con los de papel viejo, botones de cuero y sellos de lacre.",
+      },
+      {
+        title: "De día y de noche",
+        text: "El papel se pone claro u oscuro solo, igual que tu equipo. Si querés siempre uno, está en el menú.",
+      },
+      {
+        title: "¿Y vos?",
+        text: "Caudillos se hace entre todos. Si dibujás, programás o tenés una idea, hay lugar.",
+        link: ["Cómo aportar", GUIDE],
+      },
+    ],
+  },
+  {
+    id: "2026-12-30",
+    title: "La cantera, la chacra y la vaquería crecen",
+    items: [
+      {
+        title: "Algo nuevo en cada nivel",
+        text: "La cantera llega a un tajo en escalones, con calera y grúa. La chacra termina con casco, granero y molino, y la vaquería, con estancia, barraca y grasería. Las obras del campo se corrieron un poco y los caminos cambiaron, para que no se encimen. Es solo cómo se ve: dan lo mismo que antes. Lo hizo Tute, un jugador, como el aserradero y la mina. ¡Gracias!",
+        video: AT + "2026-12-30-obras.mp4",
+        poster: AT + "2026-12-30-obras.jpg",
+        alt: "La misma chacra, la misma cantera y la misma vaquería en los niveles 1, 3, 5, 7, 8 y 10. Al final la chacra tiene techos de tejas y un molino de viento, la cantera una grúa con rueda y un horno de cal, y la vaquería una estancia con mirador.",
+      },
+    ],
+  },
   {
     id: "2026-12-29-67",
     title: "Una obra en espera",
@@ -1437,11 +1505,14 @@ function keep(store, id) {
 }
 /** The update to open when somebody gets to their province, if any. For whoever
  * has just arrived nothing is new. A browser that cannot remember would show it
- * every time, so there it only opens from the menu. */
-export function pending(updates, { veteran, store }) {
-  const [latest] = updates;
-  if (!latest || later(lastSeen(store), latest.id) >= 0) return null;
-  return keep(store, latest.id) && veteran ? latest : null;
+ * every time, so there it only opens from the menu. A letter goes before what is
+ * newer, and waits for another day if there is no `peace` to read it. */
+export function pending(updates, { veteran, store, peace = true }) {
+  const seen = lastSeen(store),
+    fresh = updates.filter((u) => later(u.id, seen) > 0),
+    next = (veteran && fresh.findLast((u) => u.letter)) || fresh[0];
+  if (!next || (veteran && next.letter && !peace)) return null;
+  return keep(store, next.id) && veteran ? next : null;
 }
 const MONTHS =
   "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(
@@ -1537,8 +1608,8 @@ export function newsroom({
   });
 
   function turn(to) {
-    const { items } = shown;
-    if (to < 0 || to >= items.length) return;
+    const { items, letter } = shown;
+    if (letter || to < 0 || to >= items.length) return;
     drop();
     item = to;
     const { title, text, video, poster, alt } = items[item],
@@ -1561,17 +1632,41 @@ export function newsroom({
     next.innerHTML = last ? "Listo" : "Siguiente" + icon(ChevronRight, 18);
     if (video) load(items[item]);
   }
+  const anchor = ([says, href]) =>
+    `<a href="${href}" target="_blank" rel="noopener">${says}</a>`;
+  /** A letter: all of it on one sheet, with its picture, the medal and a seal. */
+  const written = ({ id, items, letter: { link, thanks, signed } }) => {
+    const [{ title, text, poster, alt }, ...rest] = items;
+    return `<p class="when">${dateOf(id)}</p>
+      <div class="clip"><img src="${poster}" width="960" height="540" alt="${alt}"></div>
+      <div class="told"><i class="medalla"></i><h2>${title}</h2><p>${text}</p></div>
+      ${rest
+        .map(
+          (it) =>
+            `<p class="also"><b>${it.title}${/\p{L}$/u.test(it.title) ? "." : ""}</b> ${it.text}${it.link ? ` ${anchor(it.link)}.` : ""}</p>`,
+        )
+        .join("")}
+      <p class="signed"><span>${signed[0]}<small>${signed[1]}</small></span></p>
+      <nav>${anchor(link)}
+        <button type="button" id="news-next" class="primary">${thanks}</button></nav>`;
+  };
   function open(update = updates[0]) {
     if (!update) return;
+    if (update === updates[0]) keep(store, update.id);
+    show(update);
+  }
+  function show(update) {
     drop();
     const from = before ?? document.activeElement;
-    keep(store, updates[0].id);
-    const { items } = update,
+    const { items, letter } = update,
       others = updates.filter((u) => u !== update);
     modal(
-      "Novedades",
-      "news",
-      `<p class="when">${dateOf(update.id)}. ${update.title}.</p>
+      letter ? update.title : "Novedades",
+      letter ? "news letter" : "news",
+      `${
+        letter
+          ? written(update)
+          : `<p class="when">${dateOf(update.id)}. ${update.title}.</p>
       <div class="clip"></div>
       <div class="told" aria-live="polite"></div>
       <nav aria-label="Novedades de esta actualización">
@@ -1583,7 +1678,8 @@ export function newsroom({
           )
           .join("")}</div>
         <button type="button" id="news-next" class="primary"></button>
-      </nav>
+      </nav>`
+      }
       ${
         others.length
           ? `<details><summary>Otras actualizaciones</summary><div class="links">${others
@@ -1603,17 +1699,21 @@ export function newsroom({
     box.tabIndex = -1;
     if (box.querySelector("#close"))
       box.querySelector("#close").onclick = leave;
-    box.querySelector("#news-back").onclick = () => turn(item - 1);
-    box.querySelector("#news-back").hidden = items.length < 2;
-    box.querySelector("#news-next").onclick = () =>
-      item === items.length - 1 ? leave() : turn(item + 1);
+    const back = box.querySelector("#news-back"),
+      next = box.querySelector("#news-next");
+    if (back) {
+      back.onclick = () => turn(item - 1);
+      back.hidden = items.length < 2;
+    }
+    next.onclick = () =>
+      letter || item === items.length - 1 ? leave() : turn(item + 1);
     box
       .querySelectorAll(".dots button")
       .forEach((dot, n) => (dot.onclick = () => turn(n)));
     for (const b of box.querySelectorAll("[data-update]"))
       b.onclick = () => open(updates.find((u) => u.id === b.dataset.update));
     turn(0);
-    box.querySelector("#news-next").focus({ preventScroll: true });
+    next.focus({ preventScroll: true });
   }
   box.addEventListener("keydown", (e) => {
     if (!shown || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1621,7 +1721,7 @@ export function newsroom({
     else if (e.key === "ArrowLeft") turn(item - 1);
     else if (e.key === "Tab") {
       // What is behind cannot be used, so the focus goes round in here.
-      const stops = [...box.querySelectorAll("button, summary")].filter(
+      const stops = [...box.querySelectorAll("a, button, summary")].filter(
         (b) => !b.disabled && b.checkVisibility(),
       );
       const edge = e.shiftKey ? stops[0] : stops.at(-1);
@@ -1638,9 +1738,9 @@ export function newsroom({
   return {
     open,
     /** Opens by itself, once, if there is something this player has not seen. */
-    greet(veteran) {
-      const update = pending(updates, { veteran, store });
-      if (update) open(update);
+    greet(veteran, peace) {
+      const update = pending(updates, { veteran, store, peace });
+      if (update) show(update);
     },
     /** Another dialog takes the place of this one, or none does. */
     left() {

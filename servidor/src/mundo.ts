@@ -9178,6 +9178,13 @@ export class Mundo {
     );
   }
 
+  /** How much it rains over a province on the day of some moment, or today. */
+  private rain(land: number, at: number) {
+    return this.happening("sequia", "province", land)
+      ? 0
+      : rule(480, land, this.dayAt(at || Date.now()));
+  }
+
   private fight(battle: Battle): Fight {
     const town = battle.town ? this.town(battle.town) : undefined;
     const post = this.garrisonOf(battle);
@@ -9196,6 +9203,8 @@ export class Mundo {
     const band = cart ? alias(cart) : patrol;
     return {
       id: battle.id,
+      // Of when it began, so that both sides see the same.
+      lluvia: this.rain(land, battle.since),
       place: (town ?? post)?.name ?? band,
       setup: withMore(
         [

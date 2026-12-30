@@ -614,13 +614,15 @@ export const players = (env: Bindings, fresh: boolean, realm: Realm) =>
 /** What somebody has built and done, for their page of the panel. */
 export async function player(env: Bindings, who: unknown, realm: Realm) {
   const account = await env.DOMINIOS_DB.prepare(
-    `SELECT id, name, id IN (SELECT user_id FROM staff) AS staff, id IN (SELECT user_id FROM apart) AS apart, id IN (SELECT user_id FROM admin) AS admin FROM "user" WHERE username=?`
+    `SELECT id, name, id IN (SELECT user_id FROM staff) AS staff, id IN (SELECT user_id FROM apart) AS apart, id IN (SELECT user_id FROM admin) AS admin, (SELECT text FROM medal WHERE user_id=id) AS medal FROM "user" WHERE username=?`
   )
     .bind(typeof who === "string" ? who.toLowerCase() : "")
     .first<{
       admin: number;
       apart: number;
       id: string;
+      /** What their medal says, or null without one. */
+      medal: string | null;
       name: string;
       staff: number;
     }>();

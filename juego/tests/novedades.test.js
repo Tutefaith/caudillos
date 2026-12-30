@@ -75,6 +75,33 @@ test("La décima del día viene después de la novena", () => {
   assert(later("2026-12-29", "2026-12-28-10") > 0);
   assert(later("", "2026-12-28") < 0);
 });
+test("Una carta se ve una vez, aunque ya haya algo más nuevo", () => {
+  const letter = { id: "2027-01-10", letter: {} },
+    updates = [{ id: "2027-01-12" }, letter, { id: "2026-12-27" }];
+  const store = memory("2026-12-27");
+  assert.equal(pending(updates, { veteran: true, store }), letter);
+  assert.equal(pending(updates, { veteran: true, store }), updates[0]);
+  assert.equal(pending(updates, { veteran: true, store }), null);
+  // Whoever has just arrived has nobody to thank yet.
+  const fresh = memory();
+  assert.equal(pending(updates, { veteran: false, store: fresh }), null);
+  assert.equal(pending(updates, { veteran: true, store: fresh }), null);
+});
+test("Con un ataque o una batalla encima, la carta espera sin perderse", () => {
+  const letter = { id: "2027-01-10", letter: {} },
+    updates = [letter, { id: "2026-12-27" }];
+  const store = memory("2026-12-27");
+  const at = (peace) => pending(updates, { veteran: true, store, peace });
+  assert.equal(at(false), null);
+  assert.equal(lastSeen(store), "2026-12-27");
+  assert.equal(at(true), letter);
+  assert.equal(at(true), null);
+  // What is not a letter does not wait.
+  assert.equal(
+    pending(list, { veteran: true, store: memory(), peace: false }),
+    list[0],
+  );
+});
 test("La fecha se lee", () => {
   assert.equal(dateOf("2026-12-27"), "27 de diciembre");
   assert.equal(dateOf("2027-01-03-2"), "3 de enero");
@@ -89,6 +116,7 @@ test("Lo publicado está completo, en orden y con archivos livianos", () => {
       assert(it.title && it.text, id);
       // They go inside the page and inside attributes as they are.
       assert.doesNotMatch(it.title + it.text + (it.alt ?? ""), /["<>&]/);
+      if (it.link) assert.match(it.link[1], /^https:\/\/[^"<>\s]+$/);
       if (!it.video && !it.poster) continue;
       assert(it.alt && it.poster, it.title);
       const at = (f) => new URL("../public/" + f, import.meta.url);

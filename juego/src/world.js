@@ -58,6 +58,7 @@ import aireSrc from "../art/aire.webp";
 import { Turf } from "./cesped.js";
 import { COLS, ROWS, Veil, veilFS } from "./bruma.js";
 import { MOAT } from "./plano.js";
+import { Rain } from "./lluvia.js";
 
 // The camera never rotates, so the battlefield is drawn from ray-traced sprites.
 // One quad paints the ground, one instanced call paints everything on it and
@@ -137,6 +138,7 @@ const FLOOR = [0.13, 0.13, 0.07]; // of a wood
 const SHADOW = 0.59; // how dark, as in the sprites
 const MIST = 8, // the units of their textures
   HILLS = 9;
+const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Which way the shade of something one pace tall falls: right, and away. */
 const CAST = [0.7576, 0.515];
 
@@ -431,6 +433,7 @@ export class World {
     this.sun = program(gl, lightVS, lightFS);
     this.mist = program(gl, groundVS, veilFS);
     this.turf = this.light ? new Turf(gl, program) : null;
+    this.shower = new Rain(gl, program);
     const texture = (unit, target, filter, wrap) => {
       const t = gl.createTexture();
       this.textures.push(t);
@@ -616,6 +619,8 @@ export class World {
     this.veil = game.foggy ? new Veil(game) : null;
     this.relief = game.hilly ? new Relief((x, z) => game.height(x, z)) : null;
     this.fx = [];
+    // It was already raining when somebody looked.
+    [this.rain, this.wet] = [game.rain ?? 0, game.wet ?? 0];
     this.remains = [];
     this.soil = { splat: null, size: [W, H], span: SPAN };
     this.ghost = null;
@@ -1399,6 +1404,7 @@ export class World {
     const { gl, game } = this;
     this.life += dt;
     this.count = 0;
+    this.cloud(dt);
     this.sync(selection, hover, dt, alpha);
     const bone = [0.95, 0.91, 0.8],
       rival = [0.93, 0.28, 0.18],
@@ -1564,18 +1570,20 @@ export class World {
     for (const item of queue) {
       const [, type, o] = item;
       if (type === 7) {
-        const move = item[8] && sway(item[8], o);
+        const move = item[8] && sway(item[8], o),
+          // In the sheet of the field, only this one has cloth: its flag.
+          flag = item[8] === "estancia";
         this.sprite(
           o,
           item[3],
           0,
           item[4],
           item[5],
-          (o[0] === 2 ? LEAF : item[6]) ?? GREY,
+          (o[0] === 2 && !flag ? LEAF : item[6]) ?? GREY,
           1,
           item[7] ?? GREY,
           item[9] ?? 1,
-          0,
+          flag ? 1 : 0,
           move,
         );
       } else if (type === 8) this.pole(o[1], o[2], o[3], o[4]);
@@ -1676,6 +1684,7 @@ export class World {
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
     if (!this.light) this.shine();
     if (this.veil) this.shroud();
+    if (this.rain > 0.02) this.shower.show(this);
     if (timed) gl.endQuery(this.watching.TIME_ELAPSED_EXT);
   }
   ground() {
@@ -1689,7 +1698,21 @@ export class World {
     );
     gl.uniform1f(this.land.u.fine, this.fine ? 1 : 0);
     gl.uniform1f(this.land.u.dry, game.dry ? 0.72 : 0);
+    gl.uniform1f(this.land.u.wet, this.wet);
+    // A ground that is painted once has no rings on its puddles.
+    gl.uniform1f(this.land.u.rain, this.light || quiet() ? 0 : this.rain);
     this.lay(this.land);
+  }
+  /** The sky that the game tells, a little at a time. */
+  cloud(dt) {
+    const { rain = 0, wet = 0 } = this.game,
+      near = Math.min(1, dt / 4);
+    this.rain += (rain - this.rain) * near;
+    this.wet += (wet - this.wet) * near;
+    if (this.turf && Math.abs(this.wet - (this.soaked ?? 0)) > 0.12) {
+      this.soaked = this.wet;
+      this.turf.forget();
+    }
   }
   /** The afternoon: twice the light by whatever is already on screen. */
   shine() {
@@ -1698,6 +1721,7 @@ export class World {
     gl.bindVertexArray(this.bareVAO);
     this.view(this.sun);
     gl.uniform2f(this.sun.u.day, this.game.dry ? 0.35 : 1, 1);
+    gl.uniform1f(this.sun.u.gloom, Math.min(1, this.rain * 1.3));
     gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR);
     gl.drawArrays(gl.TRIANGLES, 0, LIGHT);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

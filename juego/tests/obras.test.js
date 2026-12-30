@@ -2,8 +2,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rulebook } from "../src/game.js";
-import { pitches, STALLS, tradeName } from "../src/negocios.js";
-import { begun, claimed, coming, held, turn, worklist } from "../src/obras.js";
+import { pitches, STALLS, tradeName, usable } from "../src/negocios.js";
+import {
+  begun,
+  claimed,
+  coming,
+  held,
+  offer,
+  turn,
+  worklist,
+} from "../src/obras.js";
 
 const rule = rulebook(
   new WebAssembly.Module(
@@ -109,4 +117,52 @@ test("El lugar que espera ya está tomado", () => {
   t.espera.why = "No.";
   assert.deepEqual(claimed(t), []);
   assert.equal(tradeName(t, STALLS[0]), "Negocio");
+});
+
+test("El número del edificio promete solo lo que se puede hacer", () => {
+  const can = (t, what, more) =>
+    offer(rule, t, what, {
+      has: (of, r) => of.res[r],
+      level: 5,
+      price: order.price,
+      ...more,
+    });
+  const full = [work(FARM), work(SAW)];
+  assert.equal(can(town([]), HOUSES), "ya");
+  assert.equal(can(town([work(SAW)]), HOUSES), "ya");
+  // With both crews busy it can still be left waiting, but only one.
+  assert.equal(can(town(full), HOUSES), "espera");
+  assert.equal(can(town(full, wait(FARM)), HOUSES), "");
+  assert.equal(can(town(full, wait(HOUSES)), HOUSES), "");
+  // One that could not begin leaves the place free again.
+  assert.equal(can(town(full, wait(5, { why: "No." })), HOUSES), "espera");
+  // Neither beyond the last level nor without enough to pay for it.
+  assert.equal(can(town([]), HOUSES, { level: 11 }), "");
+  for (const jobs of [[], full])
+    assert.equal(can(town(jobs, undefined, [500, 0, 99, 0, 0]), HOUSES), "");
+});
+test("Un negocio también avisa, abierto o por abrir", () => {
+  const [first, second, third] = STALLS;
+  const at = (market, more) => {
+    const t = town([]);
+    t.levels = t.levels.map((n, i) =>
+      STALLS.includes(i) ? 0 : i === 9 ? market : n,
+    );
+    return { ...t, ...more };
+  };
+  const { open } = pitches(rule, at(10));
+  assert(open.includes(first));
+  assert(usable(rule, at(10), first));
+  // Without a market there is no place, and it says nothing.
+  assert(!usable(rule, at(0), first));
+  // Every trade asks for some comandancia.
+  const small = at(10);
+  small.levels[0] = 0;
+  assert(!usable(rule, small, first));
+  // The ones that are open can grow, unless whoever plays closed them.
+  const some = at(10, { shops: [1, -2, 0, 0] });
+  some.levels[first] = some.levels[second] = 2;
+  assert(usable(rule, some, first));
+  assert(!usable(rule, some, second));
+  assert(usable(rule, some, third));
 });
