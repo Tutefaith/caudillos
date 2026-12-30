@@ -5,6 +5,7 @@ import "@fontsource/unna/latin-700.css";
 import "@fontsource/archivo/latin-500.css";
 import "@fontsource/archivo/latin-700.css";
 import "./style.css";
+import "./papel.css";
 import {
   Copy,
   createElement,

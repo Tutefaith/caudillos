@@ -1,5 +1,6 @@
 /* Quiet, dark surfaces docked to the screen edges. The only saturated colour in
-   the interface is --divisa, the ribbon of the faction being played. */
+   the interface is --divisa, the ribbon of the faction being played.
+   papel.css comes after and dresses all this in paper, leather and wax. */
 :root {
   --divisa: #b8332a;
   --tinta: #171411;
