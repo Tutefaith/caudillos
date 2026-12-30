@@ -393,8 +393,6 @@ async function next() {
 // The rain --------------------------------------------------------------------
 const downpour = new Downpour(),
   made = {}; // drops and thunder, once somebody hears them
-// The rain is only seen until somebody listens to it and says that it stays.
-const HEARD = false;
 let dripping; // what plays the drops, while they are heard
 function clip(name, make) {
   if (made[name]) return made[name];
@@ -407,7 +405,7 @@ function clip(name, make) {
 /** The drops and some thunder, with the switch of the noises. Call it a few
  * times a second, also when it does not rain or nobody is there to hear it. */
 export function rainfall(rain, dt) {
-  if (!HEARD || !ctx || ctx.state !== "running") return;
+  if (!ctx || ctx.state !== "running") return;
   const { gain, thunders } = downpour.turn(dt, wanted.ambiente ? rain : 0);
   if (gain > 0 && !dripping) {
     const source = ctx.createBufferSource(),

@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-13.
+Novedades incluidas hasta: 2026-12-30-14.
 
 # Qué es Caudillos
 
@@ -104,17 +104,17 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 # Atacar y defender
 
 - Solo se ataca un lugar que ya viste. No se ataca a alguien de tu facción ni a quien tiene protección.
-- Un pueblo de otro jugador se saquea, pero nadie te lo puede quitar. Las ciudades históricas sí se conquistan. Si cae una tuya, la tropa que llegó tarde vuelve entera.
+- Un pueblo de otro jugador se saquea, pero nadie te lo puede quitar. Las ciudades históricas sí se conquistan. Si cae una tuya, la tropa que no peleó vuelve entera.
 - Provisiones: si la ida y la vuelta suman hasta 2 horas del mundo (unas 24 leguas a pie o 38 a caballo) van con lo puesto, sin comida ni mulas. Más lejos, cargan del galpón la comida de ida y vuelta, un 10 % de más, y la llevan en mulas: una cada 60 de alimento. Sin mulas, mandá menos. Lo que sobra y las mulas vuelven; si no vuelve nadie, se lo queda quien defendió. Solo hace falta para atacar.
 - Llevar comida de más: uno de cada cinco vencidos se rinde, y con comida de más algunos se vienen a vivir a tu pueblo (hasta uno por cada cuatro soldados que mandaste). Son vecinos, no soldados. Yendo con lo puesto viene uno por cada soldado que perdiste. A los que no se pueden alimentar los sueltan. Los guerreros de los pueblos originarios no se suman.
 - Un ejército cambia de rumbo solo hasta donde le alcance la comida de ida y vuelta.
 - El botín es lo que el galpón no esconde, hasta lo que la tropa pueda cargar.
 - Un ataque en camino se puede cancelar: vuelve y tarda lo que ya viajó.
-- Si viene un ejército te avisa cuándo llega. Cuántos son, solo si lo ve un mangrullo tuyo o aliado.
+- Si viene un ejército te avisa cuándo llega; cuántos son, solo si lo ve un mangrullo tuyo o aliado.
 - Al mandar un ejército, o verlo venir, elegís si dirigís la batalla. Hay hasta 2 horas para entrar desde que llega. Si nadie la dirige, se resuelve al llegar; si uno entra, empieza ahí, con la IA por el que falta.
-- La próxima tropa arranca como la última: si dirigís la batalla, y si en los puestos pagan o rodean. No recuerda quién va.
-- Si nadie la dirige se calcula con la fuerza de cada bando, qué tropa llevó y algo de suerte (15 % para cada lado). Una batalla dirigida dura 13 minutos como mucho.
-- Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no vuelve.
+- La próxima tropa sale como la última: si dirigís, y si paga o rodea puestos. No recuerda quién va.
+- Si nadie la dirige cuentan la fuerza, qué tropa llevó cada uno y algo de suerte (15 % por lado). Una batalla dirigida dura 13 minutos como mucho.
+- Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no sigue.
 - Respeto del caudillo: sube por pelear parejo, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: desde 25, bandoleros vencidos y desde 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él.
 - Bandoleros: campamentos en el mapa, de nivel 1 a 5, buenos para empezar. No acampan en postas. Nivel 1: 3 lanceros, botín de hasta 110 de cada cosa. Nivel 2: 5 lanceros y 3 fusileros, 190. Nivel 3: 9, 6 y 2 jinetes, 340. Nivel 4: 14, 11 y 6, 590. Nivel 5: 22, 18 y 12, 1030. Vuelven entre 8 y 16 horas después.
 
@@ -170,7 +170,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 # Eventos, pueblos originarios e Iglesia
 
 - Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días, solo contrabandistas. Si no entrás por 10 días, no pasa nada.
-- Lluvia: por provincia, según zona y época, igual para todos. Solo se ve. Con gráficos Mínimos no hay gotas.
+- Lluvia: por provincia, según zona y época, igual para todos. Se oye un minuto (se saca en Ambiente). Con gráficos Mínimos no hay gotas.
 - Temporal: cada tanto cae uno, 18 horas en una provincia; se avisa al empezar. Quien sale tarda hasta 20 % más en carreta, 25 % con cañones, 10 % a pie y 5 % a caballo; chasquis, igual. El tiempo que ves ya lo cuenta. El campo da 10 % más de alimento.
 - Hay 15 naciones originarias. El trato mejora con obsequios, trueques y tratados (duran 5 días) y empeora si fundás en su tierra. Las tolderías no se atacan.
 - Auxiliares: con tratado y 50 de trato, algunas naciones mandan de 2 a 8 jinetes, a 25 de alimento cada uno. Se piden en su ficha, un grupo por jugador. No cobran ni ocupan lugar, comen como un jinete, defienden y salen con cualquier ejército; para atacar hacen falta al menos tantos soldados tuyos. Se van si vence o se rompe el tratado, si falta comida o si queda la mitad. Cada caído baja 2 el trato.
@@ -186,18 +186,18 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 # Hablar con otros y ajustes
 
 - La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocando un mensaje se silencia o denuncia. Cerrar chat saca un privado de tu lista: no borra nada, y vuelve si te escriben o desde Ajustes.
-- Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el 
-equipo, sin respuesta. Dice qué datos van.
-- Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Cada uno manda lo que quiera en carretas. Dura 2 días, un pedido de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante podés pedir, pero no mandar.
-- Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda y comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Se quedan 48 horas, más si vuelve a pedir. Los dos los pueden hacer volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en su pueblo.
-- Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca, hasta 10 casilleros. Da un título y laureles, nunca recursos.
+- Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el
+  equipo, sin respuesta. Dice qué datos van.
+- Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Cada uno manda lo que quiera en carretas. Dura 2 días, uno de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante podés pedir, pero no mandar.
+- Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda; comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Quedan 48 horas, más si vuelve a pedir. Los dos los hacen volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en su pueblo.
+- Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca, hasta 10 casilleros. Da título y laureles, no recursos.
 - Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone: iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
 - En el menú están el tamaño de interfaz (70 a 130 %, según la pantalla), el sonido (aun con el iPhone en silencio), el papel (Claro, Oscuro o automático) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. Interfaz: De época (de Tute, un jugador) o Clásica.
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras empezadas. Comprar ventajas con plata: no se vende nada. Pueden proponerlo en #ideas. No digas que va a salir.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras empezadas. Comprar ventajas con plata: no se vende nada. Pueden proponerlo en #ideas. No prometas nada.
 
 # El Discord
 

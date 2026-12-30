@@ -355,6 +355,74 @@ describe("The cities", { concurrency: 4 }, () => {
     );
   });
 
+  test("Whoever finds no room to fight leaves a falling city whole", async (t) => {
+    const all = [100, 60, 20];
+    const { ask, reopen, world } = await open(t, {
+      ruler: 1,
+      troops: [...all, 0, 0],
+    });
+    await ask(0, {
+      hero: false,
+      kind: "ataque",
+      op: "marchar",
+      play: true,
+      town: 1,
+      troops: [45, 30, 15],
+      x: X,
+      y: Y,
+    });
+    await reopen(arrive());
+    const [fight] = (await ask(0)).battles;
+    await world("entrar", { id: fight.id, seat: seat(0, 2) });
+    // Everyone sends a fair share, up to what the walls hold.
+    const spare = all.map((n) => n - Math.floor((n * rule(26, 1)) / 180));
+    assert.deepEqual(at(await ask(1), 4).troops.slice(0, 3), spare);
+    // Help comes when it has begun.
+    await ask(1, {
+      hero: false,
+      kind: "refuerzo",
+      op: "marchar",
+      town: 2,
+      troops: [6, 0, 0],
+      x: X,
+      y: Y,
+    });
+    await reopen(arrive());
+    await ask(1);
+    const { data } = await world("resultado", {
+      id: fight.id,
+      outcome: {
+        allied: [0, 0],
+        foe: [0, 0, 0],
+        foeHero: false,
+        guns: [0, 0],
+        hero: false,
+        left: [30, 20, 10],
+        militia: 0,
+        riding: 0,
+        won: true,
+      },
+    });
+    assert.ok(!data?.error, JSON.stringify(data));
+    const state = await ask(1);
+    assert.equal(at(state, 4), undefined);
+    const [home, ...more] = state.marches;
+    assert.deepEqual(more, []);
+    assert.equal(home.kind, "vuelta");
+    // Those who fought are lost, and nobody comes from nowhere.
+    const [a, ...others] = spare;
+    assert.deepEqual(home.troops, [a + 6, ...others, 0, 0]);
+    // Each group is told on its own.
+    const told = (kind) => state.reports.find((r) => r.kind === kind)?.troops;
+    assert.deepEqual(told("sobra"), [...spare, 0, 0]);
+    assert.deepEqual(told("tarde"), [6, 0, 0, 0, 0]);
+    assert.deepEqual(
+      at(await ask(0), 4).troops.slice(0, 3),
+      [30, 20, 10],
+      "and none of them is left for whoever took it"
+    );
+  });
+
   test("Whoever gets to a city that was already lost is told so", async (t) => {
     const { ask, reopen } = await open(t, {
       ruler: 1,

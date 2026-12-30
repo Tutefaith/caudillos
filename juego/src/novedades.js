@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-14",
+    title: "Los que no pelean, se salvan",
+    items: [
+      {
+        title: "Una ciudad con más tropa que lugar",
+        text: "Una ciudad se defiende con hasta 110 soldados. Si tenías más y caía, los que habían quedado afuera de la pelea se perdían igual. Ahora salen y vuelven enteros a otro pueblo tuyo, y te llega un parte con cuántos son. Los que pelearon se pierden, como siempre.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-13",
     title: "Los últimos niveles tardan más",
     items: [
@@ -51,6 +61,10 @@ export const UPDATES = [
       {
         title: "Lo sabés antes de mandar",
         text: "El tiempo de viaje que ves ya cuenta el barro, y al lado dice por qué. Lo que ya salió no cambia, y la vuelta tampoco. Hay un solo temporal por vez en todo el país, y tu pueblo te avisa cuándo escampa.",
+      },
+      {
+        title: "La lluvia se oye un rato y se va",
+        text: "Cuando empieza a llover en tu pueblo se oyen las gotas, bajito, cerca de un minuto. Después se apaga sola. Si no la querés, está en el botón de Ambiente del sonido.",
       },
     ],
   },

@@ -42,6 +42,7 @@ export const REPORTS = /** @type {const} */ ([
   "sinlugar",
   "sinpan",
   "sinviveres",
+  "sobra",
   "tarde",
   "trato",
   "vacio",

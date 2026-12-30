@@ -11,7 +11,7 @@ Las reglas están en [reglas/lluvia.blood](../reglas/lluvia.blood), el dibujo en
 - Un chaparrón dura entre 40 y 110 minutos, y el suelo tarda una hora más en secarse. Un año del juego pasa en unos dos días, así que la lluvia sigue el reloj de quien juega y no el calendario.
 - Primero se tiene que leer el juego. Las gotas son pocas y finas, y en la batalla son menos.
 - Con gráficos livianos hay muy pocas gotas y con los mínimos, ninguna. Tampoco hay si el aparato pide reducir el movimiento. El suelo mojado y los charcos quedan en todos los casos.
-- El sonido está hecho pero apagado hasta que lo escuchemos. Acompaña y se va: entra en unos segundos, dura cerca de un minuto y no vuelve hasta un cuarto de hora después. Un trueno lejano, muy cada tanto y solo si llueve fuerte. No hay viento. Se apaga con el botón de Ambiente.
+- El sonido acompaña y se va: entra en unos segundos, dura cerca de un minuto y no vuelve hasta un cuarto de hora después. Un trueno lejano, muy cada tanto y solo si llueve fuerte. No hay viento. Se apaga con el botón de Ambiente.
 
 ## Cuánto llueve
 

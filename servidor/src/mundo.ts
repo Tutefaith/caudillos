@@ -9932,19 +9932,22 @@ export class Mundo {
     this.renown.cut(owner, add(after, fell), after);
   }
 
-  /** Those who were not at their post or came when it had begun, with what they
-   * brought. They did not fight, and leave before it changes hands. */
+  /** Those who were not at their post, who found no room on the walls or who came
+   * when it had begun, with what these brought. They did not fight, and leave
+   * before it changes hands. */
   private spared({ foeowner, trip }: Battle, town: Town) {
     const { apart = [0, 0, 0], before } = trip;
     if (!before) {
       // It had begun before anybody took note of who was there.
       const few = apart.map((n, k) => Math.min(n, town.troops[k]));
       const none = { allied: undefined, horses: 0, mules: 0, party: false };
-      return { late: 0, trip: none, troops: army(few) };
+      return { crowd: army([0, 0, 0]), late: 0, trip: none, troops: army(few) };
     }
-    const troops = town.troops.map((n, k) =>
+    const rest = town.troops.map((n, k) =>
       Math.max(0, n - before.crowd[k])
     ) as Army;
+    // Only soldiers go. Whatever else was there stays with the city.
+    const crowd = army(town.troops.slice(0, 3).map((n, k) => n - rest[k]));
     const drove = {
       horses: Math.max(0, town.herd.horses - before.horses),
       mules: Math.max(0, town.herd.mules - before.mules),
@@ -9954,14 +9957,19 @@ export class Mundo {
       : this.allies.camped(foeowner, town.id);
     const party =
       !before.party && sum(this.renown.camped(foeowner, town.id)) > 0;
-    const late = Math.max(0, sum(troops) - sum(apart));
-    return { late, trip: { ...drove, allied: riders?.n, party }, troops };
+    const late = Math.max(0, sum(rest) - sum(apart));
+    return {
+      crowd,
+      late,
+      trip: { ...drove, allied: riders?.n, party },
+      troops: add(rest, crowd),
+    };
   }
 
   /** They lose their city, but not one of them. */
   private pullOut(
     chief: Player | undefined,
-    { late, trip, troops }: ReturnType<Mundo["spared"]>,
+    { crowd, late, trip, troops }: ReturnType<Mundo["spared"]>,
     town: Town,
     now: number
   ) {
@@ -9978,8 +9986,14 @@ export class Mundo {
     if (allied) {
       this.allies.ride(chief.id);
     }
-    if (late && this.townsOf(chief.id).length) {
-      this.report(chief.id, now, { kind: "tarde", place: town.name, troops });
+    const stays = this.townsOf(chief.id).length > 0;
+    for (const [kind, all] of [
+      ["tarde", late ? troops.map((n, k) => n - crowd[k]) : []],
+      ["sobra", crowd],
+    ] as const) {
+      if (stays && sum(all)) {
+        this.report(chief.id, now, { kind, place: town.name, troops: all });
+      }
     }
     this.goHome(chief, { hero: 0, origin, trip, x, y }, troops, nothing(), now);
   }
