@@ -107,6 +107,16 @@ svg {
 #interface {
   position: absolute;
 }
+/* How big each person wants to see it, from the menu */
+#interface,
+#realm,
+#tooltip,
+#notice {
+  zoom: var(--escala, 1);
+}
+#dialog {
+  zoom: var(--escala-hoja, 1);
+}
 .tile {
   display: block;
   width: 100%;
@@ -1063,7 +1073,8 @@ kbd {
   margin: 6px 0 12px;
   color: var(--apagado);
 }
-#veil:has(.scale-control:focus-within) {
+/* The size is chosen looking at what is behind */
+#veil:has(.sizes input:active, .sizes input:focus-visible) {
   background: #0e0c0a40;
 }
 #dialog.help {

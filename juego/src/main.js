@@ -99,6 +99,7 @@ import { meter } from "./medidor.js";
 import { version } from "./version.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
 import { paperOf, PAPERS, wearChosen, wearKept } from "./tema.js";
+import { mostSize, rearrange, size } from "./tamano.js";
 import { workshop } from "./taller.js";
 import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
@@ -215,16 +216,30 @@ const mini = $("#mini"),
   mc = mini.getContext("2d", { willReadFrequently: true });
 const tooltip = $("#tooltip");
 const ui = $("#interface");
+/** The dialog takes its new size on letting go: the control would run away from
+ * under the finger. */
+const settle = () =>
+  document.documentElement.style.setProperty("--escala-hoja", size.now);
 const scaleKey = "caudillos-escala";
 const defaultScale = 100;
 let uiScale = defaultScale;
-function applyScale(value, persist = true) {
-  uiScale = clamp(Math.round(value / 5) * 5, 70, 130);
-  ui.style.zoom = uiScale / 100;
+/** `room` makes place in the world for the new size. */
+function applyScale(value, persist = true, room = realm.resize) {
+  const most = mostSize(innerWidth, innerHeight);
+  uiScale = clamp(Math.round(value / 5) * 5, 70, persist ? most : 130);
+  // What was chosen on a bigger screen is kept for when it is back.
+  const shown = Math.min(uiScale, most);
+  if (size.now !== shown / 100)
+    room(() => {
+      size.now = shown / 100;
+      document.documentElement.style.setProperty("--escala", size.now);
+      rearrange();
+    });
   if ($("#ui-scale")) {
-    $("#ui-scale").value = uiScale;
-    $("#ui-value").textContent = uiScale + " %";
-    $("#ui-scale").setAttribute("aria-valuetext", uiScale + " %");
+    $("#ui-scale").max = most;
+    $("#ui-scale").value = shown;
+    $("#ui-value").textContent = shown + " %";
+    $("#ui-scale").setAttribute("aria-valuetext", shown + " %");
   }
   tooltip.hidden = true;
   if (persist) {
@@ -237,7 +252,8 @@ try {
   const saved = Number(localStorage.getItem(scaleKey));
   if (saved >= 70 && saved <= 130) uiScale = saved;
 } catch {}
-applyScale(uiScale, false);
+applyScale(uiScale, false, (change) => change());
+settle();
 wearKept();
 // How much to spare: 0 paints everything, 1 half the pictures with less detail
 // and 2 the least that can be played. Whoever cannot keep up goes to 1 alone,
@@ -1538,16 +1554,17 @@ window.onpointermove = (e) => {
   if (!target) return;
   tooltip.innerText = target.dataset.tip;
   const r = target.getBoundingClientRect();
+  const [wide, high] = [
+    tooltip.offsetWidth * size.now,
+    tooltip.offsetHeight * size.now,
+  ];
   tooltip.style.left =
-    clamp(
-      r.left + r.width / 2 - tooltip.offsetWidth / 2,
-      8,
-      innerWidth - tooltip.offsetWidth - 8,
-    ) + "px";
+    clamp(r.left + r.width / 2 - wide / 2, 8, innerWidth - wide - 8) /
+      size.now +
+    "px";
   tooltip.style.top =
-    (r.top > innerHeight / 2
-      ? r.top - tooltip.offsetHeight - 13
-      : r.bottom + 13) + "px";
+    (r.top > innerHeight / 2 ? r.top - high - 13 : r.bottom + 13) / size.now +
+    "px";
 };
 // A finger does not hover: it touches the medal of somebody to read it.
 window.addEventListener(
@@ -1979,7 +1996,7 @@ async function takeField(id, { lluvia, place, setup, sides, team }) {
     match.works ? 5000 : 3500,
   );
 }
-const preferences = () => `<div class="scale-control">
+const preferences = () => `<div class="scale-control sizes">
    <label for="ui-scale">Tamaño de interfaz</label>
    <output id="ui-value" for="ui-scale"></output>
    <input type="range" id="ui-scale" min="70" max="130" step="5">
@@ -2031,7 +2048,11 @@ function bindPreferences(back) {
   accounts.bind();
   applyScale(uiScale, false);
   $("#ui-scale").oninput = (e) => applyScale(e.target.valueAsNumber);
-  $("#ui-reset").onclick = () => applyScale(defaultScale);
+  $("#ui-scale").onchange = settle;
+  $("#ui-reset").onclick = () => {
+    applyScale(defaultScale);
+    settle();
+  };
   for (const b of document.querySelectorAll("#dialog [data-sound]"))
     b.onclick = () => {
       toggle(b.dataset.sound);
@@ -2486,6 +2507,7 @@ window.onkeydown = (e) => {
   ) {
     e.preventDefault();
     applyScale(k === "0" ? defaultScale : uiScale + (k === "-" ? -5 : 5));
+    settle();
     notice("Tamaño de interfaz · " + uiScale + " %", 1100);
     return;
   }
@@ -2552,6 +2574,11 @@ window.onpointercancel = window.onblur = () => {
   $("#dragbox").hidden = true;
 };
 window.onresize = () => {
+  // A phone that turns has room for another size, but not for its keyboard.
+  if (!document.activeElement?.matches(WRITING)) {
+    applyScale(uiScale, false);
+    settle();
+  }
   if (!world) return;
   world.resize();
   world.prepare(needsDetail(saving), saving > 0).catch(() => {});

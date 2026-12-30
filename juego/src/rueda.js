@@ -15,6 +15,7 @@ import { calling, CROWD, KINDS } from "./charla.js";
 import { civs, safe } from "./game.js";
 import { insignia, meritOf } from "./insignia.js";
 import { honour, titleOf } from "./invitaciones.js";
+import { size } from "./tamano.js";
 import { livery } from "./world.js";
 
 const WHY = [
@@ -196,8 +197,8 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
     const mark = news && lines.querySelector(".unread");
     if (mark) {
       const over =
-        mark.getBoundingClientRect().top -
-        lines.getBoundingClientRect().top -
+        (mark.getBoundingClientRect().top - lines.getBoundingClientRect().top) /
+          size.now -
         Math.min(56, lines.clientHeight / 5);
       if (over < 0) lines.scrollTop += over;
     }
@@ -622,7 +623,8 @@ export function talkPage({ root, talk, day, notice, faction, help, team }) {
       const now = new Map([...lines.children].map((n) => [n.dataset.key, n])),
         [key, box] = held.find(([k]) => now.has(k)) ?? [];
       if (box)
-        lines.scrollTop += now.get(key).getBoundingClientRect().top - box.top;
+        lines.scrollTop +=
+          (now.get(key).getBoundingClientRect().top - box.top) / size.now;
       bottom = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 60;
     }
     const found = seek && lines.querySelector(`[data-id="${seek}"]`);

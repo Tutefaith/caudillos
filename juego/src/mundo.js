@@ -178,6 +178,7 @@ import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
 import { ambience, rainfall, say, setMood } from "./sonido.js";
 import { showers, skyOf } from "./lluvia.js";
+import { size } from "./tamano.js";
 import {
   built,
   describe,
@@ -1569,7 +1570,10 @@ export function realm({
   }
   /** Takes the camera to what changes, over the card that tells about it. */
   function aim(box) {
-    const [top, bottom] = [56, (sheet() ? 56 : 0) + glass.offsetHeight + 24],
+    const [top, bottom] = [
+        56 * size.now,
+        ((sheet() ? 56 : 0) + glass.offsetHeight + 24) * size.now,
+      ],
       was = [world.x, world.z, world.zoom],
       to = clamp(fit(box, innerWidth, innerHeight - top - bottom), 0.5, 1.5),
       unit = world.unit * to;
@@ -1637,7 +1641,7 @@ export function realm({
   function frame(glide = true) {
     const [right, bottom] = taken();
     // On a phone the switch and the name take a good part of the height.
-    const top = sheet() ? 120 : innerHeight < 520 ? 88 : 44,
+    const top = (sheet() ? 120 : innerHeight < 520 ? 88 : 44) * size.now,
       [w, h] = [innerWidth - right, innerHeight - bottom - top];
     const [ox, oz, oldZoom] = [world.x, world.z, world.zoom];
     const grown = growth(town().levels);
@@ -1715,7 +1719,7 @@ export function realm({
     const { x, z, zoom } = rig.goal ?? world,
       unit = (world.unit * zoom) / world.zoom,
       [right, bottom] = sheet()
-        ? [innerWidth, innerHeight - 56 - board.offsetHeight]
+        ? [innerWidth, innerHeight - (56 + board.offsetHeight) * size.now]
         : [innerWidth - column(), innerHeight];
     const over = innerWidth / 2 + (spot[0] - x) * unit + 80 - right,
       under = innerHeight / 2 + (spot[1] - z) * FLAT * unit + 50 - bottom;
@@ -1851,13 +1855,16 @@ export function realm({
       ["Capilla, te piden una parcela", "Capilla, en obra", "Capilla"][up],
     );
   }
+  /** Stands a sign on a point of the screen, whatever size it is drawn at. */
+  const stand = (x, y) =>
+    `translate(${(x / size.now).toFixed(1)}px,${(y / size.now).toFixed(1)}px) translate(-50%,-100%)`;
   function place() {
     const { levels, land } = town();
     // From afar there is only room for the levels.
     plots.classList.toggle("far", world.unit < 20);
     if (!bell.hidden) {
       const [x, y] = world.screen(CHURCH[0], 3.4, CHURCH[1]);
-      bell.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+      bell.style.transform = stand(x, y);
     }
     signs.forEach((el) => {
       const n = Number(el.dataset.site);
@@ -1866,7 +1873,7 @@ export function realm({
         (TALL[workOf(n, land)] ?? 2) * (levels[n] ? 1 : 0.2) + 0.5,
         SITES[n][1],
       );
-      el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+      el.style.transform = stand(x, y);
     });
   }
   field.addEventListener("pointerdown", (e) => {
@@ -2033,11 +2040,11 @@ export function realm({
   /** Moves the map if the sheet hides the place that was tapped. */
   function uncover(x, y) {
     // Not where it is now: it may still be coming.
-    const top = innerHeight - 56 - board.offsetHeight,
+    const top = innerHeight - (56 + board.offsetHeight) * size.now,
       [across, at] = chart.screen(x + 0.5, y + 0.5);
     const high = chart.inset.top;
     // The name of the town covers a corner.
-    const covered = at < high + 44 && across < 170;
+    const covered = at < high + 44 * size.now && across < 170 * size.now;
     if (at < top - 24 && !covered && Math.abs(across - innerWidth / 2) < 150)
       return;
     chart.x += (across - innerWidth / 2) / chart.scale;
@@ -4602,28 +4609,30 @@ export function realm({
   }
   // On an upright phone the board is a sheet at the bottom, else a column.
   const sheet = () => innerWidth <= 860 && innerHeight >= innerWidth;
-  const column = () => (innerWidth <= 860 ? 270 : 312);
+  const column = () => (innerWidth <= 860 ? 270 : 312) * size.now;
   /** What the board takes from the right and from below. A card that comes by
    * itself does not count: it goes over the picture, without moving it. */
   const taken = () =>
     sheet()
-      ? [0, 56 + (bar.hidden ? 0 : innerHeight * 0.32)]
+      ? [0, 56 * size.now + (bar.hidden ? 0 : innerHeight * 0.32)]
       : [bar.hidden ? 0 : column(), 0];
   function inset(still = false) {
     const low = sheet(),
-      founded = state.towns.length > 0;
+      founded = state.towns.length > 0,
+      tabs = root.querySelector("#tabs");
     const room = {
       low,
       right: low || (founded && bar.hidden) ? 0 : column(),
-      bottom: low ? 56 + (founded ? 0 : board.offsetHeight) : 0,
-      top: 44,
-      tabs: root.querySelector("#tabs").offsetHeight,
+      bottom: low ? (56 + (founded ? 0 : board.offsetHeight)) * size.now : 0,
+      top: 44 * size.now,
+      tabs: tabs.offsetHeight * size.now,
+      size: size.now,
     };
     if (still) chart.refit(room);
     else chart.inset = room;
     sources.style.right = low ? "8px" : "auto";
     sources.style.left = low ? "auto" : "8px";
-    sources.style.bottom = low ? "auto" : `${chart.inset.tabs + 42}px`;
+    sources.style.bottom = low ? "auto" : `${tabs.offsetHeight + 42}px`;
     sources.style.top = low ? "120px" : "auto";
     // Newcomers see the whole country before choosing.
     if (!state.towns.length && !chart.moved) chart.scale = chart.least;
@@ -4745,6 +4754,16 @@ export function realm({
     },
     get on() {
       return !root.hidden;
+    },
+    /** The interface is drawn at another size: what is under it makes room. */
+    resize(change) {
+      const before = !root.hidden && state && taken();
+      change();
+      if (!before) return;
+      recentre(before);
+      if (tab !== "mapa") return;
+      inset();
+      chart.redraw();
     },
     /** Which part of the world is on screen. */
     get tab() {

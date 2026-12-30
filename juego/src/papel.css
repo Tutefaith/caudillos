@@ -1010,3 +1010,22 @@ option:disabled {
     width: 44px;
   }
 }
+/* A narrow phone, or one with the interface bigger: both rooms of the talk and
+ * the two things over the map, side by side. */
+@media (max-width: 380px) {
+  #talk .top nav button {
+    padding: 0 8px;
+  }
+  #talk .top > button {
+    width: 36px;
+  }
+  #riches {
+    left: 40px;
+    gap: 5px;
+    padding: 0 3px 0 1px;
+    font-size: 14px;
+  }
+  .charted #sources {
+    font-size: 10px;
+  }
+}
