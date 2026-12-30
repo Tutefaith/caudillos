@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mark, print, read, reply } from "../foro.js";
+import { answer, mark, print, read, reply } from "../foro.js";
+import { KNOWN } from "../plan.js";
 
 const said = (id, name, content, minute, more = {}) => ({
   id: `m${minute}`,
@@ -133,4 +134,39 @@ test("La marca de cómo va reemplaza a la anterior y deja las otras", async () =
   assert.deepEqual(applied_tags, ["t3", "t1"]);
   await assert.rejects(mark(ask, "11", "Mapa"), /no puede llevar/);
   await assert.rejects(mark(ask, "13", "Hecha"), /no puede llevar/);
+});
+
+test("En #general contesta un mensaje de alguien, una sola vez", async () => {
+  const written = [
+      { id: "20", author: { id: "5" }, content: "Está torcido" },
+      { id: "21", author: { id: "9", bot: true }, content: "Hola" },
+    ],
+    paths = [];
+  const ask = async (method, path, body) => {
+    paths.push(path);
+    if (method === "POST")
+      return written.push({
+        id: "22",
+        author: { id: "9", bot: true },
+        ...body,
+      });
+    const id = path.match(/messages\/(\d+)$/)?.[1];
+    return id
+      ? written.find((m) => m.id === id)
+      : written.filter((m) => m.id > path.match(/after=(\d+)/)[1]);
+  };
+  await assert.rejects(answer(ask, "21", "Hola"), /de un bot/);
+  await assert.rejects(answer(ask, "x", "Hola"), /número del mensaje/);
+  await assert.rejects(answer(ask, "20", " "), /letras/);
+  assert.equal(await answer(ask, "20", "Ya está, @everyone\n"), true);
+  assert.equal(await answer(ask, "20", "Otra vez"), false);
+  assert.deepEqual(written.slice(2), [
+    {
+      ...{ id: "22", author: { id: "9", bot: true } },
+      content: "Ya está, @everyone",
+      allowed_mentions: { parse: [], replied_user: true },
+      message_reference: { message_id: "20" },
+    },
+  ]);
+  assert(paths.every((p) => p.startsWith(`/channels/${KNOWN.general}/`)));
 });

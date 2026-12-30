@@ -45,10 +45,13 @@ function posta({ marches = [], rides = [], riders = 0, towns } = {}) {
   };
   const camp = outposts({
     clockTag: (at) => `[${Math.round((at - NOW) / MINUTE)}]`,
+    draft: {},
+    town: () => state.towns[0],
     fmt: String,
     glances: {
       errand: () => ({ what: "2 chasquis", how: "Van a mirar con disimulo" }),
     },
+    mark: (way) => `(${way})`,
     name: (x, y) => `${x}:${y}`,
     now: () => NOW,
     pace: () => 1,
@@ -117,8 +120,33 @@ test("La posta dice qué hace cada chasqui y cuánto le falta", () => {
   assert.match(row(6), /Correo a .*Descansa\. Sale en \[30\]/);
   assert.match(row(7), /Vuelve sin haber llegado/);
   assert.match(rows[0], /Chasqui a 50:10.*Salió solo.*volviendo a 7:7.*\[1\]/);
+  // La marca de cada uno dice lo mismo que el texto.
+  const ways = [1, 2, 5, 6, 7].map((id) => row(id).match(/\((\w+)\)/)[1]);
+  assert.deepEqual(ways, ["va", "vuelve", "vuelve", "espera", "vuelve"]);
+  assert.match(rows[0], /\(llega\)/);
   assert.match(html, /Libres.*podés mandar 0<.*1 de 6/);
   assert(!html.includes("data-whistle"));
+});
+test("Hacer volver al que lleva una orden avisa que se cancela", () => {
+  const orden = { x: 9, y: 9, to: "Los Talas" };
+  const { camp } = posta({
+    marches: [
+      rider(1, 10),
+      rider(4, 20, { orden }),
+      rider(5, 45, { orden }),
+      rider(7, 5, { x: 10, y: 10 }),
+    ],
+  });
+  const card = (ago, more) => camp.errand(rider(4, ago, more));
+  assert.match(card(20, { orden }), /Que vuelva.*la orden se cancela/s);
+  assert.doesNotMatch(card(20), /se cancela/);
+  // Al que ya vuelve no se le pide nada.
+  assert.doesNotMatch(card(45, { orden }), /Que vuelva|se cancela/);
+  assert.deepEqual(camp.press({ whistle: "4" }), [
+    { op: "volver", march: 4 },
+    "El chasqui vuelve y la orden queda cancelada.",
+  ]);
+  assert.equal(camp.press({ whistle: "1" })[1], "Le avisamos.");
 });
 test("Sin nadie en camino no hay lista, y con un solo pueblo no se lo nombra", () => {
   const towns = [{ id: 1, name: "La Merced", x: 10, y: 10, riders: 4 }];

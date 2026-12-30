@@ -332,3 +332,31 @@ test("Con todas las obras al máximo, lo nuevo no se encima con nada", () => {
               );
     }
 });
+
+test("El horno, el lavadero y las barras no pisan nada de los vecinos", () => {
+  const late = /^(fundicion|lavadero|barras)$/,
+    // The ploughed land is flat and people walk on it, but it takes its room.
+    size = (p) => (p.name === "surcos" ? 1.7 * p.scale : p.r);
+  let seen = 0;
+  for (const map of [0, 1, 2, 3])
+    for (const n of FIELDS)
+      for (const kind of KINDS) {
+        const lots = new Array(LOTS).fill(kind);
+        if ("lot" in PLACES[n]) lots[PLACES[n].lot] = 2;
+        if (workOf(n, lots) !== 3) continue;
+        const only = everywhere(0).map((_, k) => (k === n ? 10 : 0)),
+          rest = everywhere(10).map((l, k) => (k === n ? 0 : l)),
+          of = (l) => pieces(map, l, lots).filter((p) => p.wild === null),
+          mine = of(only).filter((p) => late.test(p.name));
+        assert.equal(mine.length, 3);
+        for (const a of mine)
+          for (const b of of(rest)) {
+            seen++;
+            assert(
+              Math.hypot(a.x - b.x, a.z - b.z) > a.r + size(b) - 0.8,
+              `${a.name} y ${b.name}, obra ${n}, mapa ${map}, tierra ${kind}`,
+            );
+          }
+      }
+  assert(seen > 1000);
+});

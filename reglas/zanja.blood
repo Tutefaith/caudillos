@@ -648,6 +648,6 @@ test "On paper the works help, without deciding, and two guns undo them" {
     aux[IDS+4] = 22.0
     aux[IDS+5] = 22.0
     assert reckon(mut aux,0.5,0.5,0.5) == 1.0
-    assert exists(21.0) && works(ZANJA,1.0,1) == 140.0
+    assert exists(21.0) && works(ZANJA,1.0,1) == 150.0
     assert moat(370,0.0,0.0) == PALISADE && moat(371,3.0,0.0) == 0.0 && moat(371,4.0,0.0) == TIMBER+4.0*TIMBERS
 }

@@ -18,3 +18,13 @@ Lo que hicieron otras personas conserva su propia licencia, que figura en [THIRD
 Los ríos del mapa se hicieron con datos de HydroSHEDS 1 y siguen la licencia de esa base: se usan dentro del juego, pero no se pueden sacar de ahí para repartirlos aparte ni para reconstruir los datos originales. El aviso completo está en [caudillos.xyz/mapa](https://caudillos.xyz/mapa) y los detalles, en [docs/mapa.md](docs/mapa.md).
 
 Al proponer un cambio en este repositorio aceptás que tu código se publique bajo AGPL-3.0.
+
+## Arte aportado por otras personas
+
+Quien aporta arte conserva su autoría. Al proponerlo en este repositorio, le da a Ata Herrera un permiso gratuito, permanente, mundial y no exclusivo para usarlo, modificarlo, publicarlo y sublicenciarlo como parte de Caudillos y de su difusión. También declara que lo hizo o que tiene derecho a aportarlo, e indica de dónde sale todo material ajeno. Para el resto del mundo rigen las mismas condiciones que para el arte de Caudillos.
+
+Antes de integrar el primer aporte de cada persona le pedimos que lo acepte por escrito en su propuesta, y que diga cómo quiere figurar en los créditos, que van en este archivo.
+
+### Créditos
+
+- **Tute** ([Tutefaith](https://github.com/Tutefaith)): el aserradero y la mina que crecen en cada nivel, y los movimientos del pico, el hacha y la sierra.

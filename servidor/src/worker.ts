@@ -7,6 +7,7 @@ import { sweep } from "./google";
 import { countGuests } from "./invitaciones";
 import { forgetSamples, stumble } from "./metricas";
 import { world } from "./mundo";
+import { forgetNotes } from "./recados";
 import { opened, remember } from "./temporadas";
 
 // biome-ignore lint/performance/noBarrelFile: Cloudflare finds these classes here.
@@ -128,6 +129,7 @@ export default {
     );
     ctx.waitUntil(sweep(env.DOMINIOS_DB));
     ctx.waitUntil(forgetSamples(env.DOMINIOS_DB));
+    ctx.waitUntil(forgetNotes(env.DOMINIOS_DB));
     ctx.waitUntil(chat(env, "limpiar", { now: Date.now() }));
   },
 };

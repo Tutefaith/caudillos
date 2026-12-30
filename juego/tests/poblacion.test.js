@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { OUTER, PLACES } from "../../reglas/lugares.js";
 import { rulebook } from "../src/game.js";
 import {
   arriving,
@@ -443,6 +444,29 @@ test("Cuando faltan peones dice cuánto tardan, o que hacen falta casas", () => 
   );
   // The houses ask for nobody.
   assert.equal(asks(town(), town().levels, town().levels.with(6, 4)), "");
+});
+test("Las afueras piden menos peones, y los paneles lo saben", () => {
+  const land = [0, 1, 2, 3, 4, 4, 1, 1, 0, 4, 0, 2, 3, 2],
+    levels = PLACES.map((_, n) => town().levels[n] ?? 0),
+    near = town({ land, levels }),
+    [wood, , farm] = OUTER,
+    far = { ...near, levels: levels.with(farm, 4).with(wood, 3) };
+  assert.equal(sums(near).needed, 24);
+  assert.equal(sums(far).needed, 24 + 2 * 7);
+  assert.equal(peonsFor(rule, far, 0), 3 * 2 + 2 * 4);
+  const all = [0, 1, 2, 3, 4].map((r) => peonsFor(rule, far, r));
+  assert.equal(total(all), sums(far).needed);
+  // As many may be hired there as anywhere else.
+  assert.equal(jobsFor(rule, far, 0), 2 * 6);
+  const ask = (n) =>
+    words(panels().asks(near, levels, levels.with(n, levels[n] + 1)));
+  assert.match(ask(1), /Pide 3 peones más/);
+  assert.match(ask(farm), /Pide 2 peones más/);
+});
+test("Cada nivel de casas da más lugar que el anterior", () => {
+  const room = (level) => roomAt(rule, town(), 6, level),
+    more = Array.from({ length: 10 }, (_, n) => room(n + 1) - room(n));
+  assert.deepEqual(more, [40, 42, 44, 46, 48, 50, 52, 54, 56, 58]);
 });
 test("Si solo faltan hombres, dice lo que tardan de verdad", () => {
   // A full town of 400 that lost some men, and has bread and gold to spare.

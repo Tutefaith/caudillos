@@ -44,6 +44,7 @@ const board = ({ armies = [], walkers = [], ...state } = {}) =>
     state: { marches: [], threats: [], towns: [], ...state },
     visitor: () => "VISITA",
     walkers: () => walkers,
+    way: (m) => (m.back ? "vuelve" : "va"),
     where: () => "Buenos Aires",
   });
 // id, dos puntos, hora, facción, carreta, nombre y tamaño.
@@ -62,6 +63,7 @@ test("De los ajenos no se dice más de lo que ya se ve", () => {
   const unknown = card("7");
   assert.match(unknown, /Jinetes de Ceferina/);
   assert.match(unknown, /no se distingue/);
+  assert.match(unknown, /quizás los puedas contar/);
   assert.doesNotMatch(unknown, /Son \d|Ejército de|Atacar|data-form/);
   assert.match(card("8"), /Ejército de Ceferina.*Son 60 personas/s);
   assert.match(card("9"), /Carretas de &lt;b&gt;Tito/);
@@ -76,11 +78,13 @@ test("Los propios dicen adónde van y cuánto les falta", () => {
       { id: 1, kind: "ataque", x: 3, y: 4, arrive: 90 },
       { id: 2, kind: "comercio", x: 3, y: 4, arrive: 91 },
       { id: 3, kind: "chasqui", x: 3, y: 4, arrive: 92 },
+      { id: 4, kind: "comercio", x: 3, y: 4, arrive: 94, back: true },
     ],
     rides: [{ depart: 1, arrive: 93 }],
   });
   assert.match(card("1"), /Tu tropa.*Van a.*Lugar 3,4.*<time>90/s);
   assert.match(card("2"), /Tus carretas/);
+  assert.match(card("4"), /Vuelven a.*Lugar 3,4/s);
   assert.match(card("3"), /Tu chasqui.*ENCARGO/s);
   assert.match(card(rideKey({ depart: 1, arrive: 93 })), /noticias.*<time>93/s);
 });

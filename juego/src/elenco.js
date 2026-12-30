@@ -238,6 +238,7 @@ export function neighbour(figures, a, dt) {
       rest: { pasta: "graze", echada: "lie" }[a.state],
     },
   );
-  a.chips = !!(item && a.rock && chips(o.body.rider));
+  // Out of sight there is no body, only a `true`: no chips fly there.
+  a.chips = !!(item && item !== true && a.rock && chips(o.body.rider));
   return item;
 }

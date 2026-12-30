@@ -15,16 +15,17 @@ const TRADES: f64 = 7.0
 const PITCHES: f64 = 4.0
 const STEP: f64 = 2.0
 fn stalls(market: f64) -> f64 { std.num.min(PITCHES,std.f64.floor(std.num.max(0.0,market)/STEP)) }
-/// What the first level costs, whatever the trade, and its seconds.
-const PREMISES: [f64; 5] = [60.0,100.0,90.0,80.0,30.0]
+/// What the first level costs, whatever the trade, and its seconds. Like every
+/// building, it asks for three goods: see docs/costos.md.
+const PREMISES: [f64; 5] = [120.0,110.0,130.0,0.0,0.0]
 const FITTING: f64 = 80.0
 /// The silversmith comes only to a place that has grown.
 const GENTRY: f64 = 5.0
 fn seat_of(trade: f64) -> f64 { if trade == 6.0 { GENTRY } else { 1.0 } }
 
-/// Neighbours who work in each level, paid like the peons. When there are not
+/// Neighbours who work in each level, paid like a peon. When there are not
 /// enough people for everything, they are missed in the country.
-const CLERKS: f64 = 2.0
+const CLERKS: f64 = 1.0
 /// Gold an hour for each level: what every neighbour spends in the pulpería,
 /// the inn on the best of roads, bread for each neighbour, what each of those
 /// over a number spends on silver, and the store.
