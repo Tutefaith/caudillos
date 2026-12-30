@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-4.
+Novedades incluidas hasta: 2026-12-30-5.
 
 # Qué es Caudillos
 
@@ -169,7 +169,7 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 
 # Eventos, pueblos originarios e Iglesia
 
-- Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días, solo contrabandistas. Si no entrás por 10 días, nada.
+- Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días, solo contrabandistas. Si no entrás por 10 días, no pasa nada.
 - Lluvia: por provincia, según zona y época, igual para todos. Solo se ve. Con gráficos Mínimos no hay gotas.
 - Temporal: cada tanto cae uno, 18 horas en una provincia; se avisa al empezar. Quien sale tarda hasta 20 % más en carreta, 25 % con cañones, 10 % a pie y 5 % a caballo; chasquis, igual. El tiempo que ves ya lo cuenta. Lo que ya salió o vuelve no cambia. El campo da 10 % más de alimento.
 - Hay 15 naciones originarias. El trato mejora con obsequios, trueques y tratados (duran 5 días) y empeora si fundás en su tierra. Las tolderías no se atacan.
@@ -190,7 +190,7 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Cada uno manda lo que quiera en carretas. Dura 2 días, un pedido de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda y comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Se quedan 48 horas, más si vuelve a pedir. Los dos los pueden hacer volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en su pueblo.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca, hasta 10 casilleros. Da un título y laureles, nunca recursos.
-- Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone, con iOS 16.4 y el juego en la pantalla de inicio.
+- Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone: iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
 - En el menú están el sonido (y que suene con el iPhone en silencio), el papel (Claro, Oscuro o como tu equipo) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. La interfaz la hizo Tute, un jugador.
 

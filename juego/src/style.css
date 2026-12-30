@@ -2097,6 +2097,7 @@ kbd {
 }
 #r-town option {
   background: var(--panel);
+  color: var(--hueso);
   font: 500 14px var(--texto);
 }
 #r-town:has(option:only-child) {

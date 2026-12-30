@@ -473,8 +473,9 @@
 #plots button:is(*, .ready, .doing, .empty, .shut) :is(b, b svg) {
   color: #fff0d8;
 }
-/* Bright wax is what can be built or enlarged now, dull wax what cannot. Red is
-   kept for what calls: an attack, a battle, something not read. */
+/* Bright wax is what can be built, enlarged or left waiting now, dull wax what
+   cannot. Red is kept for what calls: an attack, a battle, something not
+   read. */
 #plots button b {
   background: var(--lacre-castano-apagado) center / 100% 100%;
 }
@@ -673,6 +674,16 @@
   border: 0;
   border-bottom: 1.5px solid var(--sepia);
   border-radius: 0;
+}
+
+/* What opens from a list is laid out of the page, by many browsers over white:
+   it cannot let through what is behind it. */
+option {
+  background: var(--fondo);
+  color: var(--tintero);
+}
+option:disabled {
+  color: var(--sepia);
 }
 
 /* ---- The battle ---- */

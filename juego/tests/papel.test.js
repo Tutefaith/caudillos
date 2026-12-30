@@ -118,3 +118,16 @@ test("the textures are there and weigh little", () => {
   // Nobody takes both papers.
   assert.ok(bytes < 100_000, `${bytes} bytes`);
 });
+
+test("the lists can be read when they open", () => {
+  const rule = (sheet, start) =>
+    sheet.slice(sheet.indexOf(start)).split("}", 1)[0];
+  const drop = rule(css, "\noption {");
+  assert.match(drop, /background: var\(--fondo\);\s+color: var\(--tintero\);/);
+  for (const [sheet, base] of PAPERS)
+    for (const ink of ["tintero", "sepia"])
+      assert.ok(contrast(hex(base[ink]), hex(base.fondo)) >= 4.5, sheet + ink);
+  // On a phone the name of the town is written on paper, and its list is not.
+  const own = rule(readFileSync("src/style.css", "utf8"), "\n#r-town option {");
+  assert.match(own, /background: var\(--panel\);\s+color: var\(--hueso\);/);
+});
