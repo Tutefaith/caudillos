@@ -297,6 +297,11 @@ def lanza():
     def cheer(): hi = dict(up, hips=(0, .05, .0), turn=(0, 0, 0), spine=(-4, -8, 0), head=(-4, -12, 0), grip=(-.32, .92, .08), aim=(-6, 84), clavR=(18, 0), poleR=(-1, -.1, -.1)); lo = dict(hi, hips=(0, .0, 0), grip=(-.35, .62, .14), spine=(-2, 2, 0), head=(-2, -2, 0), clavR=(6, 0)); return once(play([(0, up), (.3, lo), (.52, hi), (.76, lo), (.98, hi), (1.6, up)], 1.6))
     yield 'cheer', cheer
 def jinete(): yield from rider('jinete')
+def coracero(): yield from rider('jinete')
+def colorado(): yield from rider('jinete')
+def veterano(): yield from fusilero()
+def montonero(): yield from lancero()
+def litoral(): yield from lancero()
 def caudillo(): yield from rider('caudillo')
 
 # ---- townspeople
