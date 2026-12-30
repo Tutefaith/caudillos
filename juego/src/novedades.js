@@ -8,6 +8,20 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-66",
+    title: "Cambiar sin equivocarse",
+    items: [
+      {
+        title: "El mercado te dice qué vas a cambiar",
+        text: "Ya no viene ningún recurso elegido. Elegís qué das y qué recibís, y el botón lo dice antes de tocarlo: Cambiar 280 de piedra por 148 de alimento. Si en el galpón no entra todo, también te avisa. Mientras no cierres el mercado, recuerda lo que elegiste. Es igual al mandar carretas a una ciudad o a una feria. Lo pidieron en el Discord.",
+      },
+      {
+        title: "Pasar de un pueblo a otro",
+        text: "A veces elegías otro pueblo en la lista de arriba y el juego se quedaba en el mismo. Pasaba si llegaban noticias del mundo con la lista abierta. Ahora la lista espera a que elijas. Lo avisaron dos jugadores en la charla.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-65",
     title: "Tres comodidades",
     items: [

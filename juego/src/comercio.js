@@ -6,6 +6,7 @@ import { ChevronDown, Handshake, Warehouse } from "lucide";
 import { safe } from "./game.js";
 import { FAIR } from "./crisis.js";
 import { BEASTS, drove, HORSE, MULE } from "./establo.js";
+import { pick, wording } from "./cambio.js";
 import { crammed } from "./mercado.js";
 import { RUNGS, TYPICAL } from "./trato.js";
 
@@ -68,17 +69,17 @@ export function commerce(on) {
 
   // Changing goods ------------------------------------------------------------
 
-  /** What is in the form. It begins with what still counts today. */
+  /** What is in the form. Once the good is chosen, it begins with what still
+   * counts today. */
   function barter(city) {
     const t = on.town(),
       { give: chosen } = on.draft,
       list = wants(city);
-    const give = list.includes(chosen)
-      ? chosen
-      : list.reduce((a, b) => (on.has(t, b) > on.has(t, a) ? b : a));
-    const ready = Math.floor(
-      Math.min(counts(city), on.has(t, give) / 2, on.carts(t)),
-    );
+    const give = list.includes(chosen) ? chosen : undefined;
+    const ready =
+      give === undefined
+        ? 0
+        : Math.floor(Math.min(counts(city), on.has(t, give) / 2, on.carts(t)));
     const amount = on.draft.amount ?? Math.max(least(), ready);
     return { amount: Number(amount) || 0, give, list, t };
   }
@@ -92,9 +93,20 @@ export function commerce(on) {
       .reduce((all, m) => all + m.loot.reduce((a, b) => a + b, 0), 0);
     return each > 0 ? Math.max(0, Math.ceil(room / each) - sent) : 0;
   }
+  /** The words of the button. */
+  function deal(city) {
+    const { amount, give } = barter(city);
+    return wording("Mandar", {
+      amount,
+      give,
+      got: amount * on.rule(205, known(city).value),
+      into: (n) => `${fmt(n)} de ${asGood(city)}`,
+    });
+  }
   function unsold(city) {
     const { amount, give, t } = barter(city);
     if (shopless(t)) return shopless(t);
+    if (give === undefined) return "Elegí qué das.";
     if (!Number.isInteger(amount) || amount < least())
       return `Elegí cuánto, desde ${fmt(least())}.`;
     if (amount > on.has(t, give))
@@ -117,16 +129,9 @@ export function commerce(on) {
       rate = on.rule(205, known(city).value),
       some = counts(city);
     return `<form data-form="comerciar" class="army"><h3>Mandar carretas desde ${safe(t.name)}</h3>
-      <div class="swap"><input name="amount" type="number" min="1" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${list
-        .map(
-          (r) =>
-            `<option value="${r}" ${r === give ? "selected" : ""}>${on.wares[r]}</option>`,
-        )
-        .join(
-          "",
-        )}</select><span class="wide">por <output data-rate="${rate}">${fmt(amount * rate)}</output> de ${asGood(city)}</span></div>
+      <div class="swap"><input name="amount" type="number" min="1" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(on.wares, give, { hint: "Das…", only: list })}</select><span class="wide">por <output data-rate="${rate}">${fmt(amount * rate)}</output> de ${asGood(city)}</span></div>
       ${on.passage(true)}<p class="why" data-check="comerciar">${stop}</p>
-      <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${span(seconds(city))} de ida</small></button>
+      <button class="go" ${stop ? "disabled" : ""}><span data-words="comerciar">${deal(city)}</span> <small>${span(seconds(city))} de ida</small></button>
       <p class="why">${some > 1 ? `Hoy suman reputación los próximos ${fmt(some)}. Lo que mandes de más se cambia igual.` : "Por hoy ya no suma más reputación. Se cambia igual."}</p></form>`;
   }
   const gives = (rung) =>
@@ -581,6 +586,7 @@ export function commerce(on) {
   return {
     card,
     check,
+    deal,
     dates,
     detail,
     headline,
