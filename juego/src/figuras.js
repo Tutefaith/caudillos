@@ -73,11 +73,17 @@ void main(){
  vec3 base=texture(skin,tex,-.6).rgb;
  vec3 sky=mix(vec3(.26,.24,.2),vec3(.53,.63,.81),smoothstep(-.9,.5,n.y))*ao;
  float edge=pow(1.-max(dot(n,V),0.),3.);
- vec3 c=base*(vec3(1.337,1.203,.989)*day*mix(.6,1.,ao)+sky);
- c+=(base*.7+.05)*edge*(.18+.5*max(n.y,0.))*vec3(.8,.9,1.)*ao;
+ vec3 c=base*(vec3(1.62,1.36,.98)*day*mix(.45,1.,ao)+sky*.82);
+ c+=(base*.7+.05)*edge*(.3+.75*max(n.y,0.))*vec3(1.,.93,.78)*ao;
+ vec3 h=normalize(L+V);
+ c+=vec3(1.,.9,.7)*pow(max(dot(n,h),0.),24.)*day*.16*(.4+base);
  c=film(c*1.087);
  vec2 m=min(shade.rg*1.04,1.);
- c=tone(c*mix(vec3(1),team,m.r)*mix(vec3(1),coat,m.g));
+ const vec3 Y=vec3(.3,.59,.11);
+ // The colour of the side stands out, and everything has a little more of its own.
+ vec3 dye=max(mix(vec3(dot(team,Y)),team,1.25),0.)*1.06;
+ c*=mix(vec3(1),dye,m.r)*mix(vec3(1),coat,m.g);
+ c=tone(clamp(mix(vec3(dot(c,Y)),c,1.14),0.,1.));
  // White coats keep their volume instead of burning.
  color=vec4(mix(c,1.-.25*exp(3.-4.*c),step(.75,c)),1);}`;
 

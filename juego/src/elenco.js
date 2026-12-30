@@ -10,9 +10,9 @@ const TROOP = [
 ];
 /** The kind of a field gun in the rules. */
 export const CANNON = 3.5;
-/** Soldiers on a battlefield are a little larger than life, to tell them
- * apart, but no longer taller than the doors. */
-export const TROOPER = 0.8;
+/** Soldiers on a battlefield are larger than life, to tell them apart from far
+ * away. In the town, where they pass by the doors, nobody is. */
+export const TROOPER = 0.92;
 const LEADER = { rider: "caudillo", mount: "caballo" };
 const PEOPLE = new Set(
   "peon lancero fusilero vecino paisano mujer cura".split(" "),
