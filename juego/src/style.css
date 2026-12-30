@@ -5573,11 +5573,20 @@ details.pass summary {
 .letter nav a {
   padding: 12px 0;
 }
+#dialog.letter #news-next {
+  min-width: 172px;
+}
+@media (max-width: 440px) {
+  #dialog.letter h1 {
+    font-size: 27px;
+  }
+}
 @media (max-height: 540px) and (min-width: 621px) {
   .letter :is(.also, .signed) {
     grid-column: 2;
   }
   #dialog.letter {
+    width: min(760px, 96%);
     grid-template-rows: none;
   }
   .letter .clip {

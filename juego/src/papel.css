@@ -646,13 +646,10 @@
 :is(#dialog, #board) input[type="range"] {
   accent-color: var(--sello);
 }
-/* The bar is seen also when nothing can be moved. */
+/* The bar is seen also when nothing can be moved: the grey one of the browser
+   is as light as the paper. */
 #board input[type="range"]:disabled {
-  background: linear-gradient(
-      color-mix(in srgb, var(--raya) 60%, #0000),
-      color-mix(in srgb, var(--raya) 60%, #0000)
-    )
-    center / 100% 3px no-repeat;
+  color-scheme: dark;
 }
 .marcador .left > div {
   background: none;
@@ -947,4 +944,7 @@
   #chart {
     border-width: 9px;
   }
+}
+#groups [data-new] {
+  border: 1px solid #cdb78c59;
 }

@@ -1554,7 +1554,7 @@ export function newsroom({
       ${rest
         .map(
           (it) =>
-            `<p class="also"><b>${it.title}</b> ${it.text}${it.link ? ` ${anchor(it.link)}.` : ""}</p>`,
+            `<p class="also"><b>${it.title}${/\p{L}$/u.test(it.title) ? "." : ""}</b> ${it.text}${it.link ? ` ${anchor(it.link)}.` : ""}</p>`,
         )
         .join("")}
       <p class="signed">El equipo de Caudillos</p>
