@@ -675,6 +675,16 @@
   border-radius: 0;
 }
 
+/* What opens from a list is laid out of the page, by many browsers over white:
+   it cannot let through what is behind it. */
+option {
+  background: var(--fondo);
+  color: var(--tintero);
+}
+option:disabled {
+  color: var(--sepia);
+}
+
 /* ---- The battle ---- */
 #console {
   border: 0;
