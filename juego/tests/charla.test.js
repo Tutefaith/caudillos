@@ -428,3 +428,89 @@ test("El @ ofrece llamar a todos solo a un admin", (t) => {
   assert.deepEqual(meant("ALL"), ["all", "Allende"]);
   assert.deepEqual(meant("al"), ["Allende"]);
 });
+
+const letter = (user, ids, more = {}) => ({
+  room: "@" + user,
+  other: { user, name: user + " Paz", faction: 1 },
+  messages: ids.map((id) => message(id, "@" + user, { user })),
+  seen: 0,
+  ...more,
+});
+const order = (talk) => talk.shown.map((r) => r.room);
+
+test("Los privados van por el último mensaje, detrás de Mundo y Facción", (t) => {
+  const { talk, lines } = start(t);
+  lines[0].hear(
+    hello([
+      { room: "mundo", messages: [message(9, "mundo")], seen: 0 },
+      { room: "faccion", messages: [], seen: 0 },
+      letter("Ciro", [8]),
+      letter("Dora", [5]),
+    ]),
+  );
+  assert.deepEqual(order(talk), ["mundo", "faccion", "@Ciro", "@Dora"]);
+  lines[0].hear({ t: "mensaje", message: message(10, "@Dora") });
+  assert.deepEqual(order(talk), ["mundo", "faccion", "@Dora", "@Ciro"]);
+  // Two that begin now, before a word is said in them.
+  talk.write({ user: "Eva", name: "Eva Paz", faction: 2 });
+  talk.write({ user: "Fito", name: "Fito Paz", faction: 2 });
+  assert.deepEqual(order(talk).slice(2), ["@Eva", "@Fito", "@Dora", "@Ciro"]);
+});
+test("Un privado cerrado se esconde y vuelve con lo hablado", (t) => {
+  const { talk, lines } = start(t),
+    [line] = lines;
+  line.hear(
+    hello([
+      { room: "mundo", messages: [], seen: 0 },
+      letter("Ciro", [3, 4]),
+      letter("Dora", [2]),
+    ]),
+  );
+  assert.equal(talk.waiting, 3);
+  assert.equal(talk.shut("mundo"), false, "solo los privados");
+  assert(talk.shut("@Ciro"));
+  assert.deepEqual(line.sent.at(-1), { t: "guardar", room: "@Ciro", id: 4 });
+  assert.deepEqual(order(talk), ["mundo", "@Dora"]);
+  assert.equal(talk.visible("@Ciro"), undefined);
+  assert.equal(talk.waiting, 1, "lo cerrado no queda sin leer");
+  // They write again.
+  line.hear({ t: "mensaje", message: message(5, "@Ciro") });
+  assert.deepEqual(order(talk), ["mundo", "@Ciro", "@Dora"]);
+  assert.deepEqual(
+    talk.visible("@Ciro").messages.map((m) => m.id),
+    [3, 4, 5],
+  );
+  assert.equal(talk.unread("@Ciro"), 1);
+  // Closed again, and opened by who closed it.
+  talk.shut("@Ciro");
+  assert.deepEqual(
+    talk.closed.map((r) => r.room),
+    ["@Ciro"],
+  );
+  assert.equal(talk.write({ user: "Ciro" }), "@Ciro");
+  assert.deepEqual(line.sent.at(-1), { t: "guardar", room: "@Ciro", id: 0 });
+  assert.equal(talk.visible("@Ciro").messages.length, 3);
+});
+test("Un privado se cierra también en las otras pantallas de uno", (t) => {
+  const { talk, lines } = start(t),
+    [line] = lines;
+  line.hear(
+    hello([letter("Ciro", [3], { shut: 3 }), letter("Dora", [4], { shut: 2 })]),
+  );
+  assert.deepEqual(order(talk), ["@Dora"], "Dora escribió después");
+  line.hear({ t: "cerrado", room: "@Dora", id: 4 });
+  assert.deepEqual(order(talk), []);
+  line.hear({ t: "cerrado", room: "@Ciro", id: 0 });
+  assert.deepEqual(order(talk), ["@Ciro"]);
+  line.hear({ t: "cerrado", room: "@Nadie", id: 7 });
+  // One without a word is not known by the server.
+  talk.write({ user: "Eva", name: "Eva Paz", faction: 2 });
+  const { length } = line.sent;
+  assert(talk.shut("@Eva"));
+  assert.equal(line.sent.length, length);
+  assert.equal(talk.rooms.has("@Eva"), false);
+  // Without a line nothing is said to be closed.
+  line.readyState = 3;
+  assert.equal(talk.shut("@Ciro"), false);
+  assert(talk.visible("@Ciro"));
+});

@@ -4678,6 +4678,10 @@ export function realm({
     get leaderLocked() {
       return !!state?.towns.length;
     },
+    /** The keys that move the camera, while the map is on screen. */
+    sail(way, dt) {
+      if (tab === "mapa") chart?.sail(way, dt);
+    },
     frame(t, covered) {
       if (!state) return false;
       if (t - second > 1000) {
