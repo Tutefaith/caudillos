@@ -14,7 +14,7 @@ import {
   gait,
   glide,
 } from "../src/actuar.js";
-import { CANNON, fallen, march } from "../src/elenco.js";
+import { CANNON, facing, fallen, march, rushed } from "../src/elenco.js";
 import { Game } from "../src/game.js";
 import { NAMES, figure } from "../tools/figuras-prueba.mjs";
 
@@ -456,4 +456,53 @@ test("two who fight hand to hand are seen at arm's length", () => {
   w[i + 7] = 0;
   for (let n = 0; n < 240; n++) march(a, 10, 10, w, i, 1 / 60);
   assert.ok(Math.abs(a.px - 10) < 0.1);
+});
+
+test("the charge, the kneeling lancer and the bayonet", () => {
+  const go = (name, now) => {
+    const a = cast(name),
+      { clips } = a;
+    // The toys of the tests lack them.
+    for (const [clip, like, who] of [
+      ["charge", "run", ["jinete", "caudillo"]],
+      ["brace", "guard", ["lancero"]],
+      ["attack", "idle", ["fusilero"]],
+    ])
+      if (who.includes(name))
+        clips[clip] ??= { ...(clips[like] ?? clips.idle), name: clip };
+    for (let n = 0; n < 8; n++) {
+      direct(a, { ...calm, ...now });
+      a.tick(0.05, n / 8);
+    }
+    return a.playing;
+  };
+  const ride = { mounted: true, pace: 6 };
+  assert.equal(go("jinete", { ...ride, charge: true }), "charge");
+  assert.equal(go("caudillo", { ...ride, charge: true }), "charge");
+  assert.equal(go("jinete", ride), "run");
+  // Who has no charge of his own gallops as always.
+  assert.equal(go("lanza", { ...ride, charge: true }), "run");
+  assert.equal(go("lancero", { brace: true }), "brace");
+  assert.equal(go("fusilero", { brace: true }), "idle");
+  const gun = { ranged: true, engaged: true, due: 4 };
+  assert.equal(go("fusilero", { ...gun, near: true }), "attack");
+  assert.equal(go("fusilero", gun), "reload");
+  // What each one has in front, read from the rules.
+  const w = new Float64Array(80),
+    [i, j] = [8, 40];
+  w.set([4, 0, 10, 10], i);
+  w.set([2, 1, 14, 10], j);
+  w[i + 7] = j;
+  w[j + 7] = i;
+  w[i + 18] = 1;
+  assert.equal(facing(w, i).charge, true);
+  w[i + 16] = 1;
+  assert.equal(rushed(w, j, [i, j]), true);
+  w[i + 16] = -1; // it goes away
+  assert.equal(rushed(w, j, [i, j]), false);
+  w[i + 16] = 1;
+  w[i + 18] = 0; // it stands still
+  assert.equal(rushed(w, j, [i, j]), false);
+  w[j + 1] = 0;
+  assert.deepEqual(facing(w, i), {});
 });
