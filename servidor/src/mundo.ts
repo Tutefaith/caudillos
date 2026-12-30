@@ -8986,6 +8986,10 @@ export class Mundo {
     const band = cart ? alias(cart) : patrol;
     return {
       id: battle.id,
+      // Of when it began, so that both sides see the same.
+      lluvia: this.happening("sequia", "province", land)
+        ? 0
+        : rule(480, land, this.dayAt(battle.since || Date.now())),
       place: (town ?? post)?.name ?? band,
       setup: withMore(
         [

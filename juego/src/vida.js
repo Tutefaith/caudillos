@@ -179,6 +179,8 @@ const FLUES = {
   tahona2: [1.3, 2.9, -0.9],
   fundicion: [0, 2.4, -0.1],
 };
+/** From how much rain on do people look for a roof. */
+const SOAKED = 0.25;
 /** What a step costs among the stakes or in the ditch. */
 const WORKS = 12;
 const HOUSE = /casa|teja|azotea|altos|rancho|toldo|posta/;
@@ -200,6 +202,7 @@ export class Life {
     this.tint = tint;
     this.civ = civ;
     this.clock = 0;
+    this.rain = o.rain ?? 0;
     this.agents = [];
     this.busy = busy;
     // The works of a town go through what was in their way.
@@ -996,6 +999,16 @@ export class Life {
   }
 
   // A moment of the day -------------------------------------------------------
+  /** How hard it rains from now on. When it begins, whoever is outdoors stops
+   * what they were at. */
+  pour(rain) {
+    const begins = rain > SOAKED && this.rain <= SOAKED;
+    this.rain = rain;
+    if (!begins) return;
+    for (const a of this.agents)
+      if (/errand|play/.test(a.go) && !a.inside)
+        Object.assign(a, { way: [], wait: this.rand() * 5, look: undefined });
+  }
   step(dt) {
     this.clock += dt;
     this.plans = this.eager ? 8 : 2;
@@ -1009,7 +1022,8 @@ export class Life {
     const dx = target[0] - a.x,
       dz = target[1] - a.z,
       d = Math.hypot(dx, dz),
-      stride = a.speed * dt;
+      hurry = /errand|play/.test(a.go) ? 1 + 0.5 * this.rain : 1,
+      stride = a.speed * hurry * dt;
     if (d < Math.max(0.08, stride)) return true;
     const want = Math.atan2(dx, dz),
       turn = Math.atan2(Math.sin(want - a.angle), Math.cos(want - a.angle));
@@ -1054,7 +1068,7 @@ export class Life {
       leaves = a.inside;
     a.inside = false;
     a.look = undefined;
-    a.bound = home && q < 0.3;
+    a.bound = home && q < (this.rain > SOAKED ? 0.8 : 0.3);
     this.head(a, a.bound ? [home.x + 0.3, home.z + 1.5] : this.where(a, q));
     if (leaves && a.way.length) a.way.unshift([home.x + 0.2, home.z + 1.5]);
     // The last step is through the door.
@@ -1084,7 +1098,8 @@ export class Life {
   arrive(a) {
     if (a.bound) {
       a.inside = true;
-      a.wait = 6 + this.rand() * 16;
+      // With this rain nobody is in a hurry to go out again.
+      a.wait = (6 + this.rand() * 16) * (this.rain > SOAKED ? 2.5 : 1);
       return;
     }
     const b = this.agents.find(
@@ -1108,8 +1123,12 @@ export class Life {
   }
   /** Children run around one another and stop only to catch their breath. */
   play(a, dt) {
-    if (a.way.length) return void this.follow(a, dt);
+    if (a.way.length) {
+      if (this.follow(a, dt) && a.bound) a.inside = true;
+      return;
+    }
     if (this.rest(a, dt)) return;
+    if (this.rain > SOAKED || a.inside) return this.shelter(a);
     const to = this.around(a.centre, 2);
     // A cell may be open and still have the corner of a house.
     const walled = this.houses.some(
@@ -1118,6 +1137,22 @@ export class Life {
     if (!walled && this.cost[this.cell(...to)] && this.clear([a.x, a.z], to))
       a.way = [to];
     a.wait = this.rand() ** 3 * 4;
+  }
+  /** To the nearest door until it stops, and then out again. */
+  shelter(a) {
+    a.wait = 2 + this.rand() * 4;
+    if (a.inside) {
+      if (this.rain > SOAKED) return;
+      Object.assign(a, { inside: false, bound: false, way: [a.centre] });
+      return;
+    }
+    const far = (p) => Math.hypot(p.x - a.x, p.z - a.z),
+      homes = this.pieces.filter((p) => HOUSE.test(p.name) && !p.empty);
+    if (!homes.length || this.plans <= 0) return;
+    const p = homes.reduce((b, q) => (far(q) < far(b) ? q : b));
+    this.head(a, [p.x + 0.3, p.z + 1.5]);
+    a.bound = a.way.length > 0;
+    if (a.bound) a.way.push([p.x, p.z + 0.75]);
   }
   patrol(a, dt) {
     if (a.way.length) return void this.follow(a, dt);
@@ -1243,7 +1278,8 @@ export class Life {
   smoke(world, dt) {
     this.puffs = (this.puffs ?? 0) - dt;
     if (this.puffs > 0 || !dt) return;
-    this.puffs = 0.22;
+    // When it rains every hearth is lit.
+    this.puffs = 0.22 - 0.09 * this.rain;
     const homes = this.pieces.filter(
       (p) =>
         /azotea|casa|teja|rancho|horno|fogon|posta/.test(p.name) &&
@@ -1276,7 +1312,7 @@ export class Life {
         /fogon|horno/.test(p.name) ? 0.5 : p.home ? 1.6 : 1.9,
         p.z - 0.3,
         0.12,
-        0.34,
+        0.34 + 0.12 * this.rain,
         4,
         [0.86, 0.85, 0.83],
       );
@@ -1303,6 +1339,9 @@ export class Life {
     }
     if (fire) {
       rise(fire.x, 0.5, fire.z, 0.12, 0.34, 3.6, [0.72, 0.7, 0.68]);
+    }
+    // The rain puts out the campfire, that only smokes.
+    if (fire && this.rain < 0.4) {
       world.air.ember(fire.x, 0.3, fire.z);
       world.fx.push({
         type: "flash",

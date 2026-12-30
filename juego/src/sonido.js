@@ -6,6 +6,7 @@ import buildSrc from "../art/sound/build.wav";
 import battleSrc from "../art/sound/battle.wav";
 import gunSrc from "../art/sound/canon.mp3";
 import { Calm } from "./calma.js";
+import { Downpour, patter, thunder } from "./goteo.js";
 
 const FOLDER = "caudillos/",
   KEY = "caudillos-sonido",
@@ -389,6 +390,57 @@ async function next() {
   if (!document.hidden) player.play().catch(() => {});
 }
 
+// The rain --------------------------------------------------------------------
+const downpour = new Downpour(),
+  made = {}; // drops and thunder, once somebody hears them
+let dripping; // what plays the drops, while they are heard
+function clip(name, make) {
+  if (made[name]) return made[name];
+  // Nothing in it goes over 2 kHz, so half the samples are enough.
+  const data = make(16000);
+  made[name] = ctx.createBuffer(1, data.length, 16000);
+  made[name].copyToChannel(data, 0);
+  return made[name];
+}
+/** The drops and some thunder, with the switch of the noises. Call it a few
+ * times a second, also when it does not rain or nobody is there to hear it. */
+export function rainfall(rain, dt) {
+  if (!ctx || ctx.state !== "running") return;
+  const { gain, thunders } = downpour.turn(dt, wanted.ambiente ? rain : 0);
+  if (gain > 0 && !dripping) {
+    const source = ctx.createBufferSource(),
+      volume = ctx.createGain();
+    source.buffer = clip("drops", patter);
+    source.loop = true;
+    volume.gain.value = 0;
+    source.connect(volume).connect(bus.ambiente);
+    source.start();
+    dripping = { source, volume };
+  }
+  if (dripping) {
+    const { source, volume } = dripping;
+    volume.gain.setTargetAtTime(gain * 0.3, ctx.currentTime, 1.4);
+    if (gain) dripping.dry = 0;
+    else if ((dripping.dry = (dripping.dry ?? 0) + dt) > 5) {
+      source.stop();
+      volume.disconnect();
+      dripping = null;
+    }
+  }
+  if (!thunders) return;
+  const source = ctx.createBufferSource(),
+    volume = ctx.createGain(),
+    side = ctx.createStereoPanner();
+  source.buffer = clip("thunder", thunder);
+  source.playbackRate.value = 0.85 + Math.random() * 0.3;
+  volume.gain.value = 0.16 + Math.random() * 0.12;
+  side.pan.value = Math.random() - 0.5;
+  source.connect(volume).connect(side).connect(bus.ambiente);
+  source.start();
+  source.onended = () => side.disconnect();
+  calm.hold(6);
+}
+
 // The settlement ------------------------------------------------------------------
 const CALLS = {
   // kind: sounds, gain, odds of being the one heard, seconds until the next
@@ -450,7 +502,14 @@ export function ambience(life, eye, dt) {
         offer(a.kind, call[0], call[1] * near(a.x, a.z), call[2], call[3], a.x);
       }
       const far = eye.x + (Math.random() - 0.5) * 2 * eye.reach;
-      offer("ave", BIRDS, 0.12 - stage * 0.015, 3 - stage * 0.4, 20, far);
+      offer(
+        "ave",
+        BIRDS,
+        0.12 - stage * 0.015,
+        (3 - stage * 0.4) * (1 - 0.85 * life.rain),
+        20,
+        far,
+      );
       if (stage < 4) offer("gallo", ["gallo1", "gallo2"], 0.1, 0.5, 200, far);
       if (life.church) {
         const [x, z] = life.church;

@@ -102,7 +102,7 @@ void main(){vec2 c=vec2(gl_VertexID/2,gl_InstanceID+gl_VertexID%2)/vec2(net)*2.-
 export const groundFS = (span) => `#version 300 es
 precision highp float;precision highp sampler2DArray;
 in vec2 pos;in vec4 lift;out vec4 color;
-uniform float clock,dry,fine,px;uniform sampler2D splat;uniform sampler2DArray tile;uniform vec4 river;
+uniform float clock,dry,fine,px,wet,rain;uniform sampler2D splat;uniform sampler2DArray tile;uniform vec4 river;
 const mat2 TURN=mat2(.87,.49,-.49,.87);
 const vec2 SPAN=vec2(${span}),SIZE=vec2(1.,${FLAT.toFixed(5)})/6.;
 ${gustGLSL}${toneGLSL}
@@ -114,6 +114,13 @@ vec4 grainAt(vec2 p,float k){return textureLod(tile,vec3(p*k,${GRAIN}.),max(0.,l
 float lum(vec3 c){return dot(c,vec3(.35,.5,.15));}
 // Follows the bends of the river, so that the current never tears.
 float bed(float z){return 2.25*sin((z-14.)*.185)+1.15*sin((z-14.)*.27);}
+// Rings that drops open on still water, from 0 to 1: one at a time in each
+// cell, somewhere else every time.
+float rings(vec2 p){
+ vec2 cell=floor(p),at=fract(p);
+ float n=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453),t=clock*(.9+n*.5)+n*7.,k=fract(t);
+ vec2 mid=.3+.4*fract(sin(floor(t)*vec2(3.17,7.31)+n*vec2(91.7,57.3))*437.5);
+ return smoothstep(.07,.0,abs(length(at-mid)-k*.3))*(1.-k)*step(n,.25+rain*.75);}
 vec3 water(vec3 floor_,float depth,vec4 far,float clump){
  bool runs=river.w>.5;
  vec2 p=runs?vec2(pos.x-bed(pos.y),pos.y):pos;
@@ -140,7 +147,8 @@ vec3 water(vec3 floor_,float depth,vec4 far,float clump){
  w=mix(w,sky,mirror*(1.+shade*.5));
  // Sparks where a facet looks at the sun.
  float spark=smoothstep(.17,.3,n.x*.6+n.y*.8)*smoothstep(.56,.8,grainAt(p-go*t*.6,.9).a)*smoothstep(.42,.62,far.a*.5+far.b*.5+(clump-.5)*.2);
- w+=vec3(1.,.87,.62)*spark*(runs?.5:.6)*(1.-shade)*smoothstep(.15,.9,depth);
+ w+=vec3(1.,.87,.62)*spark*(runs?.5:.6)*(1.-shade)*smoothstep(.15,.9,depth)*(1.-wet);
+ if(rain>.02&&fine>.5)w+=vec3(.2,.22,.22)*rings(p*1.7)*rain*smoothstep(.1,.5,depth);
  // A thin line of froth breathes on the edge. Rivers also drag some.
  float lap=.12+.09*sin(t*.8+pos.x*.9+pos.y*.6),lace=grainAt(p+go*t*.2,.8).a;
  float froth=smoothstep(.2,.0,abs(depth-lap))*smoothstep(.5,.72,lace)*.3;
@@ -180,6 +188,21 @@ void main(){
  if(s.b>.02){vec3 r=tex(3.,q*.9);c=mix(c,r*.95,smoothstep(.28,.6,s.b+(lum(r)-.45)*.5+(clump-.5)*.3));}
  // A drought turns the grass to straw and cracks the bare ground.
  if(dry>0.)c=mix(c,vec3(1.19,.99,.67)*lum(c)*mix(.94,1.1,smoothstep(.3,.7,le)),dry);
+ // Rain: everything darkens, and earth more than grass. Where feet go there are
+ // puddles, that mirror a grey sky and are the last to dry.
+ if(wet>0.){
+  c=mix(c,c*mix(vec3(.84,.88,.85),vec3(.66,.64,.62),bare),wet);
+  float low=grain(pos*vec2(.12,.19)+.71).b+(mid.b-.5)*.16+(le-.42)*.05-(s.b>.02?.2:0.);
+  float brim=mix(.82,.59,wet),trail=smoothstep(.55,.85,bare),pool=smoothstep(brim,brim+.035,low)*trail;
+  // Mud around them, and a sky with clouds in them.
+  c*=1.-.2*smoothstep(brim-.09,brim,low)*trail*wet;
+  if(pool>0.){
+   float sway=grainAt(pos+clock*.05,.3).r-.5,cloudy=grainAt(vec2(pos.x-clock*.12,pos.y*1.6)+sway*.5,.045).b;
+   vec3 sky=mix(vec3(.25,.25,.24),vec3(.58,.61,.63),smoothstep(.3,.72,cloudy+sway*.35));
+   if(rain>.02&&fine>.5)sky+=vec3(.17)*rings(pos*1.9)*rain;
+   c=mix(c*.85,mix(c*.6,sky,.7),pool);
+  }
+ }
  float depth=(.5-s.a)*8.;
  if(depth>-1.3){
   depth+=(clump-.5)*.42+(mid.b-.5)*.5;

@@ -19,7 +19,7 @@ const COLS = 64,
 export const LIGHT = COLS * ROWS * 6;
 export const lightVS = `#version 300 es
 precision highp float;precision highp sampler2DArray;
-uniform vec2 cam,ext,day;uniform float clock,grain;uniform sampler2DArray tile;out vec3 light;
+uniform vec2 cam,ext,day;uniform float clock,grain,gloom;uniform sampler2DArray tile;out vec3 light;
 float sky(vec2 p,float far){return textureLod(tile,vec3(p,grain),far).b;}
 void main(){
  int cell=gl_VertexID/6,k=gl_VertexID%6;
@@ -31,6 +31,8 @@ void main(){
  light=mix(vec3(1.06,1.015,.94),vec3(.7,.74,.79),cloud*day.x);
  // The sun comes from the left and stains that side.
  light*=mix(vec3(1.03,1.,.95),vec3(.975,.99,1.015),smoothstep(-1.1,1.1,at.x-at.y*.25));
+ // Under the rain there is no sun: an even grey, with darker clouds in it.
+ light=mix(light,mix(vec3(.85,.885,.92),vec3(.73,.775,.825),cloud),gloom);
  light*=(1.-.17*smoothstep(.55,1.75,dot(at,at)))*.5*day.y;
  gl_Position=vec4(at,0,1);}`;
 export const lightFS = `#version 300 es

@@ -1935,12 +1935,14 @@ async function siege(id) {
     notice(err.message, 5000);
   }
 }
-async function takeField(id, { place, setup, sides, team }) {
+async function takeField(id, { lluvia, place, setup, sides, team }) {
   const link = room;
   const match = Game.battle(mod, setup, team);
   match.link = link;
   match.id = id;
   match.place = place;
+  // Only to be seen: nobody sees less, nor walks or shoots worse.
+  match.rain = match.wet = lluvia ?? 0;
   match.names = sides.map((s) => s.name);
   match.leaders = sides.map((s) => s.leader);
   match.warriors = sides.findIndex((s) => isRaid(s.name));
