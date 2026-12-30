@@ -28,6 +28,30 @@ export const bogged = (most, name) =>
   most > 1.004
     ? `<p class="epoca">Hay temporal en ${name} y el camino está embarrado. Tardan hasta un ${percent(most)} más, y el tiempo que ves ya lo cuenta.</p>`
     : "";
+/** The same in a few words, right after the time of a way. */
+export const muddy = (slow, name) =>
+  slow > 1.004 ? `, un ${percent(slow)} más por el temporal en ${name}` : "";
+
+const INSIDE = "<button";
+/** Puts why it takes longer next to the first of some times that a page tells,
+ * whichever form it is in: after its line, or before its button. */
+export function noted(html, times, why) {
+  if (!why) return html;
+  const found = times
+    .map((time) => html.search(new RegExp(`(?<![\\d:])${time}(?![\\d:])`)))
+    .filter((n) => n >= 0);
+  if (!found.length) return html;
+  const at = Math.min(...found),
+    before = html.slice(0, at),
+    button = before.lastIndexOf(INSIDE);
+  if (button > before.lastIndexOf("</button>"))
+    return html.slice(0, button) + why + html.slice(button);
+  const end = /<\/(p|small|div)>/.exec(html.slice(at));
+  if (!end) return html;
+  const cut = at + end.index + end[0].length;
+  return html.slice(0, cut) + why + html.slice(cut);
+}
+
 /** What a storm does, for whoever lives there. */
 export const effects = (rule) => {
   const [carts, foot, horse, guns] = [CARTS, FOOT, HORSE, GUNS].map((k) =>

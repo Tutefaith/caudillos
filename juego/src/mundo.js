@@ -166,7 +166,7 @@ import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
 import { ambience, rainfall, say, setMood } from "./sonido.js";
 import { showers, skyOf } from "./lluvia.js";
-import { bogged, effects, mud } from "./temporal.js";
+import { bogged, effects, mud, muddy, noted } from "./temporal.js";
 import {
   built,
   describe,
@@ -340,7 +340,7 @@ export function realm({
     planning,
     ways, // finds the way between two places
     heading = null, // the last way that was looked at, to draw it
-    mired = 1, // by how much a storm holds back any way on the board
+    mired = [], // the ways on the board that a storm holds back: [time, how much]
     chart,
     state,
     offset = 0,
@@ -435,6 +435,7 @@ export function realm({
       timer = setTimeout(poll, 50);
     },
     market: (t) => t.levels[SHOP] > 0,
+    muddy: () => muddy(heading?.slow ?? 1, provinces[storm()?.province]),
     now: () => now(),
     safe,
     send: (order) => send(order),
@@ -578,7 +579,7 @@ export function realm({
       slow = mud(rule, storm(), hero ? [...kinds, RIDER] : kinds, way),
       { cost, route } = way,
       seconds = cost * slowness(kinds, hero, t) * slow;
-    mired = Math.max(mired, slow);
+    if (slow > 1) mired.push([span(seconds), slow]);
     heading = { x, y, route, seconds, slow };
     return seconds;
   };
@@ -591,9 +592,10 @@ export function realm({
     // Without knowing the way, as if all of it were mud.
     const { x, y } = town(),
       wet = storm()?.province === land(x, y),
-      slow = wet ? rule(485, 0, o.far, o.far, 0) : 1;
-    mired = Math.max(mired, slow);
-    return o.far * slowness([0]) * slow;
+      slow = wet ? rule(485, 0, o.far, o.far, 0) : 1,
+      seconds = o.far * slowness([0]) * slow;
+    if (slow > 1) mired.push([span(seconds), slow]);
+    return seconds;
   };
   const ready = (t) => state.hero.home === t.id && state.hero.healed <= now();
   /** Whoever was chosen to go. */
@@ -3351,23 +3353,19 @@ export function realm({
                           ? cell(focus.cell) + meetings.crossing(...focus.cell)
                           : overview();
   }
-  /** With a storm, why it takes longer goes next to the first time to get
-   * somewhere that the board tells, whichever form it is in. */
-  function explained(html) {
-    const why = bogged(mired, provinces[storm()?.province]);
-    if (!why) return html;
-    const told = html.match(/<div class="step road">.*?<\/b><\/div>/s);
-    if (told) return html.replace(told[0], () => told[0] + why);
-    const go = html.search(/<button class="go"[^>]*>[^<]*<small>(?!elegí)/);
-    return go < 0 ? html : html.slice(0, go) + why + html.slice(go);
-  }
   /** The whole board, as text. */
   function whole() {
-    mired = 1;
-    const html = explained(
-      attempt(
-        facade,
-        "<p>Esta parte no se pudo mostrar. El resto del juego sigue andando, y ya quedó anotado para arreglarlo.</p>",
+    mired = [];
+    const page = attempt(
+      facade,
+      "<p>Esta parte no se pudo mostrar. El resto del juego sigue andando, y ya quedó anotado para arreglarlo.</p>",
+    );
+    const html = noted(
+      page,
+      mired.map(([time]) => time),
+      bogged(
+        Math.max(1, ...mired.map(([, slow]) => slow)),
+        provinces[storm()?.province],
       ),
     );
     return (
