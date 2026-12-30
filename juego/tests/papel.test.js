@@ -91,7 +91,7 @@ test("the night changes every tone that the day gives to the paper", () => {
   const names = inks(":root[data-noche] {", night);
   // Leather, thread and wax are the same, and so is what is written on them.
   for (const name of Object.keys(day).filter(
-    (name) => !/^(texto|marfil|cuero|costura|puntada|lacre.*)$/.test(name),
+    (name) => !/^(texto|cifras|marfil|cuero|costura|puntada|lacre.*)$/.test(name),
   ))
     assert.ok(names[name], `--${name}`);
 });

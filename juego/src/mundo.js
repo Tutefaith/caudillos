@@ -4517,6 +4517,10 @@ export function realm({
     if (chart) chart.moved = 0;
   }
   return {
+    /** Nothing is happening that somebody has to see at once. */
+    get peace() {
+      return !!state && !dangers(state).length;
+    },
     get on() {
       return !root.hidden;
     },

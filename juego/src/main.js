@@ -98,7 +98,7 @@ import {
 import { meter } from "./medidor.js";
 import { version } from "./version.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
-import { isNight, PAPERS, wearChosen, wearKept } from "./tema.js";
+import { paperOf, PAPERS, wearChosen, wearKept } from "./tema.js";
 import { workshop } from "./taller.js";
 import { chronicle } from "./cronica.js";
 import { ending } from "./epoca.js";
@@ -1894,7 +1894,8 @@ async function home(report = false) {
     $("#loading").hidden = true;
     phone.mend();
     // Whoever comes back from a battle wants its report, not the news.
-    if (!report && !mode && !newSeason()) news.greet(realm.leaderLocked);
+    if (!report && !mode && !newSeason())
+      news.greet(realm.leaderLocked, realm.peace);
     // One thing at a time: with news on screen, the new chapter waits.
     if (!report && !mode && realm.leaderLocked) book.greet();
   } catch (err) {
@@ -1983,9 +1984,9 @@ const preferences = () => `<div class="scale-control">
    <span>${icon(Moon, 18)}Papel</span>
    <div class="switches" role="group" aria-label="Papel">${PAPERS.map(
      ([label], i) =>
-       `<button data-paper="${i}" aria-pressed="${Number(isNight()) === i}">${label}</button>`,
+       `<button data-paper="${i}" aria-pressed="${paperOf() === i}">${label}</button>`,
    ).join("")}</div>
-   <small>${PAPERS[Number(isNight())][1]}.</small>
+   <small>${PAPERS[paperOf()][1]}.</small>
  </div>
  <button id="guide">${icon(BookOpen)}Cómo jugar</button>
  <button id="updates">${icon(Megaphone)}Novedades</button>

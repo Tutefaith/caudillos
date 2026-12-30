@@ -55,3 +55,7 @@
 [data-noche] .tile.madera {
   filter: brightness(1.7);
 }
+/* The colour of a faction may be as dark as the paper. */
+[data-noche] :is(#talk, #news, #board, #dialog) .flag {
+  box-shadow: 0 0 0 1px var(--raya);
+}

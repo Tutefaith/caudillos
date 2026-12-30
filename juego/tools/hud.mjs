@@ -302,14 +302,9 @@ function lienzo(w, h) {
 
 // Lacre: el borde derramado y un aro hundido por el sello.
 // Los apagados salen del mismo molde que el suyo: es la obra que no alcanza.
+// El rojo es solo para avisos: las obras hechas van en lacre castaño.
 const moldes = {};
-for (const [nombre, color, molde] of [
-  ["lacre", [150, 30, 24]],
-  ["lacre-verde", [52, 84, 46]],
-  ["lacre-gris", [92, 80, 66]],
-  ["lacre-apagado", [72, 34, 28], "lacre"],
-  ["lacre-verde-apagado", [44, 50, 38], "lacre-verde"],
-]) {
+async function sello(nombre, color, molde) {
   if (molde) semilla = moldes[molde];
   moldes[nombre] = semilla;
   const n = 128,
@@ -346,9 +341,15 @@ for (const [nombre, color, molde] of [
     90,
   );
 }
+await sello("lacre", [150, 30, 24]);
+await sello("lacre-verde", [52, 84, 46]);
+await sello("lacre-gris", [92, 80, 66]);
+await sello("lacre-verde-apagado", [44, 50, 38], "lacre-verde");
 
 // Los mismos papeles, ahumados, para la interfaz de noche. Van al final: así los
 // de arriba salen iguales que siempre.
 const CANDIL = { orilla: [1.3, 1, 0.5], trama: 2 };
 await papel("hoja-noche", 620, 620, 40, [56, 46, 35], true, CANDIL);
 await papel("tira-noche", 260, 72, 14, [62, 50, 37], false, CANDIL);
+await sello("lacre-castano", [158, 98, 26]);
+await sello("lacre-castano-apagado", [74, 52, 34], "lacre-castano");

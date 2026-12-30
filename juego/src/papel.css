@@ -23,6 +23,7 @@
 }
 :root {
   --texto: "Unna texto", "Times New Roman", serif;
+  --cifras: "Archivo", "Helvetica Neue", sans-serif;
   --marfil: #f6e9ca;
   --tintero: #2b1a0e;
   --sepia: #5a3f24;
@@ -50,7 +51,8 @@
   --lacre: url("../art/hud-lacre.webp");
   --lacre-verde: url("../art/hud-lacre-verde.webp");
   --lacre-gris: url("../art/hud-lacre-gris.webp");
-  --lacre-apagado: url("../art/hud-lacre-apagado.webp");
+  --lacre-castano: url("../art/hud-lacre-castano.webp");
+  --lacre-castano-apagado: url("../art/hud-lacre-castano-apagado.webp");
   --lacre-verde-apagado: url("../art/hud-lacre-verde-apagado.webp");
   --badana:
     linear-gradient(#ffffff12, #0000 45%, #0005), var(--cuero) 0 0 / 288px;
@@ -99,13 +101,40 @@
   border: 22px solid #0000;
   border-image: var(--hoja) 42 fill / 26px stretch;
   box-shadow: none;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--raya) 50%, #0000) #0000;
 }
 #realm {
   --ancho: 326px;
 }
 #asa {
   right: 10px;
+}
+/* What is written small needs some more body: the thin strokes of this letter
+   are lost on a screen, and more so on a phone. */
+:is(#board, #news, #talk, #dialog, #tarjeta, #info, #places) {
+  -webkit-text-stroke: 0.2px;
+}
+/* The letter is closed with wax, next to who signs it. */
+.letter .signed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.letter .signed:before {
+  content: "";
+  width: 44px;
+  height: 44px;
+  background: var(--lacre) center / contain no-repeat;
+}
+/* What cannot be done yet also says why. */
+.recruit.off small {
+  color: var(--tintero);
+}
+/* The figures of Unna are not all as wide: a clock would dance every second. */
+#realm time,
+.stores td {
+  font-family: var(--cifras);
 }
 /* The double rule of a printer, with its lozenge */
 #board :is(section, form):not(.alarm *) > h3,
@@ -298,9 +327,9 @@
   padding-bottom: 6px;
 }
 #r-stock i:not(.tile) {
-  bottom: 7px;
-  left: 48px;
-  height: 2px;
+  bottom: 6px;
+  left: 6px;
+  height: 3px;
 }
 #r-find {
   margin-block: 5px 10px;
@@ -422,7 +451,6 @@
   margin-left: -15px;
   padding: 0 7px 0 13px;
 }
-/* The figures of this letter are not all as wide: the slip keeps its size. */
 #plots button time {
   min-width: 74px;
   margin-left: -9px;
@@ -444,15 +472,16 @@
 #plots button:is(*, .ready, .doing, .empty, .shut) :is(b, b svg) {
   color: #fff0d8;
 }
-/* Bright wax is what can be built or enlarged now, dull wax what cannot. */
+/* Bright wax is what can be built or enlarged now, dull wax what cannot. Red is
+   kept for what calls: an attack, a battle, something not read. */
 #plots button b {
-  background: var(--lacre-apagado) center / 100% 100%;
+  background: var(--lacre-castano-apagado) center / 100% 100%;
 }
 #plots .empty b {
   background: var(--lacre-verde-apagado) center / 100% 100%;
 }
 #plots .ready b {
-  background: var(--lacre) center / 100% 100%;
+  background: var(--lacre-castano) center / 100% 100%;
 }
 #plots :is(.empty.ready, .doing) b {
   background: var(--lacre-verde) center / 100% 100%;
@@ -604,7 +633,7 @@
   color: #fff0d8;
 }
 #dialog .papers .switches {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
 }
 #dialog .switches button {
   border: 1px solid color-mix(in srgb, var(--raya) 50%, #0000);
@@ -696,6 +725,10 @@
   #places {
     top: 52px;
   }
+  /* The sheet may be short: the tab stays by its head. */
+  #asa {
+    top: min(150px, 100% - 364px);
+  }
 }
 
 /* ---- The phone ---- */
@@ -710,8 +743,7 @@
     padding-bottom: 5px;
   }
   #r-stock i:not(.tile) {
-    left: 8px;
-    bottom: 6px;
+    inset: auto 3px 5px;
   }
   #r-town,
   #r-score {
@@ -749,9 +781,47 @@
   }
 }
 @media (max-width: 860px) and (orientation: landscape) {
-  /* Lying down, the notice goes over the tabs. */
+  /* Lying down there is little height: everything a bit closer. */
+  #realm {
+    --ancho: 292px;
+  }
+  #board header .tile {
+    width: 54px;
+  }
+  #board header h1 {
+    font-size: 21px;
+  }
   #tarjeta:not(.chica) {
-    bottom: 80px;
+    width: 236px;
+  }
+  #tabs {
+    left: 4px;
+    bottom: 4px;
+    padding: 7px 9px;
+  }
+  #tabs button {
+    width: 68px;
+    height: 40px;
+  }
+  #tarjeta:not(.chica) {
+    bottom: 62px;
+    border-width: 12px;
+    border-image-width: 18px;
+  }
+  #news,
+  #talk {
+    inset: 45px calc(var(--tapa) + 14px) auto 4px;
+    width: auto;
+    border-width: 14px;
+    border-image-width: 20px;
+  }
+  #news {
+    max-height: calc(100% - 107px);
+    padding: 4px 12px 8px;
+  }
+  #talk {
+    height: calc(100% - 107px);
+    padding: 0 4px;
   }
 }
 @media (max-width: 860px) and (orientation: portrait) {
@@ -813,16 +883,15 @@
   #places span,
   #r-era {
     color: #fff4d8;
-    text-shadow:
-      0 1px 2px #000,
-      0 0 4px #000,
-      0 0 7px #000;
+    text-shadow: 0 1px 2px #000;
   }
   #places span {
     position: absolute;
     top: calc(100% + 9px);
-    left: 0;
-    padding: 0;
+    left: -4px;
+    padding: 2px 7px;
+    background: #1a0d05b8;
+    border-radius: 3px;
   }
   #places span b {
     color: inherit;
@@ -830,9 +899,10 @@
   #r-era {
     height: auto;
     margin: 0;
-    padding: 0;
-    background: none;
+    padding: 2px 7px;
+    background: #1a0d05b8;
     border: 0;
+    border-radius: 3px;
     box-shadow: none;
     font-size: 15px;
   }
@@ -841,9 +911,19 @@
     margin-bottom: -6px;
     border-radius: 7px 7px 0 0;
   }
+  /* On top of the sheet, which is as tall as what it tells. */
+  #tarjeta:not(.chica) {
+    right: 2px;
+    bottom: calc(44px + var(--tablero, 23%));
+    width: 244px;
+    padding: 0 2px;
+  }
   #tarjeta.chica {
     right: 6px;
-    bottom: calc(23% + 66px);
+    bottom: calc(54px + var(--tablero, 23%));
+  }
+  .folded #tarjeta:is(.chica, :not(.chica)) {
+    bottom: 62px;
   }
   #tarjeta.chica button {
     width: 44px;

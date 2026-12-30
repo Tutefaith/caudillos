@@ -5539,6 +5539,56 @@ details.pass summary {
   }
 }
 
+/* A letter to somebody who gave a hand */
+#dialog.letter {
+  width: min(560px, 94%);
+}
+.letter .told {
+  min-height: 0;
+}
+.letter .told:after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.letter .medalla {
+  float: right;
+  width: 84px;
+  margin: -34px 0 0 14px;
+  filter: drop-shadow(0 2px 3px #0008);
+  position: relative;
+}
+#dialog.letter .also {
+  margin: 10px 0 0;
+  font-size: 15px;
+}
+#dialog.letter .signed {
+  margin: 12px 0 0;
+  font-style: italic;
+}
+.letter :is(.also, nav) a {
+  color: var(--punzo);
+  text-underline-offset: 3px;
+}
+.letter nav a {
+  padding: 12px 0;
+}
+@media (max-height: 540px) and (min-width: 621px) {
+  .letter :is(.also, .signed) {
+    grid-column: 2;
+  }
+  #dialog.letter {
+    grid-template-rows: none;
+  }
+  .letter .clip {
+    grid-row: 1 / 12;
+  }
+  .letter .medalla {
+    width: 60px;
+    margin-top: 0;
+  }
+}
+
 /* With something chosen there is little map left on a phone */
 @media (max-width: 860px) and (orientation: portrait) {
   .boarded :is(#riches, #r-find) {
