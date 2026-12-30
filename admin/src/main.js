@@ -203,10 +203,27 @@ async function open() {
     view.q = e.target.value;
     rank();
   });
+  /** Gives the medal, changes what it says or takes it away. */
+  async function honour(b, act, merit) {
+    b.disabled = true;
+    try {
+      await call("medalla", { act, merit, who: view.who });
+      await meet(view.who);
+      status.textContent = "Listo.";
+    } catch (err) {
+      status.textContent = err.message;
+      b.disabled = false;
+    }
+  }
+  page.addEventListener("submit", (e) => {
+    if (!e.target.matches(".medal")) return;
+    e.preventDefault();
+    honour(e.submitter, "dar", e.target.elements.merit.value);
+  });
   page.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b || !people) return;
-    const { admin, all, apart, close, sort, span, who } = b.dataset;
+    const { admin, all, apart, close, medal, sort, span, who } = b.dataset;
     if (who) meet(who === view.who && b.ariaExpanded === "true" ? "" : who);
     else if (close !== undefined) meet("");
     else if (all !== undefined) {
@@ -229,6 +246,8 @@ async function open() {
         status.textContent = err.message;
         b.disabled = false;
       }
+    } else if (medal) {
+      honour(b, medal);
     } else if (apart) {
       b.disabled = true;
       try {

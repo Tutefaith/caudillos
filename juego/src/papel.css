@@ -1,0 +1,1001 @@
+/* The interface in the materials of 1810: letters folded in four, leather sewn
+   with waxed thread and wax seals. It only dresses what style.css lays out:
+   without this file everything but the map looks as it did. The textures come
+   out of tools/hud.mjs, and noche.css has the same by candlelight. No blur and
+   no animation: each one is painted once.
+
+   Leather is what can be touched, paper is what is read. */
+@font-face {
+  /* The letter of the titles, for everything: a bit larger, because its small
+     letters are lower than those of Archivo. */
+  font-family: "Unna texto";
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("@fontsource/unna/files/unna-latin-400-normal.woff2") format("woff2");
+  size-adjust: 116%;
+}
+@font-face {
+  font-family: "Unna texto";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("@fontsource/unna/files/unna-latin-700-normal.woff2") format("woff2");
+  size-adjust: 116%;
+}
+:root {
+  --texto: "Unna texto", "Times New Roman", serif;
+  --cifras: "Archivo", "Helvetica Neue", sans-serif;
+  --marfil: #f6e9ca;
+  --tintero: #2b1a0e;
+  --sepia: #5a3f24;
+  --punzo: #97231a;
+  /* The same red where it is a stain and not a letter. */
+  --sello: #97231a;
+  /* The lines ruled on the paper, the figures of a clock, and what goes behind
+     and around a picture. */
+  --raya: #6a4d2f;
+  --reloj: #7d3f0c;
+  --lienzo: #d8c698;
+  --marco: #efe0b8;
+  --lapiz: #6b4f31;
+  --laurel: #8a5a14;
+  --vida: #5d7a2c;
+  --penumbra: #0000, #0009;
+  --velo: #170b04a6;
+  --fondo: #e5d4ac;
+  --rombo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='9'%3E%3Cpath d='M23 0l5 4.5-5 4.5-5-4.5zM11 2.5l3 2-3 2-3-2zM35 2.5l3 2-3 2-3-2z' fill='%236a4d2f'/%3E%3C/svg%3E");
+  --hoja: url("../art/hud-hoja.webp");
+  --tira: url("../art/hud-tira.webp");
+  --cuero: url("../art/hud-cuero.webp");
+  --costura: url("../art/hud-costura.webp");
+  --puntada: url("../art/hud-puntada.webp") 0 100% / 14px 8px repeat-x;
+  --lacre: url("../art/hud-lacre.webp");
+  --lacre-verde: url("../art/hud-lacre-verde.webp");
+  --lacre-gris: url("../art/hud-lacre-gris.webp");
+  --lacre-castano: url("../art/hud-lacre-castano.webp");
+  --lacre-castano-apagado: url("../art/hud-lacre-castano-apagado.webp");
+  --lacre-verde-apagado: url("../art/hud-lacre-verde-apagado.webp");
+  --badana:
+    linear-gradient(#ffffff12, #0000 45%, #0005), var(--cuero) 0 0 / 288px;
+}
+
+/* ---- Paper: the same names for the colours, now in ink ---- */
+#board,
+#news,
+#talk,
+#dialog,
+#tarjeta:not(.chica),
+#places,
+#riches,
+#vista,
+#info,
+#chart,
+#notice,
+#tooltip {
+  --hueso: var(--tintero);
+  --apagado: var(--sepia);
+  --tinta: var(--marfil);
+  --linea: color-mix(in srgb, var(--raya) 40%, #0000);
+  --panel: #fff6dc4d;
+  --alto: #fff6dc80;
+  --hueco: #fff9e88c;
+  --toque: #fff9e8c0;
+  --suave: #3d2814;
+  --aviso: #7d3f0c;
+  --falta: var(--punzo);
+  --oro: #6b390b;
+  --bien: #344f18;
+  --amigo: #344f18;
+  --sobre: #e8cf9b;
+  color: var(--tintero);
+  color-scheme: light;
+}
+:is(#board, #news, #talk, #dialog) ::placeholder {
+  color: var(--lapiz);
+}
+#board {
+  top: 50px;
+  right: 10px;
+  bottom: auto;
+  max-height: calc(100% - 56px);
+  padding: 4px 6px 8px;
+  background: none;
+  border: 22px solid #0000;
+  border-image: var(--hoja) 42 fill / 26px stretch;
+  box-shadow: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--raya) 50%, #0000) #0000;
+}
+#realm {
+  --ancho: 326px;
+}
+#asa {
+  right: 10px;
+}
+/* What is written small needs some more body: the thin strokes of this letter
+   are lost on a screen, and more so on a phone. */
+:is(#board, #news, #talk, #dialog, #tarjeta, #info, #places) {
+  -webkit-text-stroke: 0.2px;
+}
+/* The letter is closed with wax, next to who signs it. */
+.letter .signed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.letter .signed:before {
+  content: "";
+  width: 44px;
+  height: 44px;
+  background: var(--lacre) center / contain no-repeat;
+}
+/* What cannot be done yet also says why. */
+.recruit.off small {
+  color: var(--tintero);
+}
+/* The figures of Unna are not all as wide: a clock would dance every second. */
+#realm time,
+.stores td {
+  font-family: var(--cifras);
+}
+/* The double rule of a printer, with its lozenge */
+#board :is(section, form):not(.alarm *) > h3,
+#dialog:not(.news) > h1,
+#news h1 {
+  padding-bottom: 9px;
+  background:
+    var(--rombo) 50% 100% / 46px 9px no-repeat,
+    linear-gradient(
+        90deg,
+        var(--raya) calc(50% - 30px),
+        #0000 0 calc(50% + 30px),
+        var(--raya) 0
+      )
+      0 calc(100% - 5px) / 100% 1px no-repeat,
+    linear-gradient(
+        90deg,
+        var(--raya) calc(50% - 30px),
+        #0000 0 calc(50% + 30px),
+        var(--raya) 0
+      )
+      0 calc(100% - 2px) / 100% 1px no-repeat;
+}
+#board :is(section, form):not(.alarm *) > h3 {
+  margin-bottom: 8px;
+  font: 700 19px/1.15 var(--titulo);
+}
+#board header .tile,
+#board .retrato,
+#info .portrait {
+  background-color: var(--lienzo);
+  box-shadow:
+    0 0 0 1px var(--raya),
+    0 0 0 4px var(--marco),
+    0 0 0 5px var(--raya);
+}
+#board .retrato {
+  margin: 5px;
+  filter: sepia(0.45);
+}
+.specialties {
+  gap: 12px;
+}
+.specialties figure {
+  background: var(--lienzo);
+  border: 1px solid var(--raya);
+  outline: 1px solid color-mix(in srgb, var(--raya) 50%, #0000);
+  outline-offset: 2px;
+}
+.specialties figcaption {
+  min-height: 0;
+  background: none;
+  font-weight: 700;
+  text-align: center;
+}
+#board .alarm.event {
+  background: none;
+  border: 1px solid var(--raya);
+  outline: 1px solid color-mix(in srgb, var(--raya) 50%, #0000);
+  outline-offset: 2px;
+}
+.alarm.event :is(small, .quiet, time) {
+  color: var(--suave);
+}
+.council button {
+  background: var(--hueco);
+  border: 1px solid color-mix(in srgb, var(--raya) 69%, #0000);
+  border-radius: 0;
+}
+/* An attack stays dark and red over the paper. */
+.alarm:not(.event) {
+  --hueso: #ece4d2;
+  --apagado: #ddcdb0;
+  --suave: #ece4d2;
+  --aviso: #e8b45c;
+  --falta: #ffb09c;
+  --oro: #f0d59a;
+  --bien: #c5d98f;
+  --amigo: #c5d98f;
+  --linea: #ffffff33;
+  --alto: #ffffff1a;
+  --hueco: #00000040;
+  --toque: #ffffff2b;
+  color: var(--hueso);
+}
+:is(.roots .growth, .offer) {
+  border-color: var(--linea);
+}
+.roots .growth {
+  background: color-mix(in srgb, var(--raya) 25%, #0000);
+}
+.draws .more {
+  color: var(--bien);
+}
+#board .vista {
+  border-color: var(--sepia);
+}
+
+/* ---- Leather ---- */
+#crown,
+#bar,
+#tabs,
+#console,
+#tarjeta.chica button,
+#r-fold,
+#r-signal,
+#board .go:enabled,
+#board a.go,
+#tarjeta .go,
+#dialog button.primary:enabled:not(#close),
+#talk form button:enabled:last-child,
+#talk .aid .yes {
+  --hueso: var(--marfil);
+  --apagado: #dcc79c;
+  --sobre: #efd9a8;
+  --toque: #1a0d0580;
+  --alto: #1a0d0540;
+  --aviso: #f0c273;
+  --falta: #ffae91;
+  background: var(--badana);
+  color: var(--marfil);
+}
+#crown,
+#bar {
+  background: var(--puntada), var(--badana);
+  border-bottom: 0;
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    0 1px 0 #120803,
+    0 4px 9px #000a;
+}
+#board .go:enabled,
+#board a.go,
+#tarjeta .go,
+#dialog button.primary:enabled:not(#close) {
+  position: relative;
+  min-height: 46px;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 0 #ffffff30,
+    0 2px 4px #0007;
+  text-shadow: 0 1px 1px #000;
+}
+#board .go:enabled:hover,
+#board a.go:hover,
+#tarjeta .go:hover,
+#dialog button.primary:enabled:not(#close):hover,
+#talk form button:enabled:last-child:hover {
+  background:
+    linear-gradient(#ffffff2e, #ffffff0a),
+    var(--cuero) 0 0 / 288px;
+}
+/* The seam runs along the edge, with a silver stud in each corner. */
+#tabs::after,
+#tarjeta.chica button::after,
+#board .go:enabled::after,
+#board a.go::after,
+#tarjeta .go::after,
+#dialog button.primary:enabled:not(#close)::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border: 14px solid #0000;
+  border-image: var(--costura) 28 / 14px round;
+  pointer-events: none;
+}
+/* What cannot be done yet is still paper. */
+#board .go:disabled,
+#dialog button.primary:disabled {
+  background: var(--panel);
+  color: var(--sepia);
+  border: 1px solid color-mix(in srgb, var(--raya) 60%, #0000);
+  border-radius: 0;
+}
+#r-stock > button:hover {
+  background: #0003;
+}
+#r-stock b {
+  font-family: var(--titulo);
+  font-size: 19px;
+  text-shadow: 0 1px 1px #000;
+}
+#r-stock small {
+  color: #e0c997;
+}
+#r-stock .tile {
+  width: 36px;
+}
+#r-stock span {
+  padding-bottom: 6px;
+}
+#r-stock i:not(.tile) {
+  bottom: 6px;
+  left: 6px;
+  height: 3px;
+}
+#r-find {
+  margin-block: 5px 10px;
+  background: #1c0f07a8;
+  border: 0;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 3px #000,
+    0 1px 0 #ffffff14;
+}
+#r-find ::placeholder {
+  color: #cdb78c;
+}
+/* The date is a slip of paper tucked in the strap. */
+#r-era {
+  align-self: center;
+  height: 30px;
+  margin-top: -4px;
+  padding: 0 4px;
+  border: 6px solid #0000;
+  border-image: var(--tira) 15 fill / 9px stretch;
+  color: var(--tintero);
+  line-height: 18px;
+}
+#r-era:is(:hover, .nuevo) {
+  color: var(--punzo);
+}
+#tabs {
+  left: 12px;
+  bottom: 12px;
+  gap: 2px;
+  padding: 11px 13px;
+  border-top: 0;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 0 #ffffff30,
+    0 1px 0 #120803,
+    0 5px 11px #000a;
+}
+#tabs button {
+  width: 80px;
+  height: 50px;
+  gap: 1px;
+  background: none;
+}
+#tabs button[aria-pressed="true"] {
+  background: #1a0d0580;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 5px #000c,
+    0 1px 0 #ffffff1c;
+}
+#tabs b,
+#talk .top b {
+  top: 0;
+  min-width: 23px;
+  height: 23px;
+  padding: 0;
+  background: var(--lacre) center / 100% 100%;
+  color: #fff0d8;
+  line-height: 22px;
+  text-shadow: 0 1px 1px #3d0804;
+}
+#r-fold {
+  border-radius: 6px 0 0 6px;
+}
+
+/* ---- Slips of paper and seals ---- */
+#places,
+#riches,
+#notice,
+#tooltip {
+  background: none;
+  border: 9px solid #0000;
+  border-image: var(--tira) 15 fill / 11px stretch;
+  box-shadow: none;
+}
+#places {
+  height: auto;
+  padding: 0 4px;
+}
+#places button {
+  height: 26px;
+}
+#places [aria-pressed="true"] {
+  background: none;
+  color: var(--punzo);
+  font-weight: 700;
+  box-shadow: inset 0 -2px var(--sello);
+}
+#notice,
+#tooltip {
+  padding: 1px 6px;
+}
+#riches {
+  height: 34px;
+}
+#riches::before {
+  border-color: var(--sepia);
+}
+#riches[aria-pressed="true"]::before {
+  background: var(--sello);
+  box-shadow: inset 0 0 0 2px var(--fondo);
+}
+#plots button,
+#plots .empty:not(.doing) {
+  height: 28px;
+  background: none;
+  color: var(--tintero);
+  font-weight: 700;
+}
+#plots button span,
+#plots button time {
+  border: 6px solid #0000;
+  border-image: var(--tira) 15 fill / 8px stretch;
+  line-height: 17px;
+}
+#plots button span {
+  margin-left: -15px;
+  padding: 0 7px 0 13px;
+}
+#plots button time {
+  min-width: 74px;
+  margin-left: -9px;
+  padding: 0 3px;
+  color: var(--reloj);
+  text-align: center;
+}
+#plots button b {
+  z-index: 1;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 15px;
+  text-shadow:
+    0 1px 1px #000a,
+    0 0 2px #000a;
+}
+#plots button:is(*, .ready, .doing, .empty, .shut) :is(b, b svg) {
+  color: #fff0d8;
+}
+/* Bright wax is what can be built or enlarged now, dull wax what cannot. Red is
+   kept for what calls: an attack, a battle, something not read. */
+#plots button b {
+  background: var(--lacre-castano-apagado) center / 100% 100%;
+}
+#plots :is(.empty, .waits) b {
+  background: var(--lacre-verde-apagado) center / 100% 100%;
+}
+.held > svg {
+  color: var(--aviso);
+}
+#plots .ready b {
+  background: var(--lacre-castano) center / 100% 100%;
+}
+#plots :is(.empty.ready, .doing) b {
+  background: var(--lacre-verde) center / 100% 100%;
+}
+#plots .shut b {
+  background: var(--lacre-gris) center / 100% 100%;
+}
+#plots button:hover,
+#plots .chosen {
+  outline: 0;
+}
+#plots button:is(:hover, .chosen, :focus-visible) span {
+  color: var(--punzo);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#sources {
+  background: none;
+  text-shadow: 0 1px 2px #000;
+}
+#tarjeta:not(.chica) {
+  right: 14px;
+  bottom: 12px;
+  padding: 2px 4px;
+  background: none;
+  border: 16px solid #0000;
+  border-image: var(--hoja) 42 fill / 22px stretch;
+  box-shadow: none;
+}
+#tarjeta.chica {
+  right: 20px;
+  bottom: 12px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#tarjeta.chica button {
+  position: relative;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 0 #ffffff30,
+    0 5px 11px #000a;
+}
+
+/* ---- Reports and talk: sheets on the table of the chronicle ---- */
+#realm:has(> :is(#news, #talk):not([hidden]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 42% 40%, var(--penumbra)),
+    #2a1b11 url("../art/libro-mesa.webp") center / cover;
+  pointer-events: auto;
+}
+#news,
+#talk {
+  inset: 52px auto auto 24px;
+  width: min(800px, calc(100% - var(--tapa) - 64px));
+  background: none;
+  border: 26px solid #0000;
+  border-image: var(--hoja) 42 fill / 32px stretch;
+}
+#news {
+  min-height: 300px;
+  max-height: calc(100% - 150px);
+  padding: 8px 22px 16px;
+}
+#news > * {
+  max-width: none;
+}
+#news h1,
+#dialog > h1 {
+  text-align: center;
+}
+#news details:first-of-type {
+  border-top: 0;
+}
+#talk {
+  height: calc(100% - 150px);
+  padding: 0 8px;
+}
+#talk .top {
+  padding-left: 0;
+  background: none;
+  border-bottom: 3px double color-mix(in srgb, var(--raya) 60%, #0000);
+}
+#talk .top button {
+  background: none;
+}
+#talk nav button[aria-current="true"],
+#talk .top > button[aria-pressed="true"] {
+  background: none;
+  color: var(--punzo);
+  box-shadow: inset 0 -2px var(--sello);
+}
+#talk .bar {
+  padding-left: 12px;
+}
+#talk :is(.lines, .sheet) {
+  max-width: none;
+  scrollbar-color: color-mix(in srgb, var(--raya) 50%, #0000) #0000;
+}
+#talk :is(.chips, .kinds) button[aria-pressed="true"] {
+  background: var(--toque);
+  border-color: var(--sello);
+}
+#talk mark.me {
+  background: #6a4d2f;
+  color: #fff6dc;
+}
+#talk .laurel {
+  color: var(--laurel);
+}
+
+/* ---- Dialogs ---- */
+#veil {
+  background: var(--velo);
+}
+#dialog {
+  width: min(440px, 96%);
+  padding: 10px 14px;
+  background: none;
+  border: 26px solid #0000;
+  border-image: var(--hoja) 42 fill / 34px stretch;
+  box-shadow: none;
+  scrollbar-color: color-mix(in srgb, var(--raya) 50%, #0000) #0000;
+}
+#dialog > h1 {
+  padding-inline: 28px;
+}
+#dialog.marcador {
+  width: min(580px, 98%);
+}
+#close {
+  right: 2px;
+  top: 2px;
+}
+#dialog > button:not(#close, #back-bands, .primary, .danger) {
+  min-height: 40px;
+  margin-top: 0;
+  background: none;
+  border-bottom: 1px solid var(--linea);
+  border-radius: 0;
+}
+#dialog > button:not(#close, #back-bands, .primary, .danger):hover {
+  background: var(--toque);
+}
+#dialog button.danger:not(#close) {
+  color: #fff0d8;
+}
+#dialog .papers .switches {
+  grid-template-columns: repeat(3, 1fr);
+}
+#dialog .switches button {
+  border: 1px solid color-mix(in srgb, var(--raya) 50%, #0000);
+  border-radius: 0;
+}
+#dialog .switches button:not([aria-pressed="false"]) {
+  border-color: var(--sello);
+  box-shadow: inset 0 0 0 1px var(--sello);
+}
+:is(#dialog, #board) input[type="range"] {
+  accent-color: var(--sello);
+}
+/* The bar is seen also when nothing can be moved: the grey one of the browser
+   is as light as the paper. */
+#board input[type="range"]:disabled {
+  color-scheme: dark;
+}
+.marcador .left > div {
+  background: none;
+}
+.marcador .left {
+  background: none;
+}
+.marcador .left > div + div {
+  border-left: 1px solid var(--linea);
+}
+:is(#board, #dialog, #talk)
+  :is(
+    select,
+    textarea,
+    input:not([type="checkbox"], [type="radio"], [type="range"])
+  ) {
+  border: 0;
+  border-bottom: 1.5px solid var(--sepia);
+  border-radius: 0;
+}
+
+/* ---- The battle ---- */
+#console {
+  border: 0;
+  border-radius: 0 10px 0 0;
+}
+:is(#ranks, #commands, #stance:not([hidden]), .choice, #production) {
+  background: none;
+}
+#ranks {
+  background: var(--puntada);
+}
+#commands button,
+.choice button,
+#ranks button {
+  background: #1a0d0540;
+  border-color: #0006;
+  color: #eed9ad;
+}
+#commands button:hover,
+.choice button:hover {
+  background: #1a0d0580;
+}
+.choice button[aria-pressed="true"],
+#commands button[aria-pressed="true"] {
+  background: #1a0d05a0;
+  color: #fff3d2;
+}
+#info {
+  padding: 4px 6px;
+  background: none;
+  border: 12px solid #0000;
+  border-image: var(--hoja) 42 fill / 16px stretch;
+}
+#info .hp {
+  gap: 3px;
+  white-space: nowrap;
+}
+#info .life {
+  background: color-mix(in srgb, var(--raya) 40%, #0000);
+}
+#info .life span {
+  background: var(--vida);
+}
+#chart {
+  padding: 2px;
+  background: none;
+  border: 14px solid #0000;
+  border-image: var(--hoja) 42 fill / 20px stretch;
+  box-shadow: none;
+}
+
+@media (min-width: 861px) {
+  #places {
+    top: 52px;
+  }
+  /* The sheet may be short: the tab stays by its head. */
+  #asa {
+    top: max(132px, min(150px, 100% - 364px));
+  }
+}
+
+/* What tells that the town is as it would be, on a slip as the others. */
+#vista {
+  background: none;
+  border: 9px solid #0000;
+  border-image: var(--tira) 15 fill / 11px stretch;
+  box-shadow: none;
+  padding: 2px 4px 2px 8px;
+}
+#vista button {
+  background: var(--badana);
+  color: var(--marfil);
+  border-radius: 3px;
+}
+/* These cover what is under them. */
+#talk-names,
+#talk .line:is(:hover, :focus-within) .quick {
+  background: var(--fondo);
+}
+/* What hangs under the strap when there is no room in it. */
+@media (max-width: 1160px) {
+  #r-score {
+    width: 32px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+    background: none;
+    border: 6px solid #0000;
+    border-image: var(--tira) 15 fill / 8px stretch;
+    box-shadow: none;
+    color: var(--tintero);
+  }
+  #r-era {
+    background: none;
+  }
+  #r-find {
+    margin-block: 0;
+    background: #2c1a0f;
+  }
+}
+/* The notice, over the tabs and not beside them. */
+@media (min-width: 861px) and (max-width: 1010px) {
+  #tarjeta:not(.chica) {
+    bottom: 98px;
+  }
+}
+
+/* ---- The phone ---- */
+@media (max-width: 860px) {
+  #r-stock .tile {
+    width: 26px;
+  }
+  #r-stock b {
+    font-size: 16px;
+  }
+  #r-stock span {
+    padding-bottom: 5px;
+  }
+  #r-stock i:not(.tile) {
+    inset: auto 3px 5px;
+  }
+  #r-town {
+    height: 30px;
+    background: none;
+    border: 6px solid #0000;
+    border-image: var(--tira) 15 fill / 8px stretch;
+    box-shadow: none;
+    color: var(--tintero);
+  }
+  #r-town {
+    top: 48px;
+    left: 46px;
+    padding: 0 2px;
+  }
+  #r-town select {
+    height: 18px;
+    padding: 0;
+    color: var(--tintero);
+    font-size: 16px;
+    line-height: 18px;
+  }
+  #r-era {
+    background: none;
+  }
+}
+@media (max-width: 860px) and (orientation: landscape) {
+  /* Lying down there is little height: everything a bit closer. */
+  #realm {
+    --ancho: 292px;
+  }
+  #board header .tile {
+    width: 54px;
+  }
+  #board header h1 {
+    font-size: 21px;
+  }
+  #tarjeta:not(.chica) {
+    width: 236px;
+  }
+  #tabs {
+    left: 4px;
+    bottom: 4px;
+    padding: 7px 9px;
+  }
+  #tabs button {
+    width: 68px;
+    height: 40px;
+  }
+  #tarjeta:not(.chica) {
+    bottom: 62px;
+    border-width: 12px;
+    border-image-width: 18px;
+  }
+  #news,
+  #talk {
+    inset: 45px calc(var(--tapa) + 14px) auto 4px;
+    width: auto;
+    border-width: 14px;
+    border-image-width: 20px;
+  }
+  #news {
+    max-height: calc(100% - 107px);
+    padding: 4px 12px 8px;
+  }
+  #talk {
+    height: calc(100% - 107px);
+    padding: 0 4px;
+  }
+}
+@media (max-width: 860px) and (orientation: portrait) {
+  #asa {
+    right: auto;
+  }
+  #board {
+    left: -7px;
+    right: -7px;
+    top: auto;
+    bottom: 47px;
+    max-height: calc(23% + 14px);
+    padding: 0 2px 6px;
+    border-top: 22px solid #0000;
+  }
+  #board .alarm.event {
+    padding: 6px 8px;
+  }
+  #tabs {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 56px;
+    padding: 9px 6px 3px;
+    border-radius: 0;
+    background:
+      url("../art/hud-puntada.webp") 0 1px / 14px 8px repeat-x,
+      var(--badana);
+  }
+  #tabs::after {
+    content: none;
+  }
+  #tabs button {
+    height: 44px;
+  }
+  #places {
+    height: 30px;
+    padding: 0;
+    border-width: 6px;
+  }
+  #places button {
+    height: 19px;
+    padding: 0 6px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  /* A finger needs more than the slip. */
+  #places button::after,
+  #r-score::after {
+    content: "";
+    position: absolute;
+    inset: -12px 0;
+  }
+  #places button {
+    position: relative;
+  }
+  /* The size of the town and the date go straight over the picture. */
+  #places span,
+  #r-era {
+    color: #fff4d8;
+    text-shadow: 0 1px 2px #000;
+  }
+  #places span {
+    position: absolute;
+    top: calc(100% + 9px);
+    left: -4px;
+    padding: 2px 7px;
+    background: #1a0d05b8;
+    border-radius: 3px;
+  }
+  #places span b {
+    color: inherit;
+  }
+  #r-era {
+    height: auto;
+    margin: 0;
+    padding: 2px 7px;
+    background: #1a0d05b8;
+    border: 0;
+    border-radius: 3px;
+    box-shadow: none;
+    font-size: 15px;
+  }
+  #r-fold {
+    height: 28px;
+    margin-bottom: -6px;
+    border-radius: 7px 7px 0 0;
+  }
+  /* On top of the sheet, which is as tall as what it tells. */
+  #tarjeta:not(.chica) {
+    right: 2px;
+    bottom: calc(44px + var(--tablero, 23%));
+    width: 244px;
+    padding: 0 2px;
+  }
+  #tarjeta.chica {
+    right: 6px;
+    bottom: calc(54px + var(--tablero, 23%));
+  }
+  .folded #tarjeta:is(.chica, :not(.chica)) {
+    bottom: 62px;
+  }
+  #tarjeta.chica button {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 0;
+  }
+  #tarjeta.chica button::after {
+    content: none;
+  }
+  #news,
+  #talk {
+    inset: 44px 0 54px;
+    width: auto;
+    height: auto;
+    max-height: none;
+    padding: 4px 6px;
+    border-width: 18px;
+    border-image-width: 24px;
+  }
+  #chart {
+    border-width: 9px;
+  }
+}
+#groups [data-new] {
+  border: 1px solid #cdb78c59;
+}
+@media (max-height: 480px) and (min-width: 621px) {
+  #info {
+    padding: 0 2px;
+    gap: 8px;
+  }
+  #info .portrait {
+    width: 44px;
+  }
+}

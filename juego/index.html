@@ -23,7 +23,25 @@
       content="https://caudillos.xyz/caudillos/tarjeta.png"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#171411" />
+    <meta name="theme-color" content="#3b2212" />
+    <!-- The paper that was chosen, or the one of the system, before anything is
+    drawn. src/tema.js goes on from here. -->
+    <script>
+      let paper;
+      try {
+        paper = localStorage.getItem("caudillos-papel");
+      } catch {}
+      if (
+        paper === "oscuro" ||
+        (paper !== "claro" &&
+          matchMedia("(prefers-color-scheme: dark)").matches)
+      ) {
+        document.documentElement.toggleAttribute("data-noche", true);
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", "#170e08");
+      }
+    </script>
     <link rel="manifest" href="https://caudillos.xyz/manifest.webmanifest" />
     <!-- What people look for is the page that tells about it, in portada/. -->
     <meta name="robots" content="noindex" />

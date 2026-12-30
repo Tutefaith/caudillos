@@ -148,6 +148,10 @@ export function playersPage(data, view) {
 }
 
 const plural = (n) => count(n, "nivel", "niveles");
+/** The medal of who gives a hand. Everybody sees it next to their name. */
+const medal = (p) =>
+  `<form class="medal"><label>Medalla de colaborador<input name="merit" maxlength="80" autocomplete="off" placeholder="hizo la interfaz del juego" value="${safe(p.medal ?? "")}"></label><button>${p.medal === null ? "Dar la medalla" : "Cambiar el texto"}</button>${p.medal === null ? "" : `<button type="button" data-medal="quitar">Sacar la medalla</button>`}</form>
+    <p class="note">${p.medal === null ? "No tiene medalla." : `Todos leen: «Colaborador${p.medal && `: ${safe(p.medal)}`}».`} Es solo de honor y dura entre temporadas. El texto es opcional.</p>`;
 /** The page of one player: when they came and what they have built. */
 export function sheetPage(mine, more, data) {
   if (!more) return `<p class="wait">Buscando…</p>`;
@@ -170,6 +174,7 @@ export function sheetPage(mine, more, data) {
       ${p.staff ? "" : `<button data-apart="${p.apart ? "contar" : "apartar"}">${p.apart ? "Contar esta cuenta" : "No contar esta cuenta"}</button>`}<button data-admin="${p.admin ? "quitar" : "dar"}">${p.admin ? "Quitar admin" : "Hacer admin"}</button><button data-close aria-label="Cerrar">✕</button></header>
     ${p.staff ? `<p class="note">Es del equipo: no suma en ningún número.</p>` : p.apart ? `<p class="note">Es una cuenta de prueba: no suma en ningún número.</p>` : ""}
     ${p.admin ? `<p class="note">Es admin de la charla: puede escribir @todos o @all para llamar a todos donde esté.</p>` : ""}
+    ${p.medal === undefined ? "" : medal(p)}
     <p>${mine ? `Juega desde el ${when(mine.born)}, hace ${count(between(mine.born, data.today), "día", "días")}. En los últimos 30 días entró ${came} y jugó ${played(total)}${came ? `, ${played(Math.round(total / came))} por día` : ""}.` : "No jugó en los últimos 30 días."}</p>
     ${
       mine

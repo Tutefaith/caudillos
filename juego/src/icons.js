@@ -148,7 +148,7 @@ export function tile(name, civ = -1) {
   if (civ >= 0) dye(civ);
   const image =
     civ >= 0 ? `var(--iconos-${civ}, var(--iconos))` : "var(--iconos)";
-  return `<i class="tile" style="background-image:${image};background-position:${(100 * (n % COLS)) / (COLS - 1)}% ${(100 * Math.floor(n / COLS)) / (ROWS - 1)}%"></i>`;
+  return `<i class="tile${name === "madera" ? " madera" : ""}" style="background-image:${image};background-position:${(100 * (n % COLS)) / (COLS - 1)}% ${(100 * Math.floor(n / COLS)) / (ROWS - 1)}%"></i>`;
 }
 export const portrait = (n) =>
   `<i class="tile retrato" style="background-position:${(100 * (n % 4)) / 3}% ${n > 3 ? 100 : 0}%"></i>`;

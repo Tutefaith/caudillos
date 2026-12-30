@@ -1,5 +1,6 @@
 /* Quiet, dark surfaces docked to the screen edges. The only saturated colour in
-   the interface is --divisa, the ribbon of the faction being played. */
+   the interface is --divisa, the ribbon of the faction being played.
+   papel.css comes after and dresses all this in paper, leather and wax. */
 :root {
   --divisa: #b8332a;
   --tinta: #171411;
@@ -9,6 +10,16 @@
   --linea: #3d362d;
   --hueso: #ece4d2;
   --apagado: #ada28d;
+  /* Softer text, a warning, what is missing, names, what goes well, friends,
+     what is under the pointer, and small print over --hueso. */
+  --suave: #d3c9b5;
+  --aviso: #e8b45c;
+  --falta: #ef8a72;
+  --oro: #e9c98a;
+  --bien: #a9c26a;
+  --amigo: #b5cf8b;
+  --toque: #3a332a;
+  --sobre: #5d5446;
   --titulo: "Unna", "Times New Roman", serif;
   --texto: "Archivo", "Helvetica Neue", sans-serif;
   color-scheme: dark;
@@ -299,7 +310,7 @@ time {
 #bars span {
   display: block;
   height: 100%;
-  background: #a9c26a;
+  background: var(--bien);
   transform-origin: left;
 }
 .hp {
@@ -336,11 +347,18 @@ time {
   place-items: center;
   overflow: hidden;
 }
+/* As tall as its place, which is lower on a short screen: cut, only the head of
+   each soldier was seen. */
+#commands .tile {
+  width: auto;
+  height: 100%;
+  min-height: 0;
+}
 #commands svg {
   color: var(--apagado);
 }
 #commands button:hover {
-  background: #3a332a;
+  background: var(--toque);
 }
 #commands button:hover svg {
   color: var(--hueso);
@@ -393,13 +411,13 @@ kbd {
   box-shadow: inset 3px 0 var(--divisa);
 }
 .choice button[aria-pressed="true"] {
-  background: #3a332a;
+  background: var(--toque);
 }
 .choice.mixed button[aria-pressed="mixed"] {
   box-shadow: inset 1px 0 var(--apagado);
 }
 #commands button[aria-pressed="true"] {
-  background: #3a332a;
+  background: var(--toque);
   box-shadow: inset 0 -3px #f28c28;
 }
 #ranks,
@@ -444,7 +462,7 @@ kbd {
   touch-action: pan-x;
 }
 #groups button:hover {
-  background: #3a332a;
+  background: var(--toque);
 }
 #groups button:focus-visible {
   outline-offset: -2px;
@@ -701,7 +719,7 @@ kbd {
 }
 #dialog p {
   margin: 0 0 12px;
-  color: #d3c9b5;
+  color: var(--suave);
 }
 #dialog > button:not(#close, #back-bands),
 #dialog .primary,
@@ -720,7 +738,7 @@ kbd {
 }
 #dialog > button:not(#close, #back-bands):hover,
 #dialog footer button:hover {
-  background: #3a332a;
+  background: var(--toque);
 }
 #dialog > button svg {
   width: 18px;
@@ -863,7 +881,7 @@ kbd {
 }
 #account-status:not(:empty) {
   margin-top: 12px;
-  color: #e8b45c;
+  color: var(--aviso);
 }
 #recovery-key {
   font: 15px/1.5 monospace;
@@ -1026,7 +1044,7 @@ kbd {
   border-radius: 3px;
 }
 #dialog .switches button:hover {
-  background: #3a332a;
+  background: var(--toque);
 }
 #dialog .switches button[aria-pressed="false"] {
   color: var(--apagado);
@@ -1134,7 +1152,7 @@ kbd {
   background: var(--alto);
 }
 .send a:hover {
-  background: #3a332a;
+  background: var(--toque);
 }
 #dialog.invitar .how {
   margin: 10px 0 0;
@@ -1194,6 +1212,72 @@ kbd {
   margin-right: 4px;
   vertical-align: -2px;
   color: #d8a24a;
+}
+
+/* The medal of who gives a hand with the game: small next to a name, large
+   where there is room, and the silver frame of their picture. */
+.insignia {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  vertical-align: -3px;
+}
+.insignia svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#talk .insignia {
+  margin-inline: 0 4px;
+}
+.medalla {
+  display: block;
+  width: 80px;
+  aspect-ratio: 5/7;
+  background: url("../art/insignia.webp") center / contain no-repeat;
+}
+.merito {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.3;
+}
+.merito > i {
+  flex: none;
+  margin: 0;
+}
+.merito .medalla {
+  width: 64px;
+}
+.condecorado {
+  position: relative;
+  flex: none;
+  padding: 4px;
+  background: linear-gradient(
+    135deg,
+    #fbf9f2,
+    #a5a298 30%,
+    #ece9df 48%,
+    #8d897e 72%,
+    #d3cfc4
+  );
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px #3a332a,
+    0 1px 4px #0009;
+}
+#board .condecorado .tile {
+  margin: 0;
+  box-shadow: 0 0 0 1px #3a332a;
+}
+.condecorado .insignia {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 1px 1px #0009);
 }
 
 /* The score of the season */
@@ -1283,7 +1367,7 @@ kbd {
   box-shadow: inset 3px 0 var(--divisa);
 }
 .marcador .mine small {
-  color: #d3c9b5;
+  color: var(--suave);
 }
 .unseen {
   position: absolute;
@@ -1381,7 +1465,7 @@ kbd {
   color: var(--tinta);
 }
 .roster button[aria-pressed="true"] em {
-  color: #5d5446;
+  color: var(--sobre);
 }
 #allegiance h2 {
   font-size: 30px;
@@ -1440,7 +1524,7 @@ kbd {
 #talent {
   margin: 6px 0 14px;
   min-height: 20px;
-  color: #d3c9b5;
+  color: var(--suave);
   font-size: 13px;
 }
 #dialog label[for="skill"] {
@@ -1478,7 +1562,7 @@ kbd {
 .commander span {
   display: block;
   font-size: 13px;
-  color: #d3c9b5;
+  color: var(--suave);
 }
 .choices {
   display: grid;
@@ -1493,7 +1577,7 @@ kbd {
   font-size: 13px;
 }
 .choices button:hover:not(.active) {
-  background: #3a332a;
+  background: var(--toque);
 }
 .choices .plano {
   margin-bottom: 7px;
@@ -1914,7 +1998,7 @@ kbd {
   border-radius: 3px;
 }
 #join-room button:hover {
-  background: #3a332a;
+  background: var(--toque);
 }
 
 /* The persistent world: header, tabs, map and the board on the right */
@@ -2061,17 +2145,17 @@ kbd {
   position: absolute;
   inset: auto 8px 0;
   height: 3px;
-  background: #a9c26a;
+  background: var(--bien);
   transform-origin: left;
 }
 #r-stock .full b {
-  color: #e8b45c;
+  color: var(--aviso);
 }
 #r-stock .full i:not(.tile) {
-  background: #e8b45c;
+  background: var(--aviso);
 }
 #r-stock :is(.falling, .lacking) small {
-  color: #ef8a72;
+  color: var(--falta);
 }
 #r-menu {
   margin-left: auto;
@@ -2251,7 +2335,7 @@ kbd {
 #plots button time {
   padding: 0 8px 0 0;
   font-size: 12px;
-  color: #e8b45c;
+  color: var(--aviso);
 }
 #plots.far button:not(.doing, .chosen, :hover, :focus-visible) span {
   display: none;
@@ -2261,7 +2345,7 @@ kbd {
   color: var(--tinta);
 }
 #plots .doing b {
-  background: #e8b45c;
+  background: var(--aviso);
   color: var(--tinta);
 }
 #plots .doing b svg {
@@ -2269,7 +2353,7 @@ kbd {
 }
 #plots .empty:not(.doing) {
   background: #171411a0;
-  color: #d3c9b5;
+  color: var(--suave);
 }
 /* A place that waits for a bigger comandancia */
 #plots .shut b {
@@ -2314,7 +2398,7 @@ kbd {
   max-width: calc(100% - 24px);
   padding: 10px 10px 10px 14px;
   background: var(--panel);
-  border: 2px dashed #e8b45c;
+  border: 2px dashed var(--aviso);
   box-shadow: 0 1px 10px #0009;
   pointer-events: auto;
 }
@@ -2328,7 +2412,7 @@ kbd {
 }
 #vista b {
   display: block;
-  color: #e8b45c;
+  color: var(--aviso);
   font-size: 15px;
 }
 #vista button {
@@ -2420,8 +2504,8 @@ kbd {
   color: var(--hueso);
 }
 #riches[aria-pressed="true"]:before {
-  border-color: #e8b45c;
-  background: #e8b45c;
+  border-color: var(--aviso);
+  background: var(--aviso);
   box-shadow: inset 0 0 0 2px #171411;
 }
 /* Room for the numbers of the columns, EDGE in mapa.js. */
@@ -2515,7 +2599,7 @@ kbd {
   line-height: 1.2;
 }
 #r-signal svg {
-  color: #e8b45c;
+  color: var(--aviso);
 }
 #r-signal:hover {
   background: var(--alto);
@@ -2563,7 +2647,7 @@ kbd {
 #board p {
   margin: 10px 0;
   font-size: 13px;
-  color: #d3c9b5;
+  color: var(--suave);
 }
 #board header {
   display: flex;
@@ -2663,7 +2747,7 @@ kbd {
   width: 24px;
 }
 .price .lack {
-  color: #ef8a72;
+  color: var(--falta);
 }
 .party {
   display: flex;
@@ -2691,7 +2775,7 @@ kbd {
   background: #fff;
 }
 #board .go small {
-  color: #5d5446;
+  color: var(--sobre);
   font-variant-numeric: tabular-nums;
 }
 #board .go:disabled {
@@ -2735,7 +2819,7 @@ kbd {
   flex: 1;
 }
 .line time {
-  color: #e8b45c;
+  color: var(--aviso);
 }
 /* Somebody on the road: which way, what they look like and what for. What can be
  * asked of them stays under their name, before the line of the next one. */
@@ -2769,13 +2853,13 @@ kbd {
   color: var(--hueso);
 }
 #board .way.llega svg {
-  color: #b5cf8b;
+  color: var(--amigo);
 }
 #board .way.vuelve svg {
-  color: #e8b45c;
+  color: var(--aviso);
 }
 #board .way.ataca svg {
-  color: #ef8a72;
+  color: var(--falta);
 }
 .roads h4 {
   margin: 12px 0 5px;
@@ -2816,7 +2900,7 @@ kbd {
   text-align: left;
 }
 .advice:hover {
-  background: #3a332a;
+  background: var(--toque);
 }
 .advice small {
   display: block;
@@ -2900,7 +2984,7 @@ kbd {
   display: block;
   height: 100%;
   min-width: 2px;
-  background: #a9c26a;
+  background: var(--bien);
 }
 .alarm > .tile {
   width: 34px;
@@ -3024,7 +3108,7 @@ button.chief:hover {
   margin: 0;
 }
 #board .why b {
-  color: #e8b45c;
+  color: var(--aviso);
   font-weight: 500;
 }
 .dismiss {
@@ -3166,7 +3250,7 @@ button.chief:hover {
   color: #a5c26a;
 }
 .draws .less {
-  color: #e8b45c;
+  color: var(--aviso);
 }
 /* How many are hired for a kind of work */
 .hire {
@@ -3183,7 +3267,7 @@ button.chief:hover {
   line-height: 1;
 }
 .hire button:hover:enabled {
-  background: #3a332a;
+  background: var(--toque);
 }
 .hire button:disabled {
   opacity: 0.35;
@@ -3203,7 +3287,7 @@ button.chief:hover {
   left: calc(8px + (100% - 16px) * var(--reach));
   width: 2px;
   margin-left: -1px;
-  background: #e8b45c;
+  background: var(--aviso);
   pointer-events: none;
 }
 #board .tally {
@@ -3211,7 +3295,7 @@ button.chief:hover {
   font-variant-numeric: tabular-nums;
 }
 #board .mark {
-  color: #e8b45c;
+  color: var(--aviso);
   font-size: 13px;
 }
 .houses {
@@ -3224,7 +3308,7 @@ button.chief:hover {
   text-align: left;
 }
 .houses:hover {
-  background: #3a332a;
+  background: var(--toque);
 }
 .houses small {
   color: var(--apagado);
@@ -3233,7 +3317,7 @@ button.chief:hover {
 }
 #board .full {
   padding-left: 10px;
-  border-left: 2px solid #e8b45c;
+  border-left: 2px solid var(--aviso);
 }
 .hire input {
   width: 100%;
@@ -3252,7 +3336,7 @@ button.chief:hover {
   font-size: 15px;
 }
 .deal .lack {
-  color: #e8b45c;
+  color: var(--aviso);
 }
 #board .step.total {
   border-top-color: var(--apagado);
@@ -3360,10 +3444,10 @@ button.line b {
   color: var(--apagado);
 }
 .stores td.full {
-  color: #e8b45c;
+  color: var(--aviso);
 }
 .stores td small.falling {
-  color: #ef8a72;
+  color: var(--falta);
 }
 .stores tbody {
   border-top: 1px solid var(--linea);
@@ -3516,7 +3600,7 @@ button.line b {
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 9px;
-  background: #e8b45c;
+  background: var(--aviso);
   color: var(--tinta);
   font-size: 12px;
 }
@@ -3550,7 +3634,7 @@ button.line b {
   border-radius: 3px;
 }
 .troop > [role="group"] button:hover {
-  background: #3a332a;
+  background: var(--toque);
 }
 #board .troop form.army {
   margin-top: 12px;
@@ -3576,7 +3660,7 @@ button.line b {
   text-align: left;
 }
 .trades button:hover:not(:disabled, [aria-pressed="true"]) {
-  background: #3a332a;
+  background: var(--toque);
 }
 .trades button:disabled {
   opacity: 0.55;
@@ -3600,7 +3684,7 @@ button.line b {
   font-weight: 600;
 }
 .trades [aria-pressed="true"] small {
-  color: #5d5446;
+  color: var(--sobre);
 }
 .keep {
   display: grid;
@@ -3658,7 +3742,7 @@ button.line b {
   display: block;
   height: 100%;
   min-width: 2px;
-  background: #e8b45c;
+  background: var(--aviso);
 }
 .odds li b {
   text-align: right;
@@ -3728,7 +3812,7 @@ button.line b {
   width: 9px;
   height: 9px;
   margin-right: 10px;
-  background: #a9c26a;
+  background: var(--bien);
 }
 #news .lost summary span:before {
   background: #d2452f;
@@ -3753,7 +3837,7 @@ button.line b {
   font-weight: 500;
 }
 #news p {
-  color: #d3c9b5;
+  color: var(--suave);
   margin-bottom: 4px;
 }
 
@@ -3897,7 +3981,7 @@ button.line b {
   border-left: 1px solid var(--linea);
 }
 #talk .about b {
-  color: #e9c98a;
+  color: var(--oro);
 }
 #talk .about button:hover b {
   text-decoration: underline;
@@ -4055,7 +4139,7 @@ button.line b {
 #talk .line:has(+ .same) {
   padding-bottom: 6px;
 }
-#talk .line.same :is(.flag, .laurel, p > b),
+#talk .line.same :is(.flag, .insignia, .laurel, p > b),
 #talk .line.same .who:not(:focus-visible) {
   position: absolute;
   width: 1px;
@@ -4091,7 +4175,7 @@ button.line b {
   padding: 0 5px;
   border: 1px solid currentColor;
   border-radius: 3px;
-  color: #e9c98a;
+  color: var(--oro);
   font: 600 11px/14px var(--texto);
 }
 #talk .line.found {
@@ -4105,7 +4189,7 @@ button.line b {
 }
 #talk mark {
   background: none;
-  color: #e9c98a;
+  color: var(--oro);
   font-weight: 600;
 }
 #talk mark.me {
@@ -4180,7 +4264,7 @@ button.line b {
 }
 #talk .answers b {
   flex: none;
-  color: #e9c98a;
+  color: var(--oro);
 }
 #talk .answers:hover b {
   text-decoration: underline;
@@ -4281,7 +4365,7 @@ button.line b {
 }
 #talk .line p span {
   display: block;
-  color: #d3c9b5;
+  color: var(--suave);
   font-size: 14px;
   user-select: text;
   -webkit-user-select: text;
@@ -4704,7 +4788,7 @@ button.line b {
   }
 }
 /* No room for them in the header: they hang under it, next to the board. */
-@media (max-width: 1000px) {
+@media (max-width: 1160px) {
   #r-era,
   #r-score {
     position: absolute;
@@ -4816,7 +4900,7 @@ button.line b {
   }
   #r-find {
     top: 88px;
-    left: 184px;
+    left: 194px;
     width: auto;
     right: 50px;
     height: 32px;
@@ -5085,7 +5169,7 @@ button.line b {
   }
   /* There is no room to say it: a mark by the picture. */
   #r-stock .lacking b {
-    color: #ef8a72;
+    color: var(--falta);
   }
   #r-stock .lacking::after {
     content: "!";
@@ -5206,7 +5290,7 @@ body:not(.reign) #taller {
 #board .seen {
   padding: 9px 12px;
   background: var(--alto);
-  border-left: 3px solid #e8b45c;
+  border-left: 3px solid var(--aviso);
   color: var(--hueso);
 }
 .scout {
@@ -5435,7 +5519,7 @@ details.pass summary {
   border-radius: 3px;
 }
 #news-back:hover {
-  background: #3a332a;
+  background: var(--toque);
 }
 #news-back:disabled {
   opacity: 0.4;
@@ -5535,6 +5619,70 @@ details.pass summary {
   }
 }
 
+/* A letter to somebody who gave a hand */
+#dialog.letter {
+  width: min(560px, 94%);
+}
+.letter .told {
+  min-height: 0;
+}
+.letter .told:after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.letter .medalla {
+  float: right;
+  width: 84px;
+  margin: -34px 0 0 14px;
+  filter: drop-shadow(0 2px 3px #0008);
+  position: relative;
+}
+#dialog.letter .also {
+  margin: 10px 0 0;
+  font-size: 15px;
+}
+#dialog.letter .signed {
+  margin: 12px 0 0;
+  font: italic 27px/1 var(--titulo);
+}
+.letter .signed small {
+  display: block;
+  margin-top: 4px;
+  font: italic 14px/1.2 var(--texto);
+}
+.letter :is(.also, nav) a {
+  color: var(--punzo);
+  text-underline-offset: 3px;
+}
+.letter nav a {
+  padding: 12px 0;
+}
+#dialog.letter #news-next {
+  min-width: 172px;
+}
+@media (max-width: 440px) {
+  #dialog.letter h1 {
+    font-size: 27px;
+  }
+}
+@media (max-height: 540px) and (min-width: 621px) {
+  .letter :is(.also, .signed) {
+    grid-column: 2;
+  }
+  #dialog.letter {
+    width: min(760px, 96%);
+    grid-template-rows: none;
+  }
+  .letter .clip {
+    grid-row: 1 / 12;
+  }
+  .letter .medalla {
+    width: 60px;
+    margin-top: 0;
+  }
+}
+
 /* With something chosen there is little map left on a phone */
 @media (max-width: 860px) and (orientation: portrait) {
   .boarded :is(#riches, #r-find) {
@@ -5597,15 +5745,15 @@ details.pass summary {
 }
 .stand.war b,
 .folk.war small {
-  color: #ef8a72;
+  color: var(--falta);
 }
 .stand.wary b,
 .folk.wary small {
-  color: #e8b45c;
+  color: var(--aviso);
 }
 .stand:is(.friend, .ally) b,
 .folk:is(.friend, .ally) small {
-  color: #b5cf8b;
+  color: var(--amigo);
 }
 .line.folk {
   width: 100%;
@@ -5627,7 +5775,7 @@ details.pass summary {
   margin-top: 0;
 }
 #board .trespass {
-  color: #e8b45c;
+  color: var(--aviso);
 }
 .gives {
   display: grid;
@@ -5849,7 +5997,7 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
 }
 #tarjeta p {
   font-size: 13px;
-  color: #d3c9b5;
+  color: var(--suave);
 }
 #tarjeta .go {
   display: flex;
@@ -5984,7 +6132,7 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
 }
 .need.lack b,
 .need.lack small {
-  color: #ef8a72;
+  color: var(--falta);
 }
 .rations .check {
   align-items: flex-start;
@@ -6073,7 +6221,7 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   line-height: 1;
 }
 .foals .step button:hover:enabled {
-  background: #3a332a;
+  background: var(--toque);
 }
 .foals .step button:disabled {
   opacity: 0.35;
@@ -6137,7 +6285,7 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
   margin-top: 8px;
 }
 .mounts.lack span {
-  color: #ef8a72;
+  color: var(--falta);
 }
 @media (max-width: 420px) {
   #talk .about i {
