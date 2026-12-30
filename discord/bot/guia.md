@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-7.
+Novedades incluidas hasta: 2026-12-30-8.
 
 # Qué es Caudillos
 
@@ -185,13 +185,13 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 # Hablar con otros y ajustes
 
 - La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocando un mensaje se silencia o denuncia. Cerrar chat saca un privado de tu lista: no borra nada, y vuelve si te escriben o desde Ajustes.
-- Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee solo el equipo y no se contesta. Antes dice qué datos van.
+- Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee el equipo; no se contesta. Dice qué datos van.
 - Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo, y solo los de tu facción ven la tarjeta. Cada uno manda lo que quiera en carretas. Dura 2 días, un pedido de recursos por pueblo. En un día podés recibir hasta lo que tus pueblos producen en 6 horas, y 1500 como mínimo. Con protección de principiante podés pedir, pero no mandar.
 - Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda y comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Se quedan 48 horas, más si vuelve a pedir. Cualquiera de los dos los hace volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en su pueblo.
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca tuyo, hasta 10 casilleros. Da un título y laureles, nunca recursos.
 - Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone, con iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
-- En el menú están el tamaño de interfaz (70 a 130 %, según la pantalla), el sonido (aun con el iPhone en silencio), el papel (Claro, Oscuro o como tu equipo) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. La interfaz es de Tute, un jugador.
+- En el menú están el tamaño de interfaz (70 a 130 %, según la pantalla), el sonido (aun con el iPhone en silencio), el papel (Claro, Oscuro o automático) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. Interfaz: De época (de Tute, un jugador) o Clásica.
 
 # Lo que hoy no está en el juego
 

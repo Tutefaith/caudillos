@@ -18,10 +18,13 @@ let rules;
  * less wide computers and for narrow phones come in earlier, or later if it is
  * smaller. What sets a phone apart from a computer stays where it is. */
 export function rearrange(sheets) {
+  // What dresses the interface has its own inside of another one.
+  const within = (r) =>
+    r.media ? [r, ...[...(r.cssRules ?? [])].flatMap(within)] : [];
   rules ??= [...(sheets ?? document.styleSheets)]
     .flatMap((s) => {
       try {
-        return [...s.cssRules];
+        return [...s.cssRules].flatMap(within);
       } catch {
         return []; // of another site, put there by an extension
       }

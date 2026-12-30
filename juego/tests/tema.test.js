@@ -6,17 +6,25 @@ import test from "node:test";
 import {
   BARS,
   isNight,
+  isPlain,
+  LOOKS,
   onWear,
   PAPERS,
   paperOf,
   wearChosen,
   wearKept,
+  wearLook,
 } from "../src/tema.js";
 
 const [AUTO, LIGHT, DARK] = PAPERS.keys();
 const worn = new Set();
 const bar = { setAttribute: (_, color) => (bar.color = color) };
+const rule = (mediaText) => ({ media: { mediaText } });
+// As the browser reads vestido.css, and one of the sheets that stay.
+const dress = rule("(min-height: 1px)"),
+  low = rule("(max-height: 541px)");
 globalThis.document = {
+  styleSheets: [{ cssRules: [low, dress, {}] }],
   documentElement: {
     toggleAttribute: (name, on) => (on ? worn.add(name) : worn.delete(name)),
   },
@@ -108,12 +116,21 @@ test("the page puts the same paper on before drawing anything", () => {
   );
   assert.ok(script, "it is inside the page, not in a file that comes later");
   assert.ok(script.index < page.indexOf("<body"));
-  for (const kept of [null, "auto", "claro", "oscuro", "violeta"])
+  for (const [kept, look] of [
+    [null],
+    ["auto"],
+    ["claro"],
+    ["oscuro"],
+    ["violeta"],
+    ["oscuro", "clasica"],
+    ["claro", "epoca"],
+  ])
     for (const dark of [true, false]) {
       worn.clear();
       bar.color = BARS[0];
       system.matches = dark;
-      keep(new Map(kept ? [["caudillos-papel", kept]] : []));
+      const both = { "caudillos-papel": kept, "caudillos-interfaz": look };
+      keep(new Map(Object.entries(both).filter(([, value]) => value)));
       const { document, localStorage, matchMedia } = globalThis;
       runInNewContext(script[1], { document, localStorage, matchMedia });
       const first = worn.has("data-noche"),
@@ -122,4 +139,27 @@ test("the page puts the same paper on before drawing anything", () => {
       assert.equal(first, isNight(), `${kept} ${dark}`);
       assert.equal(color, bar.color);
     }
+});
+
+test("the interface of 1810 is worn unless the first one was chosen", () => {
+  keep(new Map());
+  wearKept();
+  assert.equal(isPlain(), false);
+  assert.equal(dress.media.mediaText, "all");
+  wearChosen(DARK);
+  let painted = 0;
+  onWear(() => painted++);
+  wearLook(LOOKS.findIndex(([, , key]) => key === "clasica"));
+  assert.equal(dress.media.mediaText, "not all");
+  assert.equal(low.media.mediaText, "(max-height: 541px)");
+  // It has a single tone, whatever the paper of the other one.
+  assert.equal(isNight(), false);
+  assert.equal(bar.color, BARS[2]);
+  wearKept();
+  assert.equal(isPlain(), true, "it is kept for the next time");
+  assert.equal(painted, 1);
+  wearLook(0);
+  assert.equal(dress.media.mediaText, "all");
+  wears(true);
+  assert.equal(painted, 2);
 });

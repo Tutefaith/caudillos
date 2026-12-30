@@ -5,8 +5,7 @@ import "@fontsource/unna/latin-700.css";
 import "@fontsource/archivo/latin-500.css";
 import "@fontsource/archivo/latin-700.css";
 import "./style.css";
-import "./papel.css";
-import "./noche.css";
+import "./vestido.css";
 import {
   Copy,
   createElement,
@@ -45,6 +44,7 @@ import {
   Move,
   Gauge,
   Moon,
+  Palette,
   Activity,
   ChartColumn,
   Megaphone,
@@ -98,7 +98,15 @@ import {
 import { meter } from "./medidor.js";
 import { version } from "./version.js";
 import { battlePace, budgetOf, GRAPHICS, keptLevel } from "./ritmo.js";
-import { paperOf, PAPERS, wearChosen, wearKept } from "./tema.js";
+import {
+  isPlain,
+  LOOKS,
+  paperOf,
+  PAPERS,
+  wearChosen,
+  wearKept,
+  wearLook,
+} from "./tema.js";
 import { mostSize, rearrange, size } from "./tamano.js";
 import { workshop } from "./taller.js";
 import { chronicle } from "./cronica.js";
@@ -2010,7 +2018,15 @@ const preferences = () => `<div class="scale-control sizes">
    ).join("")}</div>
    <small>${GRAPHICS[saving][1]}.</small>
  </div>
- <div class="graphics papers">
+ <div class="graphics looks">
+   <span>${icon(Palette, 18)}Interfaz</span>
+   <div class="switches" role="group" aria-label="Interfaz">${LOOKS.map(
+     ([label], i) =>
+       `<button data-look="${i}" aria-pressed="${Number(isPlain()) === i}">${label}</button>`,
+   ).join("")}</div>
+   <small>${LOOKS[Number(isPlain())][1]}.</small>
+ </div>
+ <div class="graphics papers"${isPlain() ? " hidden" : ""}>
    <span>${icon(Moon, 18)}Papel</span>
    <div class="switches" role="group" aria-label="Papel">${PAPERS.map(
      ([label], i) =>
@@ -2077,6 +2093,11 @@ function bindPreferences(back) {
         world.ratio = world.maxRatio;
         world.resize();
       }
+      back();
+    };
+  for (const b of document.querySelectorAll("#dialog [data-look]"))
+    b.onclick = () => {
+      wearLook(Number(b.dataset.look));
       back();
     };
   for (const b of document.querySelectorAll("#dialog [data-paper]"))

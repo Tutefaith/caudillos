@@ -1068,6 +1068,9 @@ kbd {
 .switched .switches {
   grid-template-columns: 1fr;
 }
+.looks .switches {
+  grid-template-columns: 1fr 1fr;
+}
 .graphics small {
   display: block;
   margin: 6px 0 12px;
@@ -5742,7 +5745,7 @@ details.pass summary {
   font: italic 14px/1.2 var(--texto);
 }
 .letter :is(.also, nav) a {
-  color: var(--punzo);
+  color: var(--punzo, var(--aviso));
   text-underline-offset: 3px;
 }
 .letter nav a {

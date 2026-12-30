@@ -24,14 +24,19 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#3b2212" />
-    <!-- The paper that was chosen, or the one of the system, before anything is
-    drawn. src/tema.js goes on from here. -->
+    <!-- The interface and the paper that were chosen, or the paper of the
+    system, before anything is drawn. src/tema.js goes on from here. -->
     <script>
-      let paper;
+      let paper, look;
       try {
         paper = localStorage.getItem("caudillos-papel");
+        look = localStorage.getItem("caudillos-interfaz");
       } catch {}
-      if (
+      if (look === "clasica")
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", "#171411");
+      else if (
         paper === "oscuro" ||
         (paper !== "claro" &&
           matchMedia("(prefers-color-scheme: dark)").matches)

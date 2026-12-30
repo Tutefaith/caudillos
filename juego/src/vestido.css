@@ -1,0 +1,5 @@
+/* What dresses style.css: the interface of 1810. The condition is always true,
+   and tema.js looks for it to take all this off, for whoever chooses the first
+   interface in the menu. */
+@import "./papel.css" (min-height: 1px);
+@import "./noche.css" (min-height: 1px);

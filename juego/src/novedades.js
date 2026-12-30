@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-8",
+    title: "Elegí tu interfaz",
+    items: [
+      {
+        title: "De época o Clásica",
+        text: "Desde el menú, en Interfaz, elegís cómo ver el juego. La de época es la de papel, cuero y lacre que hizo Tute, y es la que viene puesta. La clásica es la primera, oscura y sin adornos. Cambia al toque y queda guardada en ese equipo. La idea salió del Discord.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-7",
     title: "Se lee mejor",
     items: [

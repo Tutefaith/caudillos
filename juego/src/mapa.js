@@ -15,7 +15,7 @@ import { dye, picture, sheets, spot, COLS as SHEET } from "./icons.js";
 import { arrange, gather, geography, HAMLETS, looks, rule } from "./rotulos.js";
 import { Ground } from "./terreno.js";
 import { Showers } from "./chaparron.js";
-import { isNight, onWear } from "./tema.js";
+import { isNight, isPlain, onWear } from "./tema.js";
 
 export const provinces = [
   "",
@@ -66,21 +66,29 @@ const LETTER = "Archivo, sans-serif";
 const plateFont = (bold) => `${bold ? 700 : 500} ${bold ? 13 : 12}px ${LETTER}`;
 /** The ribbon with its edge and its ink, and the leather of the borders. */
 const inks = () =>
-  isNight()
+  isPlain()
     ? {
-        ribbon: "#33281d",
-        edge: "#a98a5c",
-        ink: "#f0e3c6",
-        strap: "#170e08",
-        number: "#dcc79c",
+        ribbon: "#171411",
+        edge: "#0000",
+        ink: "#ece4d2",
+        strap: "#171411",
+        number: "#d3c9b5",
       }
-    : {
-        ribbon: "#e4d2a4",
-        edge: "#5a3f24",
-        ink: "#2b1a0e",
-        strap: "#3b2212",
-        number: "#e6d6b2",
-      };
+    : isNight()
+      ? {
+          ribbon: "#33281d",
+          edge: "#a98a5c",
+          ink: "#f0e3c6",
+          strap: "#170e08",
+          number: "#dcc79c",
+        }
+      : {
+          ribbon: "#e4d2a4",
+          edge: "#5a3f24",
+          ink: "#2b1a0e",
+          strap: "#3b2212",
+          number: "#e6d6b2",
+        };
 /** What a plate has to spare at both sides of its name, with its two cuts. */
 const SLACK = 18;
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
@@ -432,14 +440,15 @@ export class Chart {
     c.fillStyle = ribbon;
     c.strokeStyle = edge;
     c.lineWidth = 1;
-    // A ribbon of paper, cut like a swallow's tail.
+    // A ribbon of paper, cut like a swallow's tail, or just a plate.
+    const cut = isPlain() ? 0 : 3;
     c.beginPath();
     c.moveTo(left, top + 0.5);
     c.lineTo(left + w, top + 0.5);
-    c.lineTo(left + w - 3, top + 9);
+    c.lineTo(left + w - cut, top + 9);
     c.lineTo(left + w, top + 17.5);
     c.lineTo(left, top + 17.5);
-    c.lineTo(left + 3, top + 9);
+    c.lineTo(left + cut, top + 9);
     c.closePath();
     c.fill();
     c.stroke();
