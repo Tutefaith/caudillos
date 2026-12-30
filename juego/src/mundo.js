@@ -48,7 +48,7 @@ import {
   WORKS as BUILDING,
 } from "./epoca.js";
 import { LOTS } from "../../reglas/lugares.js";
-import { framed, insignia, merit } from "./insignia.js";
+import { decorated, insignia, merit } from "./insignia.js";
 import { honour } from "./invitaciones.js";
 import { elective, gathers, MAIN, nextSeason } from "./mundos.js";
 import { around, risen, later, news as unlike } from "./vista.js";
@@ -1170,7 +1170,7 @@ export function realm({
       return state;
     },
     clockTag,
-    face: () => framed(accounts.player.user, portrait(me().portrait)),
+    face: () => decorated(accounts.player.user, portrait(me().portrait)),
     fmt,
     leader: () => `${me().first} ${me().last}`,
     merit: () => merit(accounts.player.user),
@@ -2416,7 +2416,7 @@ export function realm({
   }
 
   const head = (face, skin, title, text, user) =>
-    `<header>${face ? framed(user, tile(face, skin)) : ""}<div><h2>${safe(title)}</h2><small>${text}</small></div></header>`;
+    `<header>${face ? decorated(user, tile(face, skin)) : ""}<div><h2>${safe(title)}</h2><small>${text}</small></div></header>`;
   const where = (x, y) =>
     provinces[land(x, y)]
       ? `${provinces[land(x, y)]}. ${terrain(x, y)}.`
