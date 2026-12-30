@@ -28,7 +28,7 @@ export const insignia = (user) => {
     : "";
 };
 /** Their picture in a silver frame, with the medal hanging from it. */
-export const framed = (user, picture) =>
+export const decorated = (user, picture) =>
   meritOf(user)
     ? `<span class="condecorado">${picture}${insignia(user)}</span>`
     : picture;

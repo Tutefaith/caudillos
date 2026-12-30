@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { award, framed, insignia, merit, meritOf } from "../src/insignia.js";
+import { award, decorated, insignia, merit, meritOf } from "../src/insignia.js";
 import { inviteSheet } from "../src/invitaciones.js";
 import { scoreSheet } from "../src/marcador.js";
 
@@ -16,9 +16,9 @@ test("Only who has one wears it, however their name is written", () => {
   for (const nobody of ["Rosaura", "", null, undefined, "constructor"]) {
     assert.equal(insignia(nobody), "");
     assert.equal(merit(nobody), "");
-    assert.equal(framed(nobody, picture), picture);
+    assert.equal(decorated(nobody, picture), picture);
   }
-  assert.match(framed("Rosa", picture), /condecorado.*tile.*insignia/);
+  assert.match(decorated("Rosa", picture), /condecorado.*tile.*insignia/);
   assert.match(merit("Rosa", true), /medalla/);
 });
 test("The words are optional and are never part of the page", () => {
@@ -27,7 +27,7 @@ test("The words are optional and are never part of the page", () => {
     { user: "Juan", text: '"><img src=x onerror=alert(1)>' },
   ]);
   assert.equal(meritOf("Rosa"), "Colaborador");
-  for (const html of [insignia("Juan"), merit("Juan"), framed("Juan", "")]) {
+  for (const html of [insignia("Juan"), merit("Juan"), decorated("Juan", "")]) {
     assert(!html.includes("<img"));
     assert(!html.includes('""'));
   }
