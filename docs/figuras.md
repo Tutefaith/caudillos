@@ -20,7 +20,8 @@ Las personas, los caballos y los animales se dibujan como modelos con esqueleto 
 ## Escala y ejes
 
 - Y hacia arriba, el frente mira a **+Z**, los pies en `y = 0`, centrada en el origen.
-- Una unidad del juego es una unidad del modelo. Alturas actuales, para no romper las proporciones con los edificios: persona a pie 1,55 a 1,75; jinete montado 2,25. Al dibujar se achican: al 60 % en los pueblos (`BODY` en `vida.js`) y al 80 % en batalla (`TROOPER` en `elenco.js`), para que nadie sea más alto que una puerta.
+- Una unidad del juego es una unidad del modelo. Alturas actuales, para no romper las proporciones con los edificios: persona a pie 1,55 a 1,75; jinete montado 2,25. Al dibujar se achican: al 60 % en los pueblos (`BODY` en `vida.js`) y al 92 % en batalla (`TROOPER` en `elenco.js`), donde tienen que leerse de lejos. En el pueblo nadie es más alto que una puerta.
+- Las proporciones no son las reales: la cabeza, las manos, las botas y la punta de las armas son más grandes, y la luz pintada baja de la cabeza a los pies. Lo hace `art/figuras/estampa.mjs`, el último paso de cada persona y del caballo, una sola vez por modelo.
 - La cámara es ortográfica y no gira. En pantalla, `arriba = 0,733·y − 0,680·z`. Una persona mide entre 60 y 130 píxeles: importan la silueta, los volúmenes y el contraste, no los detalles menores a 2 cm.
 
 ## Movimiento

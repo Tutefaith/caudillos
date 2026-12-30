@@ -15,6 +15,7 @@ Para cambiar solo los movimientos de una figura ya publicada, sin tocar su malla
 
 - `cuerpo.py`: cuerpo, huesos y pose de descanso. `malla.py`: telas, reducción y oclusión. `pintura.py`: color de cada texel. `ropa.py`: prendas y armas. `figuras.py`: quién viste qué.
 - `mocap.py`: lee las capturas. `rig.py`: apoyo de los pies, brazos que alcanzan el arma, poses y telas. `mover.py`: los movimientos de cada figura.
+- `estampa.mjs`: el último paso, `node estampa.mjs <entrada.glb> <salida.glb>`. Agranda la cabeza, las manos, las botas y las armas, oscurece hacia los pies y aviva la textura. Va una sola vez por modelo, y también en el caballo.
 
 ## Para quien dibuja
 
