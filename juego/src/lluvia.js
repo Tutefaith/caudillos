@@ -5,15 +5,18 @@ import { FLAT } from "./luz.js";
 
 /** How hard it rains in a province and how wet its ground is, from 0 to 1. It
  * never rains where there is a drought. */
-export const skyOf = (rule, province, day, dry = false) =>
+export const skyOf = (rule, province, day, dry = false, storm = false) =>
   dry || !(day >= 0)
     ? { rain: 0, wet: 0 }
-    : { rain: rule(480, province, day), wet: rule(481, province, day) };
+    : {
+        rain: rule(480, province, day, +storm),
+        wet: rule(481, province, day, +storm),
+      };
 /** Every province where it rains, as [province, how hard], by quarters. */
-export function showers(rule, day, dry = []) {
+export function showers(rule, day, dry = [], storm = 0) {
   const list = [];
   for (let p = 1; p < 32; p++) {
-    const { rain } = skyOf(rule, p, day, dry.includes(p));
+    const { rain } = skyOf(rule, p, day, dry.includes(p), p === storm);
     if (rain > 0.05) list.push([p, Math.ceil(rain * 4) / 4]);
   }
   return list;

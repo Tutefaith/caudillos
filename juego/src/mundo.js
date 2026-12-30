@@ -21,6 +21,7 @@ import {
   Search,
   Shield,
   Sun,
+  CloudRain,
   Swords,
   Trees,
   Users,
@@ -179,6 +180,7 @@ import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
 import { ambience, rainfall, say, setMood } from "./sonido.js";
 import { showers, skyOf } from "./lluvia.js";
+import { bogged, effects, mud, muddy, noted } from "./temporal.js";
 import {
   built,
   describe,
@@ -359,6 +361,7 @@ export function realm({
     planning,
     ways, // finds the way between two places
     heading = null, // the last way that was looked at, to draw it
+    mired = [], // the ways on the board that a storm holds back: [time, how much]
     chart,
     state,
     offset = 0,
@@ -453,6 +456,7 @@ export function realm({
       timer = setTimeout(poll, 50);
     },
     market: (t) => t.levels[SHOP] > 0,
+    muddy: () => muddy(heading?.slow ?? 1, provinces[storm()?.province]),
     now: () => now(),
     safe,
     send: (order) => send(order),
@@ -559,6 +563,12 @@ export function realm({
   };
   const peace = () => age()?.reign === OVER;
   /** Somebody else in the Coalition, if this caudillo is in it. */
+  /** The storm of now: the towns hear of it before the map does. */
+  const storm = () => {
+    const wet = state?.towns.find((t) => t.storm > now());
+    if (wet) return { province: land(wet.x, wet.y), until: wet.storm };
+    return country.storm?.until > now() ? country.storm : undefined;
+  };
   const sworn = (user) => !!state.restaurador?.aliados?.includes(user);
   const slowness = (kinds, hero, t = town()) => {
     const guide = hero ? me().skill : 0;
@@ -575,7 +585,7 @@ export function realm({
   };
   /** Seconds that it takes to get to a place, by the best way. */
   const travel = (kinds, x, y, hero, t = town(), pass = draft.pass) => {
-    const { cost, route } = ways(
+    const way = ways(
         [t.x, t.y],
         [x, y],
         // The carts of an expedition pay like any others with a load.
@@ -586,16 +596,27 @@ export function realm({
           pass,
         ),
       ),
-      seconds = cost * slowness(kinds, hero, t);
-    heading = { x, y, route, seconds };
+      slow = mud(rule, storm(), hero ? [...kinds, RIDER] : kinds, way),
+      { cost, route } = way,
+      seconds = cost * slowness(kinds, hero, t) * slow;
+    if (slow > 1) mired.push([span(seconds), slow]);
+    heading = { x, y, route, seconds, slow };
     return seconds;
   };
   /** The same for soldiers, who treat the outposts as they usually do. */
   const march = (kinds, x, y, hero, t = town()) =>
     travel(kinds, x, y, hero, t, usual.pass(draft));
   /** Carts to somebody who offers something, also if nobody knows where. */
-  const drive = (o) =>
-    o.x === null ? o.far * slowness([0]) : travel([0], o.x, o.y);
+  const drive = (o) => {
+    if (o.x !== null) return travel([0], o.x, o.y);
+    // Without knowing the way, as if all of it were mud.
+    const { x, y } = town(),
+      wet = storm()?.province === land(x, y),
+      slow = wet ? rule(485, 0, o.far, o.far, 0) : 1,
+      seconds = o.far * slowness([0]) * slow;
+    if (slow > 1) mired.push([span(seconds), slow]);
+    return seconds;
+  };
   const ready = (t) => state.hero.home === t.id && state.hero.healed <= now();
   /** Whoever was chosen to go. */
   function going(t) {
@@ -782,6 +803,7 @@ export function realm({
       ...(state.convoys ?? []).map((c) => c.at),
       ...(state.incoming ?? []).map((m) => m.arrive),
       ...state.towns.flatMap((t) => (t.dry ? [t.dry] : [])),
+      ...(storm() ? [storm().until] : []),
     ].filter((t) => t > now() - 5000);
     const next = Math.min(...events) - now() + 400;
     timer = setTimeout(poll, clamp(next, 1500, 30_000));
@@ -1294,6 +1316,7 @@ export function realm({
 
   // What those who go far take to eat.
   const larder = provisions({
+    slow: () => heading?.slow ?? 1,
     get draft() {
       return draft;
     },
@@ -1420,7 +1443,8 @@ export function realm({
   const FARTHEST = 0.46;
   const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   /** How it rains in a town, and how wet its ground is. */
-  const sky = (t) => skyOf(rule, land(t.x, t.y), age()?.day, !!t.dry);
+  const sky = (t) =>
+    skyOf(rule, land(t.x, t.y), age()?.day, !!t.dry, !!t.storm);
   /** The clouds come and go while somebody looks. */
   function overcast() {
     if (tab === "mapa")
@@ -1429,6 +1453,7 @@ export function realm({
           rule,
           age()?.day,
           country.dry.map(([p]) => p),
+          storm()?.province,
         ),
       );
     if (tab !== "pueblo" || !village) return;
@@ -3162,6 +3187,7 @@ export function realm({
     for (const o of proposals(offers(), state.towns)) add(() => proposed(o));
     add(() => assembly.hearing(t));
     if (t.dry) add(() => drought(t));
+    if (t.storm) add(() => tempest(t));
     for (const o of state.towns) {
       add(() => turmoil.alarm(o));
       add(() => settling.progress(o, feeder(o)));
@@ -3337,6 +3363,9 @@ export function realm({
       <small>${t.wells ? "Los pozos salvan casi toda la cosecha." : "Las chacras rinden la mitad."} Vuelve a llover en ${clockTag(t.dry)}</small>
       ${t.wells ? "" : `<div class="offer">${priceTag(t, price)}<button class="go" data-do="wells">Cavar pozos</button></div>`}</div></section>`;
   }
+  const tempest = (t) =>
+    `<section class="alarm event wet">${icon(CloudRain, 18)}<div><h3>Temporal en ${provinces[land(t.x, t.y)]}</h3>
+      <small>Escampa en ${clockTag(t.storm)}</small><p>${effects(rule)}</p></div></section>`;
   const stanceSwitch = (kind, id, on, text) =>
     `<label class="check"><input type="checkbox" data-stance="${kind}" data-id="${id}" ${on ? "checked" : ""}><span>${text}</span></label>`;
   const carting = (m) => turmoil.load(m) || trades.load(m);
@@ -3503,9 +3532,18 @@ export function realm({
   }
   /** The whole board, as text. */
   function whole() {
-    const html = attempt(
+    mired = [];
+    const page = attempt(
       facade,
       "<p>Esta parte no se pudo mostrar. El resto del juego sigue andando, y ya quedó anotado para arreglarlo.</p>",
+    );
+    const html = noted(
+      page,
+      mired.map(([time]) => time),
+      bogged(
+        Math.max(1, ...mired.map(([, slow]) => slow)),
+        provinces[storm()?.province],
+      ),
     );
     return (
       (focus
@@ -4410,10 +4448,12 @@ export function realm({
       ),
       deals: state.deals,
       dry: country.dry,
+      storm: storm(),
       rain: showers(
         rule,
         age()?.day,
         country.dry.map(([p]) => p),
+        storm()?.province,
       ),
       province: state.towns.length ? 0 : (draft.province ?? 1),
     });

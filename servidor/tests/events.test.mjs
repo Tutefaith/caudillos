@@ -14,9 +14,10 @@ const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 /** A world with one settlement and a list of what will happen to it. */
 async function settle(t, omens, province = 23) {
+  const luck = omens ? { DOMINIOS_SUERTE: omens } : {};
   const { mf } = await site(
     t,
-    { DOMINIOS_PRISA: String(HASTE), DOMINIOS_SUERTE: omens },
+    { DOMINIOS_PRISA: String(HASTE), ...luck },
     9000
   );
   const blood = new WebAssembly.Instance(
@@ -82,6 +83,8 @@ test("Events on the compiled worker", options, async (t) => {
   await Promise.all([
     t.test("Smugglers and a drought", trades),
     t.test("Raids", raids),
+    t.test("A storm", drenched),
+    t.test("Storms that come by themselves", clouds),
   ]);
 });
 
@@ -221,5 +224,41 @@ async function raids(t) {
   } else {
     assert.equal(fight.conquered, false);
   }
+  assert.equal((await leave()).res.status, 200);
+}
+
+async function drenched(t) {
+  const { ask, last, leave, rule, state, wait } = await settle(t, "4");
+  const reaped = (town) =>
+    harvest(rule, town) + sum(town.troops.map((n, i) => n * rule(7, i + 2)));
+  assert.equal(state.towns[0].storm, undefined);
+  const usual = reaped(state.towns[0]);
+  const wet = await wait((s) => s.towns[0].storm);
+  const { province, until } = last(wet, "temporal");
+  assert.equal(province, 23);
+  assert.equal(until, wet.towns[0].storm);
+  assert.equal(reaped(wet.towns[0]), Math.floor(usual * rule(486)));
+  const { map } = await ask({ op: "estado", mapa: true });
+  assert.deepEqual(map.storm, { province, until });
+  const after = await wait((s) => !s.towns[0].storm);
+  assert.ok(Date.now() >= until);
+  assert.equal(reaped(after.towns[0]), usual);
+  assert.equal((await leave()).res.status, 200);
+}
+
+async function clouds(t) {
+  const { ask, leave, rule } = await settle(t, "");
+  const began = Date.now();
+  let storm;
+  while (!storm) {
+    const { map } = await ask({ op: "estado", mapa: true });
+    ({ storm } = map);
+    // Nobody is told that one is coming.
+    assert.equal(JSON.stringify(map).includes("nublado"), false);
+    assert.ok(Date.now() - began < (rule(483, 1) + rule(483, 2) + 9) * HOUR);
+    await sleep(150);
+  }
+  assert.ok(storm.province >= 1 && storm.province <= 26);
+  assert.ok(storm.until - Date.now() <= rule(483) * HOUR);
   assert.equal((await leave()).res.status, 200);
 }

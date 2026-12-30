@@ -76,6 +76,7 @@ export function support({
   lent,
   look,
   market,
+  muddy = () => "",
   now,
   safe,
   send,
@@ -182,7 +183,7 @@ export function support({
           )
           .join(
             "",
-          )}<p class="why">Tardan ${span(travel(kinds, c.x, c.y, false, t))} en llegar.</p><button>Mandar</button></form>
+          )}<p class="why">Tardan ${span(travel(kinds, c.x, c.y, false, t))} en llegar${muddy()}.</p><button>Mandar</button></form>
         <p class="empty">Siguen siendo tuyos. Allá les dan de comer y vos les seguís pagando el sueldo. Vuelven solos a las ${hours()}, o cuando los llames. Los heridos se curan en tu pueblo. Quien los recibe no puede atacar con ellos.</p>`;
   }
 
@@ -280,7 +281,7 @@ export function support({
         <form data-do="mandar" class="plea"><label><span>Desde</span><select name="from">${options(
           able.map((o) => [o.id, o.name]),
           t.id,
-        )}</select></label><label><span>Cuánto</span><input name="n" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="done" value="${n || ""}"></label><p class="why">Tenés ${fmt(f.has)} y en las carretas libres de tu mercado entran ${fmt(f.carts)}. Tardan ${span(travel([0], c.x, c.y, false, t))}.</p><button>Mandar</button></form>
+        )}</select></label><label><span>Cuánto</span><input name="n" inputmode="numeric" maxlength="7" autocomplete="off" enterkeyhint="done" value="${n || ""}"></label><p class="why">Tenés ${fmt(f.has)} y en las carretas libres de tu mercado entran ${fmt(f.carts)}. Tardan ${span(travel([0], c.x, c.y, false, t))}${muddy()}.</p><button>Mandar</button></form>
         <p class="empty">Es un regalo: no vuelve. Si en el camino cobran peaje, una parte queda ahí.</p>`;
     },
     /** Something was chosen in a form. */

@@ -10,6 +10,23 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-8",
+    title: "Temporales",
+    items: [
+      {
+        title: "Cuando se larga en serio",
+        text: "Cada tanto, un temporal cae 18 horas sobre una provincia. Los caminos se embarran y quien sale tarda más: hasta un 20 % las carretas, un 25 % los cañones, un 10 % a pie y un 5 % a caballo. Los chasquis, igual que siempre. A cambio, el campo da un 10 % más de alimento. La idea nos la mandó un jugador por X.",
+        video: AT + "2026-12-30-8-temporal.mp4",
+        poster: AT + "2026-12-30-8-temporal.jpg",
+        alt: "El mapa con un temporal sobre Buenos Aires. El panel de un ataque muestra cuánto tarda la tropa y dice que el camino está embarrado.",
+      },
+      {
+        title: "Lo sabés antes de mandar",
+        text: "El tiempo de viaje que ves ya cuenta el barro, y al lado dice por qué. Lo que ya salió no cambia, y la vuelta tampoco. Hay un solo temporal por vez en todo el país, y tu pueblo te avisa cuándo escampa.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-7",
     title: "El pueblo, derecho",
     items: [
@@ -69,7 +86,7 @@ export const UPDATES = [
     items: [
       {
         title: "La lluvia, provincia por provincia",
-        text: "Ahora hay días de lluvia. El cielo se pone gris, las calles se llenan de charcos y la gente se apura o busca techo. Llueve más en el Litoral que en Cuyo, cambia con la época del año y nunca llueve donde hay sequía. Todos ven lo mismo en el mismo lugar. Por ahora no cambia ninguna regla. La idea salió del Discord.",
+        text: "Ahora hay días de lluvia. El cielo se pone gris, las calles se llenan de charcos y la gente se apura o busca techo. Llueve más en el Litoral que en Cuyo, cambia con la época del año y nunca llueve donde hay sequía. Todos ven lo mismo en el mismo lugar. Por ahora no cambia ninguna regla. La idea nos la mandó un jugador por X.",
         video: AT + "2026-12-30-3-lluvia.mp4",
         poster: AT + "2026-12-30-3-lluvia.jpg",
         alt: "La plaza de un pueblo bajo la lluvia. La tierra está oscura y con charcos, y la gente pasa apurada entre la iglesia y el cabildo.",

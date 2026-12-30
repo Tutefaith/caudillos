@@ -100,7 +100,9 @@ export function provisions(on) {
   function pack(t, { all, allied = 0, mounts, troops }, seconds) {
     if (!seconds || !total(all)) return { html: "", stop: false };
     const { rule } = on,
-      hours = (2 * seconds * on.pace()) / 3600,
+      // Mud only holds back those who set out: see temporal.js.
+      both = seconds + seconds / on.slow(),
+      hours = (both * on.pace()) / 3600,
       more = !!on.draft.demas,
       load = outfit(rule, all, hours, more, mounts, allied),
       stock = { food: Math.floor(on.has(t, 0)), mules: herdOf(t).mules };
@@ -118,7 +120,7 @@ export function provisions(on) {
     );
     const board = load.light
       ? `<p><b>Hasta acá van con lo puesto.</b> ${load.mules ? `No hace falta comida. Las mulas son para los cañones.</p><div class="needs">${team}</div>` : "No hacen falta mulas ni comida.</p>"}`
-      : `<div class="needs">${need("alimento", `${fmt(load.food)} de alimento`, `Tenés ${fmt(stock.food)}`, lacks.food)}${load.mules ? team : ""}</div><p>Es para ${span(2 * seconds)} de ida y vuelta. Lo que sobra vuelve al galpón.</p>`;
+      : `<div class="needs">${need("alimento", `${fmt(load.food)} de alimento`, `Tenés ${fmt(stock.food)}`, lacks.food)}${load.mules ? team : ""}</div><p>Es para ${span(both)} de ida y vuelta. Lo que sobra vuelve al galpón.</p>`;
     return {
       html: `<div class="rations"><h3>Comida para el viaje${lesson() ? "" : '<button type="button" class="quiet" data-lesson="1">¿Cómo es?</button>'}</h3>
         ${lesson() ? steps() : ""}${board}

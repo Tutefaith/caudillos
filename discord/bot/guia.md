@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-7.
+Novedades incluidas hasta: 2026-12-30-8.
 
 # Qué es Caudillos
 
@@ -166,12 +166,13 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 # Ciudades históricas
 
 - Son 36. Tienen guarnición y se conquistan peleando. Dan recursos, voluntarios y una ventaja a toda la facción, y de 1 a 5 puntos por día al marcador (el triple en los últimos 3 días). Su guarnición vuelve a las 12 horas.
-- Les pasan cosas, avisadas 24 horas antes. Hambruna: 24 a 48 horas, se defiende con 20 % menos. Epidemia: 36 a 60 horas, 15 % menos. Motín: 12 a 18 horas, 30 % menos. Feria: 24 a 48 horas, se cambia a 95 por cada 100. En las tres primeras ayudás con carretas de alimento u oro.
+- Les pasan cosas, avisadas 24 horas antes. Hambruna: 24 a 48 horas, defiende 20 % menos. Epidemia: 36 a 60, 15 % menos. Motín: 12 a 18, 30 % menos. Feria: 24 a 48, cambia a 95 por cada 100. En las tres primeras ayudás con alimento u oro.
 
 # Eventos, pueblos originarios e Iglesia
 
-- Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días solo hay contrabandistas. A quien no entra por 10 días no le pasa nada.
-- Lluvia: por provincia, según zona y época, igual para todos. No cambia ninguna regla. Con gráficos Mínimos no hay gotas.
+- Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días, solo contrabandistas. Si no entrás por 10 días, no pasa nada.
+- Lluvia: por provincia, según zona y época, igual para todos. Solo se ve. Con gráficos Mínimos no hay gotas.
+- Temporal: cada tanto cae uno, 18 horas en una provincia; se avisa al empezar. Quien sale tarda hasta 20 % más en carreta, 25 % con cañones, 10 % a pie y 5 % a caballo; chasquis, igual. El tiempo que ves ya lo cuenta. Lo que ya salió o vuelve no cambia. El campo da 10 % más de alimento.
 - Hay 15 naciones originarias. El trato mejora con obsequios, trueques y tratados (duran 5 días) y empeora si fundás en su tierra. Las tolderías no se atacan.
 - Auxiliares: con tratado y 50 de trato, algunas naciones mandan de 2 a 8 jinetes, a 25 de alimento cada uno. Se piden en su ficha, un grupo por jugador. No cobran ni ocupan lugar, comen como un jinete, defienden y salen con cualquier ejército; para atacar hacen falta al menos tantos soldados tuyos. Se vuelven a su tierra si se vence o rompe el tratado, si falta comida o si queda la mitad. Cada caído baja 2 el trato.
 - La Iglesia tiene 15 lugares en el mapa. El trato va de 0 a 100 y arranca en 50: una visita suma 6 (cada 12 horas) y una limosna, 8 (cada 24). Desde 60 podés levantar una capilla por pueblo: 200 de alimento, 500 de madera, 150 de oro y 400 de piedra, 12 horas. Cura al caudillo en la mitad del tiempo, se salva un 15 % más de los que caen en defensa y los malones se avisan 4 horas antes.
@@ -186,11 +187,11 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 # Hablar con otros y ajustes
 
 - La charla del juego tiene Mundo, Facción, privados y grupos. La de tu facción se abre cuando fundás tu primer pueblo. Grupos: hasta 20 personas de cualquier facción, con el botón de las dos personas. Los mensajes se borran a los 30 días. Tocando un mensaje se silencia o denuncia. Cerrar chat saca un privado de tu lista: no borra nada, y vuelve si te escriben o desde Ajustes.
-- Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee solo el equipo y no se contesta. Antes dice qué datos van.
-- Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo, y solo los de tu facción ven la tarjeta. Cada uno manda lo que quiera en carretas. Dura 2 días, un pedido de recursos por pueblo. En un día podés recibir hasta lo que tus pueblos producen en 6 horas, y 1500 como mínimo. Con protección de principiante podés pedir, pero no mandar.
-- Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda y comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Se quedan 48 horas, más si vuelve a pedir. Cualquiera de los dos los hace volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en su pueblo.
-- Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca tuyo, hasta 10 casilleros. Da un título y laureles, nunca recursos.
-- Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone, con iOS 16.4 y el juego en la pantalla de inicio.
+- Mandar al equipo: la lamparita de la charla. Idea o Error, hasta 500 letras, 5 por día. Lo lee solo el equipo, sin respuesta. Antes dice qué datos van.
+- Pedir ayuda: botón en la charla de un grupo. Elegís recurso, cuánto y pueblo; la ve solo tu facción. Cada uno manda lo que quiera en carretas. Dura 2 días, un pedido de recursos por pueblo. Por día recibís hasta lo que tus pueblos producen en 6 horas (mínimo 1500). Con protección de principiante podés pedir, pero no mandar.
+- Pedir soldados: en Pedir ayuda, elegí Soldados. Hasta 55 prestados por pueblo, contando los que ya están y los que vienen. No van el caudillo, su partida ni cañones. Les paga quien los manda y comen donde están. Los dirige el dueño de ese pueblo, solo para defender. Se quedan 48 horas, más si vuelve a pedir. Los dos los pueden hacer volver, salvo en batalla. Se van si falta comida u oro. Las bajas se reparten; los heridos se curan en su pueblo.
+- Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca, hasta 10 casilleros. Da un título y laureles, nunca recursos.
+- Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone: iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
 - En el menú están el sonido (y que suene con el iPhone en silencio), el papel (Claro, Oscuro o como tu equipo) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. La interfaz la hizo Tute, un jugador.
 
