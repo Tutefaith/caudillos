@@ -1,12 +1,19 @@
 /// Paths. A reverse breadth-first field per destination, shared by a squad.
 /// The grid has half-unit cells, 160 by 128. Buffer g holds, in blocks of CELLS:
 /// 0 terrain (1 a ditch, 2 a wood, 3 closed), 1 terrain plus buildings, 2 search queue, 3.. one field per slot,
-/// and a last block with the next slot, the map and the goal of each slot.
+/// and at the end the next slot, the map, the goal of each slot and how much of
+/// its field is written: 1 if all of it, plus twice its first row and 256 times
+/// its last one.
+///
+/// A distance never changes once it is written, and it depends on nothing but the
+/// goal and the ground. So a field grows only as far as somebody asks, and how
+/// many slots there are changes how long a step takes, never where anybody goes.
 namespace dominios
 
 const CELLS: u64 = 20480
-const SLOTS: u64 = 24
-const META: u64 = 552960
+/// As many slots as fit in the buffer, and where the numbers at its end begin.
+fn slots(g: [u16]) -> u64 { (g.len()-3*CELLS-2)/(CELLS+2) }
+fn meta(g: [u16]) -> u64 { (3+slots(g))*CELLS }
 /// First slot of the building list inside the auxiliary buffer.
 const KNOWN: u64 = 9300
 
@@ -31,14 +38,15 @@ fn survey(w: [f64], mut aux: [f64], mut g: [u16]) {
     let trees = wooded(w)
     let dug = dug_in(w)
     let mark = map+1.0+(if trees { 100.0 } else { 0.0 })+(if dug { 200.0 } else { 0.0 })
-    let fresh = g[META+1].to_f64() != mark
+    let meta = meta(g)
+    let fresh = g[meta+1].to_f64() != mark
     if fresh {
         for n in 0..CELLS {
             let x = cell_x(n)
             let z = cell_z(n)
             g[n] = if !land(map,x,z,0.22) { 3 } else if grove(w,x,z) { 2 } else if dug && footing(x,z) == 1 { 1 } else { 0 }
         }
-        g[META+1] = mark.to_u16()
+        g[meta+1] = mark.to_u16()
     }
     let count: u64 = 0
     let i: u64 = 32
@@ -55,7 +63,7 @@ fn survey(w: [f64], mut aux: [f64], mut g: [u16]) {
     if aux[KNOWN] != count.to_f64() { fresh = true }
     if !fresh { return }
     aux[KNOWN] = count.to_f64()
-    for n in 0..SLOTS { g[META+2+n] = 0 }
+    for n in 0..slots(g) { g[meta+2+n] = 0 }
     for n in 0..CELLS { g[CELLS+n] = g[n] }
     i = 32
     while i < w[0].to_u64() {
@@ -79,41 +87,81 @@ fn survey(w: [f64], mut aux: [f64], mut g: [u16]) {
 /// From which mark on a cell is closed: for whoever goes around the woods, too,
 /// and for the horses of an attack, that also go around the ditch.
 fn bar(w: [f64], i: u64, around: bool) -> u16 { if !around { 3 } else if w[i+1] == 0.0 && dug_in(w) { 1 } else { 2 } }
-/// Start of the distance field towards a cell. 0 means unreachable, 1 the goal.
-fn field(mut g: [u16], goal: u64, shut: u16) -> u64 {
-    let name = goal+1+CELLS*(3-shut.to_u64())
-    for n in 0..SLOTS {
-        if g[META+2+n].to_u64() == name { return (3+n)*CELLS }
+/// Whether the field that starts at f says all that is needed around a cell.
+fn told_around(g: [u16], f: u64, here: u64, shut: u16) -> bool {
+    for d in 0..8u64 {
+        let k = beside(here,d)
+        if k < CELLS && g[f+k] == 0 && g[CELLS+k] < shut { return false }
     }
-    let slot = g[META].to_u64()
-    g[META] = ((slot+1)%SLOTS).to_u16()
-    g[META+2+slot] = name.to_u16()
-    let f = (3+slot)*CELLS
-    for n in 0..CELLS { g[f+n] = 0 }
+    true
+}
+/// Start of the distance field towards a cell, written at least around another
+/// one, or whole. 0 means unreachable, 1 the goal.
+fn field(mut g: [u16], goal: u64, shut: u16, here: u64, whole: bool) -> u64 {
+    let slots = slots(g)
+    let meta = meta(g)
+    let name = (goal+1+CELLS*(3-shut.to_u64())).to_u16()
+    let slot: u64 = 0
+    while slot < slots && g[meta+2+slot] != name { slot += 1 }
+    let first = CELLS
+    let last: u64 = 0
     let queue = 2*CELLS
     let head: u64 = 0
-    let tail: u64 = 1
-    g[queue] = goal.to_u16()
-    g[f+goal] = 1
+    let tail: u64 = 0
+    let f: u64 = 0
     // A goal inside a building floods outwards through it until open ground.
-    let open = g[CELLS+goal] < shut
+    let open = true
     let depth: u16 = 0
+    if slot < slots {
+        f = (3+slot)*CELLS
+        let known = g[meta+2+slots+slot].to_u64()
+        if known%2 == 1 || (!whole && told_around(g,f,here,shut)) { return f }
+        // It goes on from its edge, the farthest cells so far.
+        first = known/2%128*160
+        last = known/256*160+159
+        let edge: u16 = 0
+        for n in first..last+1 { if g[f+n] > edge { edge = g[f+n] } }
+        for n in first..last+1 { if g[f+n] == edge { g[queue+tail] = n.to_u16(); tail += 1 } }
+    } else {
+        slot = g[meta].to_u64()
+        g[meta] = ((slot+1)%slots).to_u16()
+        g[meta+2+slot] = name
+        f = (3+slot)*CELLS
+        let used = g[meta+2+slots+slot].to_u64()
+        for n in used/2%128*160..used/256*160+160 { g[f+n] = 0 }
+        g[queue] = goal.to_u16()
+        g[f+goal] = 1
+        first = goal
+        last = goal
+        tail = 1
+        open = g[CELLS+goal] < shut
+    }
+    let level: u16 = 0
     while head < tail {
         let n = g[queue+head].to_u64()
-        head += 1
+        let far = g[f+n]
         if !open && g[CELLS+n] < shut {
             open = true
-            depth = g[f+n]
+            depth = far
         }
+        if far != level {
+            level = far
+            // Beyond the building, all that is left of the search is in its edge.
+            if !whole && open && far > depth && told_around(g,f,here,shut) { break }
+        }
+        head += 1
         for d in 0..8u64 {
             let j = beside(n,d)
-            if j < CELLS && g[f+j] == 0 && (g[CELLS+j] < shut || !open || g[f+n] < depth) {
-                g[f+j] = g[f+n]+1
+            if j < CELLS && g[f+j] == 0 && (g[CELLS+j] < shut || !open || far < depth) {
+                g[f+j] = far+1
                 g[queue+tail] = j.to_u16()
                 tail += 1
+                if j < first { first = j }
+                if j > last { last = j }
             }
         }
     }
+    g[meta+2+slots+slot] = ((if head < tail { 0u64 } else { 1u64 })+first/160*2+last/160*256).to_u16()
     f
 }
 
@@ -173,11 +221,11 @@ fn head(mut w: [f64], mut g: [u16], i: u64, j: u64, tx: f64, tz: f64, around: bo
     let here = cell(x,z)
     let goal = cell(tx,tz)
     if (wooded(w) || dug_in(w)) && steps > 18.0 { goal = waypost(w,g,goal) }
-    let f = field(mut g,goal,shut)
-    let best = here
-    let score: f64 = 1000000.0
     // Up against the stakes, the closest free cell may be on the other side.
     let tight = fenced(w) && g[CELLS+here] == 3
+    let f = field(mut g,goal,shut,here,tight)
+    let best = here
+    let score: f64 = 1000000.0
     for d in 0..8u64 {
         let k = beside(here,d)
         if k < CELLS && g[CELLS+k] < shut && g[f+k] != 0 && !(tight && walled(w,x,z,cell_x(k),cell_z(k))) {
@@ -201,4 +249,36 @@ fn head(mut w: [f64], mut g: [u16], i: u64, j: u64, tx: f64, tz: f64, around: bo
     w[i+20] = cell_x(best)
     w[i+21] = cell_z(best)
     best != here
+}
+
+test "A field written little by little says the same as a whole one" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    // Room for two slots, so that they are written again and again.
+    let g = Vec.filled<u16>(102406,0u16)
+    let whole = Vec.filled<u16>(102406,0u16)
+    assert slots(g) == 2
+    for map in 0..8u64 {
+        found(mut w,0.0,(map%4).to_f64(),2.0,1.0,2.0)
+        // Of the last four, some with woods.
+        if map > 3 { w[28] = battleground((map-4).to_f64())+1.0 }
+        for slot in mut aux { slot = 0.0 }
+        survey(w,mut aux,mut g)
+        survey(w,mut aux,mut whole)
+        for slot in mut aux { slot = 0.0 }
+        survey(w,mut aux,mut whole)
+        for n in 0..60u64 {
+            // Three goals take turns, asked from near, from far and from near again.
+            let goal = (n%3*4271+n/6*7919+map*977)%CELLS
+            let here = if n%2 == 0 { (goal+CELLS-161*(n%5)) % CELLS } else { (n*6151+map*3511)%CELLS }
+            for shut in 2..4u16 {
+                let a = field(mut g,goal,shut,here,n%11 == 10)
+                let b = field(mut whole,goal,shut,here,true)
+                for d in 0..8u64 {
+                    let k = beside(here,d)
+                    if k < CELLS && g[CELLS+k] < shut { assert g[a+k] == whole[b+k] }
+                }
+            }
+        }
+    }
 }

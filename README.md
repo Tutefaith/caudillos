@@ -498,7 +498,7 @@ bun x wrangler deploy --config bot/wrangler.jsonc --var CAUDI_PRENDIDO:si
 - Todas las reglas están en Blood y corren en WebAssembly a 20 pasos por segundo, sobre memoria compartida con el navegador:
   - [reglas/game.blood](reglas/game.blood): economía, construcción, producción, movimiento, colisiones, combate y el paso completo de la partida.
   - [reglas/terrain.blood](reglas/terrain.blood): ríos, sierras y lagunas, terreno transitable, dónde se puede construir y la preparación de cada mapa.
-  - [reglas/routes.blood](reglas/routes.blood): rutas con campos de distancia que comparte todo un grupo.
+  - [reglas/routes.blood](reglas/routes.blood): rutas con campos de distancia que comparte todo un grupo. Cada campo se calcula solo hasta donde alguien lo necesita, y hay lugar para uno por soldado: 41 KB cada uno, 2,3 MB en una batalla de 54.
   - [reglas/rival.blood](reglas/rival.blood): decisiones del rival y órdenes en formación.
   - [reglas/orders.blood](reglas/orders.blood): comprueba que cada orden sea legítima antes de aplicarla. Es la única entrada para las órdenes de una persona.
   - [reglas/mundo.blood](reglas/mundo.blood): reglas del mundo (costos, tiempos, marchas, ciudades) y el cálculo de las batallas sin nadie presente. Las usan igual el servidor y el navegador.

@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-5",
+    title: "Batallas más fluidas",
+    items: [
+      {
+        title: "Con mucha tropa en el campo",
+        text: "Cuando muchos soldados rodeaban un río o una sierra, la batalla podía ir a los saltos, sobre todo en el teléfono. Ahora encuentran el camino con mucho menos trabajo. Van por los mismos lugares y pelean igual que antes. Si estabas en una batalla, recargá la página y seguís donde ibas.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-4",
     title: "Los carteles avisan siempre",
     items: [

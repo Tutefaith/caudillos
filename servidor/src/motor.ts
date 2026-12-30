@@ -5,7 +5,10 @@ import file from "../../reglas/engine.wasm?url&inline";
 // its battles, so nothing a browser says about them has to be believed.
 const WORLD = 8192;
 const AUX = 9600;
-const GRID = 553_024;
+/** Room for the paths, as in the game.js of the browser: a slot per soldier. It
+ * changes how long a step takes and never what happens in it. */
+const grid = (slots: number) => 20_480 * (3 + slots) + 2 + 2 * slots;
+const slotsFor = (soldiers: number) => Math.min(248, Math.max(24, soldiers));
 const IDS = 9001;
 /** Where the militia of a settlement goes in the setup of a battle, and where
  * reckon leaves how many are left. See reglas/milicia.blood. */
@@ -265,17 +268,26 @@ export class Field {
   readonly w: Float64Array;
   private readonly aux: Float64Array;
   private readonly at: number;
+  private readonly ways: number;
+  private readonly size: number;
   private readonly blood = engine();
 
   constructor(setup: number[] | Match) {
     const { memory } = this.blood;
-    const bytes = (WORLD + AUX) * 8 + GRID * 2;
-    this.at = memory.grow(Math.ceil(bytes / 65_536)) * 65_536;
-    this.w = new Float64Array(memory.buffer, this.at, WORLD);
-    this.aux = new Float64Array(memory.buffer, this.at + WORLD * 8, AUX);
+    const pages = (bytes: number) =>
+      memory.grow(Math.ceil(bytes / 65_536)) * 65_536;
+    this.at = pages((WORLD + AUX) * 8);
+    const aux = this.at + WORLD * 8;
+    // Where there is a barracks, more will come.
+    let soldiers = 64;
     if (Array.isArray(setup)) {
-      this.aux.set(setup, IDS);
-      this.blood.deploy(this.at, WORLD, this.at + WORLD * 8, AUX);
+      new Float64Array(memory.buffer, aux, AUX).set(setup, IDS);
+      this.blood.deploy(this.at, WORLD, aux, AUX);
+      const w = new Float64Array(memory.buffer, this.at, WORLD);
+      soldiers = 0;
+      for (let i = 32; i < w[0]; i += 24) {
+        soldiers += Number(w[i] > 1 && w[i] <= 4);
+      }
     } else {
       // The same arguments as joinField, in the main.js of the browser.
       const { factions, map, skills } = setup;
@@ -283,6 +295,11 @@ export class Field {
       const [one, two] = factions;
       this.blood.start(this.at, WORLD, one, ground, two, ...skills);
     }
+    this.size = grid(slotsFor(soldiers));
+    this.ways = pages(this.size * 2);
+    // Asking for memory moves the rest, so the views come last.
+    this.w = new Float64Array(memory.buffer, this.at, WORLD);
+    this.aux = new Float64Array(memory.buffer, aux, AUX);
   }
 
   get over() {
@@ -291,7 +308,7 @@ export class Field {
 
   step() {
     const aux = this.at + WORLD * 8;
-    this.blood.advance(this.at, WORLD, aux, AUX, aux + AUX * 8, GRID, 0.05);
+    this.blood.advance(this.at, WORLD, aux, AUX, this.ways, this.size, 0.05);
   }
 
   /** One turn: the orders it carries and then two steps of the engine. */
