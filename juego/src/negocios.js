@@ -92,6 +92,20 @@ export function pitches(rule, t) {
     next: next > TOP ? 0 : next,
   };
 }
+/** The trades that are not in the town yet, those that ask for a bigger
+ * comandancia included. */
+const untaken = (rule, t) => {
+  const have = pitches(rule, t).taken.map((n) => tradeIn(t, n));
+  return TRADES.flatMap((_, trade) =>
+    trade && !have.includes(trade) ? [trade] : [],
+  );
+};
+/** Whether something can be opened in an empty place, or its shop can grow. */
+export const usable = (rule, t, place) =>
+  claimed(t).includes(place) || t.levels[place]
+    ? !shut(t, place)
+    : pitches(rule, t).open.includes(place) &&
+      untaken(rule, t).some((trade) => t.levels[HOME] >= rule(304, trade));
 /** The town as it would be with a trade in a place, at some level. */
 const as = (t, place, trade, level) => ({
   ...t,
@@ -141,19 +155,17 @@ export function shops(on) {
 
   /** The trades to choose from, with what each one would leave here. */
   function choices(t, place) {
-    const { taken } = pitches(on.rule, t),
-      have = taken.map((n) => tradeIn(t, n)),
-      home = t.levels[HOME];
-    return `<div class="trades" role="group" aria-label="Qué negocio poner">${TRADES.flatMap(
-      (name, trade) => {
-        if (!trade || have.includes(trade)) return [];
+    const home = t.levels[HOME];
+    return `<div class="trades" role="group" aria-label="Qué negocio poner">${untaken(
+      on.rule,
+      t,
+    )
+      .map((trade) => {
         const [face, about, when] = SHOPS[trade],
           need = on.rule(304, trade);
-        return [
-          `<button data-trade="${trade}" aria-pressed="${on.draft.trade === trade}" ${home < need ? "disabled" : ""}>${tile(face)}<span><b>${name}</b><small>${about} ${when}</small><em>${home < need ? `Pide la comandancia en nivel ${need}` : words(t, place, trade, 1)}</em></span></button>`,
-        ];
-      },
-    ).join("")}</div>`;
+        return `<button data-trade="${trade}" aria-pressed="${on.draft.trade === trade}" ${home < need ? "disabled" : ""}>${tile(face)}<span><b>${TRADES[trade]}</b><small>${about} ${when}</small><em>${home < need ? `Pide la comandancia en nivel ${need}` : words(t, place, trade, 1)}</em></span></button>`;
+      })
+      .join("")}</div>`;
   }
   /** What the next level costs, and the button to pay for it. */
   function works(t, place, trade, level) {

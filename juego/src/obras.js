@@ -2,6 +2,7 @@
 // The one that waits is not paid for until it begins, and the server begins it
 // whether somebody is looking or not. See docs/espera.md.
 
+const TOP = 10;
 /** What is being built now, two levels of the same thing included. */
 export const under = (t) => t.jobs.filter((j) => j.kind === "obra");
 /** The work that waits and can still begin, if there is one. */
@@ -21,6 +22,15 @@ export function turn(rule, t, what) {
   if (works.length < rule(470) && !works.some((j) => j.what === what))
     return "ya";
   return held(t) ? "lleno" : "espera";
+}
+
+/** The same for the next level of a place, if there is also enough to pay for it
+ * today: what its sign in the town promises. Otherwise nothing. */
+export function offer(rule, t, what, { has, level, price }) {
+  const when = turn(rule, t, what);
+  return level > TOP || when === "lleno" || price.some((v, r) => has(t, r) < v)
+    ? ""
+    : when;
 }
 
 /** The one that began by itself between two looks at a town, if any. */
