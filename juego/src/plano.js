@@ -339,7 +339,7 @@ const WORKSHOPS = {
   3: [
     // An open cut with a shaft, then a mouth of timber, then the great mine.
     // The rest stays in front of it, away from what the neighbours have.
-    ["cata", 0, -1.3, 1, 0.9, 3],
+    ["cata", 0, -1.3, 1, 0.7, 3],
     ["torno", 2.9, 1.5, 2, 0.83, 9],
     ["mineral", -2.2, 1, 3, 0.8],
     ["bocamina", 0, -1.3, 4, 0.9, 6],

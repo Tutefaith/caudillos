@@ -28,6 +28,7 @@ import {
 } from "lucide";
 import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
+import { boxes } from "./casillas.js";
 import { shield } from "./caudillo.js";
 import { pathfinder, stops } from "./caminos.js";
 import { Talk } from "./charla.js";
@@ -3351,30 +3352,32 @@ export function realm({
                           ? cell(focus.cell) + meetings.crossing(...focus.cell)
                           : overview();
   }
-  /** Fills the board. Whoever was writing in a field called `name` goes on. */
-  function write(kept, name) {
+  /** The whole board, as text. */
+  function whole() {
     const html = attempt(
       facade,
       "<p>Esta parte no se pudo mostrar. El resto del juego sigue andando, y ya quedó anotado para arreglarlo.</p>",
     );
-    board.innerHTML =
+    return (
       (focus
         ? `<button class="back" aria-label="Cerrar">${icon(X, 18)}</button>`
         : "") +
       (focus?.cell
         ? `<button class="coords" data-copy="${spell(...focus.cell)}" aria-label="Copiar X ${focus.cell[0]}, Y ${focus.cell[1]}">X ${focus.cell[0]} · Y ${focus.cell[1]}</button>`
         : "") +
-      `<div>${html}</div>`;
+      `<div>${html}</div>`
+    );
+  }
+  const fill = boxes(board, { render: whole, about: () => draft });
+  /** Fills the board. Whoever was in a field called `name` goes on. */
+  function write(kept, name) {
+    if (fill() || !name || kept.type === "checkbox") return;
     // Whoever chooses with the arrows goes on from there.
-    if (name && kept.type === "radio")
+    if (kept.type === "radio")
       board
         .querySelector(`[name="${name}"]:checked`)
         ?.focus({ preventScroll: true });
-    else if (name && kept.type !== "checkbox") {
-      const input = board.querySelector(`[name="${name}"]`);
-      input?.focus();
-      if (input?.type === "text") input.setSelectionRange(99, 99);
-    }
+    else board.querySelector(`[name="${name}"]`)?.focus();
   }
   board.oninput = (e) => {
     const { name, value, checked, dataset } = e.target;
@@ -4684,6 +4687,10 @@ export function realm({
     },
     get leaderLocked() {
       return !!state?.towns.length;
+    },
+    /** The keys that move the camera, while the map is on screen. */
+    sail(way, dt) {
+      if (tab === "mapa") chart?.sail(way, dt);
     },
     frame(t, covered) {
       if (!state) return false;

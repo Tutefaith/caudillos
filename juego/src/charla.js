@@ -49,6 +49,12 @@ const isGroup = (room) => room.startsWith("g:");
 const place = (room) =>
   room === "mundo" ? 0 : room === "faccion" ? 1 : isGroup(room) ? 2 : 3;
 
+/** Whether a letter was closed and nothing was said in it since. */
+const isShut = (r) =>
+  Boolean(r?.shut) && (r.messages.at(-1)?.id ?? 0) <= r.shut;
+/** The last thing said, or just now if nothing was yet. */
+const recent = (r) => r.messages.at(-1)?.id ?? Infinity;
+
 /** The rooms, the messages and the connection. Knows nothing about the page. */
 export class Talk {
   constructor({ change, warn, socket = (url) => new WebSocket(url) }) {
@@ -75,6 +81,7 @@ export class Talk {
     this.names = [];
     // Without these too the server is older than the page.
     this.grouped = false;
+    this.shuts = false;
     this.invites = [];
   }
   open(url) {
@@ -142,6 +149,7 @@ export class Talk {
       this.muted = m.muted;
       this.user = m.user;
       this.grouped = Boolean(m.groups);
+      this.shuts = Boolean(m.shuts);
       this.group(m);
       this.on = true;
       this.tries = 0;
@@ -186,6 +194,10 @@ export class Talk {
     } else if (m.t === "creado") {
       this.made = m.room;
       this.change("made");
+    } else if (m.t === "cerrado") {
+      const r = this.rooms.get(m.room);
+      if (r) this.stamp(r, m.id);
+      this.change("all");
     } else if (m.t === "nombres") {
       this.names = m.people;
       this.change("names");
@@ -230,6 +242,50 @@ export class Talk {
       [...this.rooms].sort(([a], [b]) => place(a) - place(b)),
     );
     return lost;
+  }
+  /** The rooms in sight, in the order they are shown: the letters by the last
+   * thing said in them, newest first. */
+  get shown() {
+    const all = [...this.rooms.values()].filter((r) => !isShut(r)),
+      letters = all.filter((r) => place(r.room) === 3);
+    return [
+      ...all.filter((r) => place(r.room) < 3),
+      // Between two that nobody wrote in yet there is no number.
+      ...letters.sort((a, b) => recent(b) - recent(a) || 0),
+    ];
+  }
+  /** A room in sight, or nothing. */
+  visible(room) {
+    const r = this.rooms.get(room);
+    return isShut(r) ? undefined : r;
+  }
+  /** The letters that were closed. What was said in them is still there. */
+  get closed() {
+    return [...this.rooms.values()].filter(isShut);
+  }
+  /** Closed up to that message, or open again with a zero. */
+  stamp(r, id) {
+    r.shut = id;
+    r.seen = Math.max(r.seen, id);
+  }
+  /** Puts a letter away, only for who does it. It comes back by itself with the
+   * next message. Returns whether it could. */
+  shut(room) {
+    const r = this.rooms.get(room);
+    if (!r || place(room) < 3) return false;
+    const id = r.messages.at(-1)?.id;
+    // Nothing was said: the server does not know about it.
+    if (!id) return this.rooms.delete(room);
+    if (!this.tell({ t: "guardar", room, id })) return false;
+    this.stamp(r, id);
+    return true;
+  }
+  /** Takes out again one that was closed. */
+  reopen(room) {
+    const r = this.rooms.get(room);
+    if (!isShut(r)) return;
+    this.tell({ t: "guardar", room, id: 0 });
+    this.stamp(r, 0);
   }
   /** The same message may be in a room and at the head of its thread. */
   copies(id) {
@@ -356,6 +412,7 @@ export class Talk {
     const room = "@" + other.user;
     if (!this.rooms.has(room))
       this.rooms.set(room, { room, other, messages: [], seen: 0, draft: true });
+    else this.reopen(room);
     return room;
   }
   read(room) {

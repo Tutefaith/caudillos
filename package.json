@@ -12,6 +12,7 @@
   "scripts": {
     "reglas": "cd reglas && blood check && blood lint && blood test && blood build --target wasm32 --emit cdylib -o engine.wasm",
     "dev": "bun run --filter @caudillos/juego dev",
+    "local": "node juego/tools/local.mjs",
     "build": "bun run --filter @caudillos/juego --filter @caudillos/admin build && bun run --filter @caudillos/servidor build",
     "test": "bun run --filter \"*\" test",
     "package": "bun run --filter @caudillos/juego package",

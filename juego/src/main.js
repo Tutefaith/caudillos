@@ -104,6 +104,7 @@ import { newsroom } from "./novedades.js";
 import { phoneNotices } from "./push.js";
 import { noticeCard } from "./tarjeta.js";
 import { LEAST, Rig } from "./camara.js";
+import { heading, steers, WRITING } from "./teclas.js";
 import {
   World,
   loadArt,
@@ -2423,16 +2424,13 @@ const muster = () => {
   else center(game.bases[game.me]);
 };
 $("#locate").onclick = muster;
-/** Where letters are for writing, or for choosing. */
-const WRITING = "input, select, textarea, [contenteditable]";
 window.onkeydown = (e) => {
   // The browser fills in names and passwords with keys that are none.
   const k = (e.key ?? "").toLowerCase();
   if (realm.on && $("#loading").hidden && !accounts.busy && !e.repeat) {
     if (k === "escape") mode ? close() : realm.escape();
     if (mode || e.ctrlKey || e.metaKey || e.altKey) return;
-    const tab = e.target.closest?.("#asa");
-    if (e.target === document.body || tab) keys.add(k);
+    if (steers(e.target, document.body, realm.tab)) keys.add(k);
     if (k === "p" && !e.target.closest?.(WRITING)) realm.flip();
     return;
   }
@@ -2575,13 +2573,13 @@ function turn(t) {
   const gap = last ? t - last : 0,
     dt = Math.min(0.2, gap / 1000);
   last = t;
-  const down = (a, b) => Number(keys.has(a) || keys.has(b)),
-    dx = down("d", "arrowright") - down("a", "arrowleft"),
-    dz = down("s", "arrowdown") - down("w", "arrowup");
+  const [dx, dz] = heading(keys);
   // A match against a person goes on behind any open panel.
   if (realm.on) {
     last = t;
-    rig.push(mode ? 0 : dx, mode ? 0 : dz);
+    const town = !mode && realm.tab === "pueblo";
+    rig.push(town ? dx : 0, town ? dz : 0);
+    if ((dx || dz) && !mode) realm.sail([dx, dz], dt);
     const drawn = realm.frame(t, mode === "libro");
     // A nap says nothing about how fast this machine is.
     if (drawn === "siesta") meter.at = 0;
