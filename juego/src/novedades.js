@@ -8,6 +8,18 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-67",
+    title: "Una obra en espera",
+    items: [
+      {
+        title: "Dejá la próxima lista",
+        text: "Cuando tus dos cuadrillas están ocupadas, podés dejar una obra más en espera. Empieza sola apenas se libera una, aunque no estés, y se paga recién ahí. Si falta algo, espera y te avisa qué es. En el pueblo se ve con un reloj de arena y cuánto va a gastar, y la podés quitar gratis. Las que ya empezaron siguen sin poder cancelarse. Es una por pueblo. La idea salió del Discord.",
+        poster: AT + "2026-12-29-67-espera.jpg",
+        alt: "Un pueblo con dos obras en marcha, la chacra y el aserradero. Debajo, las casas en espera, con lo que van a costar y el botón Quitar. En el mapa, las casas llevan un reloj de arena.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-66",
     title: "Cambiar sin equivocarse",
     items: [
