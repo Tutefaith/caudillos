@@ -257,12 +257,15 @@ async function bitmap(src, size) {
   });
 }
 // Sprites are 52 px per unit. Small screens and the saving mode show them at
-// half that size or less, so they load a quarter of the texture memory.
-export const needsDetail = (saving) =>
+// half that size or less, so they load a quarter of the texture memory. Whoever
+// asked for the full graphics gets them on any screen: getting closer, the half
+// ones are blurred, and turning a phone changed them.
+export const needsDetail = (saving, asked = false) =>
   !saving &&
-  (innerHeight * Math.min(devicePixelRatio || 1, 1.5)) /
-    Math.max(20, (28 * innerHeight) / innerWidth) >
-    30;
+  (asked ||
+    (innerHeight * Math.min(devicePixelRatio || 1, 1.5)) /
+      Math.max(20, (28 * innerHeight) / innerWidth) >
+      30);
 // The people, animals and houses of a settlement travel in files of their own.
 // They load the first time somebody looks at one and leave the graphics card
 // when a battle starts.

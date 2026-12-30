@@ -302,11 +302,11 @@ function applyPower() {
   world.maxRatio = [Math.min(devicePixelRatio || 1, 1.5), 1, 0.75][saving];
   world.ratio = Math.min(world.ratio, world.maxRatio);
   world.still = saving === 2;
-  world.prepare(needsDetail(saving), saving > 0).catch(() => {});
+  world.prepare(needsDetail(saving, chosen), saving > 0).catch(() => {});
   world.watch(panel.on);
 }
 async function raise() {
-  world ??= await World.create(field, needsDetail(saving), saving > 0);
+  world ??= await World.create(field, needsDetail(saving, chosen), saving > 0);
   applyPower();
   // Without a graphics card there is nothing to try.
   if (world.software) relieve();
@@ -1933,7 +1933,7 @@ document.addEventListener("visibilitychange", () => {
 });
 async function home(report = false) {
   if (!report && version.old) return version.renew();
-  if (!world) loadArt(needsDetail(saving)).catch(() => {});
+  if (!world) loadArt(needsDetail(saving, chosen)).catch(() => {});
   if (!accounts.player.caudillo) return edit(await accounts.host());
   if (invite) {
     const code = invite;
@@ -2629,7 +2629,7 @@ window.onresize = () => {
   }
   if (!world) return;
   world.resize();
-  world.prepare(needsDetail(saving), saving > 0).catch(() => {});
+  world.prepare(needsDetail(saving, chosen), saving > 0).catch(() => {});
 };
 document.onvisibilitychange = () => {
   if (document.hidden && game && !mode && !paused) pause();

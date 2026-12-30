@@ -25,6 +25,10 @@ export const UPDATES = [
         title: "Las ventajas de tu facción",
         text: "En el menú, Marcador. Ahí está todo lo que les suman juntas las ciudades que gobierna tu facción, y su ventaja de siempre.",
       },
+      {
+        title: "Gráficos completos en el celular",
+        text: "Si elegís Completos en el menú, el pueblo se ve con todo el detalle también en una pantalla chica. Antes cargaba los dibujos livianos igual. Y las banderas ya no se ven dobles.",
+      },
     ],
   },
   {
