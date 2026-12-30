@@ -239,6 +239,7 @@ import { RENOWN, Renown } from "./respeto";
 import { PACT, Reign } from "./restaurador";
 import { FELL, type Hurt, rescued, WARDS, Wards } from "./salud";
 import { tablesOf } from "./tablas";
+import { LUSH, type Storm, Storms, treads } from "./temporales";
 import {
   huts as cabins,
   crewOf,
@@ -282,6 +283,8 @@ const AWAY = 3 * 24 * HOUR;
 // What fate brings, by rule 39. A 2 is smugglers, who also fill in for the rest.
 const RAID = 1;
 const DROUGHT = 3;
+/** Only in test worlds: in the others storms come by themselves. */
+const STORM = 4;
 /** Spans of rule 40. */
 const [WARNING, STAY, DRY, REST, WHIM, FIRST] = [0, 1, 2, 3, 4, 5];
 /** Raids that set out before the nations had their camps on the map. */
@@ -634,7 +637,7 @@ interface Battle {
  * for anybody or KIN if it is only for the faction of whoever makes it. */
 interface Happening {
   id: number;
-  kind: "oferta" | "pozos" | "sequia" | "trato";
+  kind: "nublado" | "oferta" | "pozos" | "sequia" | "temporal" | "trato";
   level: number;
   owner: string;
   province: number;
@@ -1092,6 +1095,7 @@ export class Mundo {
         at: number;
         cleared: [number, number][];
         dry: [number, number][];
+        storm: Storm | null;
         towns: { owner: string | null; place: Place }[];
       }
     | undefined;
@@ -1150,6 +1154,7 @@ export class Mundo {
   private readonly commerce: Commerce<Town>;
   private readonly roots: Roots;
   private readonly veins: Veins;
+  private readonly storms: Storms;
   private readonly council: Council;
   private readonly support: Support<Town>;
   private readonly glances: Glances;
@@ -1190,6 +1195,7 @@ export class Mundo {
     this.commerce = this.merchants(host);
     this.roots = new Roots(host);
     this.veins = new Veins(host, !env.DOMINIOS_SUERTE);
+    this.storms = new Storms(host, !env.DOMINIOS_SUERTE);
     this.council = new Council(host);
     this.glances = new Glances(host);
     this.support = this.friends();
@@ -1199,6 +1205,9 @@ export class Mundo {
     this.fortunes.begin(Date.now(), this.began);
     this.commerce.begin(Date.now());
     this.veins.begin(Date.now());
+    if (this.storms.idle()) {
+      this.cloud(Math.max(Date.now(), this.began));
+    }
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -1262,6 +1271,7 @@ export class Mundo {
     this.commerce.drop();
     this.roots.drop();
     this.veins.drop();
+    this.storms.drop();
     this.peoples.drop();
     this.start = undefined;
     this.news.clear();
@@ -2110,11 +2120,15 @@ export class Mundo {
     });
     const works = this.fortunes.works(town.city) * this.roots.share(town.id);
     const meat = built(HIDES).length ? gives[HIDES] * rule(48) : 0;
+    // The worst of the two: a harvest is not lost twice.
+    const worst = Math.min(
+      this.dryness(town, land),
+      this.fortunes.harvest(town.city)
+    );
     return {
       gives: works < 1 ? goods((r) => Math.floor(gives[r] * works)) : gives,
       meat: Math.floor(meat * works),
-      // The worst of the two: a harvest is not lost twice.
-      sky: Math.min(this.dryness(town, land), this.fortunes.harvest(town.city)),
+      sky: worst === 1 && this.storms.over(land) ? LUSH() : worst,
     };
   }
 
@@ -3823,16 +3837,35 @@ export class Mundo {
     const pace = prey
       ? plain
       : plain * this.weather(MARCHES, march.fx, march.fy, now);
-    const { cost, route } = back
-      ? { cost: 0, route: back.route }
+    const way = back
+      ? { cost: 0, route: back.route, steps: [] }
       : travel(
           [Math.round(march.fx), Math.round(march.fy)],
           [march.x, march.y],
           this.avoided(march, now, pass)
         );
+    const { cost, route } = way;
+    // Only for those who set out: whoever goes home or goes on is not late.
+    const home = this.town(march.origin);
+    const leaves =
+      side !== undefined &&
+      !prey &&
+      march.kind !== "vuelta" &&
+      home?.x === march.fx &&
+      home.y === march.fy;
+    const mud = leaves
+      ? this.storms.mud(
+          treads(march.troops, {
+            crew: people,
+            hero: Boolean(march.hero),
+            mounts,
+          }),
+          way
+        )
+      : 1;
     const lasts = Math.max(
       1000,
-      back?.lasts ?? Math.round((cost * pace * 1000) / this.haste)
+      back?.lasts ?? Math.round((cost * pace * mud * 1000) / this.haste)
     );
     const [{ id }] = this.rows<{ id: number }>(
       "INSERT INTO march (owner,kind,origin,x,y,fx,fy,troops,hero,loot,name,play,depart,arrive,trip) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id",
@@ -3988,6 +4021,7 @@ export class Mundo {
       dry: this.rows<Happening>(
         "SELECT * FROM happening WHERE kind='sequia'"
       ).map(({ province: land, until }) => [land, until]),
+      storm: this.storms.now(),
       towns: this.rows<Town>("SELECT * FROM town").map((t) => {
         const owner = players.get(t.owner ?? "");
         return {
@@ -4320,13 +4354,14 @@ export class Mundo {
 
   /** The country as one caudillo knows it. */
   private chart(player: Player | undefined, towns: Town[], now: number) {
-    const { cleared, dry, towns: all } = this.atlas(now);
+    const { cleared, dry, storm, towns: all } = this.atlas(now);
     if (!player) {
       // Whoever is about to choose a province only needs to know the cities.
       return {
         armies: [],
         cleared: [],
         dry,
+        storm,
         full: this.brimming(),
         posts: [],
         sight: [],
@@ -4368,6 +4403,7 @@ export class Mundo {
       // Everybody knows where the camps are, so also which ones are empty.
       cleared,
       dry,
+      storm,
       full: towns.length ? undefined : this.brimming(),
       influence: this.parishes(all, towns, eyes, now),
       posts: [
@@ -7223,12 +7259,18 @@ export class Mundo {
     const pace =
       this.pace(player, troops, hero, mounts) *
       this.weather(MARCHES, town.x, town.y, now);
-    const { cost, route } = travel(
+    const way = travel(
       [town.x, town.y],
       [x, y],
       this.avoided({ kind: "ataque", owner: player.id, x, y }, now, pass)
     );
-    const load = outfit(troops, (2 * cost * pace) / 3600, more, {
+    const { cost, route } = way;
+    // A storm holds them back when they set out, and not on the way home.
+    const mud = this.storms.mud(
+      treads(troops, { hero: hero || Boolean(allied), mounts }),
+      way
+    );
+    const load = outfit(troops, ((1 + mud) * cost * pace) / 3600, more, {
       allied,
       mounts,
     });
@@ -7245,7 +7287,7 @@ export class Mundo {
     if (food) {
       this.pay(town, only(0, food));
     }
-    const lasts = Math.round((cost * pace * 1000) / this.haste);
+    const lasts = Math.round((cost * pace * mud * 1000) / this.haste);
     return { load, way: { lasts, route } };
   }
 
@@ -8989,7 +9031,12 @@ export class Mundo {
       // Of when it began, so that both sides see the same.
       lluvia: this.happening("sequia", "province", land)
         ? 0
-        : rule(480, land, this.dayAt(battle.since || Date.now())),
+        : rule(
+            480,
+            land,
+            this.dayAt(battle.since || Date.now()),
+            this.storms.over(land) ? 1 : 0
+          ),
       place: (town ?? post)?.name ?? band,
       setup: withMore(
         [
@@ -9898,7 +9945,8 @@ export class Mundo {
     if (
       !(
         (omen === RAID && this.raid(player, town, now)) ||
-        (omen === DROUGHT && this.parch(town, now))
+        (omen === DROUGHT && this.parch(town, now)) ||
+        (omen === STORM && this.drench(province(town.x, town.y), now))
       )
     ) {
       this.smuggle(owner, town, now);
@@ -10582,7 +10630,10 @@ export class Mundo {
 
   private parch(town: Town, now: number) {
     const land = province(town.x, town.y);
-    if (this.happening("sequia", "province", land)) {
+    if (
+      this.happening("sequia", "province", land) ||
+      this.storms.over(land)
+    ) {
       return false;
     }
     const until = now + this.spell(DRY);
@@ -10592,8 +10643,27 @@ export class Mundo {
     return true;
   }
 
+  /** Another storm is coming. Nobody knows when, or where. */
+  private cloud(now: number) {
+    const until = now + this.storms.gap();
+    this.put({ kind: "nublado", since: now, until });
+  }
+
+  /** It rains for days over a province, unless there is a drought. */
+  private drench(land: number, now: number) {
+    if (this.storms.now() || this.happening("sequia", "province", land)) {
+      return false;
+    }
+    const until = now + this.storms.lasts();
+    this.settleLand(land, now, { kind: "temporal", until });
+    this.begin({ kind: "temporal", province: land, since: now, until });
+    this.storms.drop();
+    this.picture = undefined;
+    return true;
+  }
+
   /** Brings a whole province up to date and tells its caudillos why. */
-  private settleLand(land: number, now: number, news: Report) {
+  private settleLand(land: number, now: number, news?: Report) {
     const told = new Set<string>();
     for (const town of this.rows<Town>(
       "SELECT * FROM town WHERE owner IS NOT NULL"
@@ -10602,7 +10672,7 @@ export class Mundo {
         continue;
       }
       this.settle(town, now);
-      if (town.owner && !told.has(town.owner)) {
+      if (news && town.owner && !told.has(town.owner)) {
         told.add(town.owner);
         this.report(town.owner, now, { ...news, province: land });
       }
@@ -10894,7 +10964,18 @@ export class Mundo {
       );
       this.picture = undefined;
     }
+    if (gone?.kind === "temporal") {
+      this.settleLand(gone.province, now);
+      this.picture = undefined;
+    }
     this.sql.exec("DELETE FROM happening WHERE id=?", id);
+    this.storms.drop();
+    if (gone?.kind === "nublado" && !this.reign.over(now)) {
+      this.drench(rule(484, Math.random(), this.dayAt(now)), now);
+    }
+    if (this.storms.idle()) {
+      this.cloud(now);
+    }
   }
 
   private barter(id: string, town: Town, order: Record<string, unknown>) {
@@ -11185,6 +11266,7 @@ export class Mundo {
         // Until when it does not rain, and whether there are wells.
         dry: this.happening("sequia", "province", province(town.x, town.y))
           ?.until,
+        storm: this.storms.over(province(town.x, town.y)),
         beds: this.wards.view(town.id),
         crafts: this.crafts.of(town.id),
         raiz: this.roots.view(town.id),

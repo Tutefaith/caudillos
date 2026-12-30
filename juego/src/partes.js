@@ -70,6 +70,7 @@ export function reports({ provinces, safe, tellers }) {
       trato: `Hay contrabandistas cerca de ${place}`,
       sequia: `Sequía en ${where}: las chacras rinden la mitad`,
       lluvia: `Volvió a llover en ${where}`,
+      temporal: `Temporal en ${where}: los caminos están embarrados`,
       llegada: `Fundaste ${place}`,
       fundar: `Fundaste ${place}`,
       ocupado: `El lugar para ${place} ya estaba ocupado. Los colonos vuelven.`,

@@ -332,9 +332,11 @@ export class Chart {
     missions = [],
     troubles = [],
     sight = null,
+    storm,
   }) {
     this.deals = deals;
     this.dry = new Set(dry.map(([p]) => p));
+    this.storm = storm?.province;
     this.wetten(rain);
     this.towns = towns;
     this.marches = marches;
@@ -538,15 +540,16 @@ export class Chart {
     shrines(this, s);
     if (this.preview) this.way(this.preview, s);
     this.columns(s);
-    for (const p of this.dry) {
-      const [x, y] = this.screen(...this.centres[p]);
+    for (const p of [...this.dry, ...(this.storm ? [this.storm] : [])]) {
+      const wet = p === this.storm,
+        [x, y] = this.screen(...this.centres[p]);
       this.labels.push({
-        text: "Sequía",
+        text: wet ? "Temporal" : "Sequía",
         x,
         below: y + s * 2.4,
         above: y - s * 2.4 - 18,
         rank: 50,
-        look: { bar: "#e0a13c" },
+        look: { bar: wet ? "#7d97ab" : "#e0a13c" },
       });
     }
     this.solid = [];

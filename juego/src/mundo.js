@@ -20,6 +20,7 @@ import {
   Search,
   Shield,
   Sun,
+  CloudRain,
   Swords,
   Trees,
   Users,
@@ -165,6 +166,7 @@ import { talkPage } from "./rueda.js";
 import { budgetOf, NAPPING, townPace } from "./ritmo.js";
 import { ambience, rainfall, say, setMood } from "./sonido.js";
 import { showers, skyOf } from "./lluvia.js";
+import { bogged, effects, mud } from "./temporal.js";
 import {
   built,
   describe,
@@ -338,6 +340,7 @@ export function realm({
     planning,
     ways, // finds the way between two places
     heading = null, // the last way that was looked at, to draw it
+    mired = 1, // by how much a storm holds back any way on the board
     chart,
     state,
     offset = 0,
@@ -555,7 +558,7 @@ export function realm({
   };
   /** Seconds that it takes to get to a place, by the best way. */
   const travel = (kinds, x, y, hero, t = town(), pass = draft.pass) => {
-    const { cost, route } = ways(
+    const way = ways(
         [t.x, t.y],
         [x, y],
         // The carts of an expedition pay like any others with a load.
@@ -566,8 +569,11 @@ export function realm({
           pass,
         ),
       ),
-      seconds = cost * slowness(kinds, hero, t);
-    heading = { x, y, route, seconds };
+      slow = mud(rule, country.storm, hero ? [...kinds, RIDER] : kinds, way),
+      { cost, route } = way,
+      seconds = cost * slowness(kinds, hero, t) * slow;
+    mired = Math.max(mired, slow);
+    heading = { x, y, route, seconds, slow };
     return seconds;
   };
   /** The same for soldiers, who treat the outposts as they usually do. */
@@ -753,6 +759,7 @@ export function realm({
       ...(state.convoys ?? []).map((c) => c.at),
       ...(state.incoming ?? []).map((m) => m.arrive),
       ...state.towns.flatMap((t) => (t.dry ? [t.dry] : [])),
+      ...(country.storm ? [country.storm.until] : []),
     ].filter((t) => t > now() - 5000);
     const next = Math.min(...events) - now() + 400;
     timer = setTimeout(poll, clamp(next, 1500, 30_000));
@@ -1188,6 +1195,7 @@ export function realm({
 
   // What those who go far take to eat.
   const larder = provisions({
+    slow: () => heading?.slow ?? 1,
     get draft() {
       return draft;
     },
@@ -1314,7 +1322,8 @@ export function realm({
   const FARTHEST = 0.46;
   const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   /** How it rains in a town, and how wet its ground is. */
-  const sky = (t) => skyOf(rule, land(t.x, t.y), age()?.day, !!t.dry);
+  const sky = (t) =>
+    skyOf(rule, land(t.x, t.y), age()?.day, !!t.dry, !!t.storm);
   /** The clouds come and go while somebody looks. */
   function overcast() {
     if (tab === "mapa")
@@ -1323,6 +1332,7 @@ export function realm({
           rule,
           age()?.day,
           country.dry.map(([p]) => p),
+          country.storm?.province,
         ),
       );
     if (tab !== "pueblo" || !village) return;
@@ -2995,6 +3005,7 @@ export function realm({
     for (const o of proposals(offers(), state.towns)) add(() => proposed(o));
     add(() => assembly.hearing(t));
     if (t.dry) add(() => drought(t));
+    if (t.storm) add(() => tempest(t));
     for (const o of state.towns) {
       add(() => turmoil.alarm(o));
       add(() => settling.progress(o, feeder(o)));
@@ -3163,6 +3174,9 @@ export function realm({
       <small>${t.wells ? "Los pozos salvan casi toda la cosecha." : "Las chacras rinden la mitad."} Vuelve a llover en ${clockTag(t.dry)}</small>
       ${t.wells ? "" : `<div class="offer">${priceTag(t, price)}<button class="go" data-do="wells">Cavar pozos</button></div>`}</div></section>`;
   }
+  const tempest = (t) =>
+    `<section class="alarm event wet">${icon(CloudRain, 18)}<div><h3>Temporal en ${provinces[land(t.x, t.y)]}</h3>
+      <small>Escampa en ${clockTag(t.storm)}</small><p>${effects(rule)}</p></div></section>`;
   const stanceSwitch = (kind, id, on, text) =>
     `<label class="check"><input type="checkbox" data-stance="${kind}" data-id="${id}" ${on ? "checked" : ""}><span>${text}</span></label>`;
   const carting = (m) => turmoil.load(m) || trades.load(m);
@@ -3324,11 +3338,24 @@ export function realm({
                           ? cell(focus.cell) + meetings.crossing(...focus.cell)
                           : overview();
   }
+  /** With a storm, why it takes longer goes next to the first time to get
+   * somewhere that the board tells, whichever form it is in. */
+  function explained(html) {
+    const why = bogged(mired, provinces[country.storm?.province]);
+    if (!why) return html;
+    const told = html.match(/<div class="step road">.*?<\/b><\/div>/s);
+    if (told) return html.replace(told[0], () => told[0] + why);
+    const go = html.search(/<button class="go"[^>]*>[^<]*<small>(?!elegí)/);
+    return go < 0 ? html : html.slice(0, go) + why + html.slice(go);
+  }
   /** The whole board, as text. */
   function whole() {
-    const html = attempt(
-      facade,
-      "<p>Esta parte no se pudo mostrar. El resto del juego sigue andando, y ya quedó anotado para arreglarlo.</p>",
+    mired = 1;
+    const html = explained(
+      attempt(
+        facade,
+        "<p>Esta parte no se pudo mostrar. El resto del juego sigue andando, y ya quedó anotado para arreglarlo.</p>",
+      ),
     );
     return (
       (focus
@@ -4219,10 +4246,12 @@ export function realm({
       ),
       deals: state.deals,
       dry: country.dry,
+      storm: country.storm,
       rain: showers(
         rule,
         age()?.day,
         country.dry.map(([p]) => p),
+        country.storm?.province,
       ),
       province: state.towns.length ? 0 : (draft.province ?? 1),
     });

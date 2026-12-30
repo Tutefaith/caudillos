@@ -90,6 +90,8 @@ const MUD_HORSE: f64 = 0.05
 /// a way longer than this.
 const SWOLLEN: f64 = 8.0
 const WORST: f64 = 1.25
+/// How hard it rains at least while one lasts.
+const STEADY: f64 = 0.6
 /// The good side: grass and crops grow better.
 const LUSH: f64 = 1.1
 
@@ -126,8 +128,9 @@ fn mud(k: f64, cost: f64, under: f64, fords: f64) -> f64 {
 }
 
 fn skies(op: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
-    if op == 480 { return rainfall(a,b,false) }
-    if op == 481 { return rainfall(a,b,true) }
+    // With a storm (c) it never stops, though not always as hard.
+    if op == 480 { return std.num.max(rainfall(a,b,false),if c > 0.0 { STEADY } else { 0.0 }) }
+    if op == 481 { return if c > 0.0 { 1.0 } else { rainfall(a,b,true) } }
     if op == 482 { return showery(a,b) }
     if op == 483 { return if a >= 0.0 && a < 3.0 { STORMS[a.to_u64()] } else { 0.0 } }
     if op == 484 { return stormy(a,quarter(b)) }
