@@ -39,16 +39,17 @@ export async function freeTowns(env: Bindings) {
 
 export async function keepCopy(env: Bindings) {
   for (const realm of await opened(env)) {
-    await copy(env, realm);
+    await keepOne(env, realm);
   }
 }
 
-async function copy(env: Bindings, realm: Realm) {
+/** `why` keeps it apart from those of the night, for as many days. */
+export async function keepOne(env: Bindings, realm: Realm, why = "") {
   const db: D1Database = env.DOMINIOS_DB;
   const text = JSON.stringify(await world<object>(env, "respaldo", {}, realm));
   // The first world signs with the day alone, as when it was the only one. Those
   // of a season that ended leave as the ones of the next arrive.
-  const mark = realm.id === MAIN ? "" : `${realm.id} `;
+  const mark = why + (realm.id === MAIN ? "" : `${realm.id} `);
   const day = mark + new Date().toISOString().slice(0, 10);
   const add = db.prepare("INSERT INTO backup (day,part,data) VALUES (?,?,?)");
   const parts: ReturnType<typeof add.bind>[] = [];
