@@ -56,7 +56,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 # Gente
 
-- Lugar para la gente: casas, 40 el nivel 1 y 2 más cada nivel siguiente, hasta 58 el 10; cada nivel de comandancia 16 y cada nivel de obra del campo 2.
+- Lugar para la gente: casas, 40 el nivel 1 y 2 más cada nivel siguiente, hasta 58 el 10. Por nivel, la comandancia da 16 y cada obra del campo 2.
 - No llega de golpe: por hora entra cerca del 4 % del lugar, hasta llenarse. Tocá la gente, arriba, para ver cuánta llega y por qué.
 - Los hombres perdidos en la guerra vuelven más lento, en unos 4 días: cerca de 1 % por hora de los que debería haber.
 - Cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
@@ -73,7 +73,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 - Se entrena en el cuartel, en tandas de hasta 50 y hasta 5 tandas en cola. Salen de los hombres de 18 a 49 años del pueblo. Con Licenciar vuelven al pueblo.
 - Límite de tropa: con un solo pueblo no hay, se recluta a los hombres que haya. Con dos o más pueblos o ciudades hay uno para todos juntos: el pueblo donde entra más gente suma todos sus hombres y cada uno de los demás solo la cuarta parte. Cuentan también los que viajan, están de guardia, se entrenan, heridos o prestados, y 3 por cañón; no la partida, los auxiliares, la tropa que te prestan ni los vecinos con lanza.
-- Si pasás ese límite no perdés a nadie: podés mover, pelear, prestar y especializar, pero no entrenar ni reponer bajas hasta bajar.
+- Si lo pasás no perdés a nadie: podés mover, pelear, prestar y especializar, pero no entrenar hasta bajar.
 - Lancero: 110 de alimento y 30 de oro, 1,3 minutos, cuartel 1. Le gana al jinete (le pega 60 % más).
 - Fusilero: 80 de alimento y 70 de madera, 1,8 minutos, cuartel 2. Le gana al lancero (le pega el triple, de lejos).
 - Jinete: 170 de alimento, 60 de oro, 60 de cueros y un caballo del pueblo, 3,3 minutos, cuartel 4. Le gana al fusilero. Si lo licenciás, el caballo vuelve al pueblo.
