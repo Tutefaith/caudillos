@@ -179,12 +179,13 @@ void main(){
  if(mode==0||mode>5&&mode!=9){
   if(st.y>opt.x)discard;
   int kind=int(opt.z);bool dyed=opt.y<1.5||opt.y>2.5&&opt.y<5.5||kind%2==1;
-  // Where the wind brings this point from. Whatever moves looks twice, no more.
+  // Where the wind brings this point from. Whatever moves looks twice, and a flag three times
+  // where it uncovers what is behind.
   vec2 by=vec2(0);float curl=0.;
   if(${light})by=vec2(0);
   else if(mode==6)by=-bend(st,wind);
   else if(mode==7)by=-crop(st,coat.x*.25,wind);
-  else if(mode==8){if(st.x>coat.x&&st.y>coat.y&&st.y<coat.z){
+  else if(mode==8){if(st.x>coat.x&&st.y>coat.y-.045&&st.y<coat.z+.045){
    // The pole holds one end; the wave grows towards the other.
    float u=(st.x-coat.x)*9.,f=clock*(4.+wind.x*3.)+wind.y,k=u*5.-f;
    by.y=sin(k)*.017*min(1.,u*1.6)*(.45+wind.x)+(1.-wind.x)*u*.012;curl=.24*cos(k)*min(1.,u*2.);}}
@@ -199,7 +200,10 @@ void main(){
    vec4 s=look(to);
    if(mode==6)c=plant(c,s);
    else if(mode==0){if(!straw(c)&&straw(s))c=s;}
-   else{vec2 q=cloth(to);if((mode==8?q.r:max(q.r,q.g))*s.a>.45){c=s;m=q;c.rgb*=1.+curl;}}}
+   else{vec2 q=cloth(to);if((mode==8?q.r:max(q.r,q.g))*s.a>.45){c=s;m=q;c.rgb*=1.+curl;}
+    // Where the painted flag was and the wind took it from: what is just past its
+    // nearest edge, close enough to be under the same shadow, or two flags would be seen.
+    else if(mode==8&&m.r>.08){float e=st.y*2.>coat.y+coat.z?coat.z:coat.y,y=e+(e-st.y)*.3;c=y<1.?look(uv+vec2(0,y-st.y)*cell.xy):vec4(0);m=vec2(0);}}}
   if(mode==6)c.rgb*=team.rgb;
   if(dyed)c.rgb=dye(c.rgb,m,mode==8?vec3(1):mode==10?team.rgb.brg:coat.rgb);
   if(c.a<.004)discard;
