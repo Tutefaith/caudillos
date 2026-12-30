@@ -73,7 +73,8 @@ export const SITES = [
   // comandancia and the galpón, and on the way to the country.
   spot(-12.2, -4.8),
   spot(-0.9, -9.2),
-  spot(6.4, -9.2),
+  // Not so near the river, which would not leave room for it.
+  spot(STRAIGHT ? 5.7 : 6.4, -9.2),
   spot(-12.2, -9.5),
   // The establo, by the way to the country.
   spot(-6.9, -16 + NEAR),
