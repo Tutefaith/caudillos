@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-6",
+    title: "El Cabildo llena hasta el doble del galpón",
+    items: [
+      {
+        title: "Un tope para lo que traen los vecinos",
+        text: "Los recursos del Cabildo entraban siempre, sin límite. Con el tiempo se podían juntar millones, y el galpón dejaba de importar. Ahora llenan hasta el doble de lo que guarda tu galpón. Si ya tenés más, no perdés nada: lo gastás cuando quieras.",
+      },
+      {
+        title: "Lo sabés antes de elegir",
+        text: "Cada respuesta dice cuánto entra de verdad. Si no entra nada, también lo dice, y podés elegir la otra o gastar primero: los asuntos esperan.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-5",
     title: "Batallas más fluidas",
     items: [

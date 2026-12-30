@@ -57,7 +57,7 @@ import {
 } from "./auxilio";
 import { type Notice, notify } from "./avisos";
 import type { Fight, Side } from "./batalla";
-import { type Affairs, COUNCIL, Council, isHeard } from "./cabildo";
+import { type Affairs, COUNCIL, Council, isHeard, spacesOf } from "./cabildo";
 import {
   backwards,
   onwards,
@@ -3864,6 +3864,7 @@ export class Mundo {
       men: men(town.folk),
       places: left ?? Number.POSITIVE_INFINITY,
       room: roomOf(town) - town.mouths - town.people,
+      spaces: spacesOf(town.res, rule(4, town.levels[STORE])),
       spare: town.rates[0],
     };
   }
@@ -3912,7 +3913,7 @@ export class Mundo {
       return refuse("Ese asunto ya se trató.");
     }
     if (favour.goods) {
-      // They bring it anyway, even if it does not fit.
+      // It may go over the storehouse: how much was already looked at.
       town.res = add(town.res, favour.goods);
     }
     if (favour.families) {

@@ -52,13 +52,18 @@ export function council({
   tile,
   wares,
 }) {
-  const gain = (n, face, name) =>
-    `<span title="${name}">${tile(face)}+${fmt(n)} ${name}</span>`;
+  const gain = (n, face, name, offered = n) =>
+    `<span title="${name}">${tile(face)}+${fmt(n)} ${offered > n ? `de ${fmt(offered)} ` : ""}${name}</span>`;
   /** What an answer brings, in the words of whoever has to choose. */
-  function favour({ fame, families, goods, hours, lancers }) {
+  function favour({ fame, families, goods, hours, lancers, offered }) {
+    // The neighbours go over the storehouse, but only up to so many times.
+    if (offered && !goods.some(Boolean))
+      return "No entra nada: ya tenés el doble de lo que guarda tu galpón";
     if (goods)
-      return goods
-        .map((n, r) => (n ? gain(n, faces[r], wares[r].toLowerCase()) : ""))
+      return (offered ?? goods)
+        .map((n, r) =>
+          n ? gain(goods[r], faces[r], wares[r].toLowerCase(), n) : "",
+        )
         .join("");
     if (hours) return `Termina ${span((hours / pace()) * 3600)} antes`;
     if (families) return `Se suman ${fmt(families * family())} personas`;

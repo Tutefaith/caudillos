@@ -95,15 +95,10 @@ test("One matter waits from the start, and three at most", async (t) => {
 
 test("What comes of the other answers", async (t) => {
   const { ask, edit } = await open(t);
-  // More goods than the storehouse holds are not lost.
-  const full = 9000;
   let state = await edit(
-    `UPDATE town SET res='[${new Array(5).fill(full)}]'`,
-    "UPDATE asunto SET at=at-900000000",
-    about(HERD)
+    `UPDATE town SET res='[${new Array(5).fill(9000)}]'`,
+    "UPDATE asunto SET at=at-900000000"
   );
-  state = await ask({ asunto: HERD, fallo: 1, op: "cabildo" });
-  assert.ok(state.towns[0].res[0] > full);
 
   await ask({ op: "construir", town: 1, what: 0 });
   state = await edit(about(BUILDER));
@@ -149,6 +144,45 @@ test("What comes of the other answers", async (t) => {
   const { value } = state.respeto;
   state = await ask({ asunto: LEAN, fallo: 0, op: "cabildo" });
   near(state.respeto.value, value + rule(289, 7), 0.01);
+});
+
+test("Their goods go over the storehouse, up to twice what it holds", async (t) => {
+  const { ask, edit } = await open(t);
+  const cap = rule(4, 4);
+  const most = rule(289, 8) * cap;
+  assert.equal(most, 2 * cap);
+  const having = async (each) => {
+    const { cabildo, towns } = await edit(
+      `UPDATE town SET at=${Date.now()}, res='[${new Array(5).fill(each)}]'`,
+      `UPDATE asunto SET at=${Date.now() - 900_000_000}`,
+      about(HERD)
+    );
+    const after = await ask({ asunto: HERD, fallo: 0, op: "cabildo" });
+    return {
+      came: after.towns[0].res[4] - towns[0].res[4],
+      hides: after.towns[0].res[4],
+      told: cabildo.answers[0],
+    };
+  };
+  // Over the storehouse, and all of it comes in.
+  const { came, told } = await having(cap);
+  assert.equal(told.offered, undefined);
+  assert.ok(told.goods[4] > 100);
+  near(came, told.goods[4], 1);
+  // Only a part of it.
+  const part = await having(most - 50);
+  near(part.told.goods[4], 50, 1);
+  assert.equal(part.told.offered[4], told.goods[4]);
+  near(part.hides, most, 1);
+  // Nothing, and it was told before choosing.
+  const none = await having(most);
+  assert.equal(none.told.goods[4], 0);
+  assert.equal(none.told.offered[4], told.goods[4]);
+  near(none.came, 0, 1);
+  // Nobody loses what they already had over it.
+  const rich = await having(20 * cap);
+  assert.equal(rich.told.goods[4], 0);
+  near(rich.hides, 20 * cap, 1);
 });
 
 test("Nobody comes to a young town, nor to one founded by an expedition", async (t) => {
