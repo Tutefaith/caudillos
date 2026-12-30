@@ -643,6 +643,22 @@ td {
 .sheetof header small {
   flex: 1;
 }
+.sheetof .medal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sheetof .medal label {
+  flex: 1 1 260px;
+  font-size: 13px;
+}
+.sheetof .medal input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
 .sheetof > p {
   margin: 8px 0;
 }

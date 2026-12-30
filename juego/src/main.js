@@ -1548,6 +1548,15 @@ window.onpointermove = (e) => {
       ? r.top - tooltip.offsetHeight - 13
       : r.bottom + 13) + "px";
 };
+// A finger does not hover: it touches the medal of somebody to read it.
+window.addEventListener(
+  "click",
+  (e) => {
+    const medal = e.target.closest?.(".insignia");
+    if (medal && e.pointerType !== "mouse") notice(medal.dataset.tip, 3500);
+  },
+  true,
+);
 function pause() {
   if (mode || game.link) return;
   paused = !paused;
