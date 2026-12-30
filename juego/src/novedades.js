@@ -10,7 +10,7 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-10",
+    id: "2026-12-30-11",
     title: "Los últimos niveles tardan más",
     items: [
       {
@@ -24,7 +24,7 @@ export const UPDATES = [
     ],
   },
   {
-    id: "2026-12-30-9",
+    id: "2026-12-30-10",
     title: "El Cabildo llena hasta el doble del galpón",
     items: [
       {
@@ -38,14 +38,14 @@ export const UPDATES = [
     ],
   },
   {
-    id: "2026-12-30-8",
+    id: "2026-12-30-9",
     title: "Temporales",
     items: [
       {
         title: "Cuando se larga en serio",
         text: "Cada tanto, un temporal cae 18 horas sobre una provincia. Los caminos se embarran y quien sale tarda más: hasta un 20 % las carretas, un 25 % los cañones, un 10 % a pie y un 5 % a caballo. Los chasquis, igual que siempre. A cambio, el campo da un 10 % más de alimento. La idea nos la mandó un jugador por X.",
-        video: AT + "2026-12-30-8-temporal.mp4",
-        poster: AT + "2026-12-30-8-temporal.jpg",
+        video: AT + "2026-12-30-9-temporal.mp4",
+        poster: AT + "2026-12-30-9-temporal.jpg",
         alt: "El mapa con un temporal sobre Buenos Aires. El panel de un ataque muestra cuánto tarda la tropa y dice que el camino está embarrado.",
       },
       {
@@ -55,27 +55,27 @@ export const UPDATES = [
     ],
   },
   {
-    id: "2026-12-30-7",
+    id: "2026-12-30-8",
     title: "El pueblo, derecho",
     items: [
       {
         title: "Las calles acompañan a la zanja",
         text: "Las calles, las casas y la iglesia estaban torcidas respecto de la zanja y los palos. Ahora van derechas, con los edificios dibujados de nuevo, y cada uno queda apenas corrido, para que no parezca una cuadrícula. Es solo cómo se ve: tus obras, sus niveles y las batallas siguen igual. La idea salió del Discord.",
-        video: AT + "2026-12-30-7-derecho.mp4",
-        poster: AT + "2026-12-30-7-derecho.jpg",
+        video: AT + "2026-12-30-8-derecho.mp4",
+        poster: AT + "2026-12-30-8-derecho.jpg",
         alt: "El mismo pueblo partido al medio: a la izquierda, como era, con las calles y las casas en diagonal, y a la derecha, como es ahora, con todo en línea con la zanja.",
       },
     ],
   },
   {
-    id: "2026-12-30-6",
+    id: "2026-12-30-7",
     title: "La tropa marcha en filas",
     items: [
       {
         title: "Cada uno en su lugar",
         text: "En las batallas, un grupo ya no llega desparramado. Los lanceros van adelante, los fusileros atrás, los jinetes a los costados y los cañones al fondo, a su paso. Llegan casi juntos, y unos aros en el piso muestran dónde va a quedar cada uno. Si querés que los jinetes se adelanten, mandalos solos. Lo hizo Tute, un jugador, como la interfaz nueva. ¡Gracias!",
-        video: AT + "2026-12-30-6-filas.mp4",
-        poster: AT + "2026-12-30-6-filas.jpg",
+        video: AT + "2026-12-30-7-filas.mp4",
+        poster: AT + "2026-12-30-7-filas.jpg",
         alt: "Un grupo mezclado de lanceros, fusileros y jinetes recibe una orden. En el piso aparecen aros claros con el lugar de cada uno, y la tropa se acomoda en filas mientras camina.",
       },
       {
