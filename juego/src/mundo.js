@@ -2512,7 +2512,6 @@ export function realm({
               ? "Del Imperio del Brasil."
               : "Sin caudillo que la gobierne.";
       const info =
-        merit(user) +
         (mine ? `<p>Tierra: ${describe(mine.land)}.</p>` : "") +
         (at < 0
           ? '<p class="seen">Nadie tuyo pasó cerca todavía. Mandá un chasqui para saber cómo está.</p>'
@@ -2532,13 +2531,14 @@ export function realm({
               user && faction !== me().faction && !sworn(user),
             ));
       const title = mine?.name ?? name;
-      const top = head(
-        city ? "comandancia" : "casa",
-        faction >= 0 ? faction : empire ? 10 : 11,
-        title,
-        `${owner} ${where(x, y)}`,
-        user,
-      );
+      const top =
+        head(
+          city ? "comandancia" : "casa",
+          faction >= 0 ? faction : empire ? 10 : 11,
+          title,
+          `${owner} ${where(x, y)}`,
+          user,
+        ) + merit(user);
       const note = user && !mine ? letter(user, faction) : "";
       const dealer =
         user &&
