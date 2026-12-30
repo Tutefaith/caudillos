@@ -8,6 +8,19 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-30",
+    title: "La cantera, la chacra y la vaquería crecen",
+    items: [
+      {
+        title: "Algo nuevo en cada nivel",
+        text: "La cantera llega a un tajo en escalones, con calera y grúa. La chacra termina con casco, granero y molino, y la vaquería, con estancia, barraca y grasería. Las obras del campo se corrieron un poco y los caminos cambiaron, para que no se encimen. Es solo cómo se ve: dan lo mismo que antes. Lo hizo Tute, un jugador, como el aserradero y la mina. ¡Gracias!",
+        video: AT + "2026-12-30-obras.mp4",
+        poster: AT + "2026-12-30-obras.jpg",
+        alt: "La misma chacra, la misma cantera y la misma vaquería en los niveles 1, 3, 5, 7, 8 y 10. Al final la chacra tiene techos de tejas y un molino de viento, la cantera una grúa con rueda y un horno de cal, y la vaquería una estancia con mirador.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-64",
     title: "Los números, como los escribís",
     items: [
