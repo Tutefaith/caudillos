@@ -66,6 +66,7 @@
 #tarjeta:not(.chica),
 #places,
 #riches,
+#vista,
 #info,
 #chart,
 #notice,
@@ -735,6 +736,24 @@
   }
 }
 
+/* What tells that the town is as it would be, on a slip as the others. */
+#vista {
+  background: none;
+  border: 9px solid #0000;
+  border-image: var(--tira) 15 fill / 11px stretch;
+  box-shadow: none;
+  padding: 2px 4px 2px 8px;
+}
+#vista button {
+  background: var(--badana);
+  color: var(--marfil);
+  border-radius: 3px;
+}
+/* These cover what is under them. */
+#talk-names,
+#talk .line:is(:hover, :focus-within) .quick {
+  background: var(--fondo);
+}
 /* What hangs under the strap when there is no room in it. */
 @media (max-width: 1160px) {
   #r-score {
