@@ -64,6 +64,7 @@ import {
   type Route,
   roundTrip,
   routeOf,
+  type Trip,
   travel,
   whereabouts,
 } from "./camino";
@@ -528,7 +529,9 @@ interface March {
     plea?: Plea;
     /** Somebody who goes back as soon as they rest. */
     mail?: boolean;
-    /** Milliseconds that each cell of open ground takes. */
+    /** By how much the mud held them back when they set out. */
+    mud?: number;
+    /** Milliseconds that each cell of open ground takes, without mud. */
     pace?: number;
     /** Outposts that already let it through. */
     paid?: number[];
@@ -3807,6 +3810,38 @@ export class Mundo {
     return slowest * (1 - this.boost(player.leader.faction, ROADS));
   }
 
+  /** What the mud does to those who set out. Whoever goes home, goes after
+   * somebody or goes on from somewhere is not late. */
+  private mire(
+    {
+      fx,
+      fy,
+      hero,
+      kind,
+      origin,
+      trip: { crew: people, mounts, prey } = {},
+      troops,
+    }: Omit<March, "arrive" | "depart" | "foeplay" | "id" | "trip"> & {
+      trip?: March["trip"];
+    },
+    way: Pick<Trip, "cost" | "steps">,
+    side: number | undefined
+  ) {
+    const home = this.town(origin);
+    const leaves =
+      side !== undefined &&
+      !prey &&
+      kind !== "vuelta" &&
+      home?.x === fx &&
+      home.y === fy;
+    return leaves
+      ? this.storms.mud(
+          treads(troops, { crew: people, hero: Boolean(hero), mounts }),
+          way
+        )
+      : 1;
+  }
+
   private depart(
     march: Omit<March, "arrive" | "depart" | "foeplay" | "id" | "trip"> & {
       trip?: March["trip"];
@@ -3818,6 +3853,7 @@ export class Mundo {
       bid?: Bid;
       lasts: number;
       mail?: boolean;
+      mud?: number;
       route: Route;
     }
   ) {
@@ -3845,24 +3881,7 @@ export class Mundo {
           this.avoided(march, now, pass)
         );
     const { cost, route } = way;
-    // Only for those who set out: whoever goes home or goes on is not late.
-    const home = this.town(march.origin);
-    const leaves =
-      side !== undefined &&
-      !prey &&
-      march.kind !== "vuelta" &&
-      home?.x === march.fx &&
-      home.y === march.fy;
-    const mud = leaves
-      ? this.storms.mud(
-          treads(march.troops, {
-            crew: people,
-            hero: Boolean(march.hero),
-            mounts,
-          }),
-          way
-        )
-      : 1;
+    const mud = back ? (back.mud ?? 1) : this.mire(march, way, side);
     const lasts = Math.max(
       1000,
       back?.lasts ?? Math.round((cost * pace * mud * 1000) / this.haste)
@@ -3901,6 +3920,7 @@ export class Mundo {
         light,
         mail: back?.mail,
         mounts: mounts || undefined,
+        mud: mud > 1 ? mud : undefined,
         mules: mules || undefined,
         pace: Math.round((pace * 1000) / this.haste),
         paid,
@@ -5794,7 +5814,8 @@ export class Mundo {
       this.retreat(march, now);
       return;
     }
-    const lasts = Math.max(1000, cost * (trip.pace ?? 0));
+    // Whoever left in the mud is still in it, wherever they are sent.
+    const lasts = Math.max(1000, cost * (trip.pace ?? 0) * (trip.mud ?? 1));
     const next = onwards(march, now, route, lasts);
     const told = trip.told && Math.round(next.recast(trip.told));
     this.sql.exec(
@@ -7001,7 +7022,8 @@ export class Mundo {
       this.unload(player.id, march.id, now, next);
       return;
     }
-    const lasts = Math.max(1000, cost * (march.trip.pace ?? 0));
+    const { mud = 1, pace = 0 } = march.trip;
+    const lasts = Math.max(1000, cost * pace * mud);
     const { arrive, recast, route: whole } = onwards(march, now, route, lasts);
     const told = march.trip.told && Math.round(recast(march.trip.told));
     this.sql.exec(
@@ -7288,7 +7310,7 @@ export class Mundo {
       this.pay(town, only(0, food));
     }
     const lasts = Math.round((cost * pace * mud * 1000) / this.haste);
-    return { load, way: { lasts, route } };
+    return { load, way: { lasts, mud, route } };
   }
 
   /** The same army with the food that it still has. */
@@ -7305,13 +7327,13 @@ export class Mundo {
     at: number,
     cost: number
   ) {
-    const { food, light, pace = 0 } = march.trip;
+    const { food, light, mud = 1, pace = 0 } = march.trip;
     const home = this.town(march.origin);
     if (!(home && (light || food !== undefined))) {
       return true;
     }
     const back = travel([goal.x, goal.y], [home.x, home.y]).cost;
-    const hours = ((cost + back) * pace * this.haste) / HOUR;
+    const hours = ((cost * mud + back) * pace * this.haste) / HOUR;
     if (light) {
       return ((at - march.depart) * this.haste) / HOUR + hours <= rule(292);
     }
@@ -9010,6 +9032,18 @@ export class Mundo {
     );
   }
 
+  /** How much it rains over a province on the day of some moment, or today. */
+  private rain(land: number, at: number) {
+    return this.happening("sequia", "province", land)
+      ? 0
+      : rule(
+          480,
+          land,
+          this.dayAt(at || Date.now()),
+          this.storms.over(land) ? 1 : 0
+        );
+  }
+
   private fight(battle: Battle): Fight {
     const town = battle.town ? this.town(battle.town) : undefined;
     const post = this.garrisonOf(battle);
@@ -9029,14 +9063,7 @@ export class Mundo {
     return {
       id: battle.id,
       // Of when it began, so that both sides see the same.
-      lluvia: this.happening("sequia", "province", land)
-        ? 0
-        : rule(
-            480,
-            land,
-            this.dayAt(battle.since || Date.now()),
-            this.storms.over(land) ? 1 : 0
-          ),
+      lluvia: this.rain(land, battle.since),
       place: (town ?? post)?.name ?? band,
       setup: withMore(
         [
@@ -10630,10 +10657,7 @@ export class Mundo {
 
   private parch(town: Town, now: number) {
     const land = province(town.x, town.y);
-    if (
-      this.happening("sequia", "province", land) ||
-      this.storms.over(land)
-    ) {
+    if (this.happening("sequia", "province", land) || this.storms.over(land)) {
       return false;
     }
     const until = now + this.spell(DRY);
