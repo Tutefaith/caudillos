@@ -215,6 +215,15 @@ export function phoneNotices({ accounts, icon, modal }) {
   }
   return {
     open,
+    /** Whether something can still be turned on here, and was not. Nobody who
+     * said no to the browser is asked again. */
+    wants(kind) {
+      const kept = recall();
+      return (
+        ["si", "instalar"].includes(ability()) &&
+        !(kept?.user === accounts.player?.user && kept?.wants?.[kind])
+      );
+    },
     /** Browsers change the address of a device from time to time. Whoever turned
      * the notices on goes on having them. */
     async mend() {

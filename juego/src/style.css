@@ -2855,6 +2855,29 @@ kbd {
 .alarm.event {
   background: #3a3226;
 }
+/* The last day of protection: what to do, and then only until when */
+.alarm.truce small {
+  margin-bottom: 0;
+}
+.alarm.truce ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.alarm.truce li {
+  margin-top: 10px;
+}
+.alarm.truce .go {
+  margin-top: 6px;
+}
+p.truce {
+  margin: 0 0 12px;
+  padding: 7px 10px;
+  background: var(--alto);
+  border-left: 3px solid var(--divisa);
+  font-size: 13px;
+}
 .alarm.event.dry {
   background: #54401c;
 }
