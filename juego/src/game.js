@@ -111,13 +111,17 @@ export function rulebook(module) {
 // memory with the interface and turns numbers into friendlier calls.
 const WORLD = 8192,
   AUX = 9600,
-  GRID = 160 * 128 * 27 + 64,
   EVENTS = 6000,
   IDS = 9001,
   // What each side knows of the other, as reglas/niebla.blood keeps it.
   SEEN = 7936,
   MET = 8184,
   LOST = 45;
+/** Room for the paths, in numbers of 16 bits: see reglas/routes.blood. With a
+ * slot for each soldier, nobody loses the way that another one still needs. It
+ * changes how long a step takes and never what happens in it. */
+const grid = (slots) => 160 * 128 * (3 + slots) + 2 + 2 * slots,
+  slotsFor = (soldiers) => clamp(soldiers, 24, 248);
 /** What the rules call the ground of a new battle: the map and what it has. */
 export const battleground = (rule, map) => rule(220, map);
 export class Game {
@@ -171,10 +175,24 @@ export class Game {
     { me = 0, foe = -1, call, setup } = {},
   ) {
     const engine = start(module);
-    const bytes = (WORLD + AUX) * 8 + GRID * 2;
-    const ptr = engine.memory.grow(Math.ceil(bytes / 65536)) * 65536,
-      aux = ptr + WORLD * 8,
-      grid = aux + AUX * 8;
+    const pages = (bytes) =>
+      engine.memory.grow(Math.ceil(bytes / 65536)) * 65536;
+    const ptr = pages((WORLD + AUX) * 8),
+      aux = ptr + WORLD * 8;
+    // foe is the talent of a second person. Without one, Blood plays that side.
+    if (call) {
+      new Float64Array(engine.memory.buffer, aux, AUX).set(setup, IDS);
+      engine[call](ptr, WORLD, aux, AUX);
+    } else engine.start(ptr, WORLD, civ, map, enemy, skill, foe);
+    // Where there is a barracks, more will come.
+    let soldiers = call ? 0 : 64;
+    if (call === "deploy") {
+      const w = new Float64Array(engine.memory.buffer, ptr, WORLD);
+      for (let i = 32; i < w[0]; i += 24) if (w[i] > 1 && w[i] <= 4) soldiers++;
+    }
+    const size = grid(slotsFor(soldiers)),
+      ways = pages(size * 2);
+    // Asking for memory moves the rest, so the views come last.
     const { buffer } = engine.memory;
     this.w = new Float64Array(buffer, ptr, WORLD);
     this.aux = new Float64Array(buffer, aux, AUX);
@@ -182,7 +200,7 @@ export class Game {
     this.previous = this.aux.subarray(0, 6000);
     this.cmd = (op, a = 0, b = 0, c = 0, d = 0) =>
       engine.command(ptr, WORLD, op, a, b, c, d);
-    this.advance = (dt) => engine.advance(ptr, WORLD, aux, AUX, grid, GRID, dt);
+    this.advance = (dt) => engine.advance(ptr, WORLD, aux, AUX, ways, size, dt);
     this.march = (count, target, x, z) =>
       engine.order(ptr, WORLD, aux, AUX, count, target, x, z);
     this.issue = (team, [op, ids = [], target = 0, k = 0, x = 0, z = 0]) => {
@@ -207,11 +225,6 @@ export class Game {
     this.map = map % 10;
     this.civs = [civ, enemy];
     this.events = [];
-    // foe is the talent of a second person. Without one, Blood plays that side.
-    if (call) {
-      this.aux.set(setup, IDS);
-      engine[call](ptr, WORLD, aux, AUX);
-    } else engine.start(ptr, WORLD, civ, map, enemy, skill, foe);
     this.me = me;
     this.head = 4 + 12 * me;
     // Colours on screen. Two leaders of the same faction must not look alike.

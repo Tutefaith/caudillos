@@ -44,6 +44,33 @@ export const begun = (old, fresh) =>
       !under(old).some((o) => o.id === j.id),
   );
 
+const KEY = "caudillos-espera";
+/** Whether somebody already knows that a work can be left waiting: they did it
+ * once. It is kept in this device, and what is seen in their towns counts. */
+export function lesson(store = () => localStorage) {
+  let known = false;
+  try {
+    known = store().getItem(KEY) === "1";
+  } catch {}
+  return {
+    /** Looks at their towns, and says if it is time to teach it in this one. */
+    due(rule, t, towns) {
+      if (
+        !known &&
+        towns.some((o) => o.espera || under(o).some((j) => j.sola))
+      ) {
+        known = true;
+        try {
+          store().setItem(KEY, "1");
+        } catch {
+          // It lasts until the game is closed.
+        }
+      }
+      return !known && under(t).length >= rule(470);
+    },
+  };
+}
+
 /** What goes on the screen. It knows the board through what it is given. */
 export function worklist(on) {
   const { each, icons, priceTag, rule, safe, short, span } = on;

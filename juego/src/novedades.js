@@ -10,14 +10,14 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-5",
+    id: "2026-12-30-6",
     title: "La tropa marcha en filas",
     items: [
       {
         title: "Cada uno en su lugar",
         text: "En las batallas, un grupo ya no llega desparramado. Los lanceros van adelante, los fusileros atrás, los jinetes a los costados y los cañones al fondo, a su paso. Llegan casi juntos, y unos aros en el piso muestran dónde va a quedar cada uno. Si querés que los jinetes se adelanten, mandalos solos. Lo hizo Tute, un jugador, como la interfaz nueva. ¡Gracias!",
-        video: AT + "2026-12-30-5-filas.mp4",
-        poster: AT + "2026-12-30-5-filas.jpg",
+        video: AT + "2026-12-30-6-filas.mp4",
+        poster: AT + "2026-12-30-6-filas.jpg",
         alt: "Un grupo mezclado de lanceros, fusileros y jinetes recibe una orden. En el piso aparecen aros claros con el lugar de cada uno, y la tropa se acomoda en filas mientras camina.",
       },
       {
@@ -27,6 +27,16 @@ export const UPDATES = [
       {
         title: "Órdenes en espera",
         text: "En la computadora, con Mayús y clic derecho dejás la próxima orden para cuando terminen la anterior. Entran hasta doce. Una orden común borra las que esperaban.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-5",
+    title: "Batallas más fluidas",
+    items: [
+      {
+        title: "Con mucha tropa en el campo",
+        text: "Cuando muchos soldados rodeaban un río o una sierra, la batalla podía ir a los saltos, sobre todo en el teléfono. Ahora encuentran el camino con mucho menos trabajo. Van por los mismos lugares y pelean igual que antes. Si estabas en una batalla, recargá la página y seguís donde ibas.",
       },
     ],
   },
