@@ -34,7 +34,7 @@ Son decisiones de juego, por hora y por nivel.
 | Qué        | Cuánto                                                                    | Por qué                                                                            |
 | ---------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Lugares    | Uno en los niveles 2, 4, 6 y 8 del mercado                                | El mercado gana peso y se abren de a poco.                                         |
-| Vecinos    | 2, con el mismo jornal que un peón                                        | La gente es el límite: el que atiende un mostrador no está en el campo.            |
+| Vecinos    | 1, con el mismo jornal que un peón                                        | La gente es el límite: el que atiende un mostrador no está en el campo.            |
 | Pulpería   | 0,15 de oro por vecino                                                    | No crece si el pueblo no crece.                                                    |
 | Fonda      | Hasta 130 de oro, según el camino y la ciudad más cercana                 | En medio de la nada queda en la quinta parte.                                      |
 | Tahona     | 0,1 de oro por vecino, y el pueblo come 4 % menos                         |                                                                                    |
@@ -57,5 +57,7 @@ Con las reglas del juego, el oro por hora de un pueblo que sigue un plan sensato
 | Parejo                                | 2.892        | 3.816        | +1,6 %                            |
 | Volcado al oro                        | 5.686        | 7.351        | +5 %                              |
 | De chacras y ganado, volcado a vender | 752          | 4.496        | +2,8 %                            |
+
+Esa medición es de cuando cada nivel ocupaba a 2 vecinos. El 29 de diciembre de 2026 bajó a 1, junto con los peones de las afueras: el porqué está en [poblacion.md](poblacion.md#menos-peones-y-mejores-casas). El oro que deja cada negocio no cambió.
 
 El mismo pueblo parejo deja 3.561 lejos de todo y 4.108 sobre un camino, cerca de una ciudad. El total casi no se mueve: lo que cambia es en qué se vuelca cada pueblo.

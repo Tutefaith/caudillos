@@ -166,7 +166,7 @@ export function shops(on) {
   const head = (face, name, about) =>
     `<header>${tile(face)}<div><h2>${name}</h2><small>${about}</small></div></header>`;
   const cost = () =>
-    `<p>Cada nivel ocupa a ${on.clerks()} vecinos. A la vista queda más oro: lo que esconde el galpón baja un poco con cada nivel.</p>`;
+    `<p>Cada nivel ocupa a ${on.clerks() === 1 ? "un vecino" : `${on.clerks()} vecinos`}. A la vista queda más oro: lo que esconde el galpón baja un poco con cada nivel.</p>`;
 
   function panel(t, place) {
     const level = t.levels[place],

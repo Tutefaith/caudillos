@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-29-62.
+Novedades incluidas hasta: 2026-12-29-63.
 
 # Qué es Caudillos
 
@@ -26,7 +26,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 
 - En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más, que en el primer pueblo son otra de cada una y dos vaquerías. En los demás, según la tierra: el mapa muestra las chances y cuánto duran sus minas. Hasta nivel 10; aserradero y mina cambian en cada uno.
 - Las afueras son 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
-- Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 2 vecinos y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran el alimento y los cueros que sobran de la cosecha, nunca lo guardado.
+- Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 1 vecino y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran el alimento y los cueros que sobran de la cosecha, nunca lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Con cada nivel el galpón esconde un poco menos de oro.
 - Ver cómo queda, en el panel de una obra: muestra el pueblo con el próximo nivel, sin gastar nada.
 - Dos obras a la vez por pueblo; dos niveles del mismo edificio, uno después del otro.
@@ -56,11 +56,11 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 # Gente
 
-- Lugar para la gente: cada nivel de casas da 40, cada nivel de comandancia 16 y cada nivel de obra del campo 2.
+- Lugar para la gente: casas, 40 el nivel 1 y 2 más cada nivel siguiente, hasta 58 el 10. Por nivel, la comandancia da 16 y cada obra del campo 2.
 - No llega de golpe: por hora entra cerca del 4 % del lugar, hasta llenarse. Tocá la gente, arriba, para ver cuánta llega y por qué.
 - Los hombres perdidos en la guerra vuelven más lento, en unos 4 días: cerca de 1 % por hora de los que debería haber.
 - Cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
-- Trabajan hombres y mujeres de 14 a 49 años; los demás solo comen. Cada obra del campo pide 3 peones por nivel y los toma sola. Si faltan, rinde menos (mínimo 25 %).
+- Trabajan hombres y mujeres de 14 a 49 años; los demás solo comen. Cada obra del campo pide 3 peones por nivel, o 2 en las afueras, y los toma sola. Si faltan, rinde menos (mínimo 25 %).
 - Si faltan peones, el contador de gente se marca: tocalo y dice en cuánto se completan o si faltan casas. También sirve licenciar soldados.
 - Conchabados: gente que tomás por un sueldo mayor para que una obra rinda hasta 50 % más. Hasta 2 por nivel de la obra. Solo a quien sobra tras cubrir los peones.
 - Sueldos en oro por hora: peón 1, conchabado 4, lancero y fusilero 1, jinete 2. Cada vecino deja 0,4 de oro por hora en compras e impuestos.
@@ -73,7 +73,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 
 - Se entrena en el cuartel, en tandas de hasta 50 y hasta 5 tandas en cola. Salen de los hombres de 18 a 49 años del pueblo. Con Licenciar vuelven al pueblo.
 - Límite de tropa: con un solo pueblo no hay, se recluta a los hombres que haya. Con dos o más pueblos o ciudades hay uno para todos juntos: el pueblo donde entra más gente suma todos sus hombres y cada uno de los demás solo la cuarta parte. Cuentan también los que viajan, están de guardia, se entrenan, heridos o prestados, y 3 por cañón; no la partida, los auxiliares, la tropa que te prestan ni los vecinos con lanza.
-- Si pasás ese límite no perdés a nadie: podés mover, pelear, prestar y especializar, pero no entrenar ni reponer bajas hasta bajar.
+- Si lo pasás no perdés a nadie: podés mover, pelear, prestar y especializar, pero no entrenar hasta bajar.
 - Lancero: 110 de alimento y 30 de oro, 1,3 minutos, cuartel 1. Le gana al jinete (le pega 60 % más).
 - Fusilero: 80 de alimento y 70 de madera, 1,8 minutos, cuartel 2. Le gana al lancero (le pega el triple, de lejos).
 - Jinete: 170 de alimento, 60 de oro, 60 de cueros y un caballo del pueblo, 3,3 minutos, cuartel 4. Le gana al fusilero. Si lo licenciás, el caballo vuelve al pueblo.
@@ -112,7 +112,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Un ataque en camino se puede cancelar: la tropa vuelve y tarda lo que ya viajó.
 - Si viene un ejército siempre te avisa cuándo llega. Cuántos son, solo si lo ves desde un mangrullo tuyo o de un aliado.
 - Al mandar un ejército, o verlo venir, elegís si dirigís la batalla. Hay hasta 2 horas para entrar desde que el ejército llega. Si nadie la dirige, se resuelve al llegar; si uno entra, empieza ahí, con la IA por el que falta.
-- La próxima tropa arranca como la última: si dirigís la batalla, y si en los puestos pagan o rodean. Lo dice arriba del botón. No recuerda quién va. Se guarda en cada aparato.
+- La próxima tropa arranca como la última: si dirigís la batalla, y si en los puestos pagan o rodean. No recuerda quién va.
 - Si nadie la dirige se calcula con la fuerza de cada bando, qué tropa llevó y algo de suerte (15 % para cada lado). Una batalla dirigida dura 13 minutos como mucho.
 - Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no vuelve.
 - Respeto del caudillo: sube por pelear parejo, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja, por ejemplo, si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: desde 25, bandoleros vencidos y desde 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él.

@@ -862,6 +862,8 @@ const forCity = ({ kind, trip }: March) =>
 /** Levels of the works that give each of the goods. */
 const crops = ({ land, levels }: Pick<Town, "land" | "levels">) =>
   goods((r) => sum(levels.filter((_, i) => workAt(i, land) === YIELDS[r])));
+/** Levels of the works in the outskirts. */
+const beyond = (levels: number[]) => sum(OUTER.map((n) => levels[n] ?? 0));
 /** How many people fit in a settlement, troops and all. */
 const roomOf = (town: Pick<Town, "land" | "levels">) =>
   roomFor(town.levels[HOUSES], town.levels[HOME], crops(town));
@@ -2201,6 +2203,7 @@ export class Mundo {
       ...land,
       ...dependents,
       barred: (barred - town.at) / beat,
+      beyond: beyond(manned(town)),
       bred: bredAt(town.x, town.y),
       clock: 1 - (town.at % beat) / beat,
       fire: this.fire(town, town.at),

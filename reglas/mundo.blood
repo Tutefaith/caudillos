@@ -140,7 +140,9 @@ fn harvest(r: f64, level: f64, civ: f64, skill: f64, extra: f64) -> f64 {
 }
 fn storage(level: f64) -> f64 { tidy(900.0*power(1.45,level),50.0) }
 fn hidden(level: f64) -> f64 { tidy(120.0*power(1.34,level),10.0) }
-fn housing(houses: f64, home: f64) -> f64 { 6.0+10.0*houses+4.0*home }
+/// Every level of the houses has room for a few more than the one before, so the
+/// dear ones are worth it: forty people the first and fifty eight the last.
+fn housing(houses: f64, home: f64) -> f64 { 6.0+(9.75+0.25*houses)*houses+4.0*home }
 fn ration(k: f64) -> f64 { if k == CANNON { 2.0*GUNNERS } else if k == 4.0 { 4.0 } else if k == 5.0 { 6.0 } else { 2.0 } }
 fn recruit(k: f64, r: u64, civ: f64) -> f64 {
     if k == CANNON { return PIECE_COST[r] }
