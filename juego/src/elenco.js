@@ -130,6 +130,20 @@ export function room(o, w, i, dt) {
   return [o.bx, o.bz];
 }
 
+/** What there is to see of the one in front: the rider who charges, the lancer
+ * who kneels before a horse that comes, and the rifle with somebody upon it. */
+export function facing(w, i) {
+  const j = w[i + 7];
+  if (!j || !(w[j] > 0) || w[j + 1] === w[i + 1] || w[j + 1] === 2) return {};
+  const far = Math.hypot(w[i + 2] - w[j + 2], w[i + 3] - w[j + 3]),
+    man = w[j] <= 4;
+  return {
+    charge: w[i] === 4 && far < 9,
+    brace: w[i] === 2 && w[j] === 4 && w[j + 18] === 1 && far > 1.6 && far < 7,
+    near: w[i] === 3 && man && far < 1.6,
+  };
+}
+
 /** Takes a unit to where the rules put it, without jerks. */
 export function march(o, x, z, w, i, dt) {
   const [bx, bz] = room(o, w, i, dt);
@@ -181,6 +195,7 @@ export function soldier(figures, o, game, dt, lag, tint) {
     struck: struck && (!gun || state === 3),
     hurt,
     cheer,
+    ...facing(w, i),
   });
 }
 /** One that fell. */

@@ -3,7 +3,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json
 import numpy as np
 import glb
-ORDER = 'idle walk run guard work pick chop saw above below attack attack2 shoot reload hurt die cheer'.split()
+ORDER = 'idle walk run guard brace charge work pick chop saw above below attack attack2 shoot reload hurt die cheer'.split()
 def moves(work, name, names):
     """The clips that mover.py left for a figure."""
     clips = {}

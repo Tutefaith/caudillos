@@ -411,6 +411,8 @@ export class Figures {
     const scale = (who.scale ?? 1) * b.tall,
       legs = b.mount ?? b.rider;
     now.scale = scale;
+    // A horse at full tilt goes down fast, and its rider with it.
+    if (b.mount) now.rush = 1.3;
     if (who.gun) serve(legs, now);
     else if (who.cart) legs.play("walk", { t: 0 });
     else if (!b.mount) direct(legs, now);
