@@ -428,10 +428,32 @@ test("En una batalla real nadie tiembla ni se aleja de su lugar", () => {
       if (px === undefined) continue;
       o.was = [(o.px - px) * 60, (o.pz - pz) * 60];
       if (was) jolts.push(Math.hypot(o.was[0] - was[0], o.was[1] - was[1]));
-      lags.push(Math.hypot(o.px - at(2), o.pz - at(3)));
+      // Who fights hand to hand is seen a step back, on purpose: see `room`.
+      assert(Math.hypot(o.bx, o.bz) <= 0.601);
+      lags.push(Math.hypot(o.px - o.bx - at(2), o.pz - o.bz - at(3)));
     }
   }
   const high = (l, q) => l.sort((a, b) => a - b)[Math.floor(l.length * q)];
   assert(high(jolts, 0.99) < 0.9, "cambio de velocidad en un cuadro");
   assert(high(lags, 0.99) < 0.5, "distancia al lugar verdadero");
+});
+
+test("two who fight hand to hand are seen at arm's length", () => {
+  const w = new Float64Array(80),
+    [i, j] = [8, 40];
+  w.set([2, 0, 10, 10], i);
+  w.set([2, 1, 11.05, 10], j);
+  w[i + 7] = j;
+  w[j + 7] = i;
+  const a = {},
+    b = {};
+  for (let n = 0; n < 120; n++) {
+    march(a, 10, 10, w, i, 1 / 60);
+    march(b, 11.05, 10, w, j, 1 / 60);
+  }
+  assert.ok(Math.abs(b.px - a.px - 2) < 0.1, `${b.px - a.px}`);
+  // Nobody in front: back where the rules say.
+  w[i + 7] = 0;
+  for (let n = 0; n < 240; n++) march(a, 10, 10, w, i, 1 / 60);
+  assert.ok(Math.abs(a.px - 10) < 0.1);
 });

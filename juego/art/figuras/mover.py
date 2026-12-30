@@ -53,24 +53,24 @@ def lancero():
     yield 'idle', lambda: loop(idle('137_28', 60, 108, LANCE))
     def walk(): g = lean(s.gait(take('02_01'), 34, 1.24, calm=1.15), 6, 1.6); return loop(carry(g, (-.27, 1.03, .23), (-30, 82), sway=2.6), g, wind=.3)
     yield 'walk', walk
-    def run(): g = bound(lean(s.gait(take('35_17'), 20, 2.0, calm=1., crouch=.05), 19, 1.5), .035); return loop(carry(g, (-.21, .95, .05), (6, 14), 1, .4, sway=3.4, pole=(-.45, -.8, -.45)), g, wind=.35)
+    def run(): g = bound(lean(s.gait(take('35_17'), 20, 2.0, calm=1., crouch=.04), 15, 1.5), .035); return loop(carry(g, (-.21, .95, .05), (6, 14), 1, .4, sway=3.4, pole=(-.45, -.8, -.45)), g, wind=.35)
     yield 'run', run
-    guard = dict(hips=(0, -.07, -.02), turn=(-28, 4, 0), spine=(-6, 10, 0), head=(0, 2, 0), footL=(.1, .24, 4, 0, 0), footR=(-.13, -.24, -48, 0, 0), grip=(-.2, .97, .05), aim=(6, 5), two=1, along=.4, clavR=(0, -4), poleR=(-.45, -.8, -.45))
-    def waiting(): return stance([(0, guard), (.4, dict(guard, hips=(-.02, -.12, -.06), turn=(-34, 3, 1), spine=(-9, 8, 0), grip=(-.21, .96, -.02), aim=(9, 3))), (.85, dict(guard, hips=(.015, -.09, .05), turn=(-22, 6, -1), spine=(-1, 12, 0), head=(-3, 2, 0), grip=(-.18, 1.0, .13), aim=(2, 7))), (1.25, dict(guard, hips=(0, -.11, .0), grip=(-.2, .95, .03), aim=(-2, 4)))], 1.6)
+    guard = dict(hips=(0, -.045, -.02), turn=(-28, 2, 0), spine=(-6, 5, 0), head=(0, 2, 0), footL=(.1, .24, 4, 0, 0), footR=(-.13, -.24, -48, 0, 0), grip=(-.2, .97, .05), aim=(6, 21), two=1, along=.4, clavR=(0, -4), poleR=(-.45, -.8, -.45))
+    def waiting(): return stance([(0, guard), (.4, dict(guard, hips=(-.02, -.08, -.06), turn=(-34, 2, 1), spine=(-9, 4, 0), grip=(-.21, .96, -.0), aim=(9, 23))), (.85, dict(guard, hips=(.015, -.06, .04), turn=(-22, 4, -1), spine=(-1, 7, 0), head=(-3, 2, 0), grip=(-.18, 1.0, .1), aim=(2, 17))), (1.25, dict(guard, hips=(0, -.075, .0), grip=(-.2, .95, .03), aim=(-2, 20)))], 1.6)
     yield 'guard', waiting
     def attack():
         # The whole body goes back over the rear leg, and the lance leaves with the hips, not with the arms.
         wind = dict(guard, hips=(-.03, -.22, -.21), turn=(-60, -2, 3), spine=(-28, 4, 3), head=(24, 6, 0), grip=(-.27, .98, -.3), aim=(9, 5), along=.52, footL=(.1, .17, 4, .09, -16), clavR=(5, -20), clavL=(2, 12))
-        hit = dict(guard, hips=(.02, -.31, .4), turn=(18, 18, 0), spine=(30, 20, 0), head=(-18, -14, 0), grip=(-.07, 1.03, .66), aim=(2, 3), along=.2, footL=(.1, .78, 3, 0, 0), footR=(-.13, -.16, -34, 0, 48), clavR=(5, 26), clavL=(0, -8))
-        push = dict(hit, hips=(.02, -.34, .44), spine=(33, 24, 0), grip=(-.07, 1.0, .71)); tug = dict(guard, hips=(-.02, -.18, .1), turn=(-26, 2, 3), spine=(-16, 0, 3), footL=(.1, .5, 4, .05, -8), grip=(-.25, 1.06, -.12), aim=(5, 11), along=.46, clavR=(8, -12))
-        return once(play([(0, guard), (.2, wind), (.255, dict(wind, hips=(-.02, -.23, -.17))), (.35, hit), (.46, push), (.66, tug), (.95, guard)], .95), wind=.2)
+        hit = dict(guard, hips=(.02, -.31, .4), turn=(20, 24, 0), spine=(32, 30, 0), head=(-20, -20, 0), grip=(-.06, .96, .74), aim=(2, 4), along=.2, footL=(.1, .78, 3, 0, 0), footR=(-.13, -.16, -34, 0, 48), clavR=(5, 26), clavL=(0, -8))
+        push = dict(hit, hips=(.02, -.345, .45), spine=(35, 33, 0), grip=(-.06, .93, .79)); tug = dict(guard, hips=(-.02, -.18, .1), turn=(-26, 2, 3), spine=(-16, 0, 3), footL=(.1, .5, 4, .05, -8), grip=(-.25, 1.06, -.12), aim=(5, 11), along=.46, clavR=(8, -12))
+        return once(play([(0, guard), (.2, wind), (.255, dict(wind, hips=(-.02, -.23, -.17))), (.35, hit), (.43, push), (.62, dict(push, hips=(.02, -.335, .44))), (.82, tug), (1.12, guard)], 1.12), wind=.2)
     yield 'attack', attack
     def attack2():
         # Over the shoulder and down, behind the guard of the other.
         up = dict(guard, hips=(-.02, -.05, -.12), turn=(-50, -3, 0), spine=(-20, -8, -3), head=(14, 8, 0), grip=(-.3, 1.52, -.1), aim=(10, -8), along=.48, footL=(.1, .2, 4, .07, -10), clavR=(20, -8), clavL=(14, 6), poleR=(-1, -.1, -.4), poleL=(.8, -.3, .1))
         hit = dict(up, hips=(.01, -.29, .36), turn=(10, 16, 0), spine=(22, 26, 2), head=(-10, -4, 0), grip=(-.12, 1.2, .58), aim=(2, -27), along=.24, footL=(.1, .72, 3, 0, 0), footR=(-.13, -.18, -36, 0, 46), clavR=(8, 20), clavL=(2, 0))
         push = dict(hit, hips=(.01, -.32, .39), spine=(23, 29, 2), grip=(-.12, 1.14, .61), aim=(2, -29)); tug = dict(guard, hips=(-.01, -.12, .05), turn=(-24, 4, 0), spine=(-12, 0, 0), grip=(-.27, 1.32, -.02), aim=(6, -4), along=.44, footL=(.1, .46, 4, 0, -4), clavR=(12, -4))
-        return once(play([(0, guard), (.21, up), (.35, hit), (.46, push), (.68, tug), (.95, guard)], .95), wind=.2)
+        return once(play([(0, guard), (.21, up), (.35, hit), (.43, push), (.6, dict(push, hips=(.01, -.31, .38))), (.82, tug), (1.12, guard)], 1.12), wind=.2)
     yield 'attack2', attack2
     def hurt():
         # Knocked back onto the rear leg: the chest goes first, the head later, and a step to find the ground again.
@@ -89,7 +89,7 @@ def lancero():
         tip = dict(reel, hips=(-.14, -.52, .14), turn=(-44, 26, 10), spine=(-14, 22, 10), head=(-16, 30, 16), left=(-.1, .5, .42), grip=(-.36, .6, .42), aim=(30, 48), loose=.6, right=(-.52, .5, .42), footL=(.16, .2, 8, 0, 14))
         down = dict(tip, hips=(-.34, -.785, .3), turn=(-50, 84, 14), spine=(-6, 4, 12), head=(-66, 78, 10), left=(-.38, .05, 1.0), right=(-1.12, .05, .62), loose=1, grip=(.02, .03, .62), aim=(38, 0), footR=(.1, -.22, -44, 0, 112), footL=(.4, -.02, -20, 0, 104), poleL=(.8, .2, .2), poleR=(-.8, .2, .2), clavL=(6, 0), clavR=(6, 0))
         hop = dict(down, hips=(-.35, -.765, .31), turn=(-50, 82, 12), spine=(-6, -2, 10))
-        return once(crumple([(0, guard), (.09, blow), (.27, sink), (.44, knee), (.55, sag), (.8, reel), (1.0, tip), (1.22, down), (1.3, hop), (1.42, down), (1.8, down)], 1.8), wind=.1, settle=10)
+        return once(crumple([(0, guard), (.08, blow), (.23, sink), (.37, knee), (.46, sag), (.64, reel), (.8, tip), (1.0, down), (1.07, hop), (1.18, down), (1.6, down)], 1.6), wind=.1, settle=10)
     yield 'die', die
 RADIUS = dict(hips=.1, chest=.12, head=.09, spine1=.1, neck=.07, handL=.03, handR=.03, foreL=.045, foreR=.045, shinL=.06, shinR=.06, footL=.045, footR=.045)
 def fall(start, hit, a=20, b=62, speed=1.12, seconds=1.9, yaw=0, side=1, take_='90_18', k=7):
