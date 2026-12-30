@@ -38,6 +38,7 @@ import {
 } from "./metricas";
 import { type Pass, Refusal, world } from "./mundo";
 import { elective, MAIN, type Realm, roomsOf } from "./mundos";
+import { isCarrier, leaveNote, type Note, notes } from "./recados";
 import { everywhere, keepsakesOf, opened, realmOf, signs } from "./temporadas";
 
 export interface Bindings {
@@ -94,6 +95,8 @@ const PRIVATE = new Set([
   "unir",
   "anfitrion",
   "invitar",
+  "recado",
+  "recados",
 ]);
 /** The version of the game that is published: the name of its main file. */
 const PAGE = typeof __PAGE__ === "string" ? __PAGE__ : "";
@@ -105,6 +108,7 @@ const STAFF = new Set([
   "jugador",
   "jugadores",
   "metricas",
+  "recados",
   "resolver",
   "respaldo",
 ]);
@@ -146,6 +150,8 @@ interface Command {
   invite?: string;
   message?: number;
   name: string;
+  /** What they tell the team. */
+  note?: Note;
   order?: Record<string, unknown>;
   /** Which version of the game the browser has open. */
   page?: string;
@@ -157,6 +163,8 @@ interface Command {
   season?: number;
   /** The landing has counted this visit already. */
   seen?: boolean;
+  /** Notes to the team that were read. */
+  seenNotes?: unknown;
   /** It has loaded again already, and this is still the version it gets. */
   sure?: boolean;
   /** What that phone wants to hear about. */
@@ -868,7 +876,13 @@ async function forStaff(
   input: Command,
   user: { id: string; name: string }
 ) {
-  if (!(await isStaff(env.DOMINIOS_DB, user.id))) {
+  const db = env.DOMINIOS_DB;
+  if (
+    !(
+      (await isStaff(db, user.id)) ||
+      (action === "recados" && (await isCarrier(db, user.id)))
+    )
+  ) {
     return error("Ruta desconocida.", 404);
   }
   const { act, days, message, who } = input;
@@ -882,6 +896,7 @@ async function forStaff(
     jugador: () => player(env, who, realm),
     jugadores: () => players(env, fresh, realm),
     metricas: () => metrics(env, fresh, realm),
+    recados: () => notes(db, input.seenNotes),
     resolver: () => chat<object>(env, action, { act, days, message }),
     respaldo: () => world<object>(env, action, {}, realm),
   };
@@ -1004,6 +1019,24 @@ async function devices(env: Bindings, input: Command, user: Player) {
     : error("Este navegador no puede recibir avisos del juego.");
 }
 
+/** Tells something to the team, from the page of the chat. */
+async function sendNote(
+  db: D1Database,
+  { note }: Command,
+  user: Player,
+  agent: string | null
+) {
+  try {
+    await leaveNote(db, user.id, note ?? {}, agent);
+    return reply({ user: user.name });
+  } catch (cause) {
+    if (cause instanceof Refusal) {
+      return error(cause.message, 409);
+    }
+    throw cause;
+  }
+}
+
 /** What only needs to know who asks. */
 const TASKS: Record<
   string,
@@ -1054,6 +1087,9 @@ async function authenticated(
   if (action === "pulso") {
     await pulse(db, input.pulse, agent);
     return reply({ user: user.name });
+  }
+  if (action === "recado") {
+    return sendNote(db, input, user, agent);
   }
   if (STAFF.has(action)) {
     return forStaff(env, action, input, user);

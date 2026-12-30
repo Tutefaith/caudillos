@@ -4,7 +4,7 @@ import numpy as np
 
 def write(path, name, lods, bones, image, clips, mime='image/webp'):
     """lods: dicts pos nrm uv col joints weights idx. bones: [(name, parent index, world position)].
-    clips: {name: dict(rot=(F, J, 4), move={joint: (F, 3)}, extras={})}, 30 frames per second."""
+    clips: {name: dict(rot=(F, J, 4), move={joint: (F, 3)}, extras={}, hide=[joint])}, 30 frames per second."""
     blob = bytearray(); views = []; acc = []
     def view(raw, target=None):
         while len(blob) % 4: blob.append(0)
@@ -42,6 +42,7 @@ def write(path, name, lods, bones, image, clips, mime='image/webp'):
         def track(node, path, a, dt, norm):
             sm.append({'input': times[F], 'output': put(a, dt, None, norm, into=box[dt])}); ch.append({'sampler': len(sm) - 1, 'target': {'node': node, 'path': path}})
         for j, a in c.get('move', {}).items(): box['f4'] = view(b'') if 'f4' not in box else box['f4']; track(j, 'translation', a, 'f4', False)
+        for j in c.get('hide', []): track(j, 'scale', np.zeros((F, 3)), 'f4', False)  # what the hands leave aside
         box['i2'] = view(b'')
         for j in range(nb):
             q = c['rot'][:, j].copy()

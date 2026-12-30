@@ -51,6 +51,29 @@ export class Air {
       alpha: alpha * dry,
     });
   }
+  /** A pick against the rock: dust of its colour, and splinters that fall. */
+  chips({ x, z, angle, scale, rock }) {
+    const { world } = this,
+      r = world.rand,
+      [ux, uz] = [Math.sin(angle), Math.cos(angle)],
+      far = 1.2 * scale;
+    for (let i = 0; i < 9; i++) {
+      const bit = i > 2, // the first three are dust
+        s = bit ? 0.5 + r() * 0.7 : 0.15;
+      const off = bit ? 0 : (r() - 0.5) * 0.3;
+      world.puff(x + ux * far + off, 0.58 * scale, z + uz * far - off / 3, {
+        vx: -ux * s + (r() - 0.5) * (bit ? 1.1 : 0.2),
+        vz: -uz * s + (r() - 0.5) * (bit ? 1.1 : 0.2),
+        vy: bit ? 0.7 + r() * 0.7 : 0.16,
+        ...(bit ? { fall: 4.2 } : { drag: 1.4 }),
+        size: bit ? 0.04 + r() * 0.03 : 0.07,
+        grow: bit ? 0 : 0.16 + r() * 0.14,
+        life: bit ? 0.42 + r() * 0.12 : 0.9 + r() * 0.5,
+        color: bit ? rock.map((c) => c * 0.72) : rock,
+        alpha: bit ? 1 : 0.4,
+      });
+    }
+  }
   /** A shot: flame, a jet along the barrel and a cloud that stays behind. */
   shot(x, y, z, ux, uz, k) {
     const { world } = this,
@@ -235,4 +258,5 @@ export function carry(f, dt, clock) {
   f.vx += (wind - f.vx) * hold;
   f.vz += ((noise(f.x * 0.7, f.y + clock * 0.2) - 0.5) * 0.3 - f.vz) * hold;
   f.vy *= 1 - dt * 0.25;
+  f.vy -= (f.fall ?? 0) * dt;
 }

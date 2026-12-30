@@ -199,7 +199,7 @@ const line = (value: unknown, length: number) =>
     ? value.replace(/\s+/g, " ").trim().slice(0, length)
     : "";
 
-const VERSION = /^\d{4}-\d\d-\d\d \d\d:\d\d UTC$/;
+export const VERSION = /^\d{4}-\d\d-\d\d \d\d:\d\d UTC$/;
 /** What is on screen when something fails. */
 const PLACES: ReadonlySet<unknown> = new Set([
   "entrada",

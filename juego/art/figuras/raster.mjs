@@ -24,14 +24,14 @@ export function pose(g, clip, t = 0) {
   for (const k of c?.tracks || []) {
     let i = 0; while (i < k.t.length - 2 && k.t[i + 1] <= t) i++; const j = Math.min(i + 1, k.t.length - 1), u = j > i ? Math.min(1, Math.max(0, (t - k.t[i]) / (k.t[j] - k.t[i]))) : 0, n = k.path === 'rotation' ? 4 : 3, a = k.v.subarray(i * n, i * n + n), b = k.v.subarray(j * n, j * n + n);
     let s = 1; if (n === 4 && a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0) s = -1; const r = Array.from(a, (x, m) => x * (1 - u) + s * b[m] * u);
-    if (n === 4) { const l = Math.hypot(...r); L[k.node].q = r.map(x => x / l); } else L[k.node].p = r;
+    if (n === 4) { const l = Math.hypot(...r); L[k.node].q = r.map(x => x / l); } else if (k.path === 'scale') L[k.node].s = r[0]; else L[k.node].p = r;
   }
-  const W = []; const at = i => W[i] || (W[i] = g.parent[i] < 0 ? L[i] : (() => { const p = at(g.parent[i]), v = turn(p.q, L[i].p); return { q: qmul(p.q, L[i].q), p: [p.p[0] + v[0], p.p[1] + v[1], p.p[2] + v[2]] }; })());
+  const W = []; const at = i => W[i] || (W[i] = g.parent[i] < 0 ? L[i] : (() => { const p = at(g.parent[i]), v = turn(p.q, L[i].p); return { q: qmul(p.q, L[i].q), s: L[i].s, p: [p.p[0] + v[0], p.p[1] + v[1], p.p[2] + v[2]] }; })());
   L.forEach((_, i) => at(i)); return W;
 }
 export function skin(g, m, W, yaw = 0, at = [0, 0, 0]) {
   const n = m.POSITION.length / 3, P = new Float32Array(n * 3), Q = new Float32Array(n * 3), cy = Math.cos(yaw), sy = Math.sin(yaw);
-  const M = g.joints.map((j, k) => { const { q: [x, y, z, w], p } = W[j], r = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], o = g.ibm.subarray(k * 16 + 12, k * 16 + 15); return [...r, ...[0, 1, 2].map(i => p[i] + r[i * 3] * o[0] + r[i * 3 + 1] * o[1] + r[i * 3 + 2] * o[2])]; });
+  const M = g.joints.map((j, k) => { const { q: [x, y, z, w], p, s = 1 } = W[j], r = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)].map(v => v * s), o = g.ibm.subarray(k * 16 + 12, k * 16 + 15); return [...r, ...[0, 1, 2].map(i => p[i] + r[i * 3] * o[0] + r[i * 3 + 1] * o[1] + r[i * 3 + 2] * o[2])]; });
   for (let i = 0; i < n; i++) {
     const x = m.POSITION[i * 3], y = m.POSITION[i * 3 + 1], z = m.POSITION[i * 3 + 2], a = m.NORMAL[i * 3], b = m.NORMAL[i * 3 + 1], c = m.NORMAL[i * 3 + 2]; let X = 0, Y = 0, Z = 0, A = 0, B = 0, D = 0;
     for (let k = 0; k < 4; k++) { const w = m.WEIGHTS_0[i * 4 + k]; if (!w) continue; const r = M[m.JOINTS_0[i * 4 + k]]; X += w * (r[0] * x + r[1] * y + r[2] * z + r[9]); Y += w * (r[3] * x + r[4] * y + r[5] * z + r[10]); Z += w * (r[6] * x + r[7] * y + r[8] * z + r[11]); A += w * (r[0] * a + r[1] * b + r[2] * c); B += w * (r[3] * a + r[4] * b + r[5] * c); D += w * (r[6] * a + r[7] * b + r[8] * c); }

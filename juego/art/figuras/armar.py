@@ -5,8 +5,8 @@ import numpy as np
 import glb
 W, NAME, OUT = sys.argv[1:4]; d = np.load(f'{W}/{NAME}.npz'); info = json.loads(str(d['info']))
 lods = [{k: d[f'm{i}_{k}'] for k in ('pos', 'nrm', 'uv', 'col', 'joints', 'weights', 'idx')} for i in (0, 1)]; clips = {}
-for n in ('idle', 'walk', 'run', 'work', 'attack', 'shoot', 'reload', 'hurt', 'die', 'cheer'):
+for n in ('idle', 'walk', 'run', 'work', 'pick', 'chop', 'saw', 'above', 'below', 'attack', 'shoot', 'reload', 'hurt', 'die', 'cheer'):
     path = f'{W}/{NAME}.{n}.clip.npz'
-    if os.path.exists(path): c = np.load(path); m = json.loads(str(c['meta'])); clips[n] = dict(rot=c['rot'], move={int(k): c[f'move{k}'] for k in m['move']}, extras=m['extras'])
+    if os.path.exists(path): c = np.load(path); m = json.loads(str(c['meta'])); clips[n] = dict(rot=c['rot'], move={int(k): c[f'move{k}'] for k in m['move']}, extras=m['extras'], hide=[info['names'].index(b) for b in m.get('hide', [])])
 os.makedirs(OUT, exist_ok=True); glb.write(f'{OUT}/{NAME}.glb', NAME, lods, [(n, p, x) for n, p, x in zip(info['names'], info['parents'], d['pos'])], open(f'{W}/{NAME}.webp', 'rb').read(), clips)
 print(NAME, os.path.getsize(f'{OUT}/{NAME}.glb') // 1024, 'KB,', len(info['names']), 'bones,', {n: len(c['rot']) for n, c in clips.items()})

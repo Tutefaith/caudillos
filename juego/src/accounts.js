@@ -534,6 +534,20 @@ export function playerAccounts({
     },
     /** Their link and who came by it. */
     invitations: (act) => request("invitar", { name: player.user, act }, false),
+    /** Tells the team an idea or an error. Only the second needs the version. */
+    tell: ({ kind, text }) =>
+      request(
+        "recado",
+        {
+          name: player.user,
+          note: {
+            kind,
+            text,
+            ...(kind === "error" && { version: __VERSION__ }),
+          },
+        },
+        false,
+      ),
     /** How each open world goes. */
     signs: async () =>
       (await request("mundos", { name: player.user }, false)).open,
