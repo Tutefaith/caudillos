@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-7",
+    title: "Los últimos niveles tardan más",
+    items: [
+      {
+        title: "Qué cambia",
+        text: "Las obras de nivel 8 tardan 4 veces más, las de nivel 9, 7 veces, y las de nivel 10, 12 veces. Con la comandancia en 10, un nivel 10 lleva entre 1 y 4 días. Hasta el nivel 7 no cambia nada, y los precios tampoco. Las obras empezadas y la que ya tenías en espera conservan su tiempo.",
+      },
+      {
+        title: "Por qué",
+        text: "Un pueblo quedaba terminado muy temprano: entrando seguido, el día 11 de una temporada de 90, y después no había nada para construir. Sí, vas a esperar más por los últimos niveles. A cambio hay obras por hacer durante buena parte de la temporada, y entrar a cada rato da menos ventaja sobre quien entra pocas veces por día.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-5",
     title: "Batallas más fluidas",
     items: [

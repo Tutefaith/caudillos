@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-5.
+Novedades incluidas hasta: 2026-12-30-7.
 
 # Qué es Caudillos
 
@@ -24,7 +24,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 
 # Obras
 
-- En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más, que en el primer pueblo son otra de cada una y dos vaquerías. En los demás, según la tierra: el mapa muestra las chances y cuánto duran sus minas. Hasta nivel 10; en cada uno se ven distintos.
+- En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más, que en el primer pueblo son otra de cada una y dos vaquerías. En los demás, según la tierra: el mapa muestra las chances y cuánto duran sus minas. Hasta nivel 10.
 - Las afueras son 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 1 vecino y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran el alimento y los cueros que sobran de la cosecha, nunca lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Con cada nivel el galpón esconde un poco menos de oro.
@@ -32,7 +32,7 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis. También espera el segundo nivel de un edificio en obra.
 - No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %.
-- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5; el 10, de 2 horas y media a 7 con la comandancia en 10.
+- Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85. Lo empezado o dejado en espera antes de ese cambio conserva su tiempo.
 
 Nivel 1 (alimento, madera, oro, piedra, cueros):
 
@@ -153,14 +153,14 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 - Hay niebla. Caminos, ciudades y bandoleros se ven siempre; pueblos y ejércitos ajenos, solo si alguien tuyo los vio. La vista nunca se comparte, ni en un grupo ni en la facción.
 - El mapa se mueve arrastrando, con WASD o las flechas. Tocá un jinete o una carreta: dice de quién es, y cuántos son si los ve tu mangrullo. De los tuyos, adónde van y cuánto falta.
 - Un pueblo ve 8 casilleros alrededor, y uno más cada 2 niveles de mangrullo. También pelea como torre: una cada 2 niveles.
-- El mangrullo de campaña es otro: se levanta en el mapa y ve 14 casilleros. Pide comandancia 2, un mercado, 250 de madera, comida para un día o más (hasta 900) y de 2 a 12 soldados, hasta a 45 casilleros. Cada pueblo suma uno cada 2 niveles de comandancia, y al levantarlo ves cuántos tenés. Sin comida, vuelven.
+- El mangrullo de campaña es otro: se levanta en el mapa y ve 14 casilleros. Pide comandancia 2, un mercado, 250 de madera, comida para un día o más (hasta 900) y de 2 a 12 soldados, hasta a 45 casilleros. Cada pueblo suma uno cada 2 niveles de comandancia. Sin comida, vuelven.
 - Lugares ricos (aro violeta si están libres): vetas de plata y piedra, montes, hacienda y campos en el mapa. Mandás gente de 18 a 49 años (4 a 10, 20 o 32 según el tamaño) y de 2 a 30 soldados, y cada 8 horas sale sola una carreta a tu pueblo. Uno por caudillo. Las vetas se acaban y aparece otra en otro lado; el resto se renueva. La sierra tiene más minerales. Otro lo puede atacar: si gana, se lleva lo listo y tiene 12 horas de prioridad; los que trabajan vuelven sanos.
 - Puesto de avanzada: sobre un camino, con comandancia 4, de 8 a 45 soldados, 500 de madera, 100 de oro y 350 de piedra, más la comida. Uno cada 4 niveles de comandancia. Puede dejar pasar, cobrar peaje a 2 leguas o menos, o cerrar el paso. No pagan los chasquis, quien vuelve a su casa, las carretas vacías, los malones y bandoleros, los recién llegados, quien ya pagó dos en el viaje ni quien lo rodea. Muestra los últimos 10 que pasaron y qué dejaron o por qué no.
-- Chasquis: se entrenan en la posta (60 de alimento, 30 de cueros, 2 minutos). Entra uno más que su nivel. Miran un lugar, hacen correo cada 6 horas y desvían ejércitos (si lo hacés volver antes, la orden se cancela). Lo que ven queda en el mapa y, si hay algo nuevo, lo cuentan en un parte. Uno sale solo si tu tropa vio algo nuevo; las carretas cuentan al llegar. En la posta ves qué hace cada uno y cuánto falta.
+- Chasquis: se entrenan en la posta (60 de alimento, 30 de cueros, 2 minutos). Entra uno más que su nivel. Miran un lugar, hacen correo cada 6 horas y desvían ejércitos (si lo hacés volver antes, la orden se cancela). Lo que ven queda en el mapa y, si hay algo nuevo, lo cuentan en un parte. Uno sale solo si tu tropa vio algo nuevo; las carretas cuentan al llegar.
 - Espiar un pueblo ajeno: tocalo en el mapa y mandá de 1 a 3 chasquis. Traen los edificios (sin nivel) y más o menos cuántos soldados, nunca recursos. Si van más, cuentan mejor y se notan más. Los descubren del 10 al 90 % de las veces (se ve antes): sube con el mangrullo y la guardia. Si pasa, el dueño sabe quién fue y no averiguás nada. No se espía a los tuyos ni a quien tiene protección. Al mismo caudillo, una vez cada 6 horas.
 - Visitar a un aliado: un chasqui trae sus edificios con el nivel, y el dueño se entera. En la posta elegís quién te visita: tu facción y la Coalición, y hasta 20 más. No se actualiza solo.
 - Por camino se viaja más rápido.
-- El buscador acepta coordenadas, como 120, 85, o un lugar que conozcas. Tocá un casillero para copiarlas.
+- El buscador acepta coordenadas, como 120, 85, o un lugar que conozcas.
 
 # Ciudades históricas
 
@@ -170,7 +170,7 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 # Eventos, pueblos originarios e Iglesia
 
 - Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días solo hay contrabandistas. A quien no entra por 10 días no le pasa nada.
-- Lluvia: por provincia, según zona y época, igual para todos. Se ve en pueblo, mapa y batalla; no cambia ninguna regla. Con gráficos Mínimos no hay gotas.
+- Lluvia: por provincia, según zona y época, igual para todos. Se ve en pueblo, mapa y batalla; no cambia ninguna regla.
 - Hay 15 naciones originarias. El trato mejora con obsequios, trueques y tratados (duran 5 días) y empeora si fundás en su tierra. Las tolderías no se atacan.
 - Auxiliares: con tratado y 50 de trato, algunas naciones mandan de 2 a 8 jinetes, a 25 de alimento cada uno. Se piden en su ficha, un grupo por jugador. No cobran ni ocupan lugar, comen como un jinete, defienden y salen con cualquier ejército; para atacar hacen falta al menos tantos soldados tuyos. Se vuelven a su tierra si se vence o rompe el tratado, si falta comida o si queda la mitad. Cada caído baja 2 el trato.
 - La Iglesia tiene 15 lugares en el mapa. El trato va de 0 a 100 y arranca en 50: una visita suma 6 (cada 12 horas) y una limosna, 8 (cada 24). Desde 60 podés levantar una capilla por pueblo: 200 de alimento, 500 de madera, 150 de oro y 400 de piedra, 12 horas. Cura al caudillo en la mitad del tiempo, se salva un 15 % más de los que caen en defensa y los malones se avisan 4 horas antes.

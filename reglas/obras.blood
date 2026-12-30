@@ -9,6 +9,14 @@ const HELD_BACK: f64 = 1.0
 /// Hours, at most, until somebody counts again whether there is enough.
 const COUNTED: f64 = 1.0
 
+/// How many times longer the last three levels take, over what the levels before
+/// them would say, so that a town still has something to build late in a season.
+const SLOWER: [f64; 3] = [4.0,7.0,12.0]
+/// The same for a level. Works that were asked for before this keep their time.
+fn unhurried(level: f64, before: f64) -> f64 {
+    if level < 8.0 || level > 10.0 || before == 1.0 { 1.0 } else { SLOWER[(level-8.0).to_u64()] }
+}
+
 /// Hours until so much of a good comes in at some rate, or until it is worth
 /// counting it again.
 fn gathered(lack: f64, rate: f64) -> f64 {
@@ -24,6 +32,18 @@ fn works_queue(op: u32, a: f64, b: f64) -> f64 {
     0.0
 }
 
+test "Only the last three levels take their time, and what was asked before does not" {
+    for l in 1..8u64 { assert unhurried(l.to_f64(),0.0) == 1.0 }
+    for l in 8..11u64 {
+        let level = l.to_f64()
+        assert unhurried(level,0.0) > unhurried(level-1.0,0.0) && unhurried(level,1.0) == 1.0
+        assert span(1,level,1.0,0.0) > 3.0*span(1,level-1.0,1.0,0.0)
+        // The comandancia still helps with them.
+        assert span(1,level,10.0,0.0) < 0.7*span(1,level,1.0,0.0)
+    }
+    // Nothing takes more than four days, with a comandancia as good.
+    for b in 0..10u64 { assert span(b,10.0,10.0,0.0) < 345600.0 }
+}
 test "Nobody waits longer than it takes, nor stops counting" {
     assert works_queue(470,0.0,0.0) == 2.0 && works_queue(470,1.0,0.0) == 1.0
     assert gathered(0.0,50.0) == 0.0 && gathered(-3.0,0.0) == 0.0

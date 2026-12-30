@@ -1,16 +1,20 @@
 import type { Host } from "./pueblos";
 
+/** Works left waiting before the last levels took longer keep the time they were
+ * asked with. That is what is not said of the ones already there. */
+export const QUICK = "before INTEGER NOT NULL DEFAULT 1";
 // The work that each town leaves waiting for a crew. Nothing is paid until it
 // begins, so taking it away is free. A town has a single one: that is the key of
 // the table, and not even two pages open at once can leave another. How many
 // works go on at once is in reglas/obras.blood.
-export const WAITING =
-  "CREATE TABLE IF NOT EXISTS espera (town INTEGER PRIMARY KEY, what INTEGER NOT NULL, trade INTEGER NOT NULL, at INTEGER NOT NULL, told INTEGER NOT NULL, why TEXT NOT NULL);";
+export const WAITING = `CREATE TABLE IF NOT EXISTS espera (town INTEGER PRIMARY KEY, what INTEGER NOT NULL, trade INTEGER NOT NULL, at INTEGER NOT NULL, told INTEGER NOT NULL, why TEXT NOT NULL, ${QUICK});`;
 
 export interface Held {
   /** When to count again whether there is enough to pay for it, or 0 while it
    * waits for a crew. */
   at: number;
+  /** 1 if it was asked for when the last levels were quicker. */
+  before: number;
   /** Whether its owner was already told what it lacks. */
   told: number;
   town: number;
@@ -44,15 +48,16 @@ export class Queue {
   }
 
   keep(held: Held) {
-    const { at, told, town, trade, what, why } = held;
+    const { at, before, told, town, trade, what, why } = held;
     this.host.write(
-      "INSERT OR REPLACE INTO espera (town,what,trade,at,told,why) VALUES (?,?,?,?,?,?)",
+      "INSERT OR REPLACE INTO espera (town,what,trade,at,told,why,before) VALUES (?,?,?,?,?,?,?)",
       town,
       what,
       trade,
       at,
       told,
-      why
+      why,
+      before
     );
     this.list().set(town, held);
   }

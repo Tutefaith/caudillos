@@ -3,6 +3,15 @@
 // whether somebody is looking or not. See docs/espera.md.
 
 const TOP = 10;
+/** How long a work takes: the last levels take days, and those are told in
+ * words. Anything shorter, as everywhere else. */
+export const inWords = (span) => (seconds) => {
+  const hours = Math.floor(Math.max(0, Math.ceil(seconds)) / 3600),
+    [d, h] = [Math.floor(hours / 24), hours % 24];
+  return d
+    ? `${d} ${d === 1 ? "día" : "días"}${h ? ` y ${h} h` : ""}`
+    : span(seconds);
+};
 /** What is being built now, two levels of the same thing included. */
 export const under = (t) => t.jobs.filter((j) => j.kind === "obra");
 /** The work that waits and can still begin, if there is one. */
