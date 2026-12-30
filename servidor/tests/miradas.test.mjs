@@ -193,7 +193,8 @@ describe("Chasquis in the town of somebody else", { concurrency: 4 }, () => {
   });
 
   test("Who cannot be spied on, and how often", async (t) => {
-    const { ask, edit, look, send, wait } = await neighbours(t, {}, 400);
+    // Slow enough to be called back before he arrives, on a busy machine too.
+    const { ask, edit, look, send, wait } = await neighbours(t, {}, 100);
     await send(FRIEND, "espiar", {}, "de tu lado");
     await send(FAR, "espiar", {}, "no conocés a nadie");
     await send(THEIRS, "robar", {}, "no conocés a nadie");

@@ -421,9 +421,9 @@ test("Cuando faltan peones dice cuánto tardan, o que hacen falta casas", () => 
   const [site, why] = counsel(small);
   assert.equal(site, 6);
   assert.match(why, /^Faltan? .+ rinde menos\. Ampliá las casas para/);
-  assert.match(words(census(small)), /hacen falta más casas/);
+  assert.match(words(census(small)), /Ampliá las casas/);
   assert.match(census(small), /data-site="6"/);
-  assert.doesNotMatch(words(census(lacking)), /hacen falta más casas/);
+  assert.doesNotMatch(words(census(lacking)), /Ampliá las casas/);
   // They are already being made, there is nobody missing, or no more fit.
   const building = { jobs: [{ kind: "obra", what: 6, qty: 1 }] };
   assert.equal(counsel({ ...small, ...building }), undefined);
@@ -553,4 +553,43 @@ test("La alarma respeta los días de gracia y no molesta de más", () => {
     words(alarm(both)),
     /el alimento ni el oro.*Ya no queda oro\. Por eso paran.*El alimento se acaba en \d+ h\./,
   );
+});
+test("La gente empieza por lo único que hay que hacer", () => {
+  const first = (t) => {
+    const html = panels().census(town(t)),
+      at = html.indexOf('<section class="verdict');
+    return html.slice(at, html.indexOf("</section>", at));
+  };
+  // Everybody is there: what to do with the rest.
+  const fine = first();
+  assert.match(words(fine), /Está todo cubierto.+sobran 66 personas/);
+  assert.match(fine, /data-site="1"/);
+  // Nobody is left over.
+  const folk = [10, 10, 0, 0, 0, 0, 24, 0, 3, 2];
+  assert.match(words(first({ folk })), /no sobra nadie/);
+  // Only houses would bring them, and the button is there once.
+  const few = [8, 8, 2, 2, 2, 2, 12, 0, 2, 2],
+    levels = town().levels.map((l, n) => (n && n < 5 ? 4 : l)),
+    small = { folk: few, levels, gives: [400, 80, 160, 80, 0], room: 70 };
+  assert.match(words(first(small)), /Faltan \d+ peones.+Ampliá las casas/);
+  const whole = panels().census(town(small));
+  assert.equal(whole.split('class="houses"').length, 2);
+  // They are on their way.
+  assert.match(
+    words(first({ ...small, room: 200 })),
+    /No tenés que hacer nada.+se completan en/,
+  );
+  // Nobody comes without food.
+  const hungry = first({
+    ...small,
+    room: 200,
+    gives: [0, 0, 0, 0, 0],
+    res: [0, 500, 500, 500, 500],
+  });
+  assert.match(words(hungry), /no queda alimento/);
+  assert.match(hungry, /data-good="0"/);
+  // All there, and without pay.
+  const unpaid = first({ res: [500, 500, 0, 500, 500], wages: 90 });
+  assert.match(words(unpaid), /No hay oro para los peones/);
+  assert.match(unpaid, /data-good="2"/);
 });

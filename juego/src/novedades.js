@@ -10,6 +10,24 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-16",
+    title: "Qué hacer y para qué sirve",
+    items: [
+      {
+        title: "Cuando falta gente",
+        text: "Tocá el contador de gente, arriba. Lo primero que dice ahora es si falta alguien y qué hacer: ampliar las casas, conseguir alimento, o nada, porque ya están llegando. Con un botón que te lleva.",
+      },
+      {
+        title: "Para qué subir la comandancia",
+        text: "En su panel está la lista de lo que abre cada nivel que te falta: edificios, negocios, mangrullos, puestos de avanzada y lugares en las afueras.",
+      },
+      {
+        title: "Las ventajas de tu facción",
+        text: "En el menú, Marcador. Ahí está todo lo que les suman juntas las ciudades que gobierna tu facción, y su ventaja de siempre.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-15",
     title: "Cosas que no se entendían",
     items: [

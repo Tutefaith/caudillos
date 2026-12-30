@@ -4,7 +4,11 @@ import { past, rules } from "./past.mjs";
 
 const HOUR = 3_600_000;
 const rule = await rules();
-const near = (a, b) => assert.ok(Math.abs(a - b) <= 1, `${a} ${b}`);
+const near = (a, b, slack = 1) =>
+  assert.ok(Math.abs(a - b) <= slack, `${a} ${b}`);
+/** What a store may have won besides while the machine was slow to answer. */
+const since = (then, perHour) =>
+  1 + (Math.abs(perHour) * (Date.now() - then)) / HOUR;
 const WINTER = 2;
 /** The first whole day in the middle of a winter that lasts. */
 const cold = () => {
@@ -91,6 +95,7 @@ test("A big town burns wood in the winter, and a small one does not", async (t) 
   const { edit, look } = await open(t, [row(1), small(2)]);
   const day = cold();
   // Six hours ago nobody looked, and it was already winter.
+  const before = Date.now();
   await edit(
     `UPDATE era SET start=${Date.now() - day * 24 * HOUR}`,
     `UPDATE town SET warm=0, at=${Date.now() - 6 * HOUR}, res='[3000,3000,3000,3000,3000]'`
@@ -99,16 +104,25 @@ test("A big town burns wood in the winter, and a small one does not", async (t) 
   const asked = rule(382, WINTER) * (big.people - rule(383));
   assert.ok(big.people > rule(383) && asked > 1);
   near(big.rates[1], big.gives[1] - asked);
-  near(big.res[1], 3000 + 6 * (big.gives[1] - asked));
+  near(
+    big.res[1],
+    3000 + 6 * (big.gives[1] - asked),
+    since(before, big.gives[1])
+  );
   assert.ok(asked < 0.1 * big.gives[1], "Only a small part of what it gives");
   assert.ok(tiny.people <= rule(383));
   assert.equal(tiny.rates[1], tiny.gives[1]);
   // The hours that somebody is spared are not asked for later.
+  const later = Date.now();
   await edit(
     `UPDATE town SET warm=${Date.now() + HOUR}, at=${Date.now() - 6 * HOUR}, res='[3000,3000,3000,3000,3000]'`
   );
   const [spared] = (await look()).towns;
-  near(spared.res[1], 3000 + 6 * spared.gives[1]);
+  near(
+    spared.res[1],
+    3000 + 6 * spared.gives[1],
+    since(later, spared.gives[1])
+  );
 });
 
 test("Without wood nobody leaves, and nothing that began stops", async (t) => {

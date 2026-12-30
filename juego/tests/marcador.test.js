@@ -115,3 +115,16 @@ test("What arrives late does not write over another panel", async (t) => {
   await table.open();
   assert.equal(line.innerHTML, "");
 });
+test("It tells what helps my faction, without saying which cities", () => {
+  const own = (more) =>
+    scoreSheet(board, { day: 40, pace: 1, rule }, { ...me, ...more });
+  const html = own({ boosts: [0.05, 0, 0.125, 0, 0, 0.1] });
+  assert.match(html, /<b>\+5 %<\/b> de alimento/);
+  assert.match(html, /<b>\+12,5 %<\/b> de oro/);
+  assert.match(html, /<b>\+10 %<\/b> más rápido al marchar/);
+  assert(!html.includes("de madera") && !html.includes("de piedra"));
+  assert.match(html, /De siempre: /);
+  assert.match(own({ boosts: [0, 0, 0, 0, 0, 0] }), /cada una le suma algo/);
+  // Whoever has no faction yet sees only the score.
+  assert(!own({ mine: undefined, boosts: [1] }).includes("Las ventajas"));
+});

@@ -1392,6 +1392,14 @@ kbd {
   font-size: 13px;
   color: var(--apagado);
 }
+.marcador .gains {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
 .marcador h2 {
   margin: 0 0 8px;
   font-size: 21px;
@@ -3418,6 +3426,44 @@ button.chief:hover {
   color: var(--apagado);
   font-size: 13px;
   line-height: 1.4;
+}
+/* What to do first about the people. */
+.verdict {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  background: var(--alto);
+  border-left: 3px solid var(--linea);
+}
+.verdict.short {
+  border-left-color: var(--aviso);
+}
+#board .verdict :is(h3, p) {
+  margin: 0;
+}
+#board .verdict button {
+  margin-top: 4px;
+}
+/* What the comandancia opens, level by level. */
+.ahead dl {
+  margin: 0 0 8px;
+}
+.ahead dl > div {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--linea);
+  line-height: 1.35;
+}
+.ahead dt {
+  color: var(--apagado);
+}
+.ahead dd {
+  margin: 0;
+}
+.ahead dd::first-letter {
+  text-transform: uppercase;
 }
 #board .full {
   padding-left: 10px;

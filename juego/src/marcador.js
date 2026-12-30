@@ -73,12 +73,33 @@ function restorer(power, c, mine, allies) {
         : `<b>La Coalición.</b> ${size} Quienes entran no se atacan entre sí, y al sacarle una ciudad al Restaurador se les suman voluntarios. No se sale mientras esa facción siga primera.`
     }</p>${allies ? "" : '<button class="primary" data-swear>Sumarme</button>'}</div>`;
 }
+const GIFTS = [
+  "de alimento",
+  "de madera",
+  "de oro",
+  "de piedra",
+  "más rápido al entrenar",
+  "más rápido al marchar",
+];
+/** What the faction of whoever looks has on its side: its own, and what its
+ * cities add up to. It never tells which cities they are. */
+function gains(mine, boosts) {
+  if (!(mine >= 0 && boosts)) return "";
+  const all = boosts.flatMap((n, gift) =>
+    n > 0 && GIFTS[gift]
+      ? [`<li><b>+${few.format(n * 100)} %</b> ${GIFTS[gift]}</li>`]
+      : [],
+  );
+  return `<h2>Las ventajas de tu facción</h2>
+    <p>De siempre: ${civs[mine][1][0].toLowerCase()}${civs[mine][1].slice(1)}</p>
+    ${all.length ? `<p>Por las ciudades que gobierna, para todos:</p><ul class="gains">${all.join("")}</ul>` : "<p>Cuando gobierne ciudades históricas, cada una le suma algo a toda la facción.</p>"}`;
+}
 /** The whole panel. `mine` is the faction of whoever looks, `user` who they
  * are and `banner` draws the shield of a faction. */
 export function scoreSheet(
   { caudillos, facciones, final, restaurador },
   era,
-  { banner, mine, user, allies },
+  { banner, mine, user, allies, boosts },
 ) {
   const c = calendar(era),
     pace = era.pace ?? 1,
@@ -103,6 +124,7 @@ export function scoreSheet(
   return `${left}
     <table><thead><tr><th scope="col"><span class="unseen">Puesto</span></th><th scope="col">Facción</th><th scope="col">Puntos</th><th scope="col">Ciudades</th><th scope="col">Por día</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="how">Cada ciudad histórica le da a la facción que la gobierna de ${few.format(c.least)} a ${few.format(c.most)} puntos por día, según su importancia. ${c.final === 1 ? "El último día" : `Los últimos ${plural(c.final, "día", "días")}`}, desde Caseros, ${c.final === 1 ? "vale" : "valen"} ${times}.</p>
+    ${gains(mine, boosts)}
     ${restorer(restaurador, c, mine, allies)}
     <h2>Los que más puntos dieron</h2>
     ${best ? `<ol>${best}</ol>` : "<p>Todavía nadie sumó. Gobernar una ciudad histórica te pone en esta lista.</p>"}`;

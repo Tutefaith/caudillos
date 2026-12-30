@@ -99,6 +99,7 @@ import {
   taking,
   within,
 } from "./mercado.js";
+import { openings } from "./comandancia.js";
 import { founding } from "./fundar.js";
 import {
   callable,
@@ -266,6 +267,8 @@ const PLACES = [
   { the: "las canteras", at: "en las canteras", many: true },
   { the: "las vaquerías", at: "en las vaquerías", many: true },
 ];
+/** What the comandancia opens, by its name. */
+const NAMES = { trades: TRADES, works: WORKS.map(([name]) => name) };
 const inCountry = (n) => FIELDS.includes(n);
 /** What the camera can look at: the town, its country and the outskirts. */
 const AREAS = ["Centro", "Campo", "Afueras"];
@@ -2185,6 +2188,7 @@ export function realm({
       ${n === BARRACKS && level ? cavalry.school(t) : ""}
       ${n === BARRACKS && level ? conscription(t) : ""}
       ${n === BARRACKS ? dismissal(t) : ""}
+      ${n === HOME ? openings(rule, level, NAMES) : ""}
       ${n === HOME ? settling.brief(t) : ""}
       ${n === HOME && !t.city ? `<form data-form="nombrar" class="inline"><input name="name" maxlength="24" minlength="2" required value="${safe(draft.name ?? t.name)}" aria-label="Nombre del pueblo"><button>Renombrar</button></form>` : ""}`;
   }
@@ -4920,6 +4924,10 @@ export function realm({
     /** The faction they have in this world. */
     get faction() {
       return state?.faction;
+    },
+    /** What the cities of their faction give to all of it. */
+    get boosts() {
+      return state?.boosts;
     },
     /** The points of each faction, which only travel when they are asked for. */
     async score() {

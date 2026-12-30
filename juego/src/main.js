@@ -1768,6 +1768,7 @@ const table = scoreboard({
   era: () => realm.era,
   me: () => ({
     allies: !!realm.power?.aliados,
+    boosts: realm.boosts,
     mine: realm.faction,
     user: accounts.player.user,
   }),

@@ -325,15 +325,25 @@ export function household({
     t.levels[HOUSES] < 10 &&
     !claimed(t).includes(HOUSES) &&
     cramped(rule(), t, sums());
+  /** How long the peons who are missing take, in words, if they are coming. */
+  const coming = (t) => {
+    const hours = Math.ceil(relief(t, sums()) / pace());
+    if (!hours || hours >= 1000) return "";
+    return hours === 1
+      ? "una hora"
+      : hours < 48
+        ? `unas ${hours} horas`
+        : `unos ${Math.round(hours / 24)} días`;
+  };
   /** When there will be enough peons, or what it takes. */
   const until = (t) => {
     if (packed(t))
       return "<p>Aunque se llene el pueblo, no alcanzan: hacen falta más casas.</p>";
     // While nobody can come, the panel tells why by itself.
     if (t.barred > now()) return "";
-    const hours = Math.ceil(relief(t, sums()) / pace());
-    return hours && hours < 1000
-      ? `<p>Con la gente que llega, se completan en ${hours === 1 ? "una hora" : hours < 48 ? `unas ${hours} horas` : `unos ${Math.round(hours / 24)} días`}.</p>`
+    const time = coming(t);
+    return time
+      ? `<p>Con la gente que llega, se completan en ${time}.</p>`
       : "";
   };
   const lacking = (t, s) => {
@@ -487,18 +497,88 @@ export function household({
       ? `Pueden trabajar ${all.length > 1 ? `${all.slice(0, -1).join(", ")} y ${all.at(-1)}` : all[0]}.${missing && women ? " Con tantos hombres en la guerra, las mujeres sostienen el campo y el pueblo." : ""}`
       : "No queda nadie en edad de trabajar.";
   }
+  /** The first thing to know about the people: whether anybody is missing, and
+   * the one thing to do about it. What the button opens comes after it. */
+  function verdict(t, s) {
+    const n = Math.ceil(s.needed - s.covered - 1e-6),
+      less = `todo el pueblo rinde un ${Math.max(1, Math.round((1 - s.share) * 100))} % menos`,
+      spend = (good) =>
+        `<button class="quiet" data-good="${good}">Ver en qué se gasta</button>`;
+    const say = (title, what, button = "", look = "") =>
+      `<section class="verdict ${look}"><h3>${title}</h3><p>${what}</p>${button}</section>`;
+    if (n > 0) {
+      const short = (what, button) =>
+        say(
+          n === 1 ? "Falta un peón" : `Faltan ${fmt(n)} peones`,
+          `Por eso ${less}. ${what}`,
+          button,
+          "short",
+        );
+      if (packed(t))
+        return short(
+          `${t.levels[HOUSES] ? "Ampliá las casas" : "Hacé casas"}: con las que hay, aunque se llene el pueblo no alcanzan.`,
+          roomier(t),
+        );
+      if (t.barred > now()) return short(growth(t, s));
+      if (t.res[FOOD] <= 0 && s.net[FOOD] < 0)
+        return short(
+          "No viene nadie porque no queda alimento: eso es lo primero que hay que arreglar.",
+          spend(FOOD),
+        );
+      const time = coming(t);
+      if (time)
+        return short(
+          `No tenés que hacer nada: con la gente que llega, se completan en ${time}.`,
+        );
+      if (claimed(t).includes(HOUSES) && cramped(rule(), t, sums()))
+        return short(
+          "Ya mandaste a hacer más casas: cuando estén, viene más gente.",
+        );
+      // Soldiers go back to work as soon as they are dismissed.
+      return sum(t.troops.slice(0, 3)) && t.levels[7]
+        ? short(
+            "La gente llega muy de a poco. Lo más rápido es licenciar tropa: vuelve a trabajar.",
+            '<button class="quiet" data-site="7">Ir al cuartel</button>',
+          )
+        : short(
+            "La gente va a tardar en llegar. Mientras tanto, no amplíes obras.",
+          );
+    }
+    if (s.honest < 0.995)
+      return say(
+        "No hay oro para los peones",
+        `Están todos, pero el que no cobra trabaja a media fuerza: ${less}.`,
+        spend(GOLD),
+        "short",
+      );
+    const idle = Math.floor(s.idle + 1e-6),
+      good = FIVE.find((r) => jobsFor(rule(), t, r) > t.hands[r]);
+    if (!idle)
+      return say(
+        "Está todo cubierto",
+        "Trabajan todos los que pueden, y no sobra nadie. Cada obra que amplíes pide más peones.",
+      );
+    return say(
+      "Está todo cubierto",
+      `Y ${idle === 1 ? "sobra una persona" : `sobran ${fmt(idle)} personas`}: podés ampliar obras${good === undefined ? "" : ", conchabar gente para que una rinda más"} o reclutar soldados.`,
+      good === undefined
+        ? ""
+        : `<button class="quiet" data-site="${placesOf(good, t.land).find((k) => t.levels[k])}">Conchabar gente para ${works[good].the}</button>`,
+    );
+  }
   function census(t) {
     const s = sums()(t),
-      young = sum(folkOf(t).slice(0, YOUNG));
+      young = sum(folkOf(t).slice(0, YOUNG)),
+      first = verdict(t, s);
     return `<header>${tile("casa")}<div><h2>La gente</h2><small>${plural(t.people + t.mouths, "habitante", "habitantes")} en ${safe(t.name)}. Hay lugar para ${fmt(t.room)}.</small></div></header>
+      ${first}
       <section><h3>Trabajan ${fmt(s.covered + s.clerks + sum(s.hands))}</h3>
       ${row("Peones", `${fmt(s.covered)} de ${fmt(s.needed)}`, "Cuidan las obras.")}
       ${row("Conchabados", fmt(sum(s.hands)), "A sueldo, para que una obra rinda más.")}
       ${s.clerks >= 1 ? row("Dependientes", fmt(s.clerks), "Atienden los negocios.") : ""}
       ${row("Sin tarea", fmt(s.idle))}
-      ${lacking(t, s)}
       <p>${able(t)}</p></section>
-      <section><h3>Crece</h3><p>${growth(t, s)}</p>${calling(t, s)}${roomier(t)}</section>
+      <section><h3>Crece</h3><p>${growth(t, s)}</p>${calling(t, s)}${first.includes("houses") ? "" : roomier(t)}</section>
       ${pyramid(t)}
       <section><h3>Comen por hora</h3>
       <button class="line" data-good="${FOOD}">${tile(goods[FOOD])}<span>El pueblo${young ? "<small>Hasta los 13 años, media ración</small>" : ""}</span><b>${each(s.eaten.people)}</b></button>
