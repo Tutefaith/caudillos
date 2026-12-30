@@ -101,6 +101,11 @@ export const isOpen = ({ opens }: World, now = Date.now()) =>
  * world it was the one of the account. */
 export const elective = ({ id, season }: Realm) => id !== MAIN || season > 1;
 
+/** Whether those who begin may do it close to their faction. It came with the
+ * seasons that had not begun by the end of 2026, which are the same ones: the
+ * first of the first world goes on as it was. */
+export const gathers = elective;
+
 /** What the chat calls it: nothing in the first season of the first world, whose
  * rooms have the names of when it was the only one. */
 export const roomsOf = ({ id, season }: Realm) => {
