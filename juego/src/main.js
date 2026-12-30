@@ -1653,12 +1653,15 @@ const getEngine = async () => {
   engine.rule ??= rulebook(engine.module);
   return engine;
 };
+/** What reaches the phone with the game closed. */
+const phone = phoneNotices({ accounts, icon, modal });
 const realm = openRealm({
   accounts,
   icon,
   tile,
   portrait,
   notice,
+  phone,
   play,
   stage: async () => {
     await raise();
@@ -1682,8 +1685,6 @@ const friends = inviting({
   notice,
   shield,
 });
-/** What reaches the phone with the game closed. */
-const phone = phoneNotices({ accounts, icon, modal });
 noticeCard({
   icon,
   doors: {

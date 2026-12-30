@@ -28,6 +28,7 @@ import {
 } from "lucide";
 import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
+import { shelter } from "./amparo.js";
 import { boxes } from "./casillas.js";
 import { shield } from "./caudillo.js";
 import { pathfinder, stops } from "./caminos.js";
@@ -50,7 +51,7 @@ import {
 } from "./epoca.js";
 import { LOTS } from "../../reglas/lugares.js";
 import { honour } from "./invitaciones.js";
-import { elective, gathers, MAIN, nextSeason } from "./mundos.js";
+import { elective, gathers, MAIN, nextSeason, shelf } from "./mundos.js";
 import { around, risen, later, news as unlike } from "./vista.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { isRaid } from "./naciones.js";
@@ -319,6 +320,7 @@ export function realm({
   tile,
   portrait,
   notice,
+  phone,
   play,
   stage,
   engine,
@@ -777,6 +779,41 @@ export function realm({
   }
 
   const mark = marks(icon);
+  /** Somewhere to use what a town has: a work it can pay, or its soldiers. */
+  function outlet(t) {
+    const site =
+      jobs(t, "obra").length < 2 &&
+      [HOUSES, HOME, 1, 2, 3, 4, BARRACKS].find((n) => {
+        const work = workOf(n, t.land),
+          next = planned(t, n) + 1;
+        return (
+          next <= 10 &&
+          !isOver(t, n) &&
+          t.levels[HOME] >= rule(19, work) &&
+          GOODS.every((_, r) => has(t, r) >= rule(1, work, next, r))
+        );
+      });
+    if (typeof site === "number") return { label: "Usarlo en una obra", site };
+    return t.levels[BARRACKS]
+      ? { label: "Usarlo en tropa", site: BARRACKS }
+      : { label: "Ver las obras", site: HOME };
+  }
+  const truce = shelter({
+    bell: () => phone.wants("ataque"),
+    clockTag,
+    fmt,
+    hoard,
+    icon: icon(Shield, 18),
+    now,
+    over: peace,
+    planned,
+    rule: () => rule,
+    safe,
+    shops: (t) => counters(t.levels),
+    spend: outlet,
+    state: () => state,
+    store: () => shelf(accounts.realm.id, undefined, accounts.realm.season),
+  });
   // Chasquis and mangrullos: their panels know the board through this.
   const usual = habits();
   const sly = glances({
@@ -3018,6 +3055,7 @@ export function realm({
     const t = town(),
       out = [];
     const add = (task) => out.push(attempt(task));
+    add(truce.card);
     for (const d of state.deals) add(() => bargain(d));
     for (const o of proposals(offers(), state.towns)) add(() => proposed(o));
     add(() => assembly.hearing(t));
@@ -3143,7 +3181,7 @@ export function realm({
     }
     const part = (task) => attempt(task, "") ?? "";
     lines.push(part(() => works.row(t) || works.hint(t)));
-    return `${[...attempt(perils, []), ...matters()].join("")}${part(() => advice(t))}
+    return `${part(truce.line)}${[...attempt(perils, []), ...matters()].join("")}${part(() => advice(t))}
       ${lines.some(Boolean) ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${part(traffic)}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${part(() => care.beds(t))}${part(() => arrivals(t))}${part(transfer)}</section>
@@ -3160,7 +3198,7 @@ export function realm({
         },
       ).join("")}</div></section>
       ${part(() => fame.list())}
-      ${state.shield > now() ? `<p class="why">Nadie puede atacar tus pueblos por ${clockTag(state.shield)}. Si atacás a otra persona, la protección termina.</p>` : ""}`;
+      ${state.shield > now() && !truce.tells() ? `<p class="why">Nadie puede atacar tus pueblos por ${clockTag(state.shield)}. Si atacás a otra persona, la protección termina.</p>` : ""}`;
   }
   /** Smugglers near a town: a trade, or a load to seize. */
   function bargain(d) {
@@ -3314,7 +3352,10 @@ export function realm({
     fold(board.contains(kept) && kept.matches(":focus-visible"));
     chart.folk = focus?.nation;
     // While it is away nobody reads it: it keeps what it had as it leaves.
-    if (!board.inert) write(kept, name);
+    if (!board.inert) {
+      write(kept, name);
+      truce.saw(board.querySelector("[data-stage]")?.dataset.stage);
+    }
     chart.ring = tab === "mapa" && focus?.cell ? camp.ring(focus.cell) : null;
     if (tab !== "mapa") return;
     // The way they would take is on the map before anybody leaves.
@@ -4056,7 +4097,15 @@ export function realm({
       send({ op: "retirar", offer: Number(d.withdraw) }, () =>
         notice("Retiraste el trato y volvió lo que ofrecías."),
       );
-    else if (d.visit) {
+    else if (d.truce === "cerrar") {
+      truce.close();
+      show();
+    } else if (d.truce === "avisos") phone.open();
+    else if (d.truce) {
+      here = Number(d.town);
+      switchTo("pueblo");
+      look({ site: Number(d.place) });
+    } else if (d.visit) {
       here = Number(d.visit);
       switchTo("pueblo");
     } else if (d.fight) fight(d.fight);
