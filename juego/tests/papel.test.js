@@ -4,12 +4,13 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import sharp from "sharp";
 
-const css = readFileSync("src/papel.css", "utf8");
-/** The colours that a block of the sheet gives to the names. */
-const inks = (start) => {
-  const from = css.indexOf(start);
+const css = readFileSync("src/papel.css", "utf8"),
+  night = readFileSync("src/noche.css", "utf8");
+/** The colours that a block of a sheet gives to the names. */
+const inks = (start, sheet = css) => {
+  const from = sheet.indexOf(start);
   assert.ok(from > 0, start);
-  const block = css.slice(from, css.indexOf("}", from));
+  const block = sheet.slice(from, sheet.indexOf("}", from));
   return Object.fromEntries(
     [...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [
       name,
@@ -17,8 +18,20 @@ const inks = (start) => {
     ]),
   );
 };
-const base = inks(":root {");
-const solid = (value) => {
+const day = inks(":root {"),
+  // The first one is where the search starts, so it has no name before it.
+  paper = { hueso: "var(--tintero)", ...inks("  --apagado: var(--sepia);") };
+/** By day and by candlelight: the sheet, the names of both and its far tone. */
+const PAPERS = [
+  ["hoja", day, paper, 0.02],
+  [
+    "hoja-noche",
+    { ...day, ...inks(":root[data-noche] {", night) },
+    { ...paper, ...inks("  --tinta: #1d130b;", night) },
+    0.98,
+  ],
+];
+const solid = (value, base) => {
   const named = value.match(/^var\(--([\w-]+)\)$/);
   return named ? base[named[1]] : value;
 };
@@ -41,26 +54,46 @@ const TEXT = [
   "amigo",
 ];
 
-test("every ink can be read on the paper, also on its stains", async () => {
-  const { data, info } = await sharp("art/hud-hoja.webp")
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  // The edge, burnt, has nothing written on it.
-  const EDGE = 42,
-    tones = [];
-  for (let y = EDGE; y < info.height - EDGE; y++)
-    for (let x = EDGE; x < info.width - EDGE; x++) {
-      const i = (y * info.width + x) * info.channels;
-      tones.push(light(data[i], data[i + 1], data[i + 2]));
-    }
-  tones.sort((a, b) => a - b);
-  const dark = tones[Math.floor(tones.length * 0.02)];
-  const paper = inks("  --hueso: var(--tintero);");
-  for (const name of TEXT) {
-    // The first one is where the search starts, so it has no name before it.
-    const ink = hex(solid(paper[name] ?? "var(--tintero)"));
-    assert.ok(contrast(ink, dark) >= 4.5, `--${name} on paper`);
-  }
+for (const [sheet, base, names, far] of PAPERS)
+  test(`every ink can be read on ${sheet}, also on its stains`, async () => {
+    const { data, info } = await sharp(`art/hud-${sheet}.webp`)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    // The edge has nothing written on it.
+    const EDGE = 42,
+      tones = [];
+    for (let y = EDGE; y < info.height - EDGE; y++)
+      for (let x = EDGE; x < info.width - EDGE; x++) {
+        const i = (y * info.width + x) * info.channels;
+        tones.push(light(data[i], data[i + 1], data[i + 2]));
+      }
+    tones.sort((a, b) => a - b);
+    const tone = tones[Math.floor(tones.length * far)];
+    for (const name of TEXT)
+      assert.ok(
+        contrast(hex(solid(names[name], base)), tone) >= 4.5,
+        `--${name} on ${sheet}`,
+      );
+    // The pencil is for the empty fields, which stand out from the paper, and
+    // the laurel is a drawing.
+    for (const [name, least] of [
+      ["reloj", 4.5],
+      ["lapiz", 4],
+      ["laurel", 3],
+    ])
+      assert.ok(
+        contrast(hex(base[name]), tone) >= least,
+        `--${name} on ${sheet}`,
+      );
+  });
+
+test("the night changes every tone that the day gives to the paper", () => {
+  const names = inks(":root[data-noche] {", night);
+  // Leather, thread and wax are the same, and so is what is written on them.
+  for (const name of Object.keys(day).filter(
+    (name) => !/^(texto|marfil|cuero|costura|puntada|lacre.*)$/.test(name),
+  ))
+    assert.ok(names[name], `--${name}`);
 });
 
 test("and on the red of an attack", () => {
@@ -71,13 +104,16 @@ test("and on the red of an attack", () => {
 
 test("the textures are there and weigh little", () => {
   const files = new Set(
-    [...css.matchAll(/art\/(hud-[\w-]+\.webp)/g)].map(([, name]) => name),
+    [...(css + night).matchAll(/art\/(hud-[\w-]+\.webp)/g)].map(
+      ([, name]) => name,
+    ),
   );
   let bytes = 0;
   for (const name of files) {
     assert.ok(existsSync(`art/${name}`), name);
     bytes += readFileSync(`art/${name}`).length;
   }
-  assert.ok(files.size >= 8);
-  assert.ok(bytes < 80_000, `${bytes} bytes`);
+  assert.ok(files.size >= 10);
+  // Nobody takes both papers.
+  assert.ok(bytes < 100_000, `${bytes} bytes`);
 });

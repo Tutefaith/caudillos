@@ -1,7 +1,8 @@
 /* The interface in the materials of 1810: letters folded in four, leather sewn
    with waxed thread and wax seals. It only dresses what style.css lays out:
-   without this file everything but the map looks as it did. The textures come out of
-   tools/hud.mjs. No blur and no animation: each one is painted once.
+   without this file everything but the map looks as it did. The textures come
+   out of tools/hud.mjs, and noche.css has the same by candlelight. No blur and
+   no animation: each one is painted once.
 
    Leather is what can be touched, paper is what is read. */
 @font-face {
@@ -26,6 +27,21 @@
   --tintero: #2b1a0e;
   --sepia: #5a3f24;
   --punzo: #97231a;
+  /* The same red where it is a stain and not a letter. */
+  --sello: #97231a;
+  /* The lines ruled on the paper, the figures of a clock, and what goes behind
+     and around a picture. */
+  --raya: #6a4d2f;
+  --reloj: #7d3f0c;
+  --lienzo: #d8c698;
+  --marco: #efe0b8;
+  --lapiz: #6b4f31;
+  --laurel: #8a5a14;
+  --vida: #5d7a2c;
+  --penumbra: #0000, #0009;
+  --velo: #170b04a6;
+  --fondo: #e5d4ac;
+  --rombo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='9'%3E%3Cpath d='M23 0l5 4.5-5 4.5-5-4.5zM11 2.5l3 2-3 2-3-2zM35 2.5l3 2-3 2-3-2z' fill='%236a4d2f'/%3E%3C/svg%3E");
   --hoja: url("../art/hud-hoja.webp");
   --tira: url("../art/hud-tira.webp");
   --cuero: url("../art/hud-cuero.webp");
@@ -55,7 +71,7 @@
   --hueso: var(--tintero);
   --apagado: var(--sepia);
   --tinta: var(--marfil);
-  --linea: #6a4d2f66;
+  --linea: color-mix(in srgb, var(--raya) 40%, #0000);
   --panel: #fff6dc4d;
   --alto: #fff6dc80;
   --hueco: #fff9e88c;
@@ -71,7 +87,7 @@
   color-scheme: light;
 }
 :is(#board, #news, #talk, #dialog) ::placeholder {
-  color: #6b4f31;
+  color: var(--lapiz);
 }
 #board {
   top: 50px;
@@ -97,20 +113,19 @@
 #news h1 {
   padding-bottom: 9px;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='9'%3E%3Cpath d='M23 0l5 4.5-5 4.5-5-4.5zM11 2.5l3 2-3 2-3-2zM35 2.5l3 2-3 2-3-2z' fill='%236a4d2f'/%3E%3C/svg%3E")
-      50% 100% / 46px 9px no-repeat,
+    var(--rombo) 50% 100% / 46px 9px no-repeat,
     linear-gradient(
         90deg,
-        #6a4d2f calc(50% - 30px),
+        var(--raya) calc(50% - 30px),
         #0000 0 calc(50% + 30px),
-        #6a4d2f 0
+        var(--raya) 0
       )
       0 calc(100% - 5px) / 100% 1px no-repeat,
     linear-gradient(
         90deg,
-        #6a4d2f calc(50% - 30px),
+        var(--raya) calc(50% - 30px),
         #0000 0 calc(50% + 30px),
-        #6a4d2f 0
+        var(--raya) 0
       )
       0 calc(100% - 2px) / 100% 1px no-repeat;
 }
@@ -121,11 +136,11 @@
 #board header .tile,
 #board .retrato,
 #info .portrait {
-  background-color: #d8c698;
+  background-color: var(--lienzo);
   box-shadow:
-    0 0 0 1px #6a4d2f,
-    0 0 0 4px #efe0b8,
-    0 0 0 5px #6a4d2f;
+    0 0 0 1px var(--raya),
+    0 0 0 4px var(--marco),
+    0 0 0 5px var(--raya);
 }
 #board .retrato {
   margin: 5px;
@@ -135,9 +150,9 @@
   gap: 12px;
 }
 .specialties figure {
-  background: #d8c698;
-  border: 1px solid #6a4d2f;
-  outline: 1px solid #6a4d2f80;
+  background: var(--lienzo);
+  border: 1px solid var(--raya);
+  outline: 1px solid color-mix(in srgb, var(--raya) 50%, #0000);
   outline-offset: 2px;
 }
 .specialties figcaption {
@@ -148,8 +163,8 @@
 }
 #board .alarm.event {
   background: none;
-  border: 1px solid #6a4d2f;
-  outline: 1px solid #6a4d2f80;
+  border: 1px solid var(--raya);
+  outline: 1px solid color-mix(in srgb, var(--raya) 50%, #0000);
   outline-offset: 2px;
 }
 .alarm.event :is(small, .quiet, time) {
@@ -157,7 +172,7 @@
 }
 .council button {
   background: var(--hueco);
-  border: 1px solid #6a4d2fb0;
+  border: 1px solid color-mix(in srgb, var(--raya) 69%, #0000);
   border-radius: 0;
 }
 /* An attack stays dark and red over the paper. */
@@ -180,7 +195,7 @@
   border-color: var(--linea);
 }
 .roots .growth {
-  background: #6a4d2f40;
+  background: color-mix(in srgb, var(--raya) 25%, #0000);
 }
 .draws .more {
   color: var(--bien);
@@ -262,7 +277,7 @@
 #dialog button.primary:disabled {
   background: var(--panel);
   color: var(--sepia);
-  border: 1px solid #6a4d2f99;
+  border: 1px solid color-mix(in srgb, var(--raya) 60%, #0000);
   border-radius: 0;
 }
 #r-stock > button:hover {
@@ -374,7 +389,7 @@
   background: none;
   color: var(--punzo);
   font-weight: 700;
-  box-shadow: inset 0 -2px var(--punzo);
+  box-shadow: inset 0 -2px var(--sello);
 }
 #notice,
 #tooltip {
@@ -387,8 +402,8 @@
   border-color: var(--sepia);
 }
 #riches[aria-pressed="true"]::before {
-  background: var(--punzo);
-  box-shadow: inset 0 0 0 2px #e5d4ac;
+  background: var(--sello);
+  box-shadow: inset 0 0 0 2px var(--fondo);
 }
 #plots button,
 #plots .empty:not(.doing) {
@@ -412,7 +427,7 @@
   min-width: 74px;
   margin-left: -9px;
   padding: 0 3px;
-  color: #7d3f0c;
+  color: var(--reloj);
   text-align: center;
 }
 #plots button b {
@@ -488,7 +503,7 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(120% 90% at 42% 40%, #0000, #0009),
+    radial-gradient(120% 90% at 42% 40%, var(--penumbra)),
     #2a1b11 url("../art/libro-mesa.webp") center / cover;
   pointer-events: auto;
 }
@@ -522,7 +537,7 @@
 #talk .top {
   padding-left: 0;
   background: none;
-  border-bottom: 3px double #6a4d2f99;
+  border-bottom: 3px double color-mix(in srgb, var(--raya) 60%, #0000);
 }
 #talk .top button {
   background: none;
@@ -531,30 +546,30 @@
 #talk .top > button[aria-pressed="true"] {
   background: none;
   color: var(--punzo);
-  box-shadow: inset 0 -2px var(--punzo);
+  box-shadow: inset 0 -2px var(--sello);
 }
 #talk .bar {
   padding-left: 12px;
 }
 #talk :is(.lines, .sheet) {
   max-width: none;
-  scrollbar-color: #6a4d2f80 #0000;
+  scrollbar-color: color-mix(in srgb, var(--raya) 50%, #0000) #0000;
 }
 #talk :is(.chips, .kinds) button[aria-pressed="true"] {
   background: var(--toque);
-  border-color: var(--punzo);
+  border-color: var(--sello);
 }
 #talk mark.me {
   background: #6a4d2f;
   color: #fff6dc;
 }
 #talk .laurel {
-  color: #8a5a14;
+  color: var(--laurel);
 }
 
 /* ---- Dialogs ---- */
 #veil {
-  background: #170b04a6;
+  background: var(--velo);
 }
 #dialog {
   width: min(440px, 96%);
@@ -563,7 +578,7 @@
   border: 26px solid #0000;
   border-image: var(--hoja) 42 fill / 34px stretch;
   box-shadow: none;
-  scrollbar-color: #6a4d2f80 #0000;
+  scrollbar-color: color-mix(in srgb, var(--raya) 50%, #0000) #0000;
 }
 #dialog > h1 {
   padding-inline: 28px;
@@ -588,20 +603,27 @@
 #dialog button.danger:not(#close) {
   color: #fff0d8;
 }
+#dialog .papers .switches {
+  grid-template-columns: 1fr 1fr;
+}
 #dialog .switches button {
-  border: 1px solid #6a4d2f80;
+  border: 1px solid color-mix(in srgb, var(--raya) 50%, #0000);
   border-radius: 0;
 }
 #dialog .switches button:not([aria-pressed="false"]) {
-  border-color: var(--punzo);
-  box-shadow: inset 0 0 0 1px var(--punzo);
+  border-color: var(--sello);
+  box-shadow: inset 0 0 0 1px var(--sello);
 }
 :is(#dialog, #board) input[type="range"] {
-  accent-color: var(--punzo);
+  accent-color: var(--sello);
 }
 /* The bar is seen also when nothing can be moved. */
 #board input[type="range"]:disabled {
-  background: linear-gradient(#6a4d2f99, #6a4d2f99) center / 100% 3px no-repeat;
+  background: linear-gradient(
+      color-mix(in srgb, var(--raya) 60%, #0000),
+      color-mix(in srgb, var(--raya) 60%, #0000)
+    )
+    center / 100% 3px no-repeat;
 }
 .marcador .left > div {
   background: none;
@@ -657,10 +679,10 @@
   border-image: var(--hoja) 42 fill / 16px stretch;
 }
 #info .life {
-  background: #6a4d2f66;
+  background: color-mix(in srgb, var(--raya) 40%, #0000);
 }
 #info .life span {
-  background: #5d7a2c;
+  background: var(--vida);
 }
 #chart {
   padding: 2px;
