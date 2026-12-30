@@ -85,6 +85,24 @@ export const untouched = (town: Place, now: number, haste: number): Dug =>
     ])
   );
 
+/** What would be gone at another cell for every place where somebody mines, or
+ * could, to have as much left as here: the ground changes, and nobody wins or
+ * loses with it. */
+export const sameVeins = (town: Place, x: number, y: number): Dug => {
+  const all = (n: number) => [rule(397, town.x, town.y, n), rule(397, x, y, n)];
+  return Object.fromEntries(
+    town.levels.flatMap((_, n) => {
+      const work = workAt(n, town.land);
+      if (work !== MINE && work !== QUARRY) {
+        return [];
+      }
+      const [gone, told] = town.dug[n] ?? [0, 0];
+      const [here, there] = all(n);
+      return [[n, [there - here + gone, told]]];
+    })
+  );
+};
+
 /** What there is to tell its owner about each place, the worst first. */
 export function omens(town: Place, haste: number) {
   const found = new Map<number, number[]>();

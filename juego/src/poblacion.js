@@ -6,6 +6,7 @@ import { start } from "./motor.js";
 import { herdSlots } from "./establo.js";
 import { chill, hearth } from "./lena.js";
 import { manned } from "./minas.js";
+import { claimed } from "./obras.js";
 import { OUTER } from "../../reglas/lugares.js";
 import { street } from "../../reglas/negocios.js";
 import { placesOf } from "./tierra.js";
@@ -322,7 +323,7 @@ export function household({
   /** Whether nothing but another level of the houses would bring the peons. */
   const packed = (t) =>
     t.levels[HOUSES] < 10 &&
-    !t.jobs.some((j) => j.kind === "obra" && j.what === HOUSES) &&
+    !claimed(t).includes(HOUSES) &&
     cramped(rule(), t, sums());
   /** When there will be enough peons, or what it takes. */
   const until = (t) => {

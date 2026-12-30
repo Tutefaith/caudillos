@@ -1653,12 +1653,15 @@ const getEngine = async () => {
   engine.rule ??= rulebook(engine.module);
   return engine;
 };
+/** What reaches the phone with the game closed. */
+const phone = phoneNotices({ accounts, icon, modal });
 const realm = openRealm({
   accounts,
   icon,
   tile,
   portrait,
   notice,
+  phone,
   play,
   stage: async () => {
     await raise();
@@ -1682,8 +1685,6 @@ const friends = inviting({
   notice,
   shield,
 });
-/** What reaches the phone with the game closed. */
-const phone = phoneNotices({ accounts, icon, modal });
 noticeCard({
   icon,
   doors: {
@@ -2236,7 +2237,7 @@ function rules() {
     "Cómo jugar",
     "help",
     `<p>${icon(Castle)} Tu pueblo produce solo, aunque cierres el juego. Entrá un rato, ordená obras y tropa, y volvé después.</p>
- <p>${icon(Pickaxe)} Tocá un edificio para ampliarlo. Podés tener dos obras a la vez. El galpón marca cuánto podés guardar. Si te falta algo y lo tenés en otro pueblo con mercado, desde la misma obra lo mandás a traer. Con más de un pueblo, el panel suma los recursos y la tropa de todos: tocá la suma para ver qué hay en cada uno.</p>
+ <p>${icon(Pickaxe)} Tocá un edificio para ampliarlo. Podés tener dos obras a la vez y dejar una más en espera, que se paga recién cuando empieza. El galpón marca cuánto podés guardar. Si te falta algo y lo tenés en otro pueblo con mercado, desde la misma obra lo mandás a traer. Con más de un pueblo, el panel suma los recursos y la tropa de todos: tocá la suma para ver qué hay en cada uno.</p>
  <p>${icon(Users)} Los que trabajan y los soldados cobran en oro, y todos comen. La tropa sale de los hombres de 18 a 49 años: si reclutás a muchos, faltan brazos en el campo. Sin alimento la gente muere de a poco, y sin oro el trabajo rinde menos y la tropa se va. Tocá la gente, arriba, para ver quiénes son, qué los trae y en qué se gasta.</p>
  <p>${icon(ChevronRight)} Con la flecha del borde escondés el panel y ves más pueblo o más mapa. Con teclado, es la P. Vuelve solo cuando tocás algo, y si te atacan la flecha te avisa.</p>
  <p>${icon(Flag)} En el mapa, tocá bandoleros, pueblos o ciudades para atacar. La tropa tarda en llegar y puede volver con recursos. Desde el panel del pueblo la mandás a otro tuyo o la traés, y salís desde ahí.</p>

@@ -1,8 +1,10 @@
 // The boxes of the board where something is written. The board is drawn again
 // with every key and every news of the world, so the box in use has to stay: a
-// new one would begin with the cursor at the start and close the keyboard.
+// new one would begin with the cursor at the start and close the keyboard. A
+// list that is open would close before anybody chose.
 
-const WRITTEN = /^(number|text|time)$/;
+const WRITTEN = /^(number|text|time)$/,
+  LIST = "select-one";
 
 /** The way down to a node from the box that holds it all. */
 function trail(node, top) {
@@ -25,7 +27,8 @@ function dress(old, fresh) {
  * the box that it would have had there, or nothing if there is no such box and
  * the board is as it was. */
 export function around(board, page, box) {
-  const twin = page.querySelector(`input[name="${box.name}"]`);
+  const kind = box.type === LIST ? "select" : "input",
+    twin = page.querySelector(`${kind}[name="${box.name}"]`);
   if (twin?.type !== box.type) return null;
   const ours = trail(box, board),
     theirs = trail(twin, page);
@@ -52,6 +55,27 @@ const rest = (box, value, inside) => {
     text = zero ? "" : value;
   if (box.value !== text) box.value = text;
 };
+
+const filled = new WeakMap();
+/** Fills a list of things to choose, only if something in it changed. If it is
+ * filled again while open, Firefox forgets what was marked and stays as it was,
+ * and Android draws the list anew under the finger. */
+export function listing(select, html, value) {
+  const was = filled.get(select);
+  if (was?.html !== html) select.innerHTML = html;
+  if (was?.html !== html || was.value !== value) select.value = value;
+  filled.set(select, { html, value });
+}
+
+/** What can be chosen in a list, whatever is chosen now. */
+const choices = (list) =>
+  list.innerHTML.replace(/ selected(="")?/g, "").replace(/\s+/g, " ");
+/** Leaves a list as its twin, touching only what changed: it may be open. */
+function match(list, twin) {
+  const { value } = twin;
+  if (choices(list) !== choices(twin)) list.innerHTML = twin.innerHTML;
+  if (list.value !== value) list.value = value;
+}
 
 /** `render` gives the board as text, and `about` what it is about: with
  * something else in it, what was being written there is not worth keeping. */
@@ -101,10 +125,12 @@ export function boxes(board, { render, about }) {
   return function draw() {
     const page = mold(render()),
       box = document.activeElement;
-    if (board.contains(box) && box.name && WRITTEN.test(box.type)) {
+    const list = box?.type === LIST;
+    if (board.contains(box) && box.name && (list || WRITTEN.test(box.type))) {
       const twin = around(board, page, box);
       if (twin) {
-        if (!busy(box)) rest(box, twin.value, true);
+        if (list) match(box, twin);
+        else if (!busy(box)) rest(box, twin.value, true);
         return true;
       }
     }

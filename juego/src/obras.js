@@ -1,0 +1,104 @@
+// The works of a town: those that go on now and the one that waits for a crew.
+// The one that waits is not paid for until it begins, and the server begins it
+// whether somebody is looking or not. See docs/espera.md.
+
+/** What is being built now, two levels of the same thing included. */
+export const under = (t) => t.jobs.filter((j) => j.kind === "obra");
+/** The work that waits and can still begin, if there is one. */
+export const held = (t) => (t.espera && !t.espera.why ? t.espera : undefined);
+/** Places with a work, also those that wait for theirs. */
+export const claimed = (t) => [
+  ...under(t).map((j) => j.what),
+  ...(held(t) ? [held(t).what] : []),
+];
+/** How many levels a place will gain with all that is asked for. */
+export const coming = (t, what) => claimed(t).filter((n) => n === what).length;
+
+/** Whether a work can begin now ("ya"), be left waiting ("espera"), or neither,
+ * because another one waits ("lleno"). */
+export function turn(rule, t, what) {
+  const works = under(t);
+  if (works.length < rule(470) && !works.some((j) => j.what === what))
+    return "ya";
+  return held(t) ? "lleno" : "espera";
+}
+
+/** The one that began by itself between two looks at a town, if any. */
+export const begun = (old, fresh) =>
+  held(old) &&
+  held(fresh)?.what !== held(old).what &&
+  under(fresh).find(
+    (j) =>
+      j.sola &&
+      j.what === held(old).what &&
+      !under(old).some((o) => o.id === j.id),
+  );
+
+/** What goes on the screen. It knows the board through what it is given. */
+export function worklist(on) {
+  const { each, icons, priceTag, rule, safe, short, span } = on;
+  /** The button to build, and what is said under it. */
+  function ask(t, what, { price, label, takes, never = false }) {
+    const when = turn(rule, t, what),
+      other = held(t);
+    if (when === "ya")
+      return `<button class="go" data-do="build" data-level="${on.next(t, what)}" data-price="${price}" ${never ? "disabled" : ""}>${label} <small>${span(takes)}</small></button>
+        <p class="why" data-why="${price}">${short(t, price)}</p>`;
+    if (when === "lleno")
+      return `<button class="go" disabled>Dejar en espera <small>${span(takes)}</small></button>
+        <p class="why">Ya tenés una obra en espera: ${safe(on.name(t, other.what, other.trade))}.</p>`;
+    // The works that go on may make room for it.
+    const tight = price.some((v, r) => v > Math.max(on.room(t), on.has(t, r)));
+    return `<button class="go wait" data-do="wait" data-level="${on.next(t, what)}" ${never || tight ? "disabled" : ""}>Dejar en espera <small>${span(takes)}</small></button>
+      <p class="why">${tight ? "No entra en tu galpón. Ampliálo." : `Empieza sola cuando termine ${after(t, what)}. Se paga recién ahí, y hasta entonces la podés quitar.`}</p>`;
+  }
+  const after = (t, what) =>
+    under(t).some((j) => j.what === what)
+      ? "el nivel anterior"
+      : "una de tus obras";
+  /** What the one that waits is waiting for. */
+  function state(t, price) {
+    const { what, why } = t.espera;
+    if (why) return `No pudo empezar. ${safe(why)}`;
+    if (turn(rule, t, what) !== "ya")
+      return `Empieza sola cuando termine ${after(t, what)}, y se paga ahí.`;
+    const lack = each((r) => price[r] - on.has(t, r)).flatMap((n, r) =>
+      n > 0 ? [`${on.fmt(Math.ceil(n))} de ${on.wares[r].toLowerCase()}`] : [],
+    );
+    return lack.length
+      ? `Falta ${lack.length > 1 ? `${lack.slice(0, -1).join(", ")} y ${lack.at(-1)}` : lack[0]}. Empieza sola cuando lo juntes.`
+      : "Está por empezar.";
+  }
+  /** The level that it would bring, and its price. */
+  const goal = (t) => {
+    const { what } = t.espera,
+      level = on.next(t, what) - (held(t) ? 1 : 0);
+    return { level, price: on.price(t, what, level) };
+  };
+  /** Its line again, as the goods come in. */
+  const now = (t) => state(t, goal(t).price);
+  const takeOff = (what) =>
+    `<button class="quiet" data-do="unwait" data-what="${what}">Quitar</button>`;
+  /** In the panel of the place where it waits. */
+  function panel(t) {
+    const { trade, what } = t.espera,
+      { level, price } = goal(t);
+    return `<section class="held">${icons.wait}<div><h3>En espera: nivel ${level}</h3>${priceTag(t, price)}<p data-held>${state(t, price)}</p>${takeOff(what)}</div></section>${held(t) ? on.glimpse(t, what, level, trade) + on.bring(t, price) : ""}`;
+  }
+  /** In the list of what goes on in the town. */
+  function row(t) {
+    if (!t.espera) return "";
+    const { trade, what, why } = t.espera,
+      { level, price } = goal(t);
+    return `<div class="line held">${icons.wait}<span>${safe(on.name(t, what, trade))}, nivel ${level}<small>${why ? "" : "En espera. "}<i data-held>${state(t, price)}</i></small>${why ? "" : priceTag(t, price)}</span>${takeOff(what)}</div>`;
+  }
+  /** What a work in progress took, if it began while nobody was looking. */
+  const alone = (t, j) =>
+    j.sola ? "<small>Empezó sola y ya se pagó.</small>" : "";
+  /** That one more can be left, for whoever does not know. */
+  const hint = (t) =>
+    under(t).length >= rule(470) && !t.espera
+      ? '<p class="why">Podés dejar una obra más en espera: elegí un edificio.</p>'
+      : "";
+  return { alone, ask, hint, now, panel, row };
+}

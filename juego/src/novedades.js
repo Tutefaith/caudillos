@@ -21,6 +21,32 @@ export const UPDATES = [
     ],
   },
   {
+    id: "2026-12-29-67",
+    title: "Una obra en espera",
+    items: [
+      {
+        title: "Dejá la próxima lista",
+        text: "Cuando tus dos cuadrillas están ocupadas, podés dejar una obra más en espera. Empieza sola apenas se libera una, aunque no estés, y se paga recién ahí. Si falta algo, espera y te avisa qué es. En el pueblo se ve con un reloj de arena y cuánto va a gastar, y la podés quitar gratis. Las que ya empezaron siguen sin poder cancelarse. Es una por pueblo. La idea salió del Discord.",
+        poster: AT + "2026-12-29-67-espera.jpg",
+        alt: "Un pueblo con dos obras en marcha, la chacra y el aserradero. Debajo, las casas en espera, con lo que van a costar y el botón Quitar. En el mapa, las casas llevan un reloj de arena.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-66",
+    title: "Cambiar sin equivocarse",
+    items: [
+      {
+        title: "El mercado te dice qué vas a cambiar",
+        text: "Ya no viene ningún recurso elegido. Elegís qué das y qué recibís, y el botón lo dice antes de tocarlo: Cambiar 280 de piedra por 148 de alimento. Si en el galpón no entra todo, también te avisa. Mientras no cierres el mercado, recuerda lo que elegiste. Es igual al mandar carretas a una ciudad o a una feria. Lo pidieron en el Discord.",
+      },
+      {
+        title: "Pasar de un pueblo a otro",
+        text: "A veces elegías otro pueblo en la lista de arriba y el juego se quedaba en el mismo. Pasaba si llegaban noticias del mundo con la lista abierta. Ahora la lista espera a que elijas. Lo avisaron dos jugadores en la charla.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-65",
     title: "Tres comodidades",
     items: [

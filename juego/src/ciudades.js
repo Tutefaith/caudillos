@@ -4,16 +4,15 @@
 import { ShieldOff, Store, Thermometer, WheatOff } from "lucide";
 import { clamp, safe } from "./game.js";
 import { FAIR, HISTORY, TROUBLES } from "./crisis.js";
-import { crammed } from "./mercado.js";
+import { pick, unchosen, wording } from "./cambio.js";
+import { amountOf, crammed } from "./mercado.js";
 
 const ICONS = [null, WheatOff, Thermometer, ShieldOff, Store];
 const TINTS = ["", "#d98a3a", "#9fb08a", "#d8583f", "#e2c15a"];
 const [TOLD, ON] = [0, 1];
 /** Columns of the rules, and of their distances. */
 const [DROP, HARVEST, WORKS, GOOD] = [2, 3, 4, 6];
-const SHOP = 9,
-  FOOD = 0,
-  HIDES = 4;
+const SHOP = 9;
 
 /** The drawing of an icon, for the canvas. */
 const drawn = new Map();
@@ -162,14 +161,24 @@ export function cities(on) {
     return late(e, on.travel([0], ...spot(e.city)));
   }
   function bartering() {
-    const { amount = 500, give = HIDES, take = FOOD } = on.draft;
+    const { amount = 500, give, take } = on.draft;
     return { amount: Number(amount) || 0, give, take };
+  }
+  /** The words of the button. */
+  function deal() {
+    const { amount, give, take } = bartering();
+    return wording("Mandar", {
+      amount,
+      give,
+      got: amount * on.rule(167),
+      into: take === undefined ? null : (n) => amountOf(take, n),
+    });
   }
   function unsold(e) {
     const t = on.town(),
       { amount, give, take } = bartering();
     if (shopless(t)) return shopless(t);
-    if (give === take) return "Pedí algo distinto de lo que das.";
+    if (unchosen(give, take)) return unchosen(give, take);
     if (!Number.isInteger(amount) || amount < on.rule(171))
       return `Elegí cuánto, desde ${fmt(on.rule(171))}.`;
     if (amount > on.has(t, give))
@@ -204,18 +213,11 @@ export function cities(on) {
     const { amount, give, take } = bartering(),
       stop = unsold(e),
       seconds = on.travel([0], ...spot(e.city));
-    const options = (chosen) =>
-      on.wares
-        .map(
-          (w, r) =>
-            `<option value="${r}" ${r === chosen ? "selected" : ""}>${w}</option>`,
-        )
-        .join("");
     return `<form data-form="feriar" class="army"><h3>Mandar carretas desde ${safe(t.name)}</h3>
-      <div class="swap"><input name="amount" type="number" min="1" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${options(give)}</select>
-      <span>por <output data-rate="${on.rule(167)}">${fmt(amount * on.rule(167))}</output></span><select name="take" aria-label="Recibís">${options(take)}</select></div>
+      <div class="swap"><input name="amount" type="number" min="1" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(on.wares, give, { hint: "Das…" })}</select>
+      <span>por <output data-rate="${on.rule(167)}">${fmt(amount * on.rule(167))}</output></span><select name="take" aria-label="Recibís">${pick(on.wares, take, { hint: "Recibís…", except: give })}</select></div>
       ${on.passage(true)}<p class="why" data-check="feriar">${stop}</p>
-      <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${span(seconds)} de ida</small></button>
+      <button class="go" ${stop ? "disabled" : ""}><span data-words="feriar">${deal()}</span> <small>${span(seconds)} de ida</small></button>
       <p class="why">Las carretas cambian allá y vuelven con lo que elegiste.</p></form>`;
   }
   const percent = () => Math.round(on.rule(167) * 100);
@@ -345,6 +347,7 @@ export function cities(on) {
     alarm,
     card,
     check,
+    deal,
     dates,
     detail,
     headline,
