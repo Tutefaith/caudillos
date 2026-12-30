@@ -59,6 +59,10 @@ export const NEAREST = 64;
 const upTo = (most, s) => most * (1 + Math.max(0, s - 40) / 60);
 /** Thick of the numbers on the borders: above, the columns; aside, the rows. */
 export const EDGE = [15, 25];
+const LETTER = '"Unna texto", "Times New Roman", serif';
+const plateFont = (bold) => `${bold ? 700 : 500} ${bold ? 13 : 12}px ${LETTER}`;
+/** What a plate has to spare at both sides of its name, with its two cuts. */
+const SLACK = 18;
 export const terrains = ["Pampa", "Monte", "Sierra", "Costa de río"];
 
 /** The turns of a route, without the shares of time. */
@@ -379,22 +383,34 @@ export class Chart {
   }
   plate(text, x, y, { bar, bold, alpha = 1 }) {
     const { c } = this;
-    c.font = `${bold ? 700 : 500} ${bold ? 13 : 12}px Archivo, sans-serif`;
+    c.font = plateFont(bold);
     c.textAlign = "left";
     c.textBaseline = "middle";
-    const w = c.measureText(text).width + 12,
+    const w = c.measureText(text).width + SLACK,
       left = Math.round(x - w / 2),
       top = Math.round(y);
-    c.globalAlpha = 0.86 * alpha;
-    c.fillStyle = "#171411";
-    c.fillRect(left, top, w, 18);
+    c.globalAlpha = 0.95 * alpha;
+    c.fillStyle = "#e4d2a4";
+    c.strokeStyle = "#5a3f24";
+    c.lineWidth = 1;
+    // A ribbon of paper, cut like a swallow's tail.
+    c.beginPath();
+    c.moveTo(left, top + 0.5);
+    c.lineTo(left + w, top + 0.5);
+    c.lineTo(left + w - 3, top + 9);
+    c.lineTo(left + w, top + 17.5);
+    c.lineTo(left, top + 17.5);
+    c.lineTo(left + 3, top + 9);
+    c.closePath();
+    c.fill();
+    c.stroke();
     c.globalAlpha = alpha;
     if (bar) {
       c.fillStyle = bar;
       c.fillRect(left, top + 16, w, 3);
     }
-    c.fillStyle = bold ? "#fff8e8" : "#ece4d2";
-    c.fillText(text, left + 6, top + 9);
+    c.fillStyle = "#2b1a0e";
+    c.fillText(text, left + SLACK / 2, top + 9);
     c.globalAlpha = 1;
   }
   draw() {
@@ -533,8 +549,8 @@ export class Chart {
   plates() {
     const { c } = this;
     const labels = this.labels.map((l) => {
-      c.font = `${l.look.bold ? 700 : 500} ${l.look.bold ? 13 : 12}px Archivo, sans-serif`;
-      return { ...l, w: c.measureText(l.text).width + 12 };
+      c.font = plateFont(l.look.bold);
+      return { ...l, w: c.measureText(l.text).width + SLACK };
     });
     const placed = arrange(labels, this.solid);
     const written = [
@@ -622,7 +638,7 @@ export class Chart {
       { c } = this,
       [left, top, right, bottom] = this.ruler(s),
       [x, y] = [left + 8, bottom - 8];
-    c.fillStyle = "#171411b8";
+    c.fillStyle = "#3b2212e0";
     c.fillRect(left, top, right - left, bottom - top);
     c.strokeStyle = "#ece4d2";
     c.lineWidth = 1.5;
@@ -634,7 +650,7 @@ export class Chart {
     c.moveTo(x + wide / 2, y - 3);
     c.lineTo(x + wide / 2, y);
     c.stroke();
-    c.font = "500 11px Archivo, sans-serif";
+    c.font = `500 11px ${LETTER}`;
     c.textAlign = "center";
     c.textBaseline = "alphabetic";
     c.fillStyle = "#ece4d2";
@@ -651,17 +667,17 @@ export class Chart {
       [, , top] = this.box,
       [tall, wide] = EDGE,
       [W, H] = [innerWidth, innerHeight];
-    c.fillStyle = "#171411c4";
+    c.fillStyle = "#3b2212e6";
     c.fillRect(0, top, W, tall);
     c.fillRect(0, top + tall, wide, H);
-    c.font = "500 11px Archivo, sans-serif";
+    c.font = `500 11px ${LETTER}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     const [x0, y0] = this.at(wide, top + tall).map(Math.floor),
       [x1, y1] = this.at(W, H).map(Math.ceil);
     const row = (from, to, count, step, chosen, write) => {
       const first = Math.ceil(Math.max(0, from) / step) * step;
-      c.fillStyle = "#d3c9b5";
+      c.fillStyle = "#e6d6b2";
       for (let n = first; n < Math.min(count, to); n += step)
         // Its neighbours leave room for the chosen one.
         if (chosen === undefined || Math.abs(n - chosen) >= step) write(n);
