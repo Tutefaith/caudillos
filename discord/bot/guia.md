@@ -10,7 +10,7 @@ Juego de estrategia en línea, gratis, por navegador (compu o teléfono), en htt
 - Elegís facción, caudillo y habilidad, y fundás el primer pueblo: ahí la facción queda fija.
 - Arrancás con 750 de alimento, 750 de madera, 600 de oro, 750 de piedra, 200 de cueros, comandancia y chacra en nivel 1, 6 lanceros y 2 fusileros.
 - Protección: los primeros 3 días (72 horas) nadie te puede atacar. La perdés si atacás a otro jugador; atacar bandoleros no la quita.
-- Buen comienzo: chacra, aserradero, mina y cantera, después casas, galpón y comandancia.
+- Buen comienzo: chacra, aserradero, mina y cantera; después casas, galpón y comandancia.
 
 Facciones y ventajas:
 
@@ -27,9 +27,9 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 - En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más, que en el primer pueblo son otra de cada una y dos vaquerías. En los demás, según la tierra: el mapa muestra las chances y cuánto duran sus minas. Hasta nivel 10.
 - Las afueras son 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 1 vecino y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran lo que sobra de alimento y cueros en la cosecha, nunca lo guardado.
-- Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Con cada nivel el galpón esconde un poco menos de oro.
+- Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Cada nivel hace que el galpón esconda menos oro.
 - Ver cómo queda, en el panel de una obra: muestra el pueblo con el próximo nivel, sin gastar nada.
-- Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis. También espera el segundo nivel de un edificio en obra.
+- Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis.
 - No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %.
 - Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más; los niveles 8, 9 y 10 tardan además 4, 7 y 12 veces eso. El nivel 1 tarda uno o dos minutos; el 5, de 8 a 25 con la comandancia en 5. Con la comandancia en 10: el 8, de 3 a 8 horas; el 9, de 9 a 27; el 10, de 28 a 85. Lo empezado o dejado en espera antes de ese cambio conserva su tiempo.
