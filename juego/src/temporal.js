@@ -26,7 +26,7 @@ const percent = (times) => `${Math.round((times - 1) * 100)}\u00a0%`;
 /** Why some ways take longer today, next to the time that they take. */
 export const bogged = (most, name) =>
   most > 1.004
-    ? `<p class="epoca">Hay temporal en ${name} y el camino está embarrado. Tardan hasta un ${percent(most)} más, y el tiempo que ves ya lo cuenta.</p>`
+    ? `<p class="epoca">Hay temporal en ${name}. Por el barro tardan hasta un ${percent(most)} más, y el tiempo ya lo cuenta.</p>`
     : "";
 /** The same in a few words, right after the time of a way. */
 export const muddy = (slow, name) =>
@@ -46,7 +46,10 @@ export function noted(html, times, why) {
     button = before.lastIndexOf(INSIDE);
   if (button > before.lastIndexOf("</button>"))
     return html.slice(0, button) + why + html.slice(button);
-  const end = /<\/(p|small|div)>/.exec(html.slice(at));
+  // A row with the time at its end stays whole.
+  const row =
+      before.lastIndexOf('<div class="step') > before.lastIndexOf("</div>"),
+    end = (row ? /<\/div>/ : /<\/(p|small|div)>/).exec(html.slice(at));
   if (!end) return html;
   const cut = at + end.index + end[0].length;
   return html.slice(0, cut) + why + html.slice(cut);

@@ -54,6 +54,9 @@ test("El motivo queda junto al tiempo, esté donde esté", () => {
     put('<div class="step road"><b>16:06</b></div><p>x</p>'),
     `<div class="step road"><b>16:06</b></div>${why}<p>x</p>`,
   );
+  const row =
+    '<div class="step road"><span>Viaje<small>Jinetes: 9:44.</small></span><b>16:06</b></div>';
+  assert.equal(put(row + "<p>x</p>"), row + why + "<p>x</p>");
   // Never inside of a button.
   assert.equal(
     put(
