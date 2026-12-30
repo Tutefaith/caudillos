@@ -28,7 +28,6 @@ import {
 import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
 import { shelter } from "./amparo.js";
-import { boxes } from "./casillas.js";
 import { pick, swap } from "./cambio.js";
 import { boxes, listing } from "./casillas.js";
 import { shield } from "./caudillo.js";

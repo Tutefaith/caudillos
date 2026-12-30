@@ -242,7 +242,7 @@ test("Help is only for who asked for it", async (t) => {
 });
 
 test("Help can turn round, and it is missing again", async (t) => {
-  const { ask, close, wake, write } = await open(
+  let { ask, close, wake, write } = await open(
     t,
     [2, 2, 2],
     [town(1, 0), town(2, 1), town(3, 2)],
@@ -253,8 +253,18 @@ test("Help can turn round, and it is missing again", async (t) => {
   const [{ id }] = state.apoyo.open;
   await ask(2, help(3, id, 100));
   await ask(1, help(2, id, 150));
-  state = await ask(1, help(2, id, 250));
+  await ask(1, help(2, id, 250));
   assert.equal((await cards(ask, 0, id))[0].open, false, "all of it is coming");
+  // They take as long to come back as they had been going. With ten minutes
+  // behind them and ten ahead, nobody arrives anywhere while this is asked.
+  await close();
+  await write([
+    ["UPDATE march SET depart=depart-600000, arrive=arrive+600000", []],
+    ["UPDATE apoyo SET at=at-600000", []],
+  ]);
+  ({ ask, close } = await wake());
+  state = await ask(1, { op: "estado" });
+  assert.equal(state.marches.length, 2, "they are still on their way");
   const back = (march) => ({ march, op: "volver" });
   const { id: out } = state.marches.find((m) => m.loot[1] === 250);
   await ask(0, back(out), "no es tuya");
@@ -264,6 +274,7 @@ test("Help can turn round, and it is missing again", async (t) => {
     [home.kind, home.ayuda, home.x, home.y],
     ["comercio", undefined, ...PLACES[1]]
   );
+  assert.ok(home.arrive - home.depart >= 600_000);
   assert.equal(state.towns[0].carts, CARTS - 400);
   await ask(1, back(out), "ya llegó");
   await ask(1, back(home.id), "Ya están volviendo");

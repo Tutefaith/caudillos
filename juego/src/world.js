@@ -1564,18 +1564,20 @@ export class World {
     for (const item of queue) {
       const [, type, o] = item;
       if (type === 7) {
-        const move = item[8] && sway(item[8], o);
+        const move = item[8] && sway(item[8], o),
+          // In the sheet of the field, only this one has cloth: its flag.
+          flag = item[8] === "estancia";
         this.sprite(
           o,
           item[3],
           0,
           item[4],
           item[5],
-          (o[0] === 2 ? LEAF : item[6]) ?? GREY,
+          (o[0] === 2 && !flag ? LEAF : item[6]) ?? GREY,
           1,
           item[7] ?? GREY,
           item[9] ?? 1,
-          0,
+          flag ? 1 : 0,
           move,
         );
       } else if (type === 8) this.pole(o[1], o[2], o[3], o[4]);

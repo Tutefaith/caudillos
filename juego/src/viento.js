@@ -53,6 +53,7 @@ const FLAGS = {
   cuartel_b: [0.675, 0.35, 0.46],
   pulperia: [0.572, 0.32, 0.42],
   cabildo: [0.654, 0.455, 0.535],
+  estancia: [0.495, 0.925, 0.995],
 };
 const LINES = { ropa: [0.165, 0.33, 0.66] };
 const STRAW = new Set(

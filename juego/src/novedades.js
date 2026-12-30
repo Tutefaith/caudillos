@@ -10,7 +10,7 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30",
+    id: "2026-12-30-3",
     title: "Una carta para Tute",
     letter: {
       link: ["Tute en GitHub", "https://github.com/Tutefaith"],
@@ -20,7 +20,7 @@ export const UPDATES = [
     items: [
       {
         title: "¡Gracias, Tute!",
-        text: "La interfaz nueva que estás viendo, de papel, cuero y lacre, la hizo Tute, un jugador como vos. También son suyos el aserradero y la mina que crecen en cada nivel. Desde hoy lleva la primera medalla de colaborador.",
+        text: "La interfaz nueva que estás viendo, de papel, cuero y lacre, la hizo Tute, un jugador como vos. También son suyas las obras del campo que cambian en cada nivel: el aserradero, la mina, la cantera, la chacra y la vaquería. Desde hoy lleva la primera medalla de colaborador.",
         poster: AT + "2026-12-30-interfaz.jpg",
         alt: "El mismo pueblo partido al medio: a la izquierda, con los paneles negros de antes, y a la derecha, con los de papel viejo, botones de cuero y sellos de lacre.",
       },
@@ -32,6 +32,33 @@ export const UPDATES = [
         title: "¿Y vos?",
         text: "Caudillos se hace entre todos. Si dibujás, programás o tenés una idea, hay lugar.",
         link: ["Cómo aportar", GUIDE],
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-2",
+    title: "La cantera, la chacra y la vaquería crecen",
+    items: [
+      {
+        title: "Algo nuevo en cada nivel",
+        text: "La cantera llega a un tajo en escalones, con calera y grúa. La chacra termina con casco, granero y molino, y la vaquería, con estancia, barraca y grasería. Las obras del campo se corrieron un poco y los caminos cambiaron, para que no se encimen. Es solo cómo se ve: dan lo mismo que antes. Lo hizo Tute, un jugador, como el aserradero y la mina. ¡Gracias!",
+        video: AT + "2026-12-30-obras.mp4",
+        poster: AT + "2026-12-30-obras.jpg",
+        alt: "La misma chacra, la misma cantera y la misma vaquería en los niveles 1, 3, 5, 7, 8 y 10. Al final la chacra tiene techos de tejas y un molino de viento, la cantera una grúa con rueda y un horno de cal, y la vaquería una estancia con mirador.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-30",
+    title: "Cambiar sin equivocarse",
+    items: [
+      {
+        title: "El mercado te dice qué vas a cambiar",
+        text: "Ya no viene ningún recurso elegido. Elegís qué das y qué recibís, y el botón lo dice antes de tocarlo: Cambiar 280 de piedra por 148 de alimento. Si en el galpón no entra todo, también te avisa. Mientras no cierres el mercado, recuerda lo que elegiste. Es igual al mandar carretas a una ciudad o a una feria. Lo pidieron en el Discord.",
+      },
+      {
+        title: "Pasar de un pueblo a otro",
+        text: "A veces elegías otro pueblo en la lista de arriba y el juego se quedaba en el mismo. Pasaba si llegaban noticias del mundo con la lista abierta. Ahora la lista espera a que elijas. Lo avisaron dos jugadores en la charla.",
       },
     ],
   },
@@ -54,20 +81,6 @@ export const UPDATES = [
         text: "Al levantar un mangrullo o un puesto ves cuántos tenés y cuántos podés tener. Cada pueblo suma un mangrullo por cada 2 niveles de su comandancia, y un puesto por cada 4. La regla es la de siempre: ahora se ve antes de llegar al tope.",
         poster: AT + "2026-12-29-65-tope.jpg",
         alt: "El mapa con un lugar elegido y, al costado, Levantar un mangrullo. Dice Tenés 1 de 2, y que cada pueblo suma uno por cada 2 niveles de su comandancia.",
-      },
-    ],
-  },
-  {
-    id: "NUEVA",
-    title: "Cambiar sin equivocarse",
-    items: [
-      {
-        title: "El mercado te dice qué vas a cambiar",
-        text: "Ya no viene ningún recurso elegido. Elegís qué das y qué recibís, y el botón lo dice antes de tocarlo: Cambiar 280 de piedra por 148 de alimento. Si en el galpón no entra todo, también te avisa. Mientras no cierres el mercado, recuerda lo que elegiste. Es igual al mandar carretas a una ciudad o a una feria. Lo pidieron en el Discord.",
-      },
-      {
-        title: "Pasar de un pueblo a otro",
-        text: "A veces elegías otro pueblo en la lista de arriba y el juego se quedaba en el mismo. Pasaba si llegaban noticias del mundo con la lista abierta. Ahora la lista espera a que elijas. Lo avisaron dos jugadores en la charla.",
       },
     ],
   },
