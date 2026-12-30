@@ -18,7 +18,13 @@ const plain = (html) =>
     .replace(/ ([.,])/g, "$1")
     .trim();
 /** The panels for whoever has already read how it works, unless told. */
-function panels({ draft = {}, kept = { read: "1" }, now = 0, pace = 1 } = {}) {
+function panels({
+  draft = {},
+  kept = { read: "1" },
+  now = 0,
+  pace = 1,
+  slow = 1,
+} = {}) {
   return provisions({
     draft,
     fmt: (n) => String(Math.floor(n)),
@@ -28,6 +34,7 @@ function panels({ draft = {}, kept = { read: "1" }, now = 0, pace = 1 } = {}) {
     plural: (n, one, many) => `${n} ${n === 1 ? one : many}`,
     rule,
     safe: (s) => s.replaceAll("<", "&lt;"),
+    slow: () => slow,
     span: (s) => `${Math.round(s / 60)} min`,
     store: () => ({
       getItem: () => kept.read ?? null,
@@ -79,6 +86,19 @@ test("Lejos dice cuánta comida y cuántas mulas, y lo que hay", () => {
     ),
     text,
   );
+});
+
+test("Con barro llevan comida para una ida más larga y la vuelta de siempre", () => {
+  const { html } = panels({ slow: 1.1 }).pack(
+    town(5000, 30),
+    army(40, 0, 8),
+    3 * HOUR * 1.1,
+  );
+  const { food } = outfit(rule, [40, 0, 8], 6.3, false);
+  const text = plain(html);
+  assert.ok(food > outfit(rule, [40, 0, 8], 6, false).food);
+  assert.ok(text.includes(`${food} de alimento`), text);
+  assert.ok(text.includes("378 min de ida y vuelta"), text);
 });
 
 test("Llevar de más suma justo lo que se anunció", () => {
