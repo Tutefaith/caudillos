@@ -4781,7 +4781,7 @@ button.line b {
   }
 }
 /* No room for them in the header: they hang under it, next to the board. */
-@media (max-width: 1000px) {
+@media (max-width: 1160px) {
   #r-era,
   #r-score {
     position: absolute;
@@ -4893,7 +4893,7 @@ button.line b {
   }
   #r-find {
     top: 88px;
-    left: 184px;
+    left: 194px;
     width: auto;
     right: 50px;
     height: 32px;

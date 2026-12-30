@@ -731,6 +731,31 @@
   }
 }
 
+/* What hangs under the strap when there is no room in it. */
+@media (max-width: 1160px) {
+  #r-score {
+    width: 32px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+    background: none;
+    border: 6px solid #0000;
+    border-image: var(--tira) 15 fill / 8px stretch;
+    box-shadow: none;
+    color: var(--tintero);
+  }
+  #r-find {
+    margin-block: 0;
+    background: #2c1a0f;
+  }
+}
+/* The notice, over the tabs and not beside them. */
+@media (min-width: 861px) and (max-width: 1010px) {
+  #tarjeta:not(.chica) {
+    bottom: 98px;
+  }
+}
+
 /* ---- The phone ---- */
 @media (max-width: 860px) {
   #r-stock .tile {
@@ -745,8 +770,7 @@
   #r-stock i:not(.tile) {
     inset: auto 3px 5px;
   }
-  #r-town,
-  #r-score {
+  #r-town {
     height: 30px;
     background: none;
     border: 6px solid #0000;
@@ -766,18 +790,8 @@
     font-size: 16px;
     line-height: 18px;
   }
-  #r-score {
-    width: 32px;
-    padding: 0;
-    justify-content: center;
-  }
   #r-era {
     background: none;
-  }
-  /* Over the map, not over the strap. */
-  #r-find {
-    margin-block: 0;
-    background: #2c1a0f;
   }
 }
 @media (max-width: 860px) and (orientation: landscape) {
