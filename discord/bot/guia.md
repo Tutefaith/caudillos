@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-2.
+Novedades incluidas hasta: 2026-12-30-3.
 
 # Qué es Caudillos
 
@@ -10,7 +10,7 @@ Juego de estrategia en línea, gratis, por navegador (compu o teléfono), en htt
 - Elegís facción, caudillo y habilidad, y fundás el primer pueblo: ahí la facción queda fija.
 - Arrancás con 750 de alimento, 750 de madera, 600 de oro, 750 de piedra, 200 de cueros, comandancia y chacra en nivel 1, 6 lanceros y 2 fusileros.
 - Protección: los primeros 3 días (72 horas) nadie te puede atacar. La perdés si atacás a otro jugador; atacar bandoleros no la quita.
-- Buen comienzo: chacra, aserradero, mina y cantera, después casas, galpón y comandancia, con dos obras a la vez.
+- Buen comienzo: chacra, aserradero, mina y cantera, después casas, galpón y comandancia.
 
 Facciones y ventajas:
 
@@ -24,13 +24,13 @@ Habilidades del caudillo: Logística (10 % más de madera en el mundo), Veteran�
 
 # Obras
 
-- En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más, que en el primer pueblo son otra de cada una y dos vaquerías. En los demás, según la tierra: el mapa muestra las chances y cuánto duran sus minas. Hasta nivel 10; aserradero y mina cambian en cada uno.
+- En el campo hay 10 lugares: chacra, aserradero, mina, cantera y 6 más, que en el primer pueblo son otra de cada una y dos vaquerías. En los demás, según la tierra: el mapa muestra las chances y cuánto duran sus minas. Hasta nivel 10; en cada uno se ven distintos.
 - Las afueras son 8 lugares: un monte, un llano y una sierra. Se abre uno cada dos niveles de comandancia, hasta 5 con la comandancia en 10, y elegís cuáles. En el primer pueblo son 2 aserraderos, 2 chacras, 1 vaquería, 2 minas y 1 cantera; en los demás, cada zona da lo que tenga la tierra.
 - Los negocios van entre las casas. Hay 4 lugares, que se abren con el mercado en nivel 2, 4, 6 y 8, y 7 negocios que no se repiten: pulpería, fonda, tahona, saladero, curtiembre, platería (pide la comandancia en 5) y almacén. Cada nivel ocupa a 1 vecino y deja oro solo: la pulpería y la platería según la gente, la fonda según los caminos y las ciudades cercanas, y el saladero y la curtiembre compran el alimento y los cueros que sobran de la cosecha, nunca lo guardado.
 - Un negocio se puede cerrar y volver a abrir, o dejar para poner otro, perdiendo lo gastado. Con cada nivel el galpón esconde un poco menos de oro.
 - Ver cómo queda, en el panel de una obra: muestra el pueblo con el próximo nivel, sin gastar nada.
-- Dos obras a la vez por pueblo; dos niveles del mismo edificio, uno después del otro.
-- No se puede cancelar una obra, demoler ni abandonar un pueblo.
+- Dos obras a la vez por pueblo y una más en espera: empieza sola al liberarse una cuadrilla y se paga recién ahí. Si falta algo, avisa y sigue en espera. Quitarla es gratis. También espera el segundo nivel de un edificio en obra.
+- No se puede cancelar una obra empezada, demoler ni abandonar un pueblo.
 - Comandancia que pide cada una: las del campo, ninguna; galpón, casas y posta, nivel 1; cuartel, mangrullo, mercado, herrería, establo y zanja, nivel 2; hospital, nivel 3; parque de artillería, nivel 5. Cada nivel de comandancia acelera las obras un 4 %.
 - Cada nivel cuesta 1,58 veces el anterior y tarda 1,86 veces más. El nivel 1 tarda uno o dos minutos; el 5, de 10 a 26; el 10, de 4 a 10 horas.
 
@@ -57,7 +57,7 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 # Gente
 
 - Lugar para la gente: casas, 40 el nivel 1 y 2 más cada nivel siguiente, hasta 58 el 10. Por nivel, la comandancia da 16 y cada obra del campo 2.
-- No llega de golpe: por hora entra cerca del 4 % del lugar, hasta llenarse. Tocá la gente, arriba, para ver cuánta llega y por qué.
+- No llega de golpe: por hora entra cerca del 4 % del lugar, hasta llenarse. Tocá la gente, arriba, para ver cuánta y por qué.
 - Los hombres perdidos en la guerra vuelven más lento, en unos 4 días: cerca de 1 % por hora de los que debería haber.
 - Cambia cuánta llega: trato con la Iglesia (hasta 15 % más o menos), capilla (10 % más), trato con los pueblos originarios (15 % más o menos), tu nombre en las ciudades (20 % más o menos), alimento de sobra (hasta 15 % más) y tropa en casa (hasta 10 % más, con un soldado cada cinco vecinos). Atacar y ofender espanta.
 - Trabajan hombres y mujeres de 14 a 49 años; los demás solo comen. Cada obra del campo pide 3 peones por nivel, o 2 en las afueras, y los toma sola. Si faltan, rinde menos (mínimo 25 %).
@@ -96,10 +96,10 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Las crías nacen solas: con 6 yeguas, una cada 14 horas; con 14, una cada 6. En el establo elegís, de cada 4, cuántas son yeguas, caballos o mulas.
 - Los animales comen primero el pasto de la tierra; las chacras y sobre todo las vaquerías dan más, y una sequía lo baja. Sin pasto, cada uno come 2 de alimento por hora. Si falta comida dejan de criar y se pierden un 2 % por hora.
 - Con menos de 5 caballos y pasto libre, la gente amansa un caballo cimarrón cada 12 horas, aunque no haya establo.
-- En una batalla, el que gana se queda con la mitad de los caballos de los caídos. También se pueden faenar animales: 10 de cueros y 10 de alimento cada uno.
+- En una batalla, el que gana se queda con la mitad de los caballos de los caídos. Faenar un animal da 10 de cueros y 10 de alimento.
 - En Tucumán, Salta, Catamarca y La Rioja, por cada dos mulas que nacen, nace una más.
 - Vender y mandar caballos y mulas: en el mercado. Mandar es para otro pueblo tuyo; Tratos, para otro jugador, desde el mercado 3 y tres veces más lejos que los recursos. Para la regla del doble, un caballo cuenta 60 y una mula 150. No ocupan carretas y el peaje se paga en oro. Las yeguas no se venden, y los envíos programados no llevan animales.
-- En ciudades: Corrientes vende caballos (172 a 131 de oro) y Salta mulas (429 a 327), 10 por día a cada uno, más barato con más reputación. Potosí compra mulas (105 a 138) y caballos (42 a 55). Con otro jugador conviene más.
+- En ciudades: Corrientes vende caballos (172 a 131 de oro) y Salta mulas (429 a 327), 10 por día a cada uno, más barato con más reputación. Potosí compra mulas (105 a 138) y caballos (42 a 55).
 
 # Atacar y defender
 
@@ -127,7 +127,7 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 - Hay niebla: ves lo que ven los tuyos. Desde las lomas se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
 - Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan sin trabarse; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha y ahonda. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. Después son más altos. Conviene con fusileros detrás. En duelos y práctica no hay.
 - Monte: manchas de árboles oscuras en el norte, el Chaco y el Litoral. Adentro se ve y te ven recién a 5 pasos; quien tira o pega se delata. A pie se marcha 28 % más lento, a caballo 58 % y con cañones 70 %; los jinetes pegan 20 % menos. En duelos y práctica, solo en la Llanura del Litoral.
-- También se juega uno contra uno, con un código de sala: menú, Practicar una batalla, Jugar contra otra persona. El juego sigue la pelea y decide quién ganó. No cambia nada en el mundo.
+- También se juega uno contra uno, con un código de sala: menú, Practicar una batalla, Jugar contra otra persona. No cambia nada en el mundo.
 
 # Más pueblos
 
@@ -141,7 +141,7 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 
 # Mercado y carretas
 
-- Cambiar: por cada 100 que das recibís 53 con mercado 1, 65 con nivel 5 y 80 con nivel 10.
+- Cambiar: por cada 100 que das recibís 53 con mercado 1, 65 con nivel 5 y 80 con nivel 10. El botón dice qué das y recibís.
 - Mandar: carretas con recursos a otro pueblo tuyo, una vez o solas cada 1, 2, 3, 4, 6, 8, 12 o 24 horas, o a una hora fija. Hasta 5 envíos programados por mercado. Cada nivel de mercado permite llevar 600 en total.
 - En camino, en el pueblo, separa con flechas e íconos lo que viene a atacar, llega, vuelve o va, y si es tropa o carretas. Ahí, Que vuelvan hace volver con toda la carga a las carretas a otro pueblo tuyo, la ayuda a un amigo, los colonos, los víveres y quienes van a levantar un mangrullo o un puesto. Lo que al volver no entra en el galpón se pierde. Lo acordado con otro jugador en un trato no vuelve.
 - Tratos con otros jugadores, desde el mercado 3: hasta 5 ofertas, pidiendo hasta el doble de lo que das. Lo que nadie acepta vuelve a las 48 horas. Podés ofrecer solo a tu facción, que además llega desde el doble de lejos. Para regalar recursos está Pedir ayuda, en los grupos de la charla.
@@ -158,7 +158,7 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 - Puesto de avanzada: sobre un camino, con comandancia 4, de 8 a 45 soldados, 500 de madera, 100 de oro y 350 de piedra, más la comida. Uno cada 4 niveles de comandancia. Puede dejar pasar, cobrar peaje a 2 leguas o menos, o cerrar el paso. No pagan los chasquis, quien vuelve a su casa, las carretas vacías, los malones y bandoleros, los recién llegados, quien ya pagó dos en el viaje ni quien lo rodea. Muestra los últimos 10 que pasaron y qué dejaron o por qué no.
 - Chasquis: se entrenan en la posta (60 de alimento, 30 de cueros, 2 minutos). Entra uno más que su nivel. Miran un lugar, hacen correo cada 6 horas y desvían ejércitos (si lo hacés volver antes, la orden se cancela). Lo que ven queda en el mapa y, si hay algo nuevo, lo cuentan en un parte. Uno sale solo si tu tropa vio algo nuevo; las carretas cuentan al llegar. En la posta ves qué hace cada uno y cuánto falta.
 - Espiar un pueblo ajeno: tocalo en el mapa y mandá de 1 a 3 chasquis. Traen los edificios (sin nivel) y más o menos cuántos soldados, nunca recursos. Si van más, cuentan mejor y se notan más. Los descubren del 10 al 90 % de las veces (se ve antes): sube con el mangrullo y la guardia. Si pasa, el dueño sabe quién fue y no averiguás nada. No se espía a los tuyos ni a quien tiene protección. Al mismo caudillo, una vez cada 6 horas.
-- Visitar a un aliado: un chasqui trae sus edificios con el nivel, y el dueño se entera. En la posta elegís quién te visita: tu facción y la Coalición, y hasta 20 más. Queda en un parte y no se actualiza solo.
+- Visitar a un aliado: un chasqui trae sus edificios con el nivel, y el dueño se entera. En la posta elegís quién te visita: tu facción y la Coalición, y hasta 20 más. No se actualiza solo.
 - Por camino se viaja más rápido.
 - El buscador acepta coordenadas, como 120, 85, o un lugar que conozcas. Tocá un casillero para copiarlas.
 
@@ -178,9 +178,9 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 # Temporada y mundos
 
 - El Mundo 1 empezó el 27 de diciembre de 2026 y la temporada dura 90 días, de 1810 a 1852. Cada dos o tres días se abre un capítulo de la Crónica, y casi todos cambian alguna regla mientras duran. Tocando la fecha ves qué rige y hasta cuándo. Lo que viene es sorpresa.
-- Gana la facción que más puntos junta gobernando ciudades. Está en Marcador. Desde el día 63 y medio, la que va primera es el Restaurador, y las demás pueden formar la Coalición.
+- Gana la facción que más puntos junta gobernando ciudades. Está en Marcador. Desde el día 63 y medio, la que va primera es el Restaurador, y las demás pueden sumarse a la Coalición.
 - Desde el día 90 no se ataca. Una semana después empieza otra temporada con el mapa vacío. Quedan la cuenta, el caudillo y los mensajes privados; no los pueblos, la tropa ni los recursos.
-- El Mundo 2 va al doble de velocidad y dura 45 días. Todavía no abrió y no hay fecha anunciada.
+- El Mundo 2 va al doble de velocidad y dura 45 días. No abrió y no hay fecha.
 
 # Hablar con otros y ajustes
 
@@ -191,14 +191,14 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 - Invitar amigos: hay un link en el menú. Quien entra con él puede elegir tu facción y fundar cerca tuyo, hasta 10 casilleros. Da un título y laureles, nunca recursos.
 - Avisos en el celular: en el menú. De ataques, obras y galpones llenos. En iPhone, con iOS 16.4 y el juego en la pantalla de inicio.
 - Esconder el panel: la flecha del borde o P.
-- En el menú están el sonido (y que suene con el iPhone en silencio) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. Y el papel: Automático (como tu equipo), Claro u Oscuro. La interfaz la hizo Tute, un jugador.
+- En el menú están el sonido (y que suene con el iPhone en silencio), el papel (Claro, Oscuro o como tu equipo) y los gráficos: Completos, Livianos o Mínimos. Si va lento, Mínimos. La interfaz la hizo Tute, un jugador.
 
 # Lo que hoy no está en el juego
 
-Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras. Comprar ventajas con plata: no se vende nada. Pueden proponerlo en #ideas. No digas que va a salir.
+Barcos de guerra. Niveles del caudillo que lo hagan pelear mejor (sí tiene respeto). Yerba, ponchos o pólvora. Alianzas entre jugadores y vista compartida del mapa. Conquistar pueblos de otros jugadores. Cancelar obras empezadas. Comprar ventajas con plata: no se vende nada. Pueden proponerlo en #ideas. No digas que va a salir.
 
 # El Discord
 
-- #ideas para proponer, #errores para avisar fallas, #novedades con lo que se publica, #hoja-de-ruta con lo hecho y lo que se está mirando, #votaciones para elegir entre todos.
+- #ideas para proponer, #errores para avisar fallas, #novedades con lo publicado, #hoja-de-ruta con lo hecho y lo que se mira, #votaciones.
 - Para un error: qué hacías, aparato, navegador y una captura. Sin Discord, con Mandar al equipo.
 - El código es abierto: https://github.com/ataschz/caudillos

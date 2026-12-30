@@ -133,9 +133,10 @@ test("El trato dice a cuánto cambian y hasta dónde suma hoy", () => {
   let said = open();
   assert.match(said, /Cambian a 70 por cada 100/);
   assert.match(said, /Desde 25 sos conocido: cambian a 78/);
-  // Six points at the first price: what the form proposes, and not more.
   assert.match(said, /suman reputación los próximos 510\b/);
-  assert.match(said, /por 357 de cal \(piedra\)/);
+  // Six points at the first price: what the form proposes, and not more.
+  said = open({ draft: { fold: "trato", give: 0 } });
+  assert.match(said, /Mandar 510 de alimento por 357 de cal \(piedra\) 1 h/);
   assert.match(open({ fama: known(90, 0) }), /Por hoy ya no suma más/);
   // What is on its way counts first.
   const cart = { loot: [400, 0, 0, 0, 0], para: { trade: { city: CITY } } };
@@ -148,7 +149,7 @@ test("El trato dice a cuánto cambian y hasta dónde suma hoy", () => {
 });
 test("No se manda lo que no hay ni lo que no entra", () => {
   const stop = (amount, more) =>
-    board({ draft: { amount }, ...more }).check("comerciar", CITY);
+    board({ draft: { amount, give: 0 }, ...more }).check("comerciar", CITY);
   assert.equal(stop(500), "");
   assert.match(stop(20), /desde 50/);
   assert.match(stop(70.5), /desde 50/);
@@ -168,8 +169,14 @@ test("No se manda lo que no hay ni lo que no entra", () => {
     town: 1,
   });
   // What was chosen for another city is not what this one lacks.
-  const [other] = board({ draft: { give: 4 } }).order("comerciar", CITY);
-  assert(rule(201, CITY, other.give));
+  const other = board({ draft: { give: 4 } });
+  assert.equal(other.order("comerciar", CITY)[0].give, undefined);
+  assert.equal(other.check("comerciar", CITY), "Elegí qué das.");
+  assert.equal(other.deal(CITY), "Mandar");
+  assert.match(
+    board({ draft: { amount: 300, give: 0 } }).deal(CITY),
+    /^Mandar 300 de alimento por \d+ de /,
+  );
 });
 test("Para abrir una casa hacen falta confianza, mercado y recursos", () => {
   const open = (more) => board({ draft: { fold: "casa" }, ...more }).card(CITY);

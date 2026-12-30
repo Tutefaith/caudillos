@@ -481,7 +481,7 @@
 #plots :is(.empty, .waits) b {
   background: var(--lacre-verde-apagado) center / 100% 100%;
 }
-.held > svg {
+:is(.line, section).held > svg {
   color: var(--aviso);
 }
 #plots .ready b {

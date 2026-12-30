@@ -14,6 +14,7 @@ import {
   TRADES,
   tradeAt,
 } from "../../reglas/negocios.js";
+import { claimed, held } from "./obras.js";
 
 export { STALLS, stallAt, STORE, tradeAt, TRADES };
 export { counters, working } from "../../reglas/negocios.js";
@@ -68,13 +69,16 @@ const SHOPS = {
   ],
 };
 export const faceOf = (trade) => SHOPS[trade]?.[0] ?? "pulperia";
-export const tradeName = (t, place) =>
-  TRADES[tradeAt(t.shops ?? [], place)] || "Negocio";
+/** The trade of a place, also of one that waits for its work. */
+const tradeIn = (t, place) =>
+  tradeAt(t.shops ?? [], place) ||
+  (held(t)?.what === place ? held(t).trade : 0);
+export const tradeName = (t, place) => TRADES[tradeIn(t, place)] || "Negocio";
 const shut = (t, place) => (t.shops?.[stallAt(place)] ?? 0) < 0;
 
 /** Which places are taken, which can be opened now, and which one is next. */
 export function pitches(rule, t) {
-  const busy = t.jobs.filter((j) => j.kind === "obra").map((j) => j.what);
+  const busy = claimed(t);
   const taken = STALLS.filter((n) => t.levels[n] || busy.includes(n)),
     free = STALLS.filter((n) => !taken.includes(n)),
     room = Math.max(0, rule(303, t.levels[MARKET]) - taken.length);
@@ -138,7 +142,7 @@ export function shops(on) {
   /** The trades to choose from, with what each one would leave here. */
   function choices(t, place) {
     const { taken } = pitches(on.rule, t),
-      have = taken.map((n) => tradeAt(t.shops ?? [], n)),
+      have = taken.map((n) => tradeIn(t, n)),
       home = t.levels[HOME];
     return `<div class="trades" role="group" aria-label="Qué negocio poner">${TRADES.flatMap(
       (name, trade) => {
@@ -154,14 +158,13 @@ export function shops(on) {
   /** What the next level costs, and the button to pay for it. */
   function works(t, place, trade, level) {
     const price = each((r) => on.rule(301, 0, level, r)),
-      full = t.jobs.filter((j) => j.kind === "obra").length >= 2,
       seconds = (on.rule(302, 0, level, t.levels[HOME]) * on.slow(t)) / pace();
     return `<div class="step"><span>Nivel ${level}<small>${words(t, place, trade, level)}</small></span></div>
       ${trade === STORE ? `<p>${reach(level)}.</p>` : ""}
       ${on.glimpse(t, place, level, trade)}
       ${priceTag(t, price)}
-      <button class="go" data-do="build" data-price="${price}" ${full ? "disabled" : ""}>${level > 1 ? "Ampliar" : `Abrir ${SHOPS[trade][3]}`} <small>${span(seconds)}</small></button>
-      <p class="why" data-why="${price}">${full ? "Ya tenés dos obras en marcha." : on.short(t, price)}</p>${on.reason(t)}${on.bring(t, price)}`;
+      ${on.ask(t, place, { price, takes: seconds, label: level > 1 ? "Ampliar" : `Abrir ${SHOPS[trade][3]}` })}
+      ${on.reason(t)}${on.bring(t, price)}`;
   }
   const head = (face, name, about) =>
     `<header>${tile(face)}<div><h2>${name}</h2><small>${about}</small></div></header>`;
@@ -170,12 +173,15 @@ export function shops(on) {
 
   function panel(t, place) {
     const level = t.levels[place],
-      trade = tradeAt(t.shops ?? [], place),
+      trade = tradeIn(t, place),
+      waits = held(t)?.what === place,
+      // One that could not begin only says why.
+      lost = !waits && t.espera?.what === place ? on.held(t) : "",
       job = t.jobs.find((j) => j.kind === "obra" && j.what === place),
       building = job
         ? `<div class="line">${on.hammer}<span>En obra</span>${on.clockTag(job.done)}</div>`
         : "";
-    if (!level && !job) {
+    if (!level && !job && !waits) {
       const { open, next, taken } = pitches(on.rule, t);
       if (!open.length)
         return `${head("pulperia", "Un lugar para un negocio", "Entre las casas del pueblo.")}
@@ -184,7 +190,7 @@ export function shops(on) {
       const chosen = on.draft.trade,
         // With nobody to spare, a new shop takes hands away from the country.
         { missing } = worth(on.sums, t, place, chosen || 1, 1);
-      return `${head(chosen ? faceOf(chosen) : "pulperia", "Un negocio nuevo", `Entran ${MOST} en el pueblo y no se repiten. Elegí los que le sirvan al tuyo.`)}
+      return `${lost}${head(chosen ? faceOf(chosen) : "pulperia", "Un negocio nuevo", `Entran ${MOST} en el pueblo y no se repiten. Elegí los que le sirvan al tuyo.`)}
         ${missing > 0 ? `<p class="why">En el pueblo falta gente: el que atienda un negocio deja el campo, y el campo rinde menos.</p>` : ""}
         ${choices(t, place)}
         ${chosen ? works(t, place, chosen, 1) : ""}${cost()}`;
@@ -198,7 +204,7 @@ export function shops(on) {
       ${level && !closed && trade === STORE ? `<p>${reach(level)}.</p>` : ""}
       ${level && !closed && missing > 0 ? `<p class="why">En el pueblo falta gente. Mientras tanto podés cerrar: los vecinos vuelven al campo.</p>` : ""}
       ${building}
-      ${next > TOP ? "<p>Ya está en el nivel máximo.</p>" : works(t, place, trade, next)}
+      ${lost}${waits ? on.held(t) : next > TOP ? "<p>Ya está en el nivel máximo.</p>" : works(t, place, trade, next)}
       ${
         level
           ? `<div class="keep"><button class="quiet" data-shop="${closed ? "abrir" : "cerrar"}">${closed ? "Volver a abrir" : "Cerrar por un tiempo"}</button>${

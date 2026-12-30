@@ -2351,6 +2351,14 @@ kbd {
 #plots .doing b svg {
   color: inherit;
 }
+/* A work that waits for a crew */
+#plots .waits b {
+  background: #6d6047;
+  color: var(--hueso);
+}
+#plots .waits b svg {
+  color: inherit;
+}
 #plots .empty:not(.doing) {
   background: #171411a0;
   color: var(--suave);
@@ -2821,6 +2829,47 @@ kbd {
 .line time {
   color: var(--aviso);
 }
+/* The work that waits: what it will take, and a button big enough for a thumb */
+.line.held {
+  align-items: flex-start;
+}
+.line.held > svg {
+  flex: none;
+  margin-top: 2px;
+  color: #e8b45c;
+}
+.line.held i {
+  font-style: normal;
+}
+.held .quiet {
+  flex: none;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 4px;
+}
+section.held {
+  display: flex;
+  gap: 10px;
+}
+section.held > svg {
+  flex: none;
+  margin-top: 3px;
+  color: #e8b45c;
+}
+section.held > div {
+  flex: 1;
+  min-width: 0;
+}
+#board .go.wait {
+  background: var(--alto);
+  color: var(--hueso);
+}
+#board .go.wait:hover {
+  background: var(--linea);
+}
+#board .go.wait small {
+  color: inherit;
+}
 /* Somebody on the road: which way, what they look like and what for. What can be
  * asked of them stays under their name, before the line of the next one. */
 .trip {
@@ -2938,6 +2987,29 @@ kbd {
 }
 .alarm.event {
   background: #3a3226;
+}
+/* The last day of protection: what to do, and then only until when */
+.alarm.truce small {
+  margin-bottom: 0;
+}
+.alarm.truce ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.alarm.truce li {
+  margin-top: 10px;
+}
+.alarm.truce .go {
+  margin-top: 6px;
+}
+p.truce {
+  margin: 0 0 12px;
+  padding: 7px 10px;
+  background: var(--alto);
+  border-left: 3px solid var(--divisa);
+  font-size: 13px;
 }
 .alarm.event.dry {
   background: #54401c;
@@ -3561,8 +3633,14 @@ button.line b {
   gap: 8px;
   font-size: 13px;
 }
-.swap .go {
+.swap > :is(.go, .why) {
   grid-column: 1/-1;
+}
+.swap > .why {
+  margin: 0;
+}
+.go [data-words] + small {
+  white-space: nowrap;
 }
 .swap.haggle {
   grid-template-columns: auto minmax(0, 2fr) minmax(0, 3fr);

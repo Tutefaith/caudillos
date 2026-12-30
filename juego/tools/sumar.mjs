@@ -4,6 +4,9 @@
 //   node tools/sumar.mjs <renders directory> <name,name,…>
 // The second way is for pieces without an icon. Better all of them together:
 // every run compresses the sheets again.
+//   node tools/sumar.mjs <renders directory> <name,name,…> campo
+// The sheet of the houses is nearly full, and half of the one of the field is
+// not used. Pieces of the works go there: the scale is the same.
 import sharp from "sharp";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 const [, , dir, name, cell] = process.argv,
@@ -11,9 +14,12 @@ const [, , dir, name, cell] = process.argv,
   H = 2048,
   PAD = 4,
   N = 176,
-  town = "public/caudillos/caserio.webp",
-  cloth = "public/caudillos/ropas.webp",
-  table = JSON.parse(readFileSync("art/pueblo.json"));
+  field = cell === "campo",
+  town = field ? "art/campo.webp" : "public/caudillos/caserio.webp",
+  cloth = field ? "art/divisas.webp" : "public/caudillos/ropas.webp",
+  file = field ? "art/atlas.json" : "art/pueblo.json",
+  table = JSON.parse(readFileSync(file)),
+  known = field ? table.campo : table.pueblo;
 const bits = async (file) =>
   sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 /** The shade on the ground goes on, too faint to be seen, for as far as the
@@ -41,9 +47,9 @@ async function piece(name) {
       }
   const [w, h] = [r - l + 1, b - t + 1],
     own = { left: l, top: t, width: w, height: h };
-  if (table.pueblo[name]) throw new Error(`${name} ya está en la lámina`);
+  if (known[name]) throw new Error(`${name} ya está en la lámina`);
   const free = (x, y) =>
-    Object.values(table.pueblo).every(
+    Object.values(known).every(
       ([, a, c, sw, sh]) =>
         x + w + PAD <= a ||
         a + sw + PAD <= x ||
@@ -56,8 +62,8 @@ async function piece(name) {
       if (free(x, y)) spot = [x, y];
   if (!spot) throw new Error("No queda lugar en la lámina");
   const [x, y] = spot;
-  table.pueblo[name] = [
-    5,
+  known[name] = [
+    field ? 2 : 5,
     x,
     y,
     w,
@@ -85,7 +91,9 @@ await add(
       top: y,
     })),
   ),
-  { quality: 80, alphaQuality: 80, effort: 6 },
+  field
+    ? { quality: 88, alphaQuality: 90, effort: 6 }
+    : { quality: 80, alphaQuality: 80, effort: 6 },
 );
 // The cloth of the three sheets of the towns is in a single one, at half size.
 const dyed = list.filter(({ name }) => existsSync(`${dir}/w/${name}_m.png`));
@@ -104,11 +112,12 @@ if (dyed.length)
         top: Math.round((y + 2 * H) / 2),
       })),
     ),
-    { quality: 66, effort: 6 },
+    // That of the field holds the soldiers too.
+    { quality: field ? 90 : 66, effort: 6 },
   );
-writeFileSync("art/pueblo.json", JSON.stringify(table));
-for (const { name } of list) console.log(name, table.pueblo[name]);
-if (cell === undefined) process.exit();
+writeFileSync(file, JSON.stringify(table));
+for (const { name } of list) console.log(name, known[name]);
+if (cell === undefined || field) process.exit();
 const at = [(cell % 6) * N, Math.floor(cell / 6) * N];
 // The sheets of the icons get another row when the last one is full.
 for (const [file, background, options] of [
