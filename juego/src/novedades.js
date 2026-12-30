@@ -21,6 +21,20 @@ export const UPDATES = [
     ],
   },
   {
+    id: "2026-12-29-64",
+    title: "Los números, como los escribís",
+    items: [
+      {
+        title: "Escribir cantidades en el celular",
+        text: "Al escribir una cantidad a mano, los números podían salir al revés o cambiarse solos. Ahora queda lo que escribís, y podés borrar todo y empezar de nuevo. Vale para mangrullos, puestos, carretas, mercado y tropa. Lo avisó un jugador desde el juego.",
+      },
+      {
+        title: "El nombre de tu caudillo en la charla",
+        text: "Si lo cambiás, la charla lo toma enseguida, sin recargar.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-63",
     title: "Más gente y menos peones",
     items: [

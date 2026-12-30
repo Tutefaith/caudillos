@@ -3,7 +3,7 @@
 Personas en 3D que cumplen el contrato de `docs/figuras.md`. Todo sale de estos guiones y de fuentes libres.
 
 1. `node bajar.mjs <fuentes>` baja la malla humana de MakeHuman/MPFB (CC0) y las capturas de movimiento de CMU (uso libre).
-2. `./hacer.sh <fuentes> <texturas> <trabajo> <blender> <salida> lancero fusilero …` modela, pinta, mueve y escribe los GLB, de a tres figuras. `<texturas>` son las de Poly Haven que baja `../blender/fetch.mjs`. Las telas simuladas quedan guardadas en `<trabajo>/telas`. Con `STEP=mover` solo rehace los movimientos.
+2. `./hacer.sh <fuentes> <texturas> <trabajo> <blender> <salida> lancero fusilero …` modela, pinta, mueve y escribe los GLB, de a tres figuras. `<texturas>` es la carpeta `ph/tex` que arma `../blender/fetch.mjs` con `brown_leather,denim_fabric,rough_wood,wool_boucle`. Las rutas van completas. Las telas simuladas quedan guardadas en `<trabajo>/telas`. Con `STEP=mover` solo rehace los movimientos.
 3. `node revisar.mjs <salida>` comprueba el contrato: triángulos, huesos, atributos, duración, cierre de los ciclos, pies que patinan y peso.
 4. `node ver.mjs lancero.glb hoja.png clip=walk n=8 dirs=0,90 h=100` dibuja una hoja de contactos con la cámara del juego.
 
