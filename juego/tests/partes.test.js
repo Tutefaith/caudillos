@@ -87,6 +87,16 @@ test("Cada parte que manda el servidor tiene título", () => {
   }
 });
 
+test("Si no se puede atacar, el parte dice por qué", () => {
+  const says = (reason) =>
+    headline({ kind: "protegido", place: "Luján", reason });
+  assert.match(says("nuevo"), /protección de los recién llegados/);
+  assert.match(says("faccion"), /es de tu facción/);
+  assert.match(says("coalicion"), /Coalición/);
+  // Those from before do not have it.
+  assert.equal(says(), "Luján no se puede atacar. Tu ejército vuelve.");
+});
+
 test("Un parte que esta página no conoce pide recargar", () => {
   for (const kind of ["de otro día", undefined])
     assert.equal(headline({ kind }), UNKNOWN);

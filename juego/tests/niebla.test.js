@@ -100,6 +100,9 @@ test("Un mangrullo pide guardia, víveres y con qué llevarlos", () => {
     assert.match(objection({ ...good, ...change }), what);
   says({ troops: [1, 0, 0] }, /entre 2 y 12/);
   says({ troops: [9, 9, 0] }, /entre 2 y 12/);
+  says({ troops: [0, 0, 0], home: 0 }, /No tenés soldados.*cuartel/);
+  says({ troops: [1, 0, 0], home: 1 }, /un solo soldado/);
+  assert.equal(objection({ ...good, home: 3 }), "");
   says({ food: 1 }, /Para un día/);
   says({ food: 5000 }, /Entran hasta 900/);
   says({ have: 2 }, /Subí una comandancia/);

@@ -9019,6 +9019,14 @@ export class Mundo {
 
   // Battles -------------------------------------------------------------------
 
+  /** Why a caudillo is not attacked. Whoever sent the army may not have known. */
+  private barred(foe: Player, player: Player, now: number) {
+    if (foe.leader.faction === player.leader.faction) {
+      return "faccion";
+    }
+    return this.reign.friends(foe, player, now) ? "coalicion" : "nuevo";
+  }
+
   private siege(
     player: Player,
     march: March,
@@ -9053,6 +9061,7 @@ export class Mundo {
       this.report(player.id, now, {
         kind: "protegido",
         place: (target ?? post)?.name,
+        reason: this.barred(foe, player, now),
       });
       this.goHome(player, march, march.troops, march.loot, now);
       return;

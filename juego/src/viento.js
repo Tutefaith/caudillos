@@ -46,16 +46,21 @@ const PLANTS = {
 // Whole fields: waves that cross them, with their fences still.
 const CROPS = { granja: 0.055, maiz: 0.06, huerta: 0.02 };
 // Where the cloth of each flag starts and ends: pole, bottom, top (0 to 1).
-const FLAGS = {
-  comandancia: [0.54, 0.44, 0.55],
-  mangrullo: [0.379, 0.68, 0.775],
-  cuartel: [0.615, 0.35, 0.455],
-  cuartel_b: [0.675, 0.35, 0.46],
-  pulperia: [0.572, 0.32, 0.42],
-  cabildo: [0.654, 0.455, 0.535],
-  estancia: [0.495, 0.925, 0.995],
+// Whoever draws a building again measures it again: camara.test.js checks it.
+export const FLAGS = {
+  comandancia: [0.489, 0.452, 0.584],
+  mangrullo: [0.294, 0.824, 0.934],
+  cuartel: [0.667, 0.394, 0.496],
+  cuartel_b: [0.678, 0.388, 0.496],
+  pulperia: [0.595, 0.29, 0.385],
+  pulperia2: [0.139, 0.626, 0.774],
+  cabildo: [0.672, 0.371, 0.487],
+  estancia: [0.509, 0.892, 0.998],
+  posta: [0.035, 0.827, 0.98],
+  posta2: [0.01, 0.836, 0.988],
+  parque: [0.075, 0.658, 0.798],
 };
-const LINES = { ropa: [0.165, 0.33, 0.66] };
+const LINES = { ropa: [0.06, 0.55, 0.97] };
 const STRAW = new Set(
   "casa rancho1 rancho2 rancho3 cuartel_b mangrullo pulperia cobertizo parva granja".split(
     " ",

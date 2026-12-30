@@ -1541,6 +1541,16 @@ kbd {
   color: var(--suave);
   font-size: 13px;
 }
+#talent p {
+  margin: 0;
+}
+#oath {
+  color: var(--falta);
+  font-weight: 600;
+}
+#oath:not(:empty) {
+  margin: 8px 0 14px;
+}
 #dialog label[for="skill"] {
   margin: 0;
 }
@@ -2811,6 +2821,10 @@ kbd {
 }
 #board .why {
   color: var(--apagado);
+}
+#board .halt {
+  color: var(--falta);
+  font-weight: 600;
 }
 #board .why:empty {
   display: none;
@@ -5015,6 +5029,22 @@ button.line b {
     #places i {
       display: none;
     }
+    #places button {
+      padding: 0 10px;
+    }
+    /* Under the tabs: next to them there is the button of the table. */
+    #places span {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      padding: 3px 10px;
+      background: #171411e0;
+    }
+    #riches {
+      gap: 6px;
+      padding: 0 8px;
+      font-size: 13px;
+    }
   }
   #tally {
     flex: 1;
@@ -6305,9 +6335,9 @@ body:has(:is(#veil, #libro, #loading):not([hidden])) #tarjeta {
 }
 .foals .step {
   display: grid;
-  grid-template-columns: 1fr auto 16px 44px;
+  grid-template-columns: 1fr auto 44px 16px 44px;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .foals .step button {
   height: 40px;

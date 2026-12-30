@@ -192,7 +192,7 @@ export function peoples(on) {
     const n = whose(x, y);
     if (!n) return "";
     const treaty = stand(n).until > on.now();
-    return `<p class="why trespass">Es tierra de ${they(n)}. ${what === "town" ? "Fundar" : "Levantar algo"} acá los ofende${treaty ? " y rompe el tratado que tenés con ellos" : ""}.</p>`;
+    return `<p class="why trespass">Es tierra de ${they(n)}. ${what === "town" ? "Fundar" : "Levantar algo"} acá los ofende${treaty ? " y rompe el tratado que tenés con ellos" : ""}, pero se puede.</p>`;
   }
   const camps = () =>
     (on.country.camps ?? []).map(([id, nation, x, y, settled, at]) => ({

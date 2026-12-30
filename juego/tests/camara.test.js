@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { LEAST, reach, Rig } from "../src/camara.js";
 import { WILDS } from "../src/terrain.js";
-import { gust, sway } from "../src/viento.js";
+import { FLAGS, gust, sway } from "../src/viento.js";
 import { grain } from "../src/suelo.js";
 
 const FLAT = 38 / Math.hypot(38, 41);
@@ -135,6 +136,51 @@ test("El viento queda entre cero y uno y solo mueve lo que es liviano", () => {
   const f = [2, 0, 0, 100, 100, 50, 80];
   assert(sway("arbol1", f).how);
   assert.equal(sway("roca1", f), null);
+});
+
+test("Cada bandera ondea donde está pintada, y ninguna se queda quieta", async () => {
+  const { default: sharp } = await import("sharp"),
+    at = (file) => new URL(`../${file}`, import.meta.url),
+    sheets = [
+      ["art/atlas.json", "campo", "art/divisas.webp"],
+      ["art/pueblo.json", "pueblo", "public/caudillos/ropas.webp"],
+    ];
+  const seen = [];
+  for (const [table, part, cloth] of sheets) {
+    const all = JSON.parse(readFileSync(at(table)))[part],
+      { data, info } = await sharp(readFileSync(at(cloth)))
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+    for (const [name, [pole, low, top]] of Object.entries(FLAGS)) {
+      if (!all[name]) continue;
+      seen.push(name);
+      const [, x, y, w, h] = all[name];
+      let [inside, edge] = [0, 0];
+      for (let v = 0; v < h / 2; v++)
+        for (let u = 0; u < w / 2; u++) {
+          const p =
+            (Math.floor((y + 4096) / 2 + v) * info.width +
+              Math.floor(x / 2 + u)) *
+            3;
+          if (data[p] < 130 || data[p + 1] > 110) continue;
+          const [s, t] = [(2 * u) / w, 1 - (2 * v) / h];
+          // The cloth, or what is left of it out of what the wind moves.
+          if (
+            s > pole - 0.1 &&
+            s < pole + 0.2 &&
+            t > low - 0.1 &&
+            t < top + 0.1
+          )
+            s > pole - 0.01 && t > low && t < top ? inside++ : edge++;
+        }
+      assert.ok(
+        inside > 80 && edge < inside * 0.05,
+        `${name} ${inside} ${edge}`,
+      );
+    }
+  }
+  assert.deepEqual(seen.sort(), Object.keys(FLAGS).sort());
 });
 
 test("El grano del suelo se repite sin costura", () => {

@@ -6,6 +6,7 @@ import {
   arrivals,
   breeding,
   favour,
+  spareFrom,
   grass,
   herdSlots,
   lostAnimals,
@@ -146,6 +147,13 @@ test("Las crías se reparten de a una parte y siempre suman cuatro", () => {
     plan = favour(plan, k);
     assert.equal(plan[0] + plan[1] + plan[2], 4);
   }
+});
+test("Sacarle una cría a un animal se la da al que menos tiene", () => {
+  assert.deepEqual(spareFrom([2, 1, 1], 0), [1, 2, 1]);
+  assert.deepEqual(spareFrom([0, 1, 3], 2), [1, 1, 2]);
+  assert.deepEqual(spareFrom([0, 0, 4], 0), [0, 0, 4]);
+  const said = panel().window(town([12, 7, 5]));
+  assert.equal(said.match(/data-less/g).length, 3);
 });
 test("La ventana dice cuántos hay, qué comen y para qué son las crías", () => {
   const html = words(panel().window(town([12, 7, 5], { mulesAway: 3 })));

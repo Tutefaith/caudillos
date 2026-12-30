@@ -6,6 +6,12 @@ import { isRaid, raid } from "./naciones.js";
 export const UNKNOWN =
   "Hay una novedad en el juego. Recargá la página para verla.";
 const GOODS = 5;
+/** Why an army came back without a fight. Older reports do not say it. */
+const REFUSALS = {
+  coalicion: ": su dueño está con vos en la Coalición",
+  faccion: ": su dueño es de tu facción",
+  nuevo: ": su dueño tiene la protección de los recién llegados",
+};
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 export function reports({ provinces, safe, tellers }) {
@@ -97,7 +103,7 @@ export function reports({ provinces, safe, tellers }) {
       quemado: `Quemaste ${place}, que estaba vacío`,
       peaje: `Pagaste peaje en ${r.tolls?.length === 1 ? safe(r.tolls[0].place) : "dos puestos"}`,
       cerrado: `No te dejaron pasar por ${place}. Se vuelven.`,
-      protegido: `${place} no se puede atacar. Tu ejército vuelve.`,
+      protegido: `${place} no se puede atacar${REFUSALS[r.reason] ?? ""}. Tu ejército vuelve.`,
       sincanones: `${place} recién empieza y no se le tiran cañonazos. Tu ejército vuelve.`,
       paz: "La guerra terminó en Caseros. Tu ejército vuelve.",
     }[r.kind];

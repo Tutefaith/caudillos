@@ -47,6 +47,11 @@ export function shield(faction, emblem, honour = 0) {
 /** The shield of a whole faction, with its own emblem. */
 export const banner = (faction) => shield(faction, [1, 0, 0, 2, 3][faction]);
 
+/** How long a skill stays once it is changed, with a town: see cuentas.ts. */
+const REST = 7 * 86_400_000;
+const dated = (at) =>
+  new Date(at).toLocaleDateString("es-AR", { day: "numeric", month: "long" });
+
 /** `side` is the faction in the world on screen, once it cannot be changed from
  * here: they already have a town, or it is chosen when arriving there. `host` is
  * whoever invited them, whose faction is offered first. With a town, `settled`,
@@ -128,7 +133,8 @@ export function editLeader({
             .map(([skill], i) => `<option value="${i + 1}">${skill}</option>`)
             .join("")}</select>
           <div id="talent" aria-live="polite"></div>
-          ${settled ? `<small>${resting ? `Podés cambiar la habilidad de nuevo el ${new Date(until).toLocaleDateString("es-AR", { day: "numeric", month: "long" })}.` : "Con un pueblo fundado, la habilidad se cambia una vez cada 7 días."}</small>` : ""}
+          <div id="oath" role="alert"></div>
+          ${settled ? `<small>${resting ? `Podés cambiar la habilidad de nuevo el ${dated(until)}.` : "Con un pueblo fundado, la habilidad se cambia una vez cada 7 días."}</small>` : ""}
           <div class="emblems">Escudo ${motifs.map((title, i) => `<button type="button" title="${title}" aria-label="${title}" data-emblem="${i}">${shield(side ?? draft.faction, i)}</button>`).join("")}</div>
         </section>
       </div>
@@ -137,15 +143,25 @@ export function editLeader({
     </form>`,
     );
     const form = $("#leader-form");
+    let sure = false;
+    /** What the skill does, in the world and in a practice battle. */
+    function tell() {
+      const [, practice, world] = skills[draft.skill];
+      $("#talent").innerHTML =
+        `<p>${world}</p><small>En una práctica: ${practice[0].toLowerCase()}${practice.slice(1)}</small>`;
+      sure = false;
+      $("#oath").textContent = "";
+      if (existing) $("#leader-form .primary").textContent = "Guardar cambios";
+    }
     for (const key of ["first", "last", "story", "skill"]) {
       const input = form.elements[key];
       input.value = draft[key];
       input.oninput = () => {
         draft[key] = key === "skill" ? Number(input.value) : input.value;
-        $("#talent").textContent = skills[draft.skill][1];
+        tell();
       };
     }
-    $("#talent").textContent = skills[draft.skill][1];
+    tell();
     function preview() {
       $(".likeness").innerHTML =
         portrait(draft.portrait) + shield(side ?? draft.faction, draft.emblem);
@@ -165,6 +181,15 @@ export function editLeader({
     $("#leave-editor").onclick = existing ? done : accounts.profile;
     form.onsubmit = (e) => {
       e.preventDefault();
+      // It cannot be undone for a week, so it is asked before and not after.
+      if (settled && draft.skill !== existing?.skill && !sure) {
+        sure = true;
+        $("#oath").textContent =
+          `Vas a cambiar tu habilidad a ${skills[draft.skill][0]}. No la podés volver a cambiar hasta el ${dated(Date.now() + REST)}.`;
+        $("#leader-form .primary").textContent = "Sí, cambiarla";
+        $("#oath").scrollIntoView({ block: "nearest" });
+        return;
+      }
       accounts.saveCaudillo(draft, revision, done);
     };
   }

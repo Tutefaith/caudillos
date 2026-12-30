@@ -81,7 +81,17 @@ export function tally({ rule, kind, limits, marches = [] }) {
   return `<div class="step"><span>${TITLES[kind]}<small>Cada pueblo suma uno por cada ${step} niveles de su comandancia.${away ? ` ${away === 1 ? "Cuenta el que va" : `Cuentan los ${away} que van`} en camino.` : ""}</small></span><b>Tenés ${have} de ${most}</b></div>`;
 }
 /** What stops a garrison from leaving, or nothing. */
-export function objection({ rule, kind, town, troops, food, far, have, most }) {
+export function objection({
+  rule,
+  kind,
+  town,
+  troops,
+  food,
+  far,
+  have,
+  most,
+  home = Infinity,
+}) {
   const need = rule(55, kind, 2),
     [least, room, , store, reach] = [0, 1, 2, 3, 4].map((k) =>
       rule(55, kind, k),
@@ -95,6 +105,8 @@ export function objection({ rule, kind, town, troops, food, far, have, most }) {
     return `Ya tenés ${most === 1 ? "el único" : `los ${most}`} que podés mantener. Subí una comandancia para tener otro ${thing}.`;
   if (far > reach) return "Queda demasiado lejos para llevarles víveres.";
   const men = total(troops);
+  if (home < least)
+    return `${home ? "Te queda un solo soldado" : "No tenés soldados"} en el pueblo y la guardia lleva ${least} o más. Entrenalos en el cuartel.`;
   if (men < least || men > room)
     return `Tienen que ir entre ${least} y ${room} soldados.`;
   const day = daily(rule, troops);
@@ -316,6 +328,7 @@ export function outposts(on) {
       far: Math.hypot(x - t.x, y - t.y),
       have,
       most,
+      home: total(on.spare(t)),
     });
     if (why) return why;
     const price = ruin ? [0, 0, 0, 0, 0] : cost(kind);
@@ -424,7 +437,7 @@ export function outposts(on) {
       <label>${tile("alimento")}<span>Víveres</span><input type="number" name="food" min="0" max="${rule(55, kind, 3)}" value="${draft.food}"><small>${wait && `para ${wait}`}</small></label>
       ${on.priceTag(t, price)}
       ${kinds.length ? passage(false) : ""}
-      <p class="why" data-check="levantar">${stop}</p>
+      <p class="why halt" data-check="levantar">${stop}</p>
       ${on.usual.note(draft, { pass: kinds.length })}
       <button class="go" ${stop ? "disabled" : ""}>Mandar <small>${kinds.length ? span(seconds) : "elegí la guardia"}</small></button></form>`;
   }

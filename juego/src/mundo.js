@@ -111,6 +111,7 @@ import {
 import {
   BEASTS,
   favour,
+  spareFrom,
   herdOf,
   HORSE,
   isBeast,
@@ -574,7 +575,8 @@ export function realm({
   };
   const sworn = (user) => !!state.restaurador?.aliados?.includes(user);
   const slowness = (kinds, hero, t = town()) => {
-    const guide = hero ? me().skill : 0;
+    // Chasquis know the way of their caudillo even when they go alone.
+    const guide = hero || kinds[0] === 6 ? me().skill : 0;
     const slow = Math.max(
       ...kinds.map((k) => rule(12, k, me().faction, guide)),
     );
@@ -3038,6 +3040,8 @@ export function realm({
       crowded = home.counsel(t),
       // While peons are missing, no other work of the country is worth it.
       lacking = home.missing(t) > 0,
+      // Whether there is one already, or it is too soon for it.
+      watched = !state.limits?.mangrullo[1] || state.limits.mangrullo[0] > 0,
       place = (site) =>
         site === 2 ? [2, 3, 4].find((n) => !t.levels[n]) : site;
     const steps = [
@@ -3106,7 +3110,12 @@ export function realm({
         "Hacé una posta. Sus chasquis van a mirar lejos y te traen noticias.",
       ],
       [
-        !state.limits?.mangrullo[1] || state.limits.mangrullo[0],
+        watched || sum(fame.spare(t)) >= rule(55, 1, 0),
+        BARRACKS,
+        "Entrená dos lanceros. Con ellos de guardia podés levantar un mangrullo en el mapa.",
+      ],
+      [
+        watched,
         -1,
         "Elegí un lugar en el mapa y levantá un mangrullo para ver quién pasa.",
       ],
@@ -3676,9 +3685,12 @@ export function realm({
   );
   /** Every touch moves one part of the foals. The order goes out when whoever is
    * choosing stops. */
-  function raiseFor(kind) {
+  function raiseFor(kind, less) {
     const t = town();
-    draft.plan = favour(draft.plan ?? herdOf(t).plan, kind);
+    draft.plan = (less ? spareFrom : favour)(
+      draft.plan ?? herdOf(t).plan,
+      kind,
+    );
     show();
     clearTimeout(planning);
     const { plan } = draft;
@@ -4115,7 +4127,7 @@ export function realm({
           }[d.shop],
         ),
       );
-    } else if (d.foals) raiseFor(Number(d.foals));
+    } else if (d.foals) raiseFor(Number(d.foals), d.less);
     else if (d.letter) {
       const room = talk.write({
         user: d.letter,

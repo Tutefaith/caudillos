@@ -52,11 +52,24 @@ export const civs = [
     "Campamento montonero",
   ],
 ];
+/** Name, what it does in a practice battle and what it does in the world. */
 export const skills = [
-  ["Sin habilidad", "Partida de la primera Alpha"],
-  ["Logística", "Empezás con 100 de madera extra."],
-  ["Veteranía", "Tus soldados tienen un 15 % más de vida."],
-  ["Baqueano", "Todas tus unidades se mueven un 10 % más rápido."],
+  ["Sin habilidad", "Partida de la primera Alpha", ""],
+  [
+    "Logística",
+    "Empezás con 100 de madera extra.",
+    "Tus pueblos producen un 10 % más de madera.",
+  ],
+  [
+    "Veteranía",
+    "Tus soldados tienen un 15 % más de vida.",
+    "En las batallas donde está tu caudillo, tus soldados tienen un 15 % más de vida.",
+  ],
+  [
+    "Baqueano",
+    "Todas tus unidades se mueven un 10 % más rápido.",
+    "El ejército donde va tu caudillo marcha y pelea un 10 % más rápido. Tus chasquis también van más rápido.",
+  ],
 ];
 export const maps = [
   ["Paso del Salado", "Dos puentes cruzan el río. Protegé los accesos."],

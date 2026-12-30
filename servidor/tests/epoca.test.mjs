@@ -302,7 +302,7 @@ test("The Coalition does not fight itself, and people join it in the cities", as
     const seen = await play(1, { op: "estado" });
     return seen.reports.length >= 2 && seen;
   });
-  assert.ok(reports.some((r) => r.kind === "protegido"));
+  assert.equal(reports.find((r) => r.kind === "protegido").reason, "coalicion");
   const won = towns.find((o) => o.id === CAPITAL);
   assert.ok(won, "they took the capital");
   // Nobody defended it: they all live, and some more come.

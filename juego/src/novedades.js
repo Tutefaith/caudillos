@@ -10,6 +10,32 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-15",
+    title: "Cosas que no se entendían",
+    items: [
+      {
+        title: "Qué hace la habilidad de tu caudillo",
+        text: "El texto contaba solo lo que pasa en las prácticas. Ahora dice lo que hace en el mundo: por ejemplo, Logística da un 10 % más de madera en tus pueblos. Y si ya tenés un pueblo, antes de cambiarla te pregunta y te dice hasta qué día queda fija.",
+      },
+      {
+        title: "Por qué no podés levantar un mangrullo",
+        text: "Si te falta algo, lo dice en rojo y te cuenta qué hacer. Lo más común es no tener dos soldados en el pueblo para dejar de guardia. En tierra de un pueblo originario se ofenden, pero se puede.",
+      },
+      {
+        title: "Un ataque que vuelve sin pelear",
+        text: "El parte ahora dice el motivo: el dueño recién llega y tiene protección, es de tu facción o está con vos en la Coalición.",
+      },
+      {
+        title: "Las crías del Establo",
+        text: "Al lado del + hay un −. La cría que le sacás a un animal va para el que menos tiene.",
+      },
+      {
+        title: "Banderas quietas",
+        text: "La del cuartel, la de la posta y otras no se movían, y alguna ondeaba cortada. Ahora ondean todas, con el viento.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-14",
     title: "Los que no pelean, se salvan",
     items: [

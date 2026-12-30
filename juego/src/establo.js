@@ -65,15 +65,23 @@ export const herdSlots = (rule, t, riders = 0) => {
     rule(339, t.x, t.y),
   ];
 };
+const move = (plan, from, to) =>
+  plan[from] ? plan.map((n, k) => n + (k === to) - (k === from)) : plan;
+const others = (kind) => [0, 1, 2].filter((k) => k !== kind);
 /** One more part of the foals for a kind, out of the one that has most. */
-export function favour(plan, kind) {
-  const from = [0, 1, 2]
-    .filter((k) => k !== kind)
-    .reduce((a, b) => (plan[b] > plan[a] ? b : a));
-  return plan[from]
-    ? plan.map((n, k) => n + (k === kind) - (k === from))
-    : plan;
-}
+export const favour = (plan, kind) =>
+  move(
+    plan,
+    others(kind).reduce((a, b) => (plan[b] > plan[a] ? b : a)),
+    kind,
+  );
+/** One part less for a kind: it goes to the one that has least. */
+export const spareFrom = (plan, kind) =>
+  move(
+    plan,
+    kind,
+    others(kind).reduce((a, b) => (plan[b] < plan[a] ? b : a)),
+  );
 /** Hours of the world between a foal and the next one, or why there are none. */
 export function breeding(rule, t, sums) {
   const all = heads(t),
@@ -181,7 +189,7 @@ export function stable({ draft, fmt, market, pace, rule, sums, tile }) {
           : "";
     return `<section class="foals"><h3>¿Para qué son las crías?</h3><p>No hay que domarlas: cada cría ya es yegua, caballo o mula, según lo que elijas. De cada ${PARTS} que nacen:</p>${KINDS.map(
       ({ name, many }, k) =>
-        `<div class="step"><span>${name}${note(k) && `<small>${note(k)}</small>`}</span><span class="parts" aria-hidden="true">${[0, 1, 2, 3].map((n) => `<i${n < parts[k] ? ' class="on"' : ""}></i>`).join("")}</span><b>${parts[k]}</b><button data-foals="${k}" aria-label="Más crías para ${many}" ${parts[k] === PARTS ? "disabled" : ""}>+</button></div>`,
+        `<div class="step"><span>${name}${note(k) && `<small>${note(k)}</small>`}</span><span class="parts" aria-hidden="true">${[0, 1, 2, 3].map((n) => `<i${n < parts[k] ? ' class="on"' : ""}></i>`).join("")}</span><button data-foals="${k}" data-less="1" aria-label="Menos crías para ${many}" ${parts[k] ? "" : "disabled"}>−</button><b>${parts[k]}</b><button data-foals="${k}" aria-label="Más crías para ${many}" ${parts[k] === PARTS ? "disabled" : ""}>+</button></div>`,
     ).join("")}</section>`;
   }
   function feed(t) {
