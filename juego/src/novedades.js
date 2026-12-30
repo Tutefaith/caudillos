@@ -10,6 +10,27 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-5",
+    title: "La tropa marcha en filas",
+    items: [
+      {
+        title: "Cada uno en su lugar",
+        text: "En las batallas, un grupo ya no llega desparramado. Los lanceros van adelante, los fusileros atrás, los jinetes a los costados y los cañones al fondo, a su paso. Llegan casi juntos, y unos aros en el piso muestran dónde va a quedar cada uno. Si querés que los jinetes se adelanten, mandalos solos. Lo hizo Tute, un jugador, como la interfaz nueva. ¡Gracias!",
+        video: AT + "2026-12-30-5-filas.mp4",
+        poster: AT + "2026-12-30-5-filas.jpg",
+        alt: "Un grupo mezclado de lanceros, fusileros y jinetes recibe una orden. En el piso aparecen aros claros con el lugar de cada uno, y la tropa se acomoda en filas mientras camina.",
+      },
+      {
+        title: "Con el enemigo encima",
+        text: "Si alguno del grupo tiene un enemigo a la vista a menos de 12 pasos, no hay filas: cada uno va lo más rápido que puede. Así podés retirarte sin esperar a nadie. Las batallas que ya empezaron siguen como estaban.",
+      },
+      {
+        title: "Órdenes en espera",
+        text: "En la computadora, con Mayús y clic derecho dejás la próxima orden para cuando terminen la anterior. Entran hasta doce. Una orden común borra las que esperaban.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-4",
     title: "Los carteles avisan siempre",
     items: [

@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-30-4.
+Novedades incluidas hasta: 2026-12-30-5.
 
 # Qué es Caudillos
 
@@ -109,25 +109,25 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 - Llevar comida de más: uno de cada cinco vencidos se rinde, y con comida de más algunos se vienen a vivir a tu pueblo (hasta uno por cada cuatro soldados que mandaste). Son vecinos, no soldados. Yendo con lo puesto viene uno por cada soldado que perdiste. A los que no se pueden alimentar los sueltan. Los guerreros de los pueblos originarios no se suman.
 - Un ejército cambia de rumbo solo hasta donde le alcance la comida de ida y vuelta.
 - El botín es lo que el galpón no esconde, hasta lo que la tropa pueda cargar.
-- Un ataque en camino se puede cancelar: la tropa vuelve y tarda lo que ya viajó.
-- Si viene un ejército siempre te avisa cuándo llega. Cuántos son, solo si lo ves desde un mangrullo tuyo o de un aliado.
-- Al mandar un ejército, o verlo venir, elegís si dirigís la batalla. Hay hasta 2 horas para entrar desde que el ejército llega. Si nadie la dirige, se resuelve al llegar; si uno entra, empieza ahí, con la IA por el que falta.
+- Un ataque en camino se puede cancelar: vuelve y tarda lo que ya viajó.
+- Si viene un ejército te avisa cuándo llega. Cuántos son, solo si lo ve un mangrullo tuyo o aliado.
+- Al mandar un ejército, o verlo venir, elegís si dirigís la batalla. Hay hasta 2 horas para entrar desde que llega. Si nadie la dirige, se resuelve al llegar; si uno entra, empieza ahí, con la IA por el que falta.
 - La próxima tropa arranca como la última: si dirigís la batalla, y si en los puestos pagan o rodean. No recuerda quién va.
 - Si nadie la dirige se calcula con la fuerza de cada bando, qué tropa llevó y algo de suerte (15 % para cada lado). Una batalla dirigida dura 13 minutos como mucho.
 - Si cae tu caudillo no se pierde: queda herido y se repone en 6 horas (3 si el pueblo tiene capilla). En esa batalla no vuelve.
 - Respeto del caudillo: sube por pelear parejo, por limosnas, obsequios, trueques y tratados, y por ayudar a las ciudades. Baja, por ejemplo, si rompés un tratado, atacás una capilla o llamás a muchachos de 14 a 17. No pega más fuerte, pero lo sigue una partida: desde 25, bandoleros vencidos y desde 60, jinetes de una nación con tratado. Son hasta 4, 8 o 12, comen y cobran como los demás y solo salen con él.
 - Bandoleros: campamentos en el mapa, de nivel 1 a 5, buenos para empezar. No acampan en postas. Nivel 1: 3 lanceros, botín de hasta 110 de cada cosa. Nivel 2: 5 lanceros y 3 fusileros, 190. Nivel 3: 9, 6 y 2 jinetes, 340. Nivel 4: 14, 11 y 6, 590. Nivel 5: 22, 18 y 12, 1030. Vuelven entre 8 y 16 horas después.
 
-Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla):
+Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
-- Guardá grupos, mandá cada tropa contra la que le gana y usá el terreno.
-- Con Avanzar la tropa marcha peleando con lo que encuentre.
+- Guardá grupos, mandá cada tropa contra la que le gana y usá el terreno. Con Avanzar marcha peleando con lo que encuentre.
+- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Unos aros marcan dónde queda cada uno. Con un enemigo a menos de 12 pasos, cada uno va a su paso. Los jinetes solos van rápido. En la compu, Mayús y clic derecho deja hasta 12 órdenes en espera.
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
-- Formaciones: Línea para un poco de todo; Abierta contra fusiles y torres, pero sufre a los jinetes; Cerrada, solo para los de a pie, contra jinetes, pero marcha lento y sufre a los fusiles. Formarse lleva 4 segundos.
-- Hay niebla: ves lo que ven los tuyos. Desde las lomas se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
-- Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan sin trabarse; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha y ahonda. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. Después son más altos. Conviene con fusileros detrás. En duelos y práctica no hay.
-- Monte: manchas de árboles oscuras en el norte, el Chaco y el Litoral. Adentro se ve y te ven recién a 5 pasos; quien tira o pega se delata. A pie se marcha 28 % más lento, a caballo 58 % y con cañones 70 %; los jinetes pegan 20 % menos. En duelos y práctica, solo en la Llanura del Litoral.
-- También se juega uno contra uno, con un código de sala: menú, Practicar una batalla, Jugar contra otra persona. No cambia nada en el mundo.
+- Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles. Formarse lleva 4 segundos.
+- Niebla: ves lo que ven los tuyos. Desde una loma se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
+- Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. Conviene con fusileros detrás. En duelos y práctica no hay.
+- Monte: árboles oscuros en el norte, el Chaco y el Litoral. Adentro se ve y te ven a 5 pasos; quien tira o pega se delata. A pie se va 28 % más lento, a caballo 58 % y con cañones 70 %; los jinetes pegan 20 % menos. En duelos y práctica, solo en la Llanura del Litoral.
+- Uno contra uno, con código de sala: menú, Practicar una batalla, Jugar contra otra persona. No cambia nada en el mundo.
 
 # Más pueblos
 
@@ -170,7 +170,7 @@ Cómo dirigir una batalla (más en el menú: Cómo jugar y Practicar una batalla
 # Eventos, pueblos originarios e Iglesia
 
 - Casi una vez por día pasa algo en un pueblo tuyo: malón o bandoleros (avisan 8 horas antes o más), contrabandistas (se quedan 12 horas) o sequía (la chacra rinde la mitad durante un día; con pozos, 85 %). Los primeros 3 días solo hay contrabandistas. A quien no entra por 10 días no le pasa nada.
-- Lluvia: por provincia, según zona y época, igual para todos. Se ve en pueblo, mapa y batalla; no cambia ninguna regla. Con gráficos Mínimos no hay gotas.
+- Lluvia: por provincia, según zona y época, igual para todos. No cambia ninguna regla. Con gráficos Mínimos no hay gotas.
 - Hay 15 naciones originarias. El trato mejora con obsequios, trueques y tratados (duran 5 días) y empeora si fundás en su tierra. Las tolderías no se atacan.
 - Auxiliares: con tratado y 50 de trato, algunas naciones mandan de 2 a 8 jinetes, a 25 de alimento cada uno. Se piden en su ficha, un grupo por jugador. No cobran ni ocupan lugar, comen como un jinete, defienden y salen con cualquier ejército; para atacar hacen falta al menos tantos soldados tuyos. Se vuelven a su tierra si se vence o rompe el tratado, si falta comida o si queda la mitad. Cada caído baja 2 el trato.
 - La Iglesia tiene 15 lugares en el mapa. El trato va de 0 a 100 y arranca en 50: una visita suma 6 (cada 12 horas) y una limosna, 8 (cada 24). Desde 60 podés levantar una capilla por pueblo: 200 de alimento, 500 de madera, 150 de oro y 400 de piedra, 12 horas. Cura al caudillo en la mitad del tiempo, se salva un 15 % más de los que caen en defensa y los malones se avisan 4 horas antes.
