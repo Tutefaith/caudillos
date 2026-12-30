@@ -633,6 +633,9 @@ async function saveLeader(env: Bindings, input: Command, user: Player) {
     );
   }
   await leaveWorlds(env, user.id);
+  if (revision > 0) {
+    await changeRooms(env, user.id);
+  }
   return reply(await profile(env, user));
 }
 
@@ -766,8 +769,9 @@ function visited(
   );
 }
 
-/** Whoever changes sides leaves the rooms of the old one. If the chat does not
- * answer, it happens when they come back to it. */
+/** Whoever changes sides leaves the rooms of the old one, and whoever changes
+ * their caudillo comes back with the new name. If the chat does not answer, it
+ * happens when they come back to it. */
 const changeRooms = (env: Bindings, id: string) =>
   chat(env, "mudar", { id }).catch(() => undefined);
 
