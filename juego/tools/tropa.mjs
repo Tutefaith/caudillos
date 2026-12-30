@@ -1,49 +1,59 @@
-// Puts the portraits of art/blender/tropa.py on the sheets of icons, each in the
-// cell it already had. The other cells keep their pixels.
-//   node tools/tropa.mjs <renders directory>
+// Cuts the painted troops out of art/caudillos.png and frames them, side by
+// side, in art/tropa.webp. The panels show these; the map keeps the renders.
+//   node tools/tropa.mjs
 import sharp from "sharp";
-import { existsSync, renameSync } from "node:fs";
-import { join } from "node:path";
-const dir = process.argv[2],
-  N = 176,
-  COLS = 6;
-/** Cells of the sheet, in the order of src/icons.js. */
-const CELL = { peon: 4, lancero: 5, fusilero: 6, jinete: 7, lanza: 32 };
-const names = Object.keys(CELL).filter((n) =>
-  existsSync(join(dir, n + ".png")),
-);
-if (!names.length) throw new Error("No hay retratos en " + dir);
+const N = 176,
+  BIG = N * 4,
+  FROM = "art/caudillos.png",
+  TILE = (await sharp(FROM).metadata()).width / 4;
+/** How much of each picture is used, in the order of TROOPS in src/icons.js.
+ * The lancer is on foot in the game, so his stops before the horse. */
+const TROOPS = [1, 0.68, 1, 1];
+const box = (inset, radius, more) =>
+  `<rect x="${inset}" y="${inset}" width="${BIG - 2 * inset}" height="${BIG - 2 * inset}" rx="${radius}" ${more}/>`;
+const svg = (body) =>
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${BIG}" height="${BIG}">${body}</svg>`,
+  );
+const frame = svg(
+    box(26, 50, 'fill="none" stroke="#d6aa5c" stroke-width="10"') +
+      box(12, 62, 'fill="none" stroke="#603e1e" stroke-width="18"'),
+  ),
+  shape = svg(box(4, 68, 'fill="#fff"'));
 
-async function lay(sheet, suffix, options) {
-  const raw = await sharp(sheet).raw().toBuffer({ resolveWithObject: true }),
-    { width, channels } = raw.info;
-  for (const name of names) {
-    const cell = sharp(join(dir, name + suffix)).resize(N, N);
-    const from = await (
-      channels === 4
-        ? cell.ensureAlpha()
-        : cell.flatten({ background: "#000" }).removeAlpha()
-    )
-      .raw()
-      .toBuffer();
-    const x = (CELL[name] % COLS) * N,
-      y = Math.floor(CELL[name] / COLS) * N;
-    for (let row = 0; row < N; row++)
-      from.copy(
-        raw.data,
-        ((y + row) * width + x) * channels,
-        row * N * channels,
-        (row + 1) * N * channels,
-      );
-  }
-  const fresh = sheet.replace(".webp", ".new.webp");
-  await sharp(raw.data, { raw: raw.info }).webp(options).toFile(fresh);
-  renameSync(fresh, sheet);
+async function framed(part, col) {
+  const side = Math.floor((TILE - 6) * part);
+  const picture = await sharp(FROM)
+    .extract({
+      left: Math.round(col * TILE) + 3,
+      top: Math.round(2 * TILE) + 3,
+      width: side,
+      height: side,
+    })
+    .resize(BIG, BIG)
+    .ensureAlpha()
+    .composite([{ input: frame }, { input: shape, blend: "dest-in" }])
+    .png()
+    .toBuffer();
+  return sharp(picture).resize(N, N).png().toBuffer();
 }
-await lay("art/iconos.webp", ".png", {
-  quality: 90,
-  alphaQuality: 90,
-  effort: 6,
-});
-await lay("art/iconos-divisa.webp", "_m.png", { quality: 88, effort: 6 });
-console.log(names.join(", "));
+
+await sharp({
+  create: {
+    width: N * TROOPS.length,
+    height: N,
+    channels: 4,
+    background: "#0000",
+  },
+})
+  .composite(
+    await Promise.all(
+      TROOPS.map(async (part, i) => ({
+        input: await framed(part, i),
+        left: i * N,
+        top: 0,
+      })),
+    ),
+  )
+  .webp({ quality: 90, alphaQuality: 90, effort: 6 })
+  .toFile("art/tropa.webp");
