@@ -2,6 +2,18 @@ import { createHash, randomBytes } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
 
+// Miniflare waits for each answer with a bell that may ring late, once the next
+// question is already asked, and then finds nothing to read. A busy computer is
+// enough. So whoever waits goes back to sleep until there is something.
+const { wait } = Atomics;
+Atomics.wait = (cells, n, value, ...most) => {
+  let end = wait(cells, n, value, ...most);
+  while (!most.length && Atomics.load(cells, n) === value) {
+    end = wait(cells, n, value);
+  }
+  return end;
+};
+
 export const origin = "https://caudillos.xyz";
 /** What a browser with the engine of today says that it runs. */
 export const version = createHash("sha256")

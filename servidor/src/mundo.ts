@@ -81,6 +81,7 @@ import {
 } from "./ciudades";
 import { Commerce, TRADING, type Errand as Trading } from "./comercio";
 import type { Bindings } from "./cuentas";
+import { type Held, Queue, WAITING } from "./espera";
 import {
   BARN,
   bredAt,
@@ -122,6 +123,7 @@ import {
   omens,
   pits,
   OVER as SPENT,
+  sameVeins,
   untouched,
 } from "./minas";
 import {
@@ -220,6 +222,7 @@ import {
   cutOff,
   FAITH,
   type Host,
+  homeland,
   NATIONS,
   nationOf,
   Peoples,
@@ -241,6 +244,7 @@ import { PACT, Reign } from "./restaurador";
 import { FELL, type Hurt, rescued, WARDS, Wards } from "./salud";
 import { tablesOf } from "./tablas";
 import { LUSH, type Storm, Storms, treads } from "./temporales";
+import type { Removal } from "./traslado";
 import {
   huts as cabins,
   crewOf,
@@ -386,6 +390,18 @@ const WORK_NAMES = [
 WORK_NAMES[BARN] = "Establo";
 WORK_NAMES[21] = "Zanja y palo a pique";
 const GOOD_NAMES = ["alimento", "madera", "oro", "piedra", "cueros"];
+/** What a place of a town is called, also a shop that is not open yet. */
+const nameOf = (
+  { land, shops }: Pick<Town, "land" | "shops">,
+  { trade = 0, what }: { trade?: number; what: number }
+) => TRADES[tradeAt(shops, what) || trade] || WORK_NAMES[workAt(what, land)];
+/** "madera, oro y piedra". */
+const listed = (words: string[]) =>
+  words.length > 1
+    ? `${words.slice(0, -1).join(", ")} y ${words.at(-1)}`
+    : (words[0] ?? "");
+/** Works that go on at once in a town. */
+const crews = () => rule(470);
 
 type Goods = [number, number, number, number, number];
 /** Whoever leaves to fight, or may have to on the way. */
@@ -701,8 +717,19 @@ interface Job {
   id: number;
   kind: "chasqui" | "lanza" | "mejora" | "obra" | "pieza" | "tropa";
   qty: number;
+  /** 1 if it began by itself, after waiting. */
+  sola?: number;
   start: number;
   town: number;
+  what: number;
+}
+/** A work that could begin now: what it costs and how long it takes. */
+interface Plan {
+  level: number;
+  price: Goods;
+  seconds: number;
+  /** What to open there, for a shop that is new. */
+  trade: number;
   what: number;
 }
 
@@ -778,6 +805,13 @@ const loadOf = (kind: number, amount: number) => ({
 });
 const cost = (building: number, level: number) =>
   goods((r) => rule(1, building, level, r));
+/** What the next level of a place costs, a shop or anything else. */
+const costOf = ({ land }: Pick<Town, "land">, what: number, level: number) =>
+  stallAt(what) >= 0
+    ? goods((r) => rule(301, 0, level, r))
+    : cost(workAt(what, land), level);
+const covers = (stock: number[], price: number[]) =>
+  price.every((v, r) => stock[r] >= v);
 /** How big a settlement looks from outside. The outer works do not count: they
  * bring goods, and raids would grow past what any town can hold. */
 const bulk = (town: Town) => sum(town.levels.slice(0, 10));
@@ -884,6 +918,8 @@ const FOLK = "folk TEXT NOT NULL DEFAULT '[]'";
 const BARRED = "barred INTEGER NOT NULL DEFAULT 0";
 const WARM = "warm INTEGER NOT NULL DEFAULT 0";
 const PASSED = "passed TEXT NOT NULL DEFAULT '[]'";
+/** Whether a work began by itself, from the ones that wait. */
+const ALONE = "sola INTEGER NOT NULL DEFAULT 0";
 const TRIP = "trip TEXT NOT NULL DEFAULT '{}'";
 /** Whoever is asked for a part of the load instead of gold. */
 const TRADE = new Set<string>(["abasto", "comercio", "venta"]);
@@ -902,7 +938,7 @@ const SCHEMA = `
 CREATE TABLE IF NOT EXISTS player (id TEXT PRIMARY KEY, user TEXT NOT NULL, leader TEXT NOT NULL, shield INTEGER NOT NULL, home INTEGER NOT NULL, healed INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS town (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, name TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, city INTEGER NOT NULL, levels TEXT NOT NULL, res TEXT NOT NULL, at INTEGER NOT NULL, troops TEXT NOT NULL, rest INTEGER NOT NULL, ${LAND}, ${RIDERS}, ${PEOPLE}, ${HANDS}, ${CALM}, ${FOLK}, ${BARRED}, ${HERD}, ${WARM}, ${DUG}, UNIQUE (x, y));
 CREATE INDEX IF NOT EXISTS town_owner ON town (owner);
-CREATE TABLE IF NOT EXISTS job (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, kind TEXT NOT NULL, what INTEGER NOT NULL, qty INTEGER NOT NULL, start INTEGER NOT NULL, each INTEGER NOT NULL, done INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS job (id INTEGER PRIMARY KEY AUTOINCREMENT, town INTEGER NOT NULL, kind TEXT NOT NULL, what INTEGER NOT NULL, qty INTEGER NOT NULL, start INTEGER NOT NULL, each INTEGER NOT NULL, done INTEGER NOT NULL, ${ALONE});
 CREATE INDEX IF NOT EXISTS job_done ON job (done);
 CREATE TABLE IF NOT EXISTS march (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, kind TEXT NOT NULL, origin INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, fx INTEGER NOT NULL, fy INTEGER NOT NULL, troops TEXT NOT NULL, hero INTEGER NOT NULL, loot TEXT NOT NULL, name TEXT NOT NULL, play INTEGER NOT NULL, foeplay INTEGER NOT NULL DEFAULT 0, depart INTEGER NOT NULL, arrive INTEGER NOT NULL, ${TRIP});
 CREATE INDEX IF NOT EXISTS march_arrive ON march (arrive);
@@ -949,6 +985,7 @@ ${TRADING}
 ${ROOTS}
 ${VEINS}
 ${COUNCIL}
+${WAITING}
 ${SUPPORT}
 ${LENT}
 ${ALLIED}
@@ -1159,6 +1196,7 @@ export class Mundo {
   private readonly veins: Veins;
   private readonly storms: Storms;
   private readonly council: Council;
+  private readonly waiting: Queue;
   private readonly support: Support<Town>;
   private readonly glances: Glances;
 
@@ -1200,6 +1238,7 @@ export class Mundo {
     this.veins = new Veins(host, !env.DOMINIOS_SUERTE);
     this.storms = new Storms(host, !env.DOMINIOS_SUERTE);
     this.council = new Council(host);
+    this.waiting = new Queue(host);
     this.glances = new Glances(host);
     this.support = this.friends();
     ctx.storage.transactionSync(() => this.modernize());
@@ -1273,6 +1312,7 @@ export class Mundo {
     this.fortunes.drop();
     this.commerce.drop();
     this.roots.drop();
+    this.waiting.drop();
     this.veins.drop();
     this.storms.drop();
     this.peoples.drop();
@@ -1396,6 +1436,8 @@ export class Mundo {
         return this.copy(now);
       case "olvidar":
         return this.forget(body.id, now);
+      case "trasladar":
+        return this.uproot(body as unknown as Removal, now);
       default:
         return refuse("Orden desconocida.");
     }
@@ -1482,6 +1524,15 @@ export class Mundo {
       JSON.stringify(town.dug),
       town.id
     );
+    // A work that waits for goods begins as soon as they are there.
+    const held = this.waiting.live(town.id);
+    if (
+      held &&
+      held.at > town.at &&
+      covers(town.res, costOf(town, held.what, this.nextLevel(town, held)))
+    ) {
+      this.waiting.keep({ ...held, at: town.at });
+    }
   }
 
   private storeHero({ healed, home, id, shield }: Player) {
@@ -1522,6 +1573,9 @@ export class Mundo {
     }
     if (!this.hasColumn("post", "passed")) {
       this.sql.exec(`ALTER TABLE post ADD COLUMN ${PASSED}`);
+    }
+    if (!this.hasColumn("job", "sola")) {
+      this.sql.exec(`ALTER TABLE job ADD COLUMN ${ALONE}`);
     }
     if (!this.hasColumn("town", "riders")) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${RIDERS}`);
@@ -1882,6 +1936,7 @@ export class Mundo {
       house: this.commerce.due(),
       root: this.roots.due(),
       vein: this.veins.due(),
+      wait: this.waiting.due(),
       ward: this.wards.due(),
     };
     for (const [kind, turn] of Object.entries(turns)) {
@@ -1945,6 +2000,8 @@ export class Mundo {
       this.prospect(t);
     } else if (kind === "root") {
       this.season(Number(id), t);
+    } else if (kind === "wait") {
+      this.recountWork(Number(id), t);
     } else if (kind === "fate") {
       this.visit(id, t);
     } else {
@@ -2416,7 +2473,6 @@ export class Mundo {
       if (job.what === STABLE && town.levels[STABLE] === 1) {
         openStable(town);
       }
-      this.boast(town, job);
     } else if (job.kind === "chasqui") {
       town.riders += 1;
     } else if (job.kind === "lanza") {
@@ -2430,6 +2486,79 @@ export class Mundo {
       town.troops[job.what - 2] += 1;
     }
     this.store(town);
+    if (job.kind === "obra") {
+      this.boast(town, job, this.beginHeld(town, job.done));
+    }
+  }
+
+  // The work that waits ---------------------------------------------------------
+
+  /** The level that a work that waits would bring. */
+  private nextLevel(town: Town, { what }: Pick<Held, "what">) {
+    const before = this.jobs(town.id, "obra").filter((j) => j.what === what);
+    return town.levels[what] + before.length + 1;
+  }
+
+  /** Begins the work that waits, if there is a crew and enough to pay for it.
+   * Says what came of it, in words. The town has to be up to date. */
+  private beginHeld(town: Town, at: number): string | undefined {
+    const held = this.waiting.live(town.id);
+    if (!held) {
+      return;
+    }
+    const jobs = this.jobs(town.id, "obra");
+    if (jobs.length >= crews() || jobs.some((j) => j.what === held.what)) {
+      this.waiting.keep({ ...held, at: 0 });
+      return;
+    }
+    const name = nameOf(town, held);
+    let plan: Plan;
+    try {
+      plan = this.plan(town, held, jobs, at);
+    } catch (cause) {
+      if (!(cause instanceof Refusal)) {
+        throw cause;
+      }
+      this.waiting.keep({ ...held, at: 0, why: cause.message });
+      return `No pudo empezar lo que esperaba: ${name}. ${cause.message}`;
+    }
+    const { level, price } = plan;
+    if (covers(town.res, price)) {
+      this.waiting.forget(town.id);
+      this.erect(town, plan, at, 1);
+      this.note("obra:sola", at);
+      return `Empezó y se pagó lo que esperaba: ${name}, nivel ${level}.`;
+    }
+    const { rates } = this.grow({ ...town }, at);
+    const hours = Math.max(
+      ...price.map((v, r) => rule(471, v - town.res[r], rates[r]))
+    );
+    const next = at + Math.max(1000, Math.ceil((hours * HOUR) / this.haste));
+    this.waiting.keep({ ...held, at: next, told: 1 });
+    if (!held.told) {
+      const lack = price.flatMap((v, r) =>
+        town.res[r] < v ? [GOOD_NAMES[r]] : []
+      );
+      return `En espera: ${name}. Falta ${listed(lack)}. Empieza sola cuando se junte.`;
+    }
+  }
+
+  /** Counts again whether there is enough for the work that waits. */
+  private recountWork(id: number, at: number) {
+    const town = this.town(id);
+    if (!town?.owner) {
+      this.waiting.forget(id);
+      return;
+    }
+    this.settle(town, at);
+    const news = this.beginHeld(town, at);
+    if (news) {
+      this.tell(town.owner, at, {
+        body: news,
+        tag: `obra-${town.id}`,
+        title: `Obras de ${town.name}`,
+      });
+    }
   }
 
   // What reaches a phone -------------------------------------------------------
@@ -2470,22 +2599,32 @@ export class Mundo {
     });
   }
 
-  private boast(town: Town, job: Job) {
+  private boast(town: Town, job: Job, next = "Ya podés empezar otra obra.") {
+    if (!town.owner) {
+      return;
+    }
+    const craft = job.kind === "mejora";
+    this.tell(town.owner, job.done, {
+      body: craft
+        ? `Mejoraste ${CRAFTS[job.what]}. El herrero ya puede empezar otra cosa.`
+        : `Nivel ${town.levels[job.what]}. ${next}`,
+      tag: `${job.kind}-${town.id}`,
+      title: craft
+        ? `Herrería de ${town.name}: mejora terminada`
+        : `${nameOf(town, job)} de ${town.name}: obra terminada`,
+    });
+  }
+
+  /** Something about the works of a town, for whoever is not looking. */
+  private tell(
+    owner: string,
+    at: number,
+    news: Pick<Notice, "body" | "tag" | "title">
+  ) {
     const now = Date.now();
     // After a while without the world, what ended long ago is not news.
-    if (town.owner && !this.isHere(town.owner, now) && now - job.done < HOUR) {
-      const craft = job.kind === "mejora";
-      this.outbox.push({
-        body: craft
-          ? `Mejoraste ${CRAFTS[job.what]}. El herrero ya puede empezar otra cosa.`
-          : `Nivel ${town.levels[job.what]}. Ya podés empezar otra obra.`,
-        kind: "obra",
-        owner: town.owner,
-        tag: `${job.kind}-${town.id}`,
-        title: craft
-          ? `Herrería de ${town.name}: mejora terminada`
-          : `${TRADES[tradeAt(town.shops, job.what)] || WORK_NAMES[workAt(job.what, town.land)]} de ${town.name}: obra terminada`,
-      });
+    if (!this.isHere(owner, now) && now - at < HOUR) {
+      this.outbox.push({ ...news, kind: "obra", owner });
     }
   }
 
@@ -2682,6 +2821,9 @@ export class Mundo {
         break;
       case "construir":
         this.build(mine(), order, now);
+        break;
+      case "quitarobra":
+        this.unqueue(mine(), order.what);
         break;
       case "negocio":
         this.keepShop(mine(), order);
@@ -3268,7 +3410,8 @@ export class Mundo {
     what: number,
     qty: number,
     seconds: number,
-    now: number
+    now: number,
+    sola = 0
   ) {
     // Two crews build at once, though not two levels of the same thing.
     const last = this.jobs(town, kind)
@@ -3277,14 +3420,15 @@ export class Mundo {
     const start = last ? last.done + (last.qty - 1) * last.each : now;
     const each = Math.max(1, Math.round((seconds * 1000) / this.haste));
     this.sql.exec(
-      "INSERT INTO job (town,kind,what,qty,start,each,done) VALUES (?,?,?,?,?,?,?)",
+      "INSERT INTO job (town,kind,what,qty,start,each,done,sola) VALUES (?,?,?,?,?,?,?,?)",
       town,
       kind,
       what,
       qty,
       start,
       each,
-      start + each
+      start + each,
+      sola
     );
   }
 
@@ -3294,32 +3438,99 @@ export class Mundo {
       return refuse("Esa construcción no existe.");
     }
     const jobs = this.jobs(town.id, "obra");
-    if (jobs.length >= 2) {
+    const isBusy = jobs.length >= crews();
+    // Pages from before a work could wait never ask for it.
+    const isLeft =
+      order.espera === true && (isBusy || jobs.some((j) => j.what === what));
+    if (isBusy && !isLeft) {
       refuse("Tus albañiles ya tienen dos obras.");
     }
+    const held = this.waiting.live(town.id);
+    if (held?.what === what) {
+      refuse("Esa obra ya está en espera.");
+    }
+    if (isLeft && held) {
+      refuse("Ya tenés una obra en espera.");
+    }
+    const plan = this.plan(town, { trade: order.trade, what }, jobs, now);
+    // Somebody with two pages open must not pay for a level they did not see.
+    if (order.nivel !== undefined && order.nivel !== plan.level) {
+      refuse("Esa obra ya cambió. Miralo de nuevo.");
+    }
+    if (!isLeft) {
+      this.erect(town, plan, now);
+      return;
+    }
+    const stores =
+      town.levels[STORE] + jobs.filter((j) => j.what === STORE).length;
+    const cap = rule(4, Math.min(TOP, stores));
+    if (plan.price.some((v, r) => v > Math.max(cap, town.res[r]))) {
+      refuse("No entra en tu galpón. Ampliálo primero.");
+    }
+    this.waiting.keep({
+      at: 0,
+      told: 0,
+      town: town.id,
+      trade: plan.trade,
+      what,
+      why: "",
+    });
+  }
+
+  /** Takes away the work that waits. Nothing was paid for it. */
+  private unqueue(town: Town, what: unknown) {
+    if (!this.waiting.of(town.id)) {
+      refuse(
+        "No hay ninguna obra en espera. Si ya empezó, sigue hasta el final."
+      );
+    }
+    if (this.waiting.of(town.id)?.what !== what) {
+      refuse("Esa obra ya cambió. Miralo de nuevo.");
+    }
+    this.waiting.forget(town.id);
+  }
+
+  /** What it takes to build something now, or a refusal if it cannot be done.
+   * Whether there is enough to pay for it is not looked at. */
+  private plan(
+    town: Town,
+    { trade, what }: { trade: unknown; what: number },
+    jobs: Job[],
+    now: number
+  ): Plan {
     const level =
       town.levels[what] + jobs.filter((j) => j.what === what).length + 1;
     if (level > TOP) {
       refuse("Ya está en el nivel máximo.");
     }
+    // A place that waits for its work is already taken.
+    const held = this.waiting.live(town.id);
+    const isTaken = (n: number) =>
+      town.levels[n] > 0 ||
+      jobs.some((j) => j.what === n) ||
+      (n !== what && held?.what === n);
+    const slow = this.weather(WORKING, town.x, town.y, now);
     if (stallAt(what) >= 0) {
-      return this.fitOut(town, what, level, order.trade, now);
+      return {
+        level,
+        price: costOf(town, what, level),
+        seconds: rule(302, 0, level, town.levels[HOME]) * slow,
+        trade: level === 1 ? this.opening(town, trade, isTaken, held) : 0,
+        what,
+      };
     }
     const work = workAt(what, town.land);
     if (town.levels[HOME] < rule(19, work)) {
       refuse(`Necesitás la comandancia en nivel ${rule(19, work)}.`);
     }
-    if (level === 1 && OUTER.includes(what)) {
-      const open = OUTER.filter(
-        (n) => town.levels[n] || jobs.some((j) => j.what === n)
-      );
-      if (open.length >= rule(300, town.levels[HOME])) {
-        refuse("Para otro lugar de las afueras hay que subir la comandancia.");
-      }
+    if (
+      level === 1 &&
+      OUTER.includes(what) &&
+      OUTER.filter(isTaken).length >= rule(300, town.levels[HOME])
+    ) {
+      refuse("Para otro lugar de las afueras hay que subir la comandancia.");
     }
-    const seconds =
-      rule(2, work, level, town.levels[HOME]) *
-      this.weather(WORKING, town.x, town.y, now);
+    const seconds = rule(2, work, level, town.levels[HOME]) * slow;
     if (level > 1 && pits(town).includes(what)) {
       if (isOver(town, what)) {
         refuse("La veta se agotó. Ya no hay nada para sacar.");
@@ -3331,50 +3542,46 @@ export class Mundo {
         refuse("La veta se agota antes de terminar la obra.");
       }
     }
-    this.pay(town, cost(work, level));
-    this.queue(town.id, "obra", what, 1, seconds, now);
+    return { level, price: costOf(town, what, level), seconds, trade: 0, what };
   }
 
-  /** Opens a shop, or makes it bigger. The trade is chosen the first time. */
-  private fitOut(
+  /** The trade of a new shop, which is chosen the first time. */
+  private opening(
     town: Town,
-    what: number,
-    level: number,
     trade: unknown,
-    now: number
-  ) {
-    const stall = stallAt(what);
-    if (level === 1) {
-      if (!(natural(trade, TRADES.length - 1) && trade)) {
-        return refuse("Elegí qué negocio poner.");
-      }
-      const open = STALLS.filter(
-        (n) => town.levels[n] || this.fitting(town, n)
-      );
-      if (open.length >= rule(303, town.levels[SHOP])) {
-        refuse("Para otro negocio hay que subir el mercado.");
-      }
-      if (open.some((n) => tradeAt(town.shops, n) === trade)) {
-        refuse("Ese negocio ya está en el pueblo.");
-      }
-      if (town.levels[HOME] < rule(304, trade)) {
-        refuse(`Necesitás la comandancia en nivel ${rule(304, trade)}.`);
-      }
-      town.shops[stall] = trade;
+    isTaken: (place: number) => boolean,
+    held: Held | undefined
+  ): number {
+    if (!(natural(trade, TRADES.length - 1) && trade)) {
+      return refuse("Elegí qué negocio poner.");
     }
-    this.pay(
-      town,
-      [0, 1, 2, 3, 4].map((r) => rule(301, 0, level, r))
-    );
-    this.queue(
-      town.id,
-      "obra",
-      what,
-      1,
-      rule(302, 0, level, town.levels[HOME]) *
-        this.weather(WORKING, town.x, town.y, now),
-      now
-    );
+    const open = STALLS.filter(isTaken);
+    if (open.length >= rule(303, town.levels[SHOP])) {
+      refuse("Para otro negocio hay que subir el mercado.");
+    }
+    const tradeIn = (n: number) =>
+      tradeAt(town.shops, n) || (held?.what === n ? held.trade : 0);
+    if (open.some((n) => tradeIn(n) === trade)) {
+      refuse("Ese negocio ya está en el pueblo.");
+    }
+    if (town.levels[HOME] < rule(304, trade)) {
+      refuse(`Necesitás la comandancia en nivel ${rule(304, trade)}.`);
+    }
+    return trade;
+  }
+
+  /** Pays for a work and begins it. */
+  private erect(
+    town: Town,
+    { price, seconds, trade, what }: Plan,
+    now: number,
+    sola = 0
+  ) {
+    if (trade) {
+      town.shops[stallAt(what)] = trade;
+    }
+    this.pay(town, price);
+    this.queue(town.id, "obra", what, 1, seconds, now, sola);
   }
   private fitting(town: Town, place: number) {
     return this.jobs(town.id, "obra").some((j) => j.what === place);
@@ -3397,6 +3604,9 @@ export class Mundo {
       }
       town.shops[stall] = 0;
       town.levels[place] = 0;
+      if (this.waiting.of(town.id)?.what === place) {
+        this.waiting.forget(town.id);
+      }
     } else {
       return outdated();
     }
@@ -9579,6 +9789,7 @@ export class Mundo {
       this.smithy.empty(town.id);
       this.wards.empty(town.id);
       this.sql.exec("DELETE FROM job WHERE town=?", town.id);
+      this.waiting.forget(town.id);
       this.withdraw(town);
       // The smugglers were dealing with whoever lost it.
       this.sql.exec(
@@ -10617,42 +10828,48 @@ export class Mundo {
     ];
   }
 
+  /** A cell close to a town where smugglers would wait. */
+  private cove({ x: tx, y: ty }: Pick<Town, "x" | "y">) {
+    const cols = rule(23, 0);
+    for (let n = 0; n < 12; n++) {
+      const cell = rule(42, tx, ty, 3, 6, Math.random());
+      const [x, y] = [cell % cols, Math.floor(cell / cols)];
+      if (cell >= 0 && !this.crowded(x, y)) {
+        return { x, y };
+      }
+    }
+  }
+
   /** They know what is missing in a town, and what there is too much of. */
   private smuggle(owner: string, town: Town, now: number) {
     if (this.happening("trato", "owner", owner)) {
       return;
     }
     this.settle(town, now);
-    const cols = rule(23, 0);
-    for (let n = 0; n < 12; n++) {
-      const cell = rule(42, town.x, town.y, 3, 6, Math.random());
-      const [x, y] = [cell % cols, Math.floor(cell / cols)];
-      if (cell < 0 || this.crowded(x, y)) {
-        continue;
-      }
-      const [least, most] = [Math.min(...town.res), Math.max(...town.res)];
-      const give = town.res.indexOf(least);
-      const ask = town.res.lastIndexOf(most);
-      const store = town.levels[STORE];
-      this.begin({
-        kind: "trato",
-        level: rule(33, bulk(town)),
-        owner,
-        since: now,
-        terms: [
-          give,
-          rule(34, store, 1),
-          ask === give ? (give + 1) % YIELDS.length : ask,
-          rule(34, store, 0),
-        ],
-        town: town.id,
-        until: now + this.spell(STAY),
-        x,
-        y,
-      });
-      this.report(owner, now, { kind: "trato", place: town.name });
+    const spot = this.cove(town);
+    if (!spot) {
       return;
     }
+    const [least, most] = [Math.min(...town.res), Math.max(...town.res)];
+    const give = town.res.indexOf(least);
+    const ask = town.res.lastIndexOf(most);
+    const store = town.levels[STORE];
+    this.begin({
+      kind: "trato",
+      level: rule(33, bulk(town)),
+      owner,
+      since: now,
+      terms: [
+        give,
+        rule(34, store, 1),
+        ask === give ? (give + 1) % YIELDS.length : ask,
+        rule(34, store, 0),
+      ],
+      town: town.id,
+      until: now + this.spell(STAY),
+      ...spot,
+    });
+    this.report(owner, now, { kind: "trato", place: town.name });
   }
 
   private parch(town: Town, now: number) {
@@ -11129,8 +11346,9 @@ export class Mundo {
       this.smithy.empty(town.id);
       this.wards.empty(town.id);
       this.sql.exec("DELETE FROM job WHERE town=?", town.id);
+      this.waiting.forget(town.id);
     }
-    for (const table of ["herido", "job", "lanza", "mejora"]) {
+    for (const table of ["espera", "herido", "job", "lanza", "mejora"]) {
       this.sql.exec(
         `DELETE FROM ${table} WHERE town IN (SELECT id FROM town WHERE owner=?)`,
         id
@@ -11138,6 +11356,7 @@ export class Mundo {
     }
     this.crafts.drop();
     this.wards.drop();
+    this.waiting.drop();
     this.sql.exec("DELETE FROM town WHERE owner=?", id);
     this.roots.clear();
     // What they had sold was already paid for, and goes on without them.
@@ -11266,6 +11485,223 @@ export class Mundo {
     );
   }
 
+  // A favour of the team --------------------------------------------------------
+
+  /** Takes a town to another cell with everything in it, see traslado.ts. It
+   * keeps its land and whatever was left in its mines, and what was on its way
+   * there arrives when it was going to. */
+  private uproot({ from, look, name, to, user }: Removal, now: number) {
+    const [owner, other] = this.rows<Player>(
+      "SELECT * FROM player WHERE user=?",
+      user
+    );
+    const towns = owner && !other ? this.townsOf(owner.id) : [];
+    const [town, twin] = towns.filter((t) => t.name === name && !t.city);
+    const isAt = ([x, y]: number[]) => town?.x === x && town.y === y;
+    if (!town || twin || !(isAt(from) || isAt(to))) {
+      return { state: "no", why: ["pueblo"] };
+    }
+    if (isAt(to)) {
+      return { state: "ya", town: this.portrait(town, owner, now) };
+    }
+    const [x, y] = to;
+    const isFree =
+      natural(x, rule(23, 0) - 1) &&
+      natural(y, rule(23, 1) - 1) &&
+      rule(24, x, y) === 1 &&
+      !homeland(x, y) &&
+      !this.occupied()(x, y) &&
+      !this.heading(x, y).some((m) => m.kind === "ataque");
+    const why = this.ties(owner, town, now);
+    const before = this.portrait(town, owner, now);
+    if (!isFree || why.length || look) {
+      const free = why.length ? "espera" : "listo";
+      const there = { ...town, dug: sameVeins(town, x, y), x, y };
+      return {
+        state: isFree ? free : "no",
+        // What it would give, and until when it does not rain there.
+        there: {
+          dry: this.happening("sequia", "province", province(x, y))?.until,
+          rates: this.portrait(there, owner, now).rates,
+        },
+        town: before,
+        why: isFree ? why : ["lugar", ...why],
+      };
+    }
+    this.settle(town, now);
+    this.lookBack(owner.id, [...from, rule(53, 0, town.levels[TOWER])], now);
+    this.witness(x, y, now);
+    this.reroute(town, x, y, now);
+    town.dug = sameVeins(town, x, y);
+    this.store(town);
+    this.sql.exec("UPDATE town SET x=?, y=? WHERE id=?", x, y, town.id);
+    this.sql.exec(
+      "UPDATE happening SET x=?, y=? WHERE town=? AND kind='oferta'",
+      x,
+      y,
+      town.id
+    );
+    this.forgetPlace(town.id);
+    for (const { id } of this.rows<Happening>(
+      "SELECT * FROM happening WHERE town=? AND kind='trato'",
+      town.id
+    )) {
+      const spot = this.cove({ x, y });
+      if (spot) {
+        this.sql.exec(
+          "UPDATE happening SET x=?, y=? WHERE id=?",
+          spot.x,
+          spot.y,
+          id
+        );
+      }
+    }
+    this.picture = undefined;
+    this.roster = undefined;
+    this.gates = undefined;
+    this.stalls = undefined;
+    const moved = this.town(town.id) as Town;
+    return {
+      before,
+      from,
+      state: "hecho",
+      to,
+      town: this.portrait(moved, owner, now),
+    };
+  }
+
+  /** What has to end, or be decided by somebody, before a town may go. */
+  private ties(owner: Player, town: Town, now: number) {
+    const { id, x, y } = town;
+    const isBack = (m: March) => m.x === x && m.y === y;
+    const heading = this.heading(x, y);
+    const out = this.departed(id).filter((m) => !isBack(m));
+    const ties = {
+      ataque: heading.some((m) => m.kind === "ataque"),
+      auxiliares: this.allies.of(owner.id) !== undefined,
+      batalla:
+        this.rows(
+          "SELECT 1 FROM battle WHERE town=?1 OR origin=?1 OR owner=?2 OR foeowner=?2",
+          id,
+          owner.id
+        ).length > 0,
+      envios: this.convoysOf(owner.id).length > 0,
+      ladrones: this.robbers([town], now).length > 0,
+      prestada:
+        this.lent.in(id).length + this.lent.from(id, owner.id).length > 0,
+      puestos: this.postsOf(owner.id).length > 0,
+      refuerzo: heading.some((m) => m.kind === "refuerzo"),
+      // Chasquis come back at their time, and what was sold does not.
+      viaje: out.some((m) => m.kind !== "chasqui" && m.kind !== "venta"),
+    };
+    return Object.entries(ties).flatMap(([tie, yes]) => (yes ? [tie] : []));
+  }
+
+  /** Whoever was going to a town goes to its new cell, and gets there when they
+   * were going to. No outpost asks them for anything on a way that is not the
+   * one they had chosen. */
+  private reroute(town: Town, x: number, y: number, now: number) {
+    const paid = this.outposts().map((p) => p.id);
+    for (const march of this.heading(town.x, town.y)) {
+      if (march.kind === "chasqui") {
+        continue;
+      }
+      this.recount(march, now);
+      const here = whereabouts(march, now);
+      const { route } = travel(
+        [Math.round(here.x), Math.round(here.y)],
+        [x, y]
+      );
+      const way = onwards(march, now, route, march.arrive - now);
+      this.sql.exec(
+        "UPDATE march SET x=?, y=?, trip=? WHERE id=?",
+        x,
+        y,
+        JSON.stringify({ ...march.trip, paid, route: way.route }),
+        march.id
+      );
+    }
+    // Whoever rides again and again does not cross the country every time.
+    for (const march of this.departed(town.id)) {
+      if (march.kind !== "chasqui" || !march.trip.mail) {
+        continue;
+      }
+      if (now <= march.depart) {
+        this.untrack(march.id);
+        continue;
+      }
+      this.sql.exec(
+        "UPDATE march SET trip=json_remove(trip,'$.mail') WHERE id=?",
+        march.id
+      );
+    }
+  }
+
+  /** Nobody remembers a town where it is not any more. */
+  private forgetPlace(town: number) {
+    for (const { data, owner } of this.rows<{ data: string; owner: string }>(
+      "SELECT * FROM known"
+    )) {
+      const mind = JSON.parse(data) as Memory;
+      let changed = false;
+      for (const known of [mind.towns, ...mind.news.map((n) => n.towns)]) {
+        for (const [cell, { what }] of Object.entries(known)) {
+          if (what[0] === town) {
+            delete known[cell];
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        this.keepInMind(owner, mind);
+      }
+    }
+  }
+
+  /** What a town has, to compare it before and after. */
+  private portrait(place: Town, owner: Player, now: number) {
+    const town = { ...place };
+    const { rates } = this.grow(town, now);
+    const { herd, id, land, levels, people, res, riders, troops, x, y } = town;
+    const roads = [...this.marches().values()].filter(
+      (m) => m.owner === owner.id || m.origin === id || (m.x === x && m.y === y)
+    );
+    return {
+      at: now,
+      cell: [x, y],
+      deals: this.rows<Happening>(
+        "SELECT * FROM happening WHERE town=?",
+        id
+      ).map(({ kind, until }) => ({ kind, until })),
+      faction: owner.leader.faction,
+      herd,
+      jobs: this.rows<Job>(
+        "SELECT kind, what, qty, done FROM job WHERE town=? ORDER BY id",
+        id
+      ),
+      land,
+      levels,
+      marches: roads.map((m) => ({
+        arrive: m.arrive,
+        id: m.id,
+        kind: m.kind,
+        loot: m.loot,
+        troops: m.troops,
+        x: m.x,
+        y: m.y,
+      })),
+      minas: Object.fromEntries(
+        pits(town).map((n) => [n, endOf(town, n, this.haste)])
+      ),
+      people,
+      rates,
+      res,
+      riders,
+      shield: owner.shield,
+      troops,
+    };
+  }
+
   // What a player sees ----------------------------------------------------------
 
   private view(id: string, now: number, withMap: boolean) {
@@ -11294,6 +11730,8 @@ export class Mundo {
         beds: this.wards.view(town.id),
         crafts: this.crafts.of(town.id),
         raiz: this.roots.view(town.id),
+        // The work that waits for its turn.
+        espera: this.waiting.view(town.id),
         forge: town.levels[FORGE] ? this.smithy.view(town.id) : undefined,
         // When each mine ends, or 0 if it did.
         minas: Object.fromEntries(

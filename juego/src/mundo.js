@@ -10,6 +10,7 @@ import {
   Eye,
   Flag,
   Hammer,
+  Hourglass,
   Landmark,
   Lock,
   Map as MapIcon,
@@ -28,7 +29,9 @@ import {
 } from "lucide";
 import { dangers, SHOUTS, sidebar, signal } from "./barra.js";
 import { matches, seek, spell } from "./buscador.js";
-import { boxes } from "./casillas.js";
+import { shelter } from "./amparo.js";
+import { pick, swap } from "./cambio.js";
+import { boxes, listing } from "./casillas.js";
 import { shield } from "./caudillo.js";
 import { pathfinder, stops } from "./caminos.js";
 import { Talk } from "./charla.js";
@@ -49,9 +52,9 @@ import {
   WORKS as BUILDING,
 } from "./epoca.js";
 import { LOTS } from "../../reglas/lugares.js";
-import { decorated, insignia, merit } from "./insignia.js";
+import { decorated, merit } from "./insignia.js";
 import { honour } from "./invitaciones.js";
-import { elective, gathers, MAIN, nextSeason } from "./mundos.js";
+import { elective, gathers, MAIN, nextSeason, shelf } from "./mundos.js";
 import { around, risen, later, news as unlike } from "./vista.js";
 import { Chart, provinces, terrains } from "./mapa.js";
 import { isRaid } from "./naciones.js";
@@ -121,6 +124,7 @@ import { MANGRULLO, outposts, POSTA, PUESTO } from "./puestos.js";
 import { glances } from "./miradas.js";
 import { findings } from "./hallazgos.js";
 import { ends, isOver, manned, mines, pending } from "./minas.js";
+import { begun, claimed, coming as gaining, held, worklist } from "./obras.js";
 import { CAMP, veins } from "./vetas.js";
 import { church, SAID } from "./iglesia.js";
 import { horsemen, paceOf, saddled } from "./montados.js";
@@ -321,6 +325,7 @@ export function realm({
   tile,
   portrait,
   notice,
+  phone,
   play,
   stage,
   engine,
@@ -496,8 +501,7 @@ export function realm({
   const terrain = (x, y) => terrains[Math.floor(rule(13, x, y) / 32)];
   const jobs = (t, kind) => t.jobs.filter((j) => j.kind === kind);
   /** Level a building will have once its queued works finish. */
-  const planned = (t, what) =>
-    t.levels[what] + jobs(t, "obra").filter((j) => j.what === what).length;
+  const planned = (t, what) => t.levels[what] + gaining(t, what);
   const offers = () => state.offers ?? [];
   const hoard = (t) => each((r) => has(t, r));
   /** And its horses and mules after them. */
@@ -728,6 +732,15 @@ export function realm({
       notice(SHOUTS[sudden[0].kind], 5000);
     if (sudden.some((o) => !o.mine && o.kind !== "robo"))
       return say("aviso_ataque", 0.7);
+    for (const t of fresh.towns) {
+      const was = old.towns.find((o) => o.id === t.id),
+        job = was && begun(was, t);
+      if (job)
+        notice(
+          `Empezó sola en ${t.name}: ${titleOf(t, job.what)}. Se pagó recién ahora.`,
+          5000,
+        );
+    }
     const before = old.towns.find((t) => t.id === here),
       after = fresh.towns.find((t) => t.id === here);
     if (before && after && sum(after.levels) > sum(before.levels))
@@ -792,6 +805,41 @@ export function realm({
   }
 
   const mark = marks(icon);
+  /** Somewhere to use what a town has: a work it can pay, or its soldiers. */
+  function outlet(t) {
+    const site =
+      jobs(t, "obra").length < 2 &&
+      [HOUSES, HOME, 1, 2, 3, 4, BARRACKS].find((n) => {
+        const work = workOf(n, t.land),
+          next = planned(t, n) + 1;
+        return (
+          next <= 10 &&
+          !isOver(t, n) &&
+          t.levels[HOME] >= rule(19, work) &&
+          GOODS.every((_, r) => has(t, r) >= rule(1, work, next, r))
+        );
+      });
+    if (typeof site === "number") return { label: "Usarlo en una obra", site };
+    return t.levels[BARRACKS]
+      ? { label: "Usarlo en tropa", site: BARRACKS }
+      : { label: "Ver las obras", site: HOME };
+  }
+  const truce = shelter({
+    bell: () => phone.wants("ataque"),
+    clockTag,
+    fmt,
+    hoard,
+    icon: icon(Shield, 18),
+    now,
+    over: peace,
+    planned,
+    rule: () => rule,
+    safe,
+    shops: (t) => counters(t.levels),
+    spend: outlet,
+    state: () => state,
+    store: () => shelf(accounts.realm.id, undefined, accounts.realm.season),
+  });
   // Chasquis and mangrullos: their panels know the board through this.
   const usual = habits();
   const sly = glances({
@@ -1120,7 +1168,42 @@ export function realm({
     wounded: (r) => care.detail(r),
   });
   const guns = artillery(bench);
+  /** What a place is called, also a shop that is not open yet. */
+  const titleOf = (t, what, trade) =>
+    WORKS[workOf(what, t.land)]?.[0] ?? (TRADES[trade] || tradeName(t, what));
+  /** What the next works of a place cost. */
+  const priceAt = (t, what, level) =>
+    each((r) =>
+      STALLS.includes(what)
+        ? rule(301, 0, level, r)
+        : rule(1, workOf(what, t.land), level, r),
+    );
+  const works = worklist({
+    bring: (t, price) => depot.bring(t, price),
+    each,
+    fmt,
+    glimpse: (...a) => glimpse(...a),
+    has: (t, r) => has(t, r),
+    icons: { wait: icon(Hourglass, 16) },
+    name: titleOf,
+    next: (t, what) => planned(t, what) + 1,
+    price: priceAt,
+    priceTag,
+    room: (t) =>
+      rule(
+        4,
+        t.levels[STORE] +
+          jobs(t, "obra").filter((j) => j.what === STORE).length,
+      ),
+    rule: (...a) => rule(...a),
+    safe,
+    short,
+    span,
+    wares,
+  });
   const street = shops({
+    ask: (...a) => works.ask(...a),
+    held: (t) => works.panel(t),
     bring: (t, price) => depot.bring(t, price),
     clerks: () => rule(307),
     clockTag,
@@ -1676,11 +1759,13 @@ export function realm({
     const doing = new Map();
     for (const j of jobs(t, "obra"))
       if (!doing.has(j.what)) doing.set(j.what, j);
-    const { shut } = outskirts(rule, t.levels, [...doing.keys()]),
+    const { shut } = outskirts(rule, t.levels, claimed(t)),
+      waits = held(t)?.what,
       row = pitches(rule, t);
     signs.forEach((el) => {
       const n = Number(el.dataset.site);
-      if (STALLS.includes(n)) return stall(el, n, t, row, doing.get(n));
+      if (STALLS.includes(n))
+        return stall(el, n, t, row, doing.get(n), n === waits);
       const level = t.levels[n],
         work = workOf(n, t.land),
         job = doing.get(n),
@@ -1699,42 +1784,50 @@ export function realm({
       if (soon) return;
       el.className = [
         level ? "" : "empty",
-        job ? "doing" : ready ? "ready" : closed || isOver(t, n) ? "shut" : "",
+        job
+          ? "doing"
+          : n === waits
+            ? "waits"
+            : ready
+              ? "ready"
+              : closed || isOver(t, n)
+                ? "shut"
+                : "",
         focus?.site === n ? "chosen" : "",
       ].join(" ");
-      const html = `<b>${job ? icon(Hammer, 13) : closed ? icon(Lock, 11) : level || "+"}</b><span>${WORKS[work][0]}${isOver(t, n) ? " agotada" : ""}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
+      const html = `<b>${job ? icon(Hammer, 13) : n === waits ? icon(Hourglass, 12) : closed ? icon(Lock, 11) : level || "+"}</b><span>${WORKS[work][0]}${isOver(t, n) ? " agotada" : ""}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
       if (el.dataset.html !== html.replace(/>[\d: dh]+<\/time>/, "")) {
         el.dataset.html = html.replace(/>[\d: dh]+<\/time>/, "");
         el.innerHTML = html;
         el.setAttribute(
           "aria-label",
-          `${WORKS[work][0]}${isOver(t, n) ? " agotada" : ""}, ${level ? "nivel " + level : closed ? "todavía cerrado" : "sin construir"}`,
+          `${WORKS[work][0]}${isOver(t, n) ? " agotada" : ""}, ${level ? "nivel " + level : closed ? "todavía cerrado" : "sin construir"}${n === waits ? ", con una obra en espera" : ""}`,
         );
       }
     });
     toll(t);
   }
   /** The sign of a shop. An empty place only shows when it is of some use. */
-  function stall(el, n, t, row, job) {
+  function stall(el, n, t, row, job, waits) {
     const level = t.levels[n],
       closed = row.shut.includes(n);
-    el.hidden = !level && !job && !closed && !row.open.includes(n);
+    el.hidden = !level && !job && !waits && !closed && !row.open.includes(n);
     if (el.hidden) return;
     const name = tradeName(t, n),
       asleep = level && t.shops[stallAt(n)] < 0;
     el.className = [
       level ? "" : "empty",
-      job ? "doing" : closed || asleep ? "shut" : "",
+      job ? "doing" : waits ? "waits" : closed || asleep ? "shut" : "",
       focus?.site === n ? "chosen" : "",
     ].join(" ");
-    const html = `<b>${job ? icon(Hammer, 13) : closed ? icon(Lock, 11) : level || "+"}</b><span>${name}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
+    const html = `<b>${job ? icon(Hammer, 13) : waits ? icon(Hourglass, 12) : closed ? icon(Lock, 11) : level || "+"}</b><span>${name}</span>${job ? `<time data-until="${job.done}">${span(left(job.done))}</time>` : ""}`;
     const said = html.replace(/>[\d: dh]+<\/time>/, "");
     if (el.dataset.html === said) return;
     el.dataset.html = said;
     el.innerHTML = html;
     el.setAttribute(
       "aria-label",
-      `${name}, ${level ? `nivel ${level}${asleep ? ", cerrado" : ""}` : closed ? "todavía no se puede abrir" : "lugar libre"}`,
+      `${name}, ${level ? `nivel ${level}${asleep ? ", cerrado" : ""}` : closed ? "todavía no se puede abrir" : "lugar libre"}${waits ? ", con una obra en espera" : ""}`,
     );
   }
   /** The chapel has a sign when there is one, or when they ask for a plot. */
@@ -1990,7 +2083,8 @@ export function realm({
       return l ? `Carretas para ${fmt(rule(21, l))}` : "Sin carretas";
     };
     let action;
-    if (over) action = "";
+    if (held(t)?.what === n) action = works.panel(t);
+    else if (over) action = "";
     else if (next > 10) action = "<p>Ya está en el nivel máximo.</p>";
     else if (t.levels[HOME] < need)
       action = `<p>Necesitás la comandancia en nivel ${need}.</p>${glimpse(t, n, next)}`;
@@ -1999,8 +2093,7 @@ export function realm({
         ? `<p>${edge.taken ? "Para trabajar otro lugar de las afueras" : "Para trabajar las afueras"} necesitás la comandancia en nivel ${edge.next}. Vos elegís cuál de los ${EAST.length}.</p><button class="quiet" data-site="${HOME}">Ver la comandancia</button>${glimpse(t, n, next)}`
         : `<p>Ya elegiste tus ${edge.taken} lugares de las afueras.</p>`;
     else {
-      const full = jobs(t, "obra").length >= 2,
-        takes =
+      const takes =
           (rule(2, work, next, t.levels[HOME]) * times(BUILDING, t)) / pace(),
         late = ends(kind) && pits.late(t, n, takes / 86_400),
         soon = t.levels.map((_, site) => planned(t, site));
@@ -2018,9 +2111,9 @@ export function realm({
         }
         ${kind >= 0 && !late ? home.asks(t, soon, soon.with(n, next)) : ""}
         ${late ? "" : priceTag(t, price)}
-        <button class="go" data-do="build" data-price="${price}" ${full || late ? "disabled" : ""}>${level ? "Ampliar" : "Construir"} <small>${span(takes)}</small></button>
+        ${works.ask(t, n, { price, takes, label: level ? "Ampliar" : "Construir", never: late })}
         ${edge ? `<p>Te ${edge.limit - edge.taken === 1 ? "queda un lugar" : `quedan ${edge.limit - edge.taken} lugares`} para abrir en las afueras. Pensá en qué querés volcar el pueblo: en total son ${rule(300, 10)} de ${EAST.length}.</p>` : ""}
-        <p class="why" data-why="${price}">${full ? "Ya tenés dos obras en marcha." : short(t, price)}</p>${reason(BUILDING, t)}${depot.bring(t, price)}`;
+        ${reason(BUILDING, t)}${depot.bring(t, price)}`;
     }
     const recruits = n === BARRACKS && level ? [2, 3, 4] : [];
     return `<header>${tile(face, me().faction)}<div><h2>${name}</h2><small>${level ? "Nivel " + level + ". " : ""}${about}</small></div></header>
@@ -2039,6 +2132,7 @@ export function realm({
       ${n === PARK && level ? guns.panel(t) : ""}
       ${n === MOAT ? worksPanel(rule, level) : ""}
       ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${clockTag(job.done)}</div>` : ""}
+      ${t.espera?.why && t.espera.what === n ? works.panel(t) : ""}
       ${action}
       ${recruits.length ? reason(TRAINING, t) : ""}
       ${n === BARRACKS && level ? `<div class="step levy"><span>Hombres para reclutar<small>De 18 a 49 años. Ya hay ${fmt(t.mouths - t.wagons)} en la tropa.</small></span><b>${fmt(recruitable(rule, t, 2))}</b></div>${force.panel(t)}` : ""}
@@ -2050,12 +2144,7 @@ export function realm({
       ${n === HOME && !t.city ? `<form data-form="nombrar" class="inline"><input name="name" maxlength="24" minlength="2" required value="${safe(draft.name ?? t.name)}" aria-label="Nombre del pueblo"><button>Renombrar</button></form>` : ""}`;
   }
   /** What of the outskirts is taken, and what is still shut. */
-  const afield = (t) =>
-    outskirts(
-      rule,
-      t.levels,
-      jobs(t, "obra").map((j) => j.what),
-    );
+  const afield = (t) => outskirts(rule, t.levels, claimed(t));
   /** The form to send soldiers back to the plough. */
   const dismissal = (t) =>
     sum(t.troops.slice(0, 3))
@@ -2212,13 +2301,32 @@ export function realm({
         working({ shops: [], ...t }, EMPORIUM),
       ),
     );
+  /** What is in the form. Nobody chooses the goods but whoever plays. */
+  const swapping = () => ({
+    amount: draft.amount ?? 100,
+    give: draft.give,
+    take: draft.take,
+  });
+  const swapped = (t) => {
+    const { amount, give, take } = swapping();
+    return swap({
+      amount,
+      give,
+      take,
+      has: give === undefined ? 0 : has(t, give),
+      rate: change(t),
+      space: take === undefined ? 0 : cap(t) - has(t, take),
+    });
+  };
   function trade(t) {
     const side = customs(state.restaurador, me().faction),
       rate = change(t),
-      amount = draft.amount ?? 100;
+      { amount, give, take } = swapping(),
+      { said, stop } = swapped(t);
     return `<form data-form="cambiar" class="swap">
-      <input name="amount" type="number" min="1" max="${Math.floor(cap(t))}" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${options(draft.give ?? 1)}</select>
-      <span>por <output>${fmt(amount * rate)}</output></span><select name="take" aria-label="Recibís">${options(draft.take ?? 0)}</select><button class="go">Cambiar</button></form>${reason(SHOPPING)}${side ? `<p class="epoca">${side === 1 ? "La aduana es de tu facción: te dan un 15 % más." : `La aduana es de ${THEM[state.restaurador.faction]}: te dan un 15 % menos.`}</p>` : ""}`;
+      <input name="amount" type="number" min="1" max="${Math.floor(cap(t))}" value="${amount}" aria-label="Cantidad"><select name="give" aria-label="Das">${pick(wares, give, { hint: "Das…" })}</select>
+      <span>por <output>${fmt(amount * rate)}</output></span><select name="take" aria-label="Recibís">${pick(wares, take, { hint: "Recibís…", except: give })}</select>
+      <p class="why" data-check="cambiar">${stop}</p><button class="go" data-words="cambiar" ${stop ? "disabled" : ""}>${said}</button></form>${reason(SHOPPING)}${side ? `<p class="epoca">${side === 1 ? "La aduana es de tu facción: te dan un 15 % más." : `La aduana es de ${THEM[state.restaurador.faction]}: te dan un 15 % menos.`}</p>` : ""}`;
   }
   /** Sends goods to another settlement of the same person. */
   function shipping(t) {
@@ -2439,23 +2547,36 @@ export function realm({
         Math.min(levied(), callable(town()), spareRanks(state)),
         true,
       );
+    for (const said of board.querySelectorAll("[data-words]")) {
+      const text = dealing(said.dataset.words);
+      if (said.dataset.said === text) continue;
+      said.dataset.said = text;
+      said.innerHTML = text;
+    }
     // A city may have more than one thing to send to.
     for (const said of board.querySelectorAll("[data-check]")) recheck(said);
   }
+  /** The words of a button that says what is about to be changed. */
+  const dealing = (kind) =>
+    kind === "cambiar"
+      ? swapped(town()).said
+      : (kind === "feriar" ? turmoil : trades).deal(rule(14, ...focus.cell));
   function recheck(said) {
     const { check } = said.dataset,
       stop =
         check === "enviar"
           ? overload(town())
-          : check === "ofrecer"
-            ? objection(town())
-            : check === "socorrer" || check === "feriar"
-              ? turmoil.check(check, rule(14, ...focus.cell))
-              : /^(comerciar|arrear|acopiar)$/.test(check)
-                ? trades.check(check, rule(14, ...focus.cell))
-                : check === "faena"
-                  ? lodes.check(focus.cell)
-                  : camp.check(check, focus.cell);
+          : check === "cambiar"
+            ? swapped(town()).stop
+            : check === "ofrecer"
+              ? objection(town())
+              : check === "socorrer" || check === "feriar"
+                ? turmoil.check(check, rule(14, ...focus.cell))
+                : /^(comerciar|arrear|acopiar)$/.test(check)
+                  ? trades.check(check, rule(14, ...focus.cell))
+                  : check === "faena"
+                    ? lodes.check(focus.cell)
+                    : camp.check(check, focus.cell);
     if (said.textContent !== stop) said.textContent = stop;
     said.closest("form").querySelector(".go").disabled = !!stop;
   }
@@ -2552,12 +2673,11 @@ export function realm({
         : at < 0
           ? "No sabés quién la gobierna."
           : user
-            ? `De ${safe(user)}${insignia(user)}, ${civs[faction][0]}.`
+            ? `De ${safe(user)}, ${civs[faction][0]}.`
             : empire
               ? "Del Imperio del Brasil."
               : "Sin caudillo que la gobierne.";
       const info =
-        merit(user) +
         (mine ? `<p>Tierra: ${describe(mine.land)}.</p>` : "") +
         (at < 0
           ? '<p class="seen">Nadie tuyo pasó cerca todavía. Mandá un chasqui para saber cómo está.</p>'
@@ -2577,13 +2697,14 @@ export function realm({
               user && faction !== me().faction && !sworn(user),
             ));
       const title = mine?.name ?? name;
-      const top = head(
-        city ? "comandancia" : "casa",
-        faction >= 0 ? faction : empire ? 10 : 11,
-        title,
-        `${owner} ${where(x, y)}`,
-        user,
-      );
+      const top =
+        head(
+          city ? "comandancia" : "casa",
+          faction >= 0 ? faction : empire ? 10 : 11,
+          title,
+          `${owner} ${where(x, y)}`,
+          user,
+        ) + merit(user);
       const note = user && !mine ? letter(user, faction) : "";
       const dealer =
         user &&
@@ -3016,6 +3137,7 @@ export function realm({
     const t = town(),
       out = [];
     const add = (task) => out.push(attempt(task));
+    add(truce.card);
     for (const d of state.deals) add(() => bargain(d));
     for (const o of proposals(offers(), state.towns)) add(() => proposed(o));
     add(() => assembly.hearing(t));
@@ -3137,12 +3259,13 @@ export function realm({
     for (const j of t.jobs) {
       const [face, name] = making(t, j);
       lines.push(
-        `<div class="line">${face}<span>${name}${after(t, j)}</span>${clockTag(j.kind === "obra" ? j.done : j.done + (j.qty - 1) * j.each)}</div>`,
+        `<div class="line">${face}<span>${name}${after(t, j)}${works.alone(t, j)}</span>${clockTag(j.kind === "obra" ? j.done : j.done + (j.qty - 1) * j.each)}</div>`,
       );
     }
     const part = (task) => attempt(task, "") ?? "";
-    return `${[...attempt(perils, []), ...matters()].join("")}${part(() => advice(t))}
-      ${lines.length ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
+    lines.push(part(() => works.row(t) || works.hint(t)));
+    return `${part(truce.line)}${[...attempt(perils, []), ...matters()].join("")}${part(() => advice(t))}
+      ${lines.some(Boolean) ? `<section><h3>En ${safe(t.name)}</h3>${lines.join("")}</section>` : ""}
       ${part(traffic)}
       <section><h3>Tropa en ${safe(t.name)}</h3>${sum(t.troops) ? party(t.troops) : "<p>No queda nadie en el pueblo.</p>"}${part(() => care.beds(t))}${part(() => arrivals(t))}${part(transfer)}</section>
       ${part(() => mounted.list(t))}${part(() => allies.list(t))}
@@ -3158,7 +3281,7 @@ export function realm({
         },
       ).join("")}</div></section>
       ${part(() => fame.list())}
-      ${state.shield > now() ? `<p class="why">Nadie puede atacar tus pueblos por ${clockTag(state.shield)}. Si atacás a otra persona, la protección termina.</p>` : ""}`;
+      ${state.shield > now() && !truce.tells() ? `<p class="why">Nadie puede atacar tus pueblos por ${clockTag(state.shield)}. Si atacás a otra persona, la protección termina.</p>` : ""}`;
   }
   /** Smugglers near a town: a trade, or a load to seize. */
   function bargain(d) {
@@ -3315,7 +3438,10 @@ export function realm({
     fold(board.contains(kept) && kept.matches(":focus-visible"));
     chart.folk = focus?.nation;
     // While it is away nobody reads it: it keeps what it had as it leaves.
-    if (!board.inert) write(kept, name);
+    if (!board.inert) {
+      write(kept, name);
+      truce.saw(board.querySelector("[data-stage]")?.dataset.stage);
+    }
     chart.ring = tab === "mapa" && focus?.cell ? camp.ring(focus.cell) : null;
     if (tab !== "mapa") return;
     // The way they would take is on the map before anybody leaves.
@@ -3442,6 +3568,8 @@ export function realm({
     )
       draft[name] = Number(value);
     else draft[name] = value;
+    // The same is never on both sides.
+    if (name === "give" && draft.take === draft.give) delete draft.take;
     if (name === "province") charted();
     // Another town has other soldiers.
     if (name === "mto" && draft.move === "traer")
@@ -3454,7 +3582,7 @@ export function realm({
     }
     // Travel time depends on who goes and where.
     if (
-      /^(t\d|guns|hero|horses|partida|auxiliares|demas|food|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos)$/.test(
+      /^(t\d|guns|hero|horses|partida|auxiliares|demas|food|pass|play|sto|oto|ogive|oask|mto|every|beast|heads|brazos|give|take)$/.test(
         name,
       )
     )
@@ -3532,9 +3660,7 @@ export function realm({
       return send({
         op: "cambiar",
         town: t.id,
-        give: draft.give ?? 1,
-        take: draft.take ?? 0,
-        amount: draft.amount ?? 100,
+        ...swapping(),
       });
     if (kind === "enviar") {
       const { every } = draft,
@@ -3940,13 +4066,19 @@ export function realm({
     } else if (d.site) {
       switchTo("pueblo");
       look({ site: Number(d.site) });
-    } else if (d.do === "build")
+    } else if (d.do === "build" || d.do === "wait")
       send({
         op: "construir",
         town: t.id,
         what: focus.site,
         trade: t.levels[focus.site] ? undefined : draft.trade,
+        nivel: Number(d.level),
+        espera: d.do === "wait" || undefined,
       });
+    else if (d.do === "unwait")
+      send({ op: "quitarobra", town: t.id, what: Number(d.what) }, () =>
+        notice("La quitaste. No habías pagado nada."),
+      );
     else if (d.do === "train")
       send({
         op: "entrenar",
@@ -4060,7 +4192,15 @@ export function realm({
       send({ op: "retirar", offer: Number(d.withdraw) }, () =>
         notice("Retiraste el trato y volvió lo que ofrecías."),
       );
-    else if (d.visit) {
+    else if (d.truce === "cerrar") {
+      truce.close();
+      show();
+    } else if (d.truce === "avisos") phone.open();
+    else if (d.truce) {
+      here = Number(d.town);
+      switchTo("pueblo");
+      look({ site: Number(d.place) });
+    } else if (d.visit) {
       here = Number(d.visit);
       switchTo("pueblo");
     } else if (d.fight) fight(d.fight);
@@ -4346,9 +4486,10 @@ export function realm({
         has(payer, el.dataset.r) < Number(el.dataset.v),
       );
     }
+    const wait = board.querySelector("[data-held]");
+    if (wait && t.espera) wait.textContent = works.now(t);
     const why = board.querySelector("[data-why]");
-    if (why && jobs(t, "obra").length < 2)
-      why.textContent = short(t, why.dataset.why.split(",").map(Number));
+    if (why) why.textContent = short(t, why.dataset.why.split(",").map(Number));
     verify();
   }
   function ticking() {
@@ -4420,10 +4561,13 @@ export function realm({
       honour(accounts.player.brought),
     );
     const select = root.querySelector("select[aria-label='Asentamiento']");
-    select.innerHTML = state.towns
-      .map((t) => `<option value="${t.id}">${safe(t.name)}</option>`)
-      .join("");
-    select.value = here;
+    listing(
+      select,
+      state.towns
+        .map((t) => `<option value="${t.id}">${safe(t.name)}</option>`)
+        .join(""),
+      here,
+    );
     for (const b of root.querySelectorAll("nav button"))
       b.setAttribute("aria-pressed", b.dataset.tab === tab);
     pais.hidden = sources.hidden = tab !== "mapa";

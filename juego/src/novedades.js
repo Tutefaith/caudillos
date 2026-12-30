@@ -10,14 +10,14 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
-    id: "2026-12-30-3",
+    id: "2026-12-30-4",
     title: "Temporales",
     items: [
       {
         title: "Cuando se larga en serio",
         text: "Cada tanto, un temporal cae 18 horas sobre una provincia. Los caminos se embarran y quien sale tarda más: hasta un 20 % las carretas, un 25 % los cañones, un 10 % a pie y un 5 % a caballo. Los chasquis, igual que siempre. A cambio, el campo da un 10 % más de alimento. La idea salió del Discord.",
-        video: AT + "2026-12-30-3-temporal.mp4",
-        poster: AT + "2026-12-30-3-temporal.jpg",
+        video: AT + "2026-12-30-4-temporal.mp4",
+        poster: AT + "2026-12-30-4-temporal.jpg",
         alt: "El mapa con un temporal sobre Buenos Aires. El panel de un ataque muestra cuánto tarda la tropa y dice que el camino está embarrado.",
       },
       {
@@ -27,14 +27,14 @@ export const UPDATES = [
     ],
   },
   {
-    id: "2026-12-30-2",
+    id: "2026-12-30-3",
     title: "Llueve",
     items: [
       {
         title: "La lluvia, provincia por provincia",
         text: "Ahora hay días de lluvia. El cielo se pone gris, las calles se llenan de charcos y la gente se apura o busca techo. Llueve más en el Litoral que en Cuyo, cambia con la época del año y nunca llueve donde hay sequía. Todos ven lo mismo en el mismo lugar. Por ahora no cambia ninguna regla. La idea salió del Discord.",
-        video: AT + "2026-12-30-2-lluvia.mp4",
-        poster: AT + "2026-12-30-2-lluvia.jpg",
+        video: AT + "2026-12-30-3-lluvia.mp4",
+        poster: AT + "2026-12-30-3-lluvia.jpg",
         alt: "La plaza de un pueblo bajo la lluvia. La tierra está oscura y con charcos, y la gente pasa apurada entre la iglesia y el cabildo.",
       },
       {
@@ -44,7 +44,7 @@ export const UPDATES = [
     ],
   },
   {
-    id: "2026-12-30",
+    id: "2026-12-30-2",
     title: "Una carta para Tute",
     letter: {
       link: ["Tute en GitHub", "https://github.com/Tutefaith"],
@@ -54,7 +54,7 @@ export const UPDATES = [
     items: [
       {
         title: "¡Gracias, Tute!",
-        text: "La interfaz nueva que estás viendo, de papel, cuero y lacre, la hizo Tute, un jugador como vos. También son suyos el aserradero y la mina que crecen en cada nivel. Desde hoy lleva la primera medalla de colaborador.",
+        text: "La interfaz nueva que estás viendo, de papel, cuero y lacre, la hizo Tute, un jugador como vos. También son suyas las obras del campo que cambian en cada nivel: el aserradero, la mina, la cantera, la chacra y la vaquería. Desde hoy lleva la primera medalla de colaborador.",
         poster: AT + "2026-12-30-interfaz.jpg",
         alt: "El mismo pueblo partido al medio: a la izquierda, con los paneles negros de antes, y a la derecha, con los de papel viejo, botones de cuero y sellos de lacre.",
       },
@@ -66,6 +66,45 @@ export const UPDATES = [
         title: "¿Y vos?",
         text: "Caudillos se hace entre todos. Si dibujás, programás o tenés una idea, hay lugar.",
         link: ["Cómo aportar", GUIDE],
+      },
+    ],
+  },
+  {
+    id: "2026-12-30",
+    title: "La cantera, la chacra y la vaquería crecen",
+    items: [
+      {
+        title: "Algo nuevo en cada nivel",
+        text: "La cantera llega a un tajo en escalones, con calera y grúa. La chacra termina con casco, granero y molino, y la vaquería, con estancia, barraca y grasería. Las obras del campo se corrieron un poco y los caminos cambiaron, para que no se encimen. Es solo cómo se ve: dan lo mismo que antes. Lo hizo Tute, un jugador, como el aserradero y la mina. ¡Gracias!",
+        video: AT + "2026-12-30-obras.mp4",
+        poster: AT + "2026-12-30-obras.jpg",
+        alt: "La misma chacra, la misma cantera y la misma vaquería en los niveles 1, 3, 5, 7, 8 y 10. Al final la chacra tiene techos de tejas y un molino de viento, la cantera una grúa con rueda y un horno de cal, y la vaquería una estancia con mirador.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-67",
+    title: "Una obra en espera",
+    items: [
+      {
+        title: "Dejá la próxima lista",
+        text: "Cuando tus dos cuadrillas están ocupadas, podés dejar una obra más en espera. Empieza sola apenas se libera una, aunque no estés, y se paga recién ahí. Si falta algo, espera y te avisa qué es. En el pueblo se ve con un reloj de arena y cuánto va a gastar, y la podés quitar gratis. Las que ya empezaron siguen sin poder cancelarse. Es una por pueblo. La idea salió del Discord.",
+        poster: AT + "2026-12-29-67-espera.jpg",
+        alt: "Un pueblo con dos obras en marcha, la chacra y el aserradero. Debajo, las casas en espera, con lo que van a costar y el botón Quitar. En el mapa, las casas llevan un reloj de arena.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-66",
+    title: "Cambiar sin equivocarse",
+    items: [
+      {
+        title: "El mercado te dice qué vas a cambiar",
+        text: "Ya no viene ningún recurso elegido. Elegís qué das y qué recibís, y el botón lo dice antes de tocarlo: Cambiar 280 de piedra por 148 de alimento. Si en el galpón no entra todo, también te avisa. Mientras no cierres el mercado, recuerda lo que elegiste. Es igual al mandar carretas a una ciudad o a una feria. Lo pidieron en el Discord.",
+      },
+      {
+        title: "Pasar de un pueblo a otro",
+        text: "A veces elegías otro pueblo en la lista de arriba y el juego se quedaba en el mismo. Pasaba si llegaban noticias del mundo con la lista abierta. Ahora la lista espera a que elijas. Lo avisaron dos jugadores en la charla.",
       },
     ],
   },
