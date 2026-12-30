@@ -271,7 +271,7 @@ La postura dice qué hace cada soldado por su cuenta:
 
 Una orden directa de atacar se cumple en cualquier postura, y al terminar se quedan ahí. **Avanzar** marcha a un lugar y pelea con lo que encuentra en el camino. La marcha común no se detiene a pelear, así que también sirve para retirarse. Cuando manda la IA, el que ataca avanza peleando y el que defiende cuida su línea cerca de los muros.
 
-Un grupo marcha en filas que miran hacia donde va: lanceros adelante, fusileros atrás, jinetes a los dos costados y cañones al fondo. Se acomodan mientras caminan y llegan juntos, al paso del más lento. Al cañón no lo espera nadie. Para ir rápido, mandá a los jinetes solos. Si atacan a alguien o usás **Cargar**, cada uno va a su propio paso. Mientras marchan, unos aros chicos muestran dónde va a quedar cada uno. Los números están en [reglas/filas.blood](reglas/filas.blood).
+Un grupo marcha en filas que miran hacia donde va: lanceros adelante, fusileros atrás, jinetes a los dos costados y cañones al fondo. Se acomodan mientras caminan y llegan juntos, al paso del más lento. Al cañón no lo espera nadie. Para ir rápido, mandá a los jinetes solos. Si atacan a alguien, si usás **Cargar** o si alguno tiene un enemigo a la vista a menos de 12 pasos, no hay filas y cada uno va a su propio paso: por eso retirarse no lleva más que antes. Mientras marchan, unos aros chicos muestran dónde va a quedar cada uno. Los números están en [reglas/filas.blood](reglas/filas.blood).
 
 La formación dice cómo se paran y cómo marchan:
 

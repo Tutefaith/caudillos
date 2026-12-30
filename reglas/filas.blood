@@ -1,7 +1,8 @@
 /// How a group marches: in ranks that face where it goes, with the lancers in
 /// front, the riflemen behind them, the riders on both wings and the guns last.
 /// They form on the way and arrive together, at the pace of the slowest. Guns are
-/// so slow that nobody waits for them.
+/// so slow that nobody waits for them. With an enemy near there is no time for
+/// that: everybody goes as fast as he can, and a retreat saves as many as ever.
 ///
 /// While a soldier marches nobody told him whom to attack, so slot 23 is free. It
 /// holds, below zero, eight times the way he will face, out of sixteen, plus the
@@ -22,10 +23,26 @@ const AMBLE: f64 = 0.45
 const STRAGGLE: f64 = 1.5
 /// Whoever is sent nearer than this keeps facing the same way.
 const SIDESTEP: f64 = 2.5
+/// With an enemy in sight nearer than this to any of them, there are no ranks.
+const PRESSED: f64 = 12.0
 const ROUND: f64 = 6.283185307179586
 
 /// Whether the match began with this. The older ones go on as they were.
 fn ranked(w: [f64]) -> bool { ground_of(w)/320%2 == 1 }
+/// Whether some of the list have an enemy in sight that near.
+fn pressed(w: [f64], aux: [f64], count: u64) -> bool {
+    let j: u64 = 32
+    while j < w[0].to_u64() {
+        if soldier(w,j) && spotted(w,j) {
+            for n in 0..count {
+                let i = aux[IDS+n].to_u64()
+                if w[i+1] != w[j+1] && sq(w[i+2]-w[j+2])+sq(w[i+3]-w[j+3]) < sq(PRESSED) { return true }
+            }
+        }
+        j += 24
+    }
+    false
+}
 /// Whom a soldier was told to attack, or 0.
 fn told(w: [f64], i: u64) -> u64 { if w[i+23] > 0.0 { w[i+23].to_u64() } else { 0 } }
 /// The pace that his group keeps, or 0 if he goes as fast as he can.
@@ -284,6 +301,19 @@ test "On the march nobody takes his pace for a target" {
     }
     assert dead
     for n in 0..20u64 { assert w[32+24*n+22] == 0.0 && std.f64.abs(w[32+24*n+2]) < 5.0 }
+}
+test "With an enemy near they run, and one who is far changes nothing" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for (x,run) in [(-19.0f64,true),(-24.0f64,true),(-17.0f64,false)] {
+        motley(mut w,mut aux,321.0)
+        let _ = spawn(mut w,4.0,1.0,x,11.5)
+        for op in [2u32,10u32] {
+            for n in 0..20u64 { aux[IDS+n] = (32+24*n).to_f64() }
+            assert issue(mut w,mut aux,0.0,op,20,0,0.0,-36.0,-10.0) == 1.0
+            for n in 0..20u64 { assert (cadence(w,32+24*n) == 0.0) == run && w[32+24*n+22] > 0.0 }
+        }
+    }
 }
 test "Whoever falls on the march leaves nothing in his place" {
     let w = Vec.filled<f64>(8192,0.0)
