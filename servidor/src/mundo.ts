@@ -121,6 +121,7 @@ import {
   omens,
   pits,
   OVER as SPENT,
+  sameVeins,
   untouched,
 } from "./minas";
 import {
@@ -219,6 +220,7 @@ import {
   cutOff,
   FAITH,
   type Host,
+  homeland,
   NATIONS,
   nationOf,
   Peoples,
@@ -239,6 +241,7 @@ import { RENOWN, Renown } from "./respeto";
 import { PACT, Reign } from "./restaurador";
 import { FELL, type Hurt, rescued, WARDS, Wards } from "./salud";
 import { tablesOf } from "./tablas";
+import type { Removal } from "./traslado";
 import {
   huts as cabins,
   crewOf,
@@ -1383,6 +1386,8 @@ export class Mundo {
         return this.copy(now);
       case "olvidar":
         return this.forget(body.id, now);
+      case "trasladar":
+        return this.uproot(body as unknown as Removal, now);
       default:
         return refuse("Orden desconocida.");
     }
@@ -10538,42 +10543,48 @@ export class Mundo {
     ];
   }
 
+  /** A cell close to a town where smugglers would wait. */
+  private cove({ x: tx, y: ty }: Pick<Town, "x" | "y">) {
+    const cols = rule(23, 0);
+    for (let n = 0; n < 12; n++) {
+      const cell = rule(42, tx, ty, 3, 6, Math.random());
+      const [x, y] = [cell % cols, Math.floor(cell / cols)];
+      if (cell >= 0 && !this.crowded(x, y)) {
+        return { x, y };
+      }
+    }
+  }
+
   /** They know what is missing in a town, and what there is too much of. */
   private smuggle(owner: string, town: Town, now: number) {
     if (this.happening("trato", "owner", owner)) {
       return;
     }
     this.settle(town, now);
-    const cols = rule(23, 0);
-    for (let n = 0; n < 12; n++) {
-      const cell = rule(42, town.x, town.y, 3, 6, Math.random());
-      const [x, y] = [cell % cols, Math.floor(cell / cols)];
-      if (cell < 0 || this.crowded(x, y)) {
-        continue;
-      }
-      const [least, most] = [Math.min(...town.res), Math.max(...town.res)];
-      const give = town.res.indexOf(least);
-      const ask = town.res.lastIndexOf(most);
-      const store = town.levels[STORE];
-      this.begin({
-        kind: "trato",
-        level: rule(33, bulk(town)),
-        owner,
-        since: now,
-        terms: [
-          give,
-          rule(34, store, 1),
-          ask === give ? (give + 1) % YIELDS.length : ask,
-          rule(34, store, 0),
-        ],
-        town: town.id,
-        until: now + this.spell(STAY),
-        x,
-        y,
-      });
-      this.report(owner, now, { kind: "trato", place: town.name });
+    const spot = this.cove(town);
+    if (!spot) {
       return;
     }
+    const [least, most] = [Math.min(...town.res), Math.max(...town.res)];
+    const give = town.res.indexOf(least);
+    const ask = town.res.lastIndexOf(most);
+    const store = town.levels[STORE];
+    this.begin({
+      kind: "trato",
+      level: rule(33, bulk(town)),
+      owner,
+      since: now,
+      terms: [
+        give,
+        rule(34, store, 1),
+        ask === give ? (give + 1) % YIELDS.length : ask,
+        rule(34, store, 0),
+      ],
+      town: town.id,
+      until: now + this.spell(STAY),
+      ...spot,
+    });
+    this.report(owner, now, { kind: "trato", place: town.name });
   }
 
   private parch(town: Town, now: number) {
@@ -11155,6 +11166,217 @@ export class Mundo {
       this.dayAt(now),
       province(Math.round(x), Math.round(y))
     );
+  }
+
+  // A favour of the team --------------------------------------------------------
+
+  /** Takes a town to another cell with everything in it, see traslado.ts. It
+   * keeps its land and whatever was left in its mines, and what was on its way
+   * there arrives when it was going to. */
+  private uproot({ from, look, name, to, user }: Removal, now: number) {
+    const [owner, other] = this.rows<Player>(
+      "SELECT * FROM player WHERE user=?",
+      user
+    );
+    const towns = owner && !other ? this.townsOf(owner.id) : [];
+    const [town, twin] = towns.filter((t) => t.name === name && !t.city);
+    const isAt = ([x, y]: number[]) => town?.x === x && town.y === y;
+    if (!town || twin || !(isAt(from) || isAt(to))) {
+      return { state: "no", why: ["pueblo"] };
+    }
+    if (isAt(to)) {
+      return { state: "ya", town: this.portrait(town, owner, now) };
+    }
+    const [x, y] = to;
+    const isFree =
+      natural(x, rule(23, 0) - 1) &&
+      natural(y, rule(23, 1) - 1) &&
+      rule(24, x, y) === 1 &&
+      !homeland(x, y) &&
+      !this.occupied()(x, y) &&
+      !this.heading(x, y).some((m) => m.kind === "ataque");
+    const why = this.ties(owner, town, now);
+    const before = this.portrait(town, owner, now);
+    if (!isFree || why.length || look) {
+      const free = why.length ? "espera" : "listo";
+      return {
+        state: isFree ? free : "no",
+        town: before,
+        why: isFree ? why : ["lugar", ...why],
+      };
+    }
+    this.settle(town, now);
+    this.lookBack(owner.id, [...from, rule(53, 0, town.levels[TOWER])], now);
+    this.witness(x, y, now);
+    this.reroute(town, x, y, now);
+    town.dug = sameVeins(town, x, y);
+    this.store(town);
+    this.sql.exec("UPDATE town SET x=?, y=? WHERE id=?", x, y, town.id);
+    this.sql.exec(
+      "UPDATE happening SET x=?, y=? WHERE town=? AND kind='oferta'",
+      x,
+      y,
+      town.id
+    );
+    this.forgetPlace(town.id);
+    for (const { id } of this.rows<Happening>(
+      "SELECT * FROM happening WHERE town=? AND kind='trato'",
+      town.id
+    )) {
+      const spot = this.cove({ x, y });
+      if (spot) {
+        this.sql.exec(
+          "UPDATE happening SET x=?, y=? WHERE id=?",
+          spot.x,
+          spot.y,
+          id
+        );
+      }
+    }
+    this.picture = undefined;
+    this.roster = undefined;
+    this.gates = undefined;
+    this.stalls = undefined;
+    const moved = this.town(town.id) as Town;
+    return {
+      before,
+      from,
+      state: "hecho",
+      to,
+      town: this.portrait(moved, owner, now),
+    };
+  }
+
+  /** What has to end, or be decided by somebody, before a town may go. */
+  private ties(owner: Player, town: Town, now: number) {
+    const { id, x, y } = town;
+    const isBack = (m: March) => m.x === x && m.y === y;
+    const heading = this.heading(x, y);
+    const out = this.departed(id).filter((m) => !isBack(m));
+    const ties = {
+      ataque: heading.some((m) => m.kind === "ataque"),
+      auxiliares: this.allies.of(owner.id) !== undefined,
+      batalla:
+        this.rows(
+          "SELECT 1 FROM battle WHERE town=?1 OR origin=?1 OR owner=?2 OR foeowner=?2",
+          id,
+          owner.id
+        ).length > 0,
+      envios: this.convoysOf(owner.id).length > 0,
+      ladrones: this.robbers([town], now).length > 0,
+      prestada:
+        this.lent.in(id).length + this.lent.from(id, owner.id).length > 0,
+      puestos: this.postsOf(owner.id).length > 0,
+      refuerzo: heading.some((m) => m.kind === "refuerzo"),
+      // Chasquis come back at their time, and what was sold does not.
+      viaje: out.some((m) => m.kind !== "chasqui" && m.kind !== "venta"),
+    };
+    return Object.entries(ties).flatMap(([tie, yes]) => (yes ? [tie] : []));
+  }
+
+  /** Whoever was going to a town goes to its new cell, and gets there when they
+   * were going to. No outpost asks them for anything on a way that is not the
+   * one they had chosen. */
+  private reroute(town: Town, x: number, y: number, now: number) {
+    const paid = this.outposts().map((p) => p.id);
+    for (const march of this.heading(town.x, town.y)) {
+      if (march.kind === "chasqui") {
+        continue;
+      }
+      this.recount(march, now);
+      const here = whereabouts(march, now);
+      const { route } = travel(
+        [Math.round(here.x), Math.round(here.y)],
+        [x, y]
+      );
+      const way = onwards(march, now, route, march.arrive - now);
+      this.sql.exec(
+        "UPDATE march SET x=?, y=?, trip=? WHERE id=?",
+        x,
+        y,
+        JSON.stringify({ ...march.trip, paid, route: way.route }),
+        march.id
+      );
+    }
+    // Whoever rides again and again does not cross the country every time.
+    for (const march of this.departed(town.id)) {
+      if (march.kind !== "chasqui" || !march.trip.mail) {
+        continue;
+      }
+      if (now <= march.depart) {
+        this.untrack(march.id);
+        continue;
+      }
+      this.sql.exec(
+        "UPDATE march SET trip=json_remove(trip,'$.mail') WHERE id=?",
+        march.id
+      );
+    }
+  }
+
+  /** Nobody remembers a town where it is not any more. */
+  private forgetPlace(town: number) {
+    for (const { data, owner } of this.rows<{ data: string; owner: string }>(
+      "SELECT * FROM known"
+    )) {
+      const mind = JSON.parse(data) as Memory;
+      let changed = false;
+      for (const known of [mind.towns, ...mind.news.map((n) => n.towns)]) {
+        for (const [cell, { what }] of Object.entries(known)) {
+          if (what[0] === town) {
+            delete known[cell];
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        this.keepInMind(owner, mind);
+      }
+    }
+  }
+
+  /** What a town has, to compare it before and after. */
+  private portrait(place: Town, owner: Player, now: number) {
+    const town = { ...place };
+    const { rates } = this.grow(town, now);
+    const { herd, id, land, levels, people, res, riders, troops, x, y } = town;
+    const roads = [...this.marches().values()].filter(
+      (m) => m.owner === owner.id || m.origin === id || (m.x === x && m.y === y)
+    );
+    return {
+      at: now,
+      cell: [x, y],
+      deals: this.rows<Happening>(
+        "SELECT * FROM happening WHERE town=?",
+        id
+      ).map(({ kind, until }) => ({ kind, until })),
+      faction: owner.leader.faction,
+      herd,
+      jobs: this.rows<Job>(
+        "SELECT kind, what, qty, done FROM job WHERE town=? ORDER BY id",
+        id
+      ),
+      land,
+      levels,
+      marches: roads.map((m) => ({
+        arrive: m.arrive,
+        id: m.id,
+        kind: m.kind,
+        loot: m.loot,
+        troops: m.troops,
+        x: m.x,
+        y: m.y,
+      })),
+      minas: Object.fromEntries(
+        pits(town).map((n) => [n, endOf(town, n, this.haste)])
+      ),
+      people,
+      rates,
+      res,
+      riders,
+      shield: owner.shield,
+      troops,
+    };
   }
 
   // What a player sees ----------------------------------------------------------
