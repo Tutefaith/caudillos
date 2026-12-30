@@ -21,6 +21,28 @@ export const UPDATES = [
     ],
   },
   {
+    id: "2026-12-29-65",
+    title: "Tres comodidades",
+    items: [
+      {
+        title: "Cerrar un chat privado",
+        text: "Entrá al chat y tocá Cerrar chat, arriba a la derecha. Se va de tu lista, no se borra nada y la otra persona no se entera. Vuelve solo si te escribe, y también lo podés abrir desde Ajustes de la charla. Además, los privados ahora van ordenados: primero el del último mensaje. La idea salió del Discord.",
+        poster: AT + "2026-12-29-65-chat.jpg",
+        alt: "Un chat privado en la charla. Arriba están las pestañas de Mundo, Facción y tres privados, y debajo, a la derecha, dice Cerrar chat.",
+      },
+      {
+        title: "El mapa, con el teclado",
+        text: "En la computadora, el mapa del país se mueve con WASD o con las flechas, igual que el pueblo y las batallas. La idea salió del Discord.",
+      },
+      {
+        title: "Cuántos mangrullos y puestos podés tener",
+        text: "Al levantar un mangrullo o un puesto ves cuántos tenés y cuántos podés tener. Cada pueblo suma un mangrullo por cada 2 niveles de su comandancia, y un puesto por cada 4. La regla es la de siempre: ahora se ve antes de llegar al tope.",
+        poster: AT + "2026-12-29-65-tope.jpg",
+        alt: "El mapa con un lugar elegido y, al costado, Levantar un mangrullo. Dice Tenés 1 de 2, y que cada pueblo suma uno por cada 2 niveles de su comandancia.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-64",
     title: "Los números, como los escribís",
     items: [

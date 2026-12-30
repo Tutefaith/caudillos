@@ -3881,6 +3881,13 @@ button.line b {
 #talk .about i {
   font-style: normal;
 }
+#talk .about p {
+  flex: 1;
+  align-self: center;
+  padding: 0 24px;
+  color: var(--apagado);
+  font-size: 13px;
+}
 #talk .about button:first-child {
   flex: 1;
   min-width: 0;

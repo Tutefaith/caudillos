@@ -1,0 +1,35 @@
+// The keys that move the camera of a town, of a battle and of the map.
+import { clamp } from "./game.js";
+
+/** Where letters are for writing, or for choosing. */
+export const WRITING = "input, select, textarea, [contenteditable]";
+/** What a key does somewhere else: a list or a page that has the focus moves
+ * with the arrows. */
+const OTHERS = `${WRITING}, #board, #talk, #news, dialog, [role="dialog"]`;
+const PACE = 600; // pixels per second, as in a town
+
+/** Whether a key pressed on `target` is for the camera. The map also hears
+ * those pressed on a button, which does nothing with them: it is where the
+ * focus stays after opening it. */
+export const steers = (target, body, tab) =>
+  target === body ||
+  Boolean(target.closest?.("#asa")) ||
+  (tab === "mapa" &&
+    Boolean(target.closest?.("button, a, canvas")) &&
+    !target.closest(OTHERS));
+
+/** Where the keys that are held point to: across and down. */
+export function heading(keys) {
+  const down = (a, b) => Number(keys.has(a) || keys.has(b));
+  return [
+    down("d", "arrowright") - down("a", "arrowleft"),
+    down("s", "arrowdown") - down("w", "arrowup"),
+  ];
+}
+
+/** Where the middle of the map is after `dt` seconds. As fast in every
+ * direction, from near and from far, and it ends where dragging does. */
+export function sail({ x, y, scale, cols, rows }, [dx, dy], dt) {
+  const far = (PACE * dt) / scale / (Math.hypot(dx, dy) || 1);
+  return [clamp(x + dx * far, 0, cols), clamp(y + dy * far, 0, rows)];
+}

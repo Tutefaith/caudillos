@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { outposts, passers } from "../src/puestos.js";
+import { readFileSync } from "node:fs";
+import { rulebook } from "../src/game.js";
+import { MANGRULLO, outposts, passers, PUESTO, tally } from "../src/puestos.js";
 
 const on = {
   loot: (goods) => (goods.some(Boolean) ? `[${goods}]` : ""),
@@ -169,4 +171,40 @@ test("Tocar un renglón lleva adonde está ahora", () => {
   const at = (row) => camp.spot(row.match(/data-trail="([^"]+)"/)[1]);
   assert.deepEqual(rows.map(at), [null, [45, 10], [20, 10], [20, 10]]);
   assert.equal(camp.spot("99"), null);
+});
+
+test("Antes de levantar uno dice cuántos hay, cuántos puede haber y por qué", () => {
+  const rule = rulebook(
+    new WebAssembly.Module(
+      readFileSync(new URL("../../reglas/engine.wasm", import.meta.url)),
+    ),
+  );
+  const limits = { mangrullo: [1, 2], puesto: [0, 1] };
+  const watch = tally({ rule, kind: MANGRULLO, limits });
+  assert.match(watch, /Mangrullos.*uno por cada 2 niveles.*Tenés 1 de 2</);
+  assert.doesNotMatch(watch, /en camino/);
+  const post = tally({ rule, kind: PUESTO, limits });
+  assert.match(post, /Puestos.*uno por cada 4 niveles.*Tenés 0 de 1</);
+  // What it says is what the rules do, at every level.
+  for (const [kind, step] of [
+    [MANGRULLO, 2],
+    [PUESTO, 4],
+  ])
+    for (let level = 0; level <= 10; level++)
+      assert.equal(rule(56, kind, level), Math.floor(level / step));
+  // Those on their way are already counted.
+  const going = (...kinds) =>
+    tally({
+      rule,
+      kind: MANGRULLO,
+      limits,
+      marches: kinds.map((kind) => ({ kind })),
+    });
+  assert.match(going("mangrullo", "puesto"), /Cuenta el que va en camino/);
+  assert.match(
+    going("mangrullo", "mangrullo"),
+    /Cuentan los 2 que van en camino/,
+  );
+  // An older server does not say it.
+  assert.equal(tally({ rule, kind: MANGRULLO }), "");
 });
