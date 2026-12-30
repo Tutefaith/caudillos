@@ -69,6 +69,17 @@ export function passers(list, { loot, tile }) {
     })
     .join("");
 }
+const TITLES = ["", "Mangrullos", "Puestos"];
+/** How many of a kind there are and how many there may be, before reaching the
+ * most, with what that depends on. Those on their way also count. */
+export function tally({ rule, kind, limits, marches = [] }) {
+  const [have, most] = limits?.[CALLED[kind]] ?? [];
+  if (most === undefined) return "";
+  let step = 1;
+  while (step < 20 && !rule(56, kind, step)) step++;
+  const away = marches.filter((m) => m.kind === CALLED[kind]).length;
+  return `<div class="step"><span>${TITLES[kind]}<small>Cada pueblo suma uno por cada ${step} niveles de su comandancia.${away ? ` ${away === 1 ? "Cuenta el que va" : `Cuentan los ${away} que van`} en camino.` : ""}</small></span><b>Tenés ${have} de ${most}</b></div>`;
+}
 /** What stops a garrison from leaving, or nothing. */
 export function objection({ rule, kind, town, troops, food, far, have, most }) {
   const need = rule(55, kind, 2),
@@ -407,6 +418,7 @@ export function outposts(on) {
           ? `Para a quien pase por el camino, a ${rule(57)} leguas de acá. Vos decidís a quién cobrarle, a quién dejar pasar y a quién no.`
           : `Desde arriba se ve todo lo que pasa a ${rule(53, kind)} leguas a la redonda.`
       } Quedan de guardia de ${least} a ${room} soldados, y comen.</p>
+      ${tally({ rule, kind, limits: on.state.limits, marches: on.state.marches })}
       ${ruin ? "" : on.warning(x, y)}${ruin ? "" : `<label><span>Nombre</span><input name="name" type="text" minlength="2" maxlength="24" required placeholder="${kind === PUESTO ? "Puesto de la Cruz" : "Mangrullo del Sauce"}" value="${safe(draft.name ?? "")}"></label>`}
       ${on.muster(t)}
       <label>${tile("alimento")}<span>Víveres</span><input type="number" name="food" min="0" max="${rule(55, kind, 3)}" value="${draft.food}"><small>${wait && `para ${wait}`}</small></label>
