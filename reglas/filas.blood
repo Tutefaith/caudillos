@@ -285,6 +285,17 @@ test "On the march nobody takes his pace for a target" {
     assert dead
     for n in 0..20u64 { assert w[32+24*n+22] == 0.0 && std.f64.abs(w[32+24*n+2]) < 5.0 }
 }
+test "Whoever falls on the march leaves nothing in his place" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    let g = Vec.filled<u16>(553024,0u16)
+    motley(mut w,mut aux,321.0)
+    issue(mut w,mut aux,0.0,2,20,0,0.0,-10.0,11.5)
+    assert w[32+23] < 0.0
+    w[32+4] = 0.0
+    advance(mut w,mut aux,mut g,0.05)
+    assert w[32] == 0.0 && w[32+23] == 0.0 && w[56+23] < 0.0
+}
 test "Guns come behind at their own pace" {
     let w = Vec.filled<f64>(8192,0.0)
     let aux = Vec.filled<f64>(9600,0.0)

@@ -509,6 +509,8 @@ fn tick(mut w: [f64], dt: f64) {
         if w[i] > 0.0 && w[i+4] <= 0.0 {
             if w[i] == 5.0 { w[2] = 2.0-w[i+1] }
             w[i] = 0.0
+            // Nor does his place keep the pace he had: a save would not be valid.
+            if w[i+23] < 0.0 { w[i+23] = 0.0 }
             let j: u64 = 32
             while j < w[0].to_u64() {
                 if w[j+23] == i.to_f64() {
