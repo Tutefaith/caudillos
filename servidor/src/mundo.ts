@@ -566,6 +566,8 @@ interface March {
     prey?: number;
     /** Faction of its owner. */
     side?: number;
+    /** The city that somebody took while it was on its way there. */
+    fell?: number;
     /** What it is going to change in a city, or to fetch from a house there. */
     trade?: Trading;
     /** How much of the way, from 0 to 10.000, was already told. */
@@ -7253,7 +7255,7 @@ export class Mundo {
       kind,
       name,
       play,
-      trip: { gift: trip.gift, pass, plea: trip.plea },
+      trip: { fell: trip.fell, gift: trip.gift, pass, plea: trip.plea },
       x,
       y,
     });
@@ -9035,6 +9037,9 @@ export class Mundo {
 
   /** Why a caudillo is not attacked. Whoever sent the army may not have known. */
   private barred(foe: Player, player: Player, now: number) {
+    if (foe.id === player.id) {
+      return "propia";
+    }
     if (foe.leader.faction === player.leader.faction) {
       return "faccion";
     }
@@ -9076,6 +9081,9 @@ export class Mundo {
         kind: "protegido",
         place: (target ?? post)?.name,
         reason: this.barred(foe, player, now),
+        ...(target && march.trip.fell === target.id
+          ? { taken: "viaje", troops: march.troops }
+          : {}),
       });
       this.goHome(player, march, march.troops, march.loot, now);
       return;
@@ -9928,6 +9936,7 @@ export class Mundo {
     if (saved) {
       this.pullOut(chief, saved, town, now);
       this.redirect(town, now);
+      this.overtaken(town);
     }
   }
 
@@ -10083,6 +10092,13 @@ export class Mundo {
       }
       this.sql.exec("DELETE FROM battle WHERE id=?", battle.id);
       if (chief) {
+        this.report(chief.id, now, {
+          kind: "protegido",
+          place: town.name,
+          reason: master && this.barred(master, chief, now),
+          taken: "espera",
+          troops: battle.troops,
+        });
         this.goHome(
           chief,
           battle,
@@ -10090,6 +10106,23 @@ export class Mundo {
           battle.trip.loot ?? nothing(),
           now
         );
+      }
+    }
+  }
+
+  /** Those who are still on their way to a city find it with another owner, and
+   * are told so if they cannot attack it any more. */
+  private overtaken({ id, x, y }: Town) {
+    const there = (goal?: { x: number; y: number }) =>
+      goal?.x === x && goal.y === y;
+    for (const march of [...this.marches().values()]) {
+      if (march.kind === "ataque" && (there(march) || there(march.trip.word))) {
+        this.sql.exec(
+          "UPDATE march SET trip=? WHERE id=?",
+          JSON.stringify({ ...march.trip, fell: id }),
+          march.id
+        );
+        this.track(march.id);
       }
     }
   }

@@ -10,6 +10,16 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-21",
+    title: "Arreglos chicos",
+    items: [
+      {
+        title: "Por qué se volvió tu ejército",
+        text: "Si alguien de tu facción o de la Coalición toma una ciudad mientras tu ejército espera para pelear, ahora te llega un parte. Dice qué ciudad fue y que la tropa vuelve entera. Si la tomaron mientras viajaba, también lo dice. La idea salió de la charla.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-18",
     title: "Qué tan grande es cada facción",
     items: [
