@@ -8,6 +8,7 @@ import {
   claimed,
   coming,
   held,
+  inWords,
   lesson,
   offer,
   turn,
@@ -190,4 +191,13 @@ test("Un negocio también avisa, abierto o por abrir", () => {
   assert(usable(rule, some, first));
   assert(!usable(rule, some, second));
   assert(usable(rule, some, third));
+});
+test("Lo que tarda días se dice en palabras", () => {
+  const HOUR = 3600,
+    lasting = inWords((s) => `${s} s`);
+  assert.equal(lasting(28 * HOUR), "1 día y 4 h");
+  assert.equal(lasting(85.3 * HOUR), "3 días y 13 h");
+  assert.equal(lasting(48 * HOUR), "2 días");
+  assert.equal(lasting(24 * HOUR - 1), "86399 s");
+  assert.equal(lasting(0), "0 s");
 });

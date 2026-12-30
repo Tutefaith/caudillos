@@ -130,8 +130,9 @@ import {
   claimed,
   coming as gaining,
   held,
-  offer,
+  inWords,
   lesson,
+  offer,
   worklist,
 } from "./obras.js";
 import { CAMP, veins } from "./vetas.js";
@@ -319,6 +320,7 @@ export function span(seconds) {
       ? `${h}:${two(m)}:${two(s % 60)}`
       : `${m}:${two(s % 60)}`;
 }
+const lasting = inWords(span);
 const hour = (t) =>
   new Date(t).toLocaleTimeString("es-AR", {
     hour: "2-digit",
@@ -697,6 +699,8 @@ export function realm({
       )
       .join("")}</div>`;
   const clockTag = (t) => `<time data-until="${t}">${span(left(t))}</time>`;
+  const workTag = (t) =>
+    `<time data-until="${t}" data-words>${lasting(left(t))}</time>`;
   const sinceTag = (t) => `<time data-since="${t}">${span(-left(t))}</time>`;
   const party = (troops, extra = "") =>
     `<div class="party">${troops
@@ -1221,7 +1225,7 @@ export function realm({
     rule: (...a) => rule(...a),
     safe,
     short,
-    span,
+    span: lasting,
     wares,
   });
   const street = shops({
@@ -1229,7 +1233,7 @@ export function realm({
     held: (t) => works.panel(t),
     bring: (t, price) => depot.bring(t, price),
     clerks: () => rule(307),
-    clockTag,
+    clockTag: workTag,
     get draft() {
       return draft;
     },
@@ -2163,7 +2167,7 @@ export function realm({
       ${n === HOSPITAL && level ? care.panel(t) : ""}
       ${n === PARK && level ? guns.panel(t) : ""}
       ${n === MOAT ? worksPanel(rule, level) : ""}
-      ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${clockTag(job.done)}</div>` : ""}
+      ${job ? `<div class="line">${icon(Hammer, 16)}<span>En obra</span>${workTag(job.done)}</div>` : ""}
       ${t.espera?.why && t.espera.what === n ? works.panel(t) : ""}
       ${action}
       ${recruits.length ? reason(TRAINING, t) : ""}
@@ -3304,7 +3308,7 @@ export function realm({
     for (const j of t.jobs) {
       const [face, name] = making(t, j);
       lines.push(
-        `<div class="line">${face}<span>${name}${after(t, j)}${works.alone(t, j)}</span>${clockTag(j.kind === "obra" ? j.done : j.done + (j.qty - 1) * j.each)}</div>`,
+        `<div class="line">${face}<span>${name}${after(t, j)}${works.alone(t, j)}</span>${j.kind === "obra" ? workTag(j.done) : clockTag(j.done + (j.qty - 1) * j.each)}</div>`,
       );
     }
     const part = (task) => attempt(task, "") ?? "";
@@ -4550,7 +4554,9 @@ export function realm({
     if (!state.towns.length) return;
     attempt(counts);
     for (const el of root.querySelectorAll("[data-until]"))
-      el.textContent = span(left(Number(el.dataset.until)));
+      el.textContent = ("words" in el.dataset ? lasting : span)(
+        left(Number(el.dataset.until)),
+      );
     if (!board.inert) attempt(reckon);
     if (tab === "pueblo") attempt(labels);
     if (

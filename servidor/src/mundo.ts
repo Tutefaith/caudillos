@@ -57,7 +57,7 @@ import {
 } from "./auxilio";
 import { type Notice, notify } from "./avisos";
 import type { Fight, Side } from "./batalla";
-import { type Affairs, COUNCIL, Council, isHeard } from "./cabildo";
+import { type Affairs, COUNCIL, Council, isHeard, spacesOf } from "./cabildo";
 import {
   backwards,
   onwards,
@@ -81,7 +81,7 @@ import {
 } from "./ciudades";
 import { Commerce, TRADING, type Errand as Trading } from "./comercio";
 import type { Bindings } from "./cuentas";
-import { type Held, Queue, WAITING } from "./espera";
+import { type Held, QUICK, Queue, WAITING } from "./espera";
 import {
   BARN,
   bredAt,
@@ -1578,6 +1578,9 @@ export class Mundo {
     }
     if (!this.hasColumn("job", "sola")) {
       this.sql.exec(`ALTER TABLE job ADD COLUMN ${ALONE}`);
+    }
+    if (!this.hasColumn("espera", "before")) {
+      this.sql.exec(`ALTER TABLE espera ADD COLUMN ${QUICK}`);
     }
     if (!this.hasColumn("town", "riders")) {
       this.sql.exec(`ALTER TABLE town ADD COLUMN ${RIDERS}`);
@@ -3477,6 +3480,7 @@ export class Mundo {
     }
     this.waiting.keep({
       at: 0,
+      before: 0,
       told: 0,
       town: town.id,
       trade: plan.trade,
@@ -3511,7 +3515,11 @@ export class Mundo {
    * Whether there is enough to pay for it is not looked at. */
   private plan(
     town: Town,
-    { trade, what }: { trade: unknown; what: number },
+    {
+      before = 0,
+      trade,
+      what,
+    }: { before?: number; trade: unknown; what: number },
     jobs: Job[],
     now: number
   ): Plan {
@@ -3531,7 +3539,7 @@ export class Mundo {
       return {
         level,
         price: costOf(town, what, level),
-        seconds: rule(302, 0, level, town.levels[HOME]) * slow,
+        seconds: rule(302, 0, level, town.levels[HOME], before) * slow,
         trade: level === 1 ? this.opening(town, trade, isTaken, held) : 0,
         what,
       };
@@ -3547,7 +3555,7 @@ export class Mundo {
     ) {
       refuse("Para otro lugar de las afueras hay que subir la comandancia.");
     }
-    const seconds = rule(2, work, level, town.levels[HOME]) * slow;
+    const seconds = rule(2, work, level, town.levels[HOME], before) * slow;
     if (level > 1 && pits(town).includes(what)) {
       if (isOver(town, what)) {
         refuse("La veta se agotó. Ya no hay nada para sacar.");
@@ -3881,6 +3889,7 @@ export class Mundo {
       men: men(town.folk),
       places: left ?? Number.POSITIVE_INFINITY,
       room: roomOf(town) - town.mouths - town.people,
+      spaces: spacesOf(town.res, rule(4, town.levels[STORE])),
       spare: town.rates[0],
     };
   }
@@ -3929,7 +3938,7 @@ export class Mundo {
       return refuse("Ese asunto ya se trató.");
     }
     if (favour.goods) {
-      // They bring it anyway, even if it does not fit.
+      // It may go over the storehouse: how much was already looked at.
       town.res = add(town.res, favour.goods);
     }
     if (favour.families) {

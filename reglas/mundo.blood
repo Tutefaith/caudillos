@@ -126,8 +126,10 @@ fn tidy(v: f64, step: f64) -> f64 { std.f64.floor(v/step+0.5)*step }
 
 /// Price of raising building b to a level, in resource r.
 fn works(b: u64, level: f64, r: u64) -> f64 { tidy((if b == ESTABLO { BARN[r] } else if b == ZANJA { MOAT[r] } else { COST[b*5+r] })*power(1.58,level-1.0),5.0) }
-fn span(b: u64, level: f64, home: f64) -> f64 {
-    std.f64.floor((if b == ESTABLO { 110.0 } else if b == ZANJA { 120.0 } else { WORK[b] })*power(1.86,level-1.0)*(1.0-0.04*std.num.max(0.0,home-1.0)))
+/// Seconds of a work. `before` is 1 for those asked for when the last levels
+/// were as quick as the rest. See obras.blood.
+fn span(b: u64, level: f64, home: f64, before: f64) -> f64 {
+    std.f64.floor(unhurried(level,before)*(if b == ESTABLO { 110.0 } else if b == ZANJA { 120.0 } else { WORK[b] })*power(1.86,level-1.0)*(1.0-0.04*std.num.max(0.0,home-1.0)))
 }
 /// Units of resource r per hour before the troops eat.
 fn harvest(r: f64, level: f64, civ: f64, skill: f64, extra: f64) -> f64 {
@@ -493,7 +495,7 @@ pub fn reckon(mut aux: [f64], luck: f64, chance: f64, fate: f64) -> f64 {
 @export("rule")
 pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op == 1 { return if exists(a) && b >= 1.0 && b <= TOP { works(a.to_u64(),b,c.to_u64()%5) } else { -1.0 } }
-    if op == 2 { return if exists(a) && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c) } else { -1.0 } }
+    if op == 2 { return if exists(a) && b >= 1.0 && b <= TOP { span(a.to_u64(),b,c,d) } else { -1.0 } }
     if op == 3 { return harvest(a,b,c,d,e) }
     if op == 4 { return storage(a) }
     if op == 5 { return hidden(a) }
@@ -596,7 +598,7 @@ pub fn rule(op: u32, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 {
     if op >= 250 && op < 260 { return arms(op,a,b,c) }
     if op >= 260 && op < 266 { return craft(op,a,b,c) }
     if op >= 266 && op < 270 { return health(op,a,b,c,d) }
-    if op > 300 && op < 310 { return shops(op,a,b,c) }
+    if op > 300 && op < 310 { return shops(op,a,b,c,d) }
     if op >= 320 && op < 324 { return horsemen(op,a,b,c) }
     if op >= 230 && op < 250 { return fame(op,a,b,c,d) }
     if op >= 310 && op < 320 { return ordnance(op,a,b) }
@@ -659,7 +661,7 @@ test "Every building asks for two or three goods, and for as much as it always d
 test "Growth costs more every level and the cities stand in their provinces" {
     for b in 0..10u64 {
         for r in 0..5u64 { assert works(b,5.0,r) > works(b,4.0,r) || COST[b*5+r] == 0.0 }
-        assert span(b,5.0,1.0) > span(b,5.0,8.0)
+        assert span(b,5.0,1.0,0.0) > span(b,5.0,8.0,0.0)
     }
     assert harvest(0.0,3.0,2.0,1.0,0.0) > harvest(0.0,3.0,0.0,1.0,0.0)
     for n in 0..CITIES {

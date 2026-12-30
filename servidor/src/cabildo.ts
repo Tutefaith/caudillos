@@ -31,6 +31,8 @@ export interface Affairs {
   places: number;
   /** People who still fit. */
   room: number;
+  /** How much of each good they may still bring. */
+  spaces: number[];
   spare: number;
 }
 /** What an answer brings. */
@@ -44,6 +46,8 @@ export interface Favour {
   hours?: number;
   /** Neighbours who take the lance. */
   lancers?: number;
+  /** What the goods would have been, when not all of it fits. */
+  offered?: Goods;
 }
 interface Matter {
   answers: (town: Affairs) => [Favour, Favour];
@@ -60,14 +64,20 @@ interface Row {
 const numeral = (which: number) => rule(289, which);
 const gives =
   (...which: number[]) =>
-  ({ made }: Affairs): Favour => {
+  ({ made, spaces }: Affairs): Favour => {
     const each = Math.floor((made * numeral(3)) / which.length / 10) * 10;
-    return {
-      goods: [0, 1, 2, 3, 4].map((r) =>
-        which.includes(r) ? each : 0
-      ) as Goods,
-    };
+    const offered = [0, 1, 2, 3, 4].map((r) =>
+      which.includes(r) ? each : 0
+    ) as Goods;
+    const goods = offered.map((n, r) => Math.min(n, spaces[r])) as Goods;
+    return goods.some((n, r) => n < offered[r])
+      ? { goods, offered }
+      : { goods };
   };
+/** What still fits of each good: they go over the storehouse, up to so many
+ * times. Whoever already had more keeps it. */
+export const spacesOf = (res: number[], cap: number) =>
+  res.map((v) => Math.max(0, Math.floor(cap * numeral(8) - v)));
 const always = () => true;
 /** They are told by their place in this list: new ones go at the end. */
 const MATTERS: Matter[] = [

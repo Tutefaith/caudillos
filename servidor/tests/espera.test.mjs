@@ -175,6 +175,38 @@ test("Two levels of the same thing go one after the other", async (t) => {
   assert.equal(town.jobs[0].sola, 1);
 });
 
+test("The last levels take their time, and not those asked for before", async (t) => {
+  const levels = LEVELS.with(HOME, 10).with(FARM, 7).with(SAW, 6);
+  const { build, later, look, wait } = await village(t, { levels });
+  const takes = (job) => Math.round((job.done - job.start) / 1000);
+  const { jobs } = await build(FARM);
+  assert.equal(takes(jobs[0]), rule(2, FARM, 8, 10));
+  near(rule(2, FARM, 8, 10), 4 * rule(2, FARM, 8, 10, 1), 4, "Four times");
+  // The seventh is as quick as ever.
+  const [, seventh] = (await build(SAW)).jobs;
+  assert.equal(takes(seventh), rule(2, SAW, 7, 10));
+  assert.equal(rule(2, SAW, 7, 10), rule(2, SAW, 7, 10, 1));
+  await wait(SAW);
+  // One that began, and one that was left waiting, before all this: the disk of
+  // those days did not say how long the last levels took.
+  const quick = rule(2, FARM, 8, 10, 1) * 1000;
+  await later(
+    ["UPDATE job SET each=?1, done=start+?1 WHERE what=?2", [quick, FARM]],
+    ["ALTER TABLE espera DROP COLUMN before", []]
+  );
+  const old = (await look()).jobs.find((j) => j.what === FARM);
+  assert.equal(old.done - old.start, quick);
+  await later(ended(1000, SAW));
+  const begun = (await look()).jobs.find((j) => j.what === SAW);
+  assert.equal(begun.sola, 1);
+  assert.equal(takes(begun), rule(2, SAW, 8, 10, 1));
+  // The next one is left waiting with the new time.
+  await wait(FARM);
+  await later(ended(1000, FARM));
+  const last = (await look()).jobs.find((j) => j.what === FARM);
+  assert.equal(takes(last), rule(2, FARM, 9, 10));
+});
+
 test("Without enough it waits, and begins when the goods come", async (t) => {
   const { ask, build, later, look, put, wait } = await village(t);
   await build(FARM);
