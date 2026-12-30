@@ -600,6 +600,15 @@ interface Post {
   x: number;
   y: number;
 }
+/** Soldiers the walls had no room for, animals, and whether the party of the
+ * caudillo and the riders of an ally were there. */
+interface Before {
+  allied: boolean;
+  crowd: Army;
+  horses: number;
+  mules: number;
+  party: boolean;
+}
 interface Battle {
   foe: Troops;
   foehero: number;
@@ -623,6 +632,8 @@ interface Battle {
     hold?: number;
     /** Defenders who are in the town but not at their post. */
     apart?: Troops;
+    /** What else was in the town when it began. The rest came later. */
+    before?: Before;
     /** The animals that go with them, as in a march. */
     horses?: number;
     mounts?: number;
@@ -8599,8 +8610,26 @@ export class Mundo {
     } else if (CARGO.has(march.kind)) {
       this.turnBack(player, march, now);
     } else {
-      this.goHome(player, march, march.troops, march.loot, now);
+      this.turnAway(player, march, target, now);
     }
+  }
+
+  /** The place is not theirs any more, or is not there. */
+  private turnAway(
+    player: Player,
+    march: March,
+    target: Town | undefined,
+    now: number
+  ) {
+    const { kind, loot, troops } = march;
+    if (kind === "refuerzo") {
+      this.report(player.id, now, {
+        kind: "tarde",
+        place: target?.name,
+        troops,
+      });
+    }
+    this.goHome(player, march, troops, loot, now);
   }
 
   /** Home changed hands while they were away. They join the first town left. */
@@ -9171,6 +9200,19 @@ export class Mundo {
       town.troops,
       army(mine, guns).map((n) => -n)
     );
+    battle.trip = {
+      ...battle.trip,
+      before: {
+        allied: this.allies.camped(town.owner, town.id) !== undefined,
+        crowd: add(
+          town.troops,
+          army(apart).map((n) => -n)
+        ),
+        horses: town.herd.horses,
+        mules: town.herd.mules,
+        party: sum(this.renown.camped(town.owner, town.id)) > 0,
+      },
+    };
     this.store(town);
   }
 
@@ -9721,7 +9763,7 @@ export class Mundo {
     now: number
   ) {
     town.rest = now;
-    const saved = this.spared(battle, town);
+    const saved = conquered ? this.spared(battle, town) : undefined;
     if (outcome.won && !conquered) {
       const taken = this.plunder(battle, town, outcome, now);
       town.res = town.res.map((v, r) => v - taken[r]) as Goods;
@@ -9773,7 +9815,7 @@ export class Mundo {
       // Those who take it live there from now on, among its men.
       town.folk = usual(town.people, heads(town.troops));
       if (chief && chief.home === town.id) {
-        this.escape(chief, town.id, outcome.foeHero ? 0 : now + this.wound());
+        this.escape(chief, battle, outcome, now);
       }
     } else {
       town.troops = add(town.troops, outcome.foe);
@@ -9782,7 +9824,7 @@ export class Mundo {
       }
     }
     this.store(town);
-    if (conquered) {
+    if (saved) {
       this.pullOut(chief, saved, town, now);
       this.redirect(town, now);
     }
@@ -9790,13 +9832,17 @@ export class Mundo {
 
   /** What is left of a party that was in a town when it was attacked. */
   private thinOut(
-    { foe, foeowner }: Battle,
+    { foe, foeowner, trip }: Battle,
     town: Town,
     outcome: Outcome,
     lost: boolean
   ) {
     const owner = this.player(foeowner)?.id;
     if (!(owner && sum(this.renown.camped(owner, town.id)))) {
+      return;
+    }
+    // A party that came later did not fight.
+    if (trip.before && !trip.before.party) {
       return;
     }
     if (lost) {
@@ -9808,22 +9854,56 @@ export class Mundo {
     this.renown.cut(owner, add(after, fell), after);
   }
 
-  /** Those who were not at their post, and did not fight. */
-  private spared({ trip }: Battle, town: Town): Army {
-    const apart = trip.apart ?? [0, 0, 0];
-    return army(apart.map((n, k) => Math.min(n, town.troops[k])));
+  /** Those who were not at their post or came when it had begun, with what they
+   * brought. They did not fight, and leave before it changes hands. */
+  private spared({ foeowner, trip }: Battle, town: Town) {
+    const { apart = [0, 0, 0], before } = trip;
+    if (!before) {
+      // It had begun before anybody took note of who was there.
+      const few = apart.map((n, k) => Math.min(n, town.troops[k]));
+      const none = { allied: undefined, horses: 0, mules: 0, party: false };
+      return { late: 0, trip: none, troops: army(few) };
+    }
+    const troops = town.troops.map((n, k) =>
+      Math.max(0, n - before.crowd[k])
+    ) as Army;
+    const drove = {
+      horses: Math.max(0, town.herd.horses - before.horses),
+      mules: Math.max(0, town.herd.mules - before.mules),
+    };
+    const riders = before.allied
+      ? undefined
+      : this.allies.camped(foeowner, town.id);
+    const party =
+      !before.party && sum(this.renown.camped(foeowner, town.id)) > 0;
+    const late = Math.max(0, sum(troops) - sum(apart));
+    return { late, trip: { ...drove, allied: riders?.n, party }, troops };
   }
 
   /** They lose their city, but not one of them. */
   private pullOut(
     chief: Player | undefined,
-    troops: Army,
-    { id: origin, x, y }: Town,
+    { late, trip, troops }: ReturnType<Mundo["spared"]>,
+    town: Town,
     now: number
   ) {
-    if (chief && sum(troops)) {
-      this.goHome(chief, { hero: 0, origin, x, y }, troops, nothing(), now);
+    if (!(chief && sum(troops))) {
+      return;
     }
+    const { id: origin, x, y } = town;
+    const { allied, horses, mules, party } = trip;
+    bringHerd(town, { horses: -horses, mules: -mules });
+    this.store(town);
+    if (party) {
+      this.renown.leave(chief.id);
+    }
+    if (allied) {
+      this.allies.ride(chief.id);
+    }
+    if (late && this.townsOf(chief.id).length) {
+      this.report(chief.id, now, { kind: "tarde", place: town.name, troops });
+    }
+    this.goHome(chief, { hero: 0, origin, trip, x, y }, troops, nothing(), now);
   }
 
   /** A post that was taken burns down. If not, it buries its dead. */
@@ -9914,8 +9994,16 @@ export class Mundo {
   }
 
   /** The leader of a lost city reappears in another settlement. */
-  private escape(chief: Player, lost: number, healed: number) {
+  private escape(
+    chief: Player,
+    { foehero, town: lost }: Battle,
+    { foeHero }: Outcome,
+    now: number
+  ) {
     const refuge = this.townsOf(chief.id).find((t) => t.id !== lost);
+    // Whoever got there late did not fight, so nothing happened to him.
+    const unhurt = foeHero || !(foehero || chief.healed > now);
+    const healed = unhurt ? 0 : now + this.wound();
     this.storeHero({ ...chief, healed, home: refuge?.id ?? 0 });
   }
 

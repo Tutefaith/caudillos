@@ -10,6 +10,20 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-30-6",
+    title: "La tropa que llega tarde vuelve",
+    items: [
+      {
+        title: "Refuerzos a una ciudad que cae",
+        text: "Si mandabas soldados a una ciudad tuya y llegaban con la batalla ya empezada, se perdían si la ciudad caía. Era un error. Ahora, los que no pelearon vuelven enteros a otro pueblo tuyo, con el caudillo, su partida, los cañones y los animales que llevaban.",
+      },
+      {
+        title: "Y te avisa",
+        text: "Si llegan cuando la ciudad ya no es tuya, dan la vuelta como hasta ahora, pero te llega un parte con cuántos son. Lo contó un jugador en el Discord. ¡Gracias!",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-5",
     title: "Batallas más fluidas",
     items: [

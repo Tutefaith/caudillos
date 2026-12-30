@@ -78,6 +78,9 @@ export function reports({ provinces, safe, tellers }) {
       oferta: `${safe(r.user ?? "")} le propone un trato a ${place}`,
       vencida: `Nadie tomó tu trato. Lo que ofrecías volvió a ${place}.`,
       refuerzo: `Llegaron refuerzos a ${place}`,
+      tarde: r.place
+        ? `Tu tropa llegó tarde a ${place} y vuelve entera`
+        : "Tu tropa ya no encontró el lugar y vuelve entera",
       vacio: "Tu ejército no encontró a nadie y vuelve",
       levantado: `${place} ya está en pie`,
       partida: r.back
