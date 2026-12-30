@@ -11199,8 +11199,14 @@ export class Mundo {
     const before = this.portrait(town, owner, now);
     if (!isFree || why.length || look) {
       const free = why.length ? "espera" : "listo";
+      const there = { ...town, dug: sameVeins(town, x, y), x, y };
       return {
         state: isFree ? free : "no",
+        // What it would give, and until when it does not rain there.
+        there: {
+          dry: this.happening("sequia", "province", province(x, y))?.until,
+          rates: this.portrait(there, owner, now).rates,
+        },
         town: before,
         why: isFree ? why : ["lugar", ...why],
       };
