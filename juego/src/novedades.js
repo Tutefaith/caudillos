@@ -8,6 +8,32 @@ const AT = "caudillos/novedades/";
  * seen in it. */
 export const UPDATES = [
   {
+    id: "2026-12-29-64",
+    title: "Los números, como los escribís",
+    items: [
+      {
+        title: "Escribir cantidades en el celular",
+        text: "Al escribir una cantidad a mano, los números podían salir al revés o cambiarse solos. Ahora queda lo que escribís, y podés borrar todo y empezar de nuevo. Vale para mangrullos, puestos, carretas, mercado y tropa. Lo avisó un jugador desde el juego.",
+      },
+      {
+        title: "El nombre de tu caudillo en la charla",
+        text: "Si lo cambiás, la charla lo toma enseguida, sin recargar.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-63",
+    title: "Más gente y menos peones",
+    items: [
+      {
+        title: "Para los pueblos que crecen",
+        text: "A los pueblos grandes les faltaban peones casi siempre. Ahora cada nivel de las afueras pide 2 peones y no 3, y cada nivel de los negocios ocupa a 1 vecino y no a 2. Las casas rinden más al crecer: el nivel 1 da 40 lugares y cada nivel siguiente, 2 más que el anterior, hasta 58 en el 10. La gente llega al mismo ritmo. Nadie pierde vecinos ni tropa, y las casas que ya tenés dan sus lugares nuevos solas. Lo avisaron en el Discord.",
+        poster: AT + "2026-12-29-63-gente.jpg",
+        alt: "Qué cambia por nivel. Peones en las afueras: de 3 a 2. Vecinos en cada negocio: de 2 a 1. Lugares que da el nivel 10 de las casas: de 40 a 58.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-62",
     title: "El aserradero y la mina crecen",
     items: [

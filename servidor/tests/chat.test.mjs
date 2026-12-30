@@ -6,6 +6,9 @@ import { prepare } from "../src/charla.ts";
 import { answered, heard, plaza, said, warned } from "./plaza.mjs";
 import { listen, origin, site } from "./site.mjs";
 
+/** What the towns of these people are called. */
+const TOWNS = /Posta|Otro Pago/;
+
 /** A site with a way to register people and to open their chat. */
 async function town(t) {
   const { db, mf } = await site(t, { DOMINIOS_SUERTE: "calma" });
@@ -609,4 +612,43 @@ test("Accounts made for it do not hide what others say", async (t) => {
   await assert.rejects(ro.next(gone, 300));
   await report("Seis");
   await ro.next(gone);
+});
+
+test("The chat names the account and the caudillo as it is now, never a town", async (t) => {
+  const { call, enter, join } = await town(t);
+  const ana = await join("ana", 2);
+  const beto = await join("beto", 2);
+  const [first, other] = [await enter(ana), await enter(beto)];
+  const says = async (seat, text) => {
+    seat.send({ room: "faccion", t: "decir", text });
+    return (await other.next(heard(text))).message;
+  };
+  const before = await says(first, "uno");
+  const { towns } = await call("mundo", { order: { op: "estado" } }, ana);
+  await call(
+    "mundo",
+    { order: { name: "Otro Pago", op: "nombrar", town: towns[0].id } },
+    ana
+  );
+  const after = await says(first, "dos");
+  for (const line of [before, after]) {
+    assert.equal(line.user, "ana");
+    assert.equal(line.name, "Ana ana");
+    assert.ok(!TOWNS.test(JSON.stringify(line)));
+  }
+  // The page that was open comes back on its own, with the new name.
+  const caudillo = {
+    emblem: 1,
+    faction: 2,
+    first: "Juana",
+    last: "Paz",
+    portrait: 1,
+    skill: 1,
+    story: "",
+  };
+  await call("caudillo", { caudillo, caudilloRevision: 1 }, ana);
+  await first.closed;
+  const again = await enter(ana);
+  assert.equal((await says(again, "tres")).name, "Juana Paz");
+  assert.deepEqual(said(again.hello, "faccion"), ["uno", "dos"]);
 });

@@ -6,3 +6,4 @@ juego/art/sound/effects.*
 servidor/public/
 .wrangler/
 __pycache__/
+taller/

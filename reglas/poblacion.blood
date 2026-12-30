@@ -22,9 +22,13 @@ const FAMILY: [f64; 10] = [1.0,1.0,1.0,1.0,1.0,1.0,3.0,3.0,0.0,0.0]
 /// Hunger is worse for the youngest and the oldest.
 const FRAIL: [f64; 10] = [2.0,2.0,2.0,2.0,1.0,1.0,1.0,1.0,2.0,2.0]
 
-/// Peons that every level of a work needs, and how many more it may hire.
+/// Peons that every level of a work needs, fewer in the outskirts, and how many
+/// more it may hire.
 const PEONS: f64 = 3.0
+const OUTLYING: f64 = 2.0
 const CREW: f64 = 2.0
+/// Peons for so many levels of works, `beyond` of them in the outskirts.
+fn peons_for(works: f64, beyond: f64) -> f64 { PEONS*works-(PEONS-OUTLYING)*std.num.max(0.0,std.num.min(works,beyond)) }
 /// What the works still give when nobody looks after them.
 const ALONE: f64 = 0.25
 /// How hard a peon works who is not paid.
@@ -145,7 +149,7 @@ fn folk(op: u32, a: f64, b: f64, c: f64) -> f64 {
     if op == 120 { return remnant(a) }
     if op == 121 { return leaving(a) }
     if op == 123 { return GRACE }
-    if op == 124 { return PEONS*a }
+    if op == 124 { return peons_for(a,b) }
     if op == 125 { return if a >= 0.0 { share(b,a.to_u64(),true) } else { 0.0 } }
     if op == 126 { return if a >= 0.0 { dwellers(b,c,a.to_u64()) } else { 0.0 } }
     if op == 127 { return if a >= 0.0 && a < GROUPS.to_f64() { FAMILY[a.to_u64()] } else { 0.0 } }
@@ -193,6 +197,8 @@ const CARTS: u64 = 35
 /// What the name of the caudillo adds to the pace at which people come. The
 /// rest is in the place itself.
 const NAME: u64 = 36
+/// How many of the levels of the works are in the outskirts.
+const BEYOND: u64 = 37
 /// What it writes, besides bringing all of that up to date: what comes in, what
 /// is left after eating and paying, the hands at work, the peons that the works
 /// need, food for villagers and troops, gold for hands and troops, and who is
@@ -238,7 +244,7 @@ fn balance(mut a: [f64]) {
         a[HANDS+r] = std.num.min(a[WANTED+r],CREW*a[LEVELS+r])
         wanted += a[HANDS+r]
     }
-    let needed = PEONS*works
+    let needed = peons_for(works,a[BEYOND])
     let able: f64 = 0.0
     for g in YOUNG..GROWN { able += a[FOLK+g] }
     let left = open_shops(mut a,able)
@@ -556,6 +562,31 @@ test "Houses and works make room, and the works need peons" {
     assert arrivals(22.0,0.0) == 1.0 && arrivals(100.0,0.0) == 4.0
     assert leaving(3.0) == 1.0 && leaving(100.0) == 4.0
     assert wage(5.0) == 0.0 && wage(4.0) == 2.0*wage(2.0) && wage(0.0) < wage(1.0)
+}
+test "Every level of the houses gives more room than the one before" {
+    let last: f64 = 0.0
+    for n in 1..11u64 {
+        let more = quarters(n.to_f64(),3.0,9.0)-quarters(n.to_f64()-1.0,3.0,9.0)
+        assert more == 38.0+2.0*n.to_f64() && more > last
+        last = more
+    }
+    assert last == 58.0 && quarters(1.0,0.0,0.0)-quarters(0.0,0.0,0.0) == 40.0
+}
+test "The outskirts ask for fewer peons, and hire as many hands" {
+    assert peons_for(10.0,0.0) == 30.0 && peons_for(10.0,4.0) == 26.0
+    // Nobody can say that more is out there than there is.
+    assert peons_for(10.0,99.0) == 20.0 && peons_for(0.0,5.0) == 0.0
+    let near = hamlet(56.0,0.0)
+    let far = hamlet(56.0,0.0)
+    far[BEYOND] = 4.0
+    near[WANTED+1] = 4.0
+    far[WANTED+1] = 4.0
+    live(mut near)
+    live(mut far)
+    assert near[NEEDED] == 30.0 && far[NEEDED] == 26.0
+    assert far[HANDS+1] == 4.0 && far[GROSS+1] > near[GROSS+1]
+    // Every one of them is paid, and none is made out of nothing.
+    assert far[DAY] == 26.0*DAILY && far[ABLE] == near[ABLE]
 }
 test "With everybody in their place the harvest is the one of the works" {
     let a = hamlet(100.0,0.0)

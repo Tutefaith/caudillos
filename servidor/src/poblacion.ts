@@ -39,6 +39,9 @@ export interface Dependents {
 export interface Household extends Dependents, Land {
   /** Hours in which nobody comes to live there. */
   barred: number;
+  /** How many of the levels of its works are in the outskirts, which ask for
+   * fewer peons. */
+  beyond: number;
   /** Mules that are born there besides, for each of the others. */
   bred: number;
   /** Hours left of the one that is going by. */
@@ -180,7 +183,8 @@ export function dwell(h: Household) {
     h.barred,
     h.wagons,
     h.name,
-    ...new Array(27).fill(0),
+    h.beyond,
+    ...new Array(26).fill(0),
     // Whoever is not known by age yet, or was counted by somebody who did not
     // know about ages, is given the usual one.
     ...Array.from({ length: HEAD - FOLK }, (_, n) => h.folk[n] ?? 0),
