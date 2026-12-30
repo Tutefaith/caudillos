@@ -3,6 +3,8 @@
 /// They form on the way and arrive together, at the pace of the slowest. Guns are
 /// so slow that nobody waits for them. With an enemy near there is no time for
 /// that: everybody goes as fast as he can, and a retreat saves as many as ever.
+/// Nor do the riders wait when somebody comes at them: they charge ahead, and the
+/// lancers are not left alone in front of the rifles.
 ///
 /// While a soldier marches nobody told him whom to attack, so slot 23 is free. It
 /// holds, below zero, eight times the way he will face, out of sixteen, plus the
@@ -25,6 +27,8 @@ const STRAGGLE: f64 = 1.5
 const SIDESTEP: f64 = 2.5
 /// With an enemy in sight nearer than this to any of them, there are no ranks.
 const PRESSED: f64 = 12.0
+/// How fast an enemy has to be getting closer for the riders not to wait.
+const COMING: f64 = 1.0
 const ROUND: f64 = 6.283185307179586
 
 /// Whether the match began with this. The older ones go on as they were.
@@ -42,6 +46,32 @@ fn pressed(w: [f64], aux: [f64], count: u64) -> bool {
         j += 24
     }
     false
+}
+/// Whether some enemy in sight comes towards a soldier.
+fn approached(w: [f64], i: u64) -> bool {
+    let j: u64 = 32
+    while j < w[0].to_u64() {
+        if soldier(w,j) && w[j+1] != w[i+1] && spotted(w,j) {
+            let dx = w[i+2]-w[j+2]
+            let dz = w[i+3]-w[j+3]
+            if dx*w[j+14]+dz*w[j+15] > COMING*hypot(dx,dz) { return true }
+        }
+        j += 24
+    }
+    false
+}
+/// The riders of a group on the march stop waiting for the rest if somebody
+/// comes at them. Each keeps his place and the way he will face.
+fn spur(mut w: [f64]) {
+    let i: u64 = 32
+    while i < w[0].to_u64() {
+        if w[i] == 4.0 {
+            let most = stride(w,i)
+            let slow = cadence(w,i)
+            if slow > 0.0 && slow < most && approached(w,i) { w[i+23] -= most-slow }
+        }
+        i += 24
+    }
 }
 /// Whom a soldier was told to attack, or 0.
 fn told(w: [f64], i: u64) -> u64 { if w[i+23] > 0.0 { w[i+23].to_u64() } else { 0 } }
@@ -313,6 +343,30 @@ test "With an enemy near they run, and one who is far changes nothing" {
             assert issue(mut w,mut aux,0.0,op,20,0,0.0,-36.0,-10.0) == 1.0
             for n in 0..20u64 { assert (cadence(w,32+24*n) == 0.0) == run && w[32+24*n+22] > 0.0 }
         }
+    }
+}
+test "Riders charge ahead of who comes at them, and wait for who stands" {
+    let w = Vec.filled<f64>(8192,0.0)
+    let aux = Vec.filled<f64>(9600,0.0)
+    for (vx,charge) in [(-2.9f64,true),(0.0f64,false),(2.9f64,false)] {
+        motley(mut w,mut aux,321.0)
+        let foe = spawn(mut w,2.0,1.0,-14.0,11.5)
+        assert issue(mut w,mut aux,0.0,10,20,0,0.0,-10.0,11.5) == 1.0
+        w[foe+14] = vx
+        let held: u64 = 0
+        for n in 0..20u64 {
+            let i = 32+24*n
+            if cadence(w,i) < stride(w,i)-0.01 { held += 1 }
+        }
+        spur(mut w)
+        for n in 0..20u64 {
+            let i = 32+24*n
+            let way = std.f64.floor(-w[i+23]/8.0)
+            assert way == 0.0 && cadence(w,i) > 0.0
+            if w[i] == 4.0 { assert (cadence(w,i) > stride(w,i)-0.01) == charge }
+            if cadence(w,i) < stride(w,i)-0.01 { held -= 1 }
+        }
+        assert (held > 0) == charge
     }
 }
 test "Whoever falls on the march leaves nothing in his place" {

@@ -22,7 +22,7 @@ export const UPDATES = [
       },
       {
         title: "Con el enemigo encima",
-        text: "Si alguno del grupo tiene un enemigo a la vista a menos de 12 pasos, no hay filas: cada uno va lo más rápido que puede. Así podés retirarte sin esperar a nadie. Las batallas que ya empezaron siguen como estaban.",
+        text: "Si alguno del grupo tiene un enemigo a la vista a menos de 12 pasos, no hay filas: cada uno va lo más rápido que puede. Así podés retirarte sin esperar a nadie. Y si alguien viene hacia ustedes, los jinetes no esperan y salen a su encuentro. Las batallas que ya empezaron siguen como estaban.",
       },
       {
         title: "Órdenes en espera",

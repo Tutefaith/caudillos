@@ -121,13 +121,13 @@ Nivel 1 (alimento, madera, oro, piedra, cueros):
 Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 
 - Guardá grupos, mandá cada tropa contra la que le gana y usá el terreno. Con Avanzar marcha peleando con lo que encuentre.
-- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Unos aros marcan dónde queda cada uno. Con un enemigo a menos de 12 pasos, cada uno va a su paso. Los jinetes solos van rápido. En la compu, Mayús y clic derecho deja hasta 12 órdenes en espera.
+- Un grupo marcha en filas y llega junto: lanceros adelante, fusileros atrás, jinetes a los costados y cañones al fondo, a su paso. Unos aros marcan su lugar. Con un enemigo a menos de 12 pasos, cada uno va a lo suyo. Si el enemigo viene, los jinetes no esperan. Solos van rápido. En la compu, Mayús y clic derecho deja hasta 12 órdenes en espera.
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
-- Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles. Formarse lleva 4 segundos.
+- Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles. Formarse lleva 4 s.
 - Niebla: ves lo que ven los tuyos. Desde una loma se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
 - Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. Conviene con fusileros detrás. En duelos y práctica no hay.
 - Monte: árboles oscuros en el norte, el Chaco y el Litoral. Adentro se ve y te ven a 5 pasos; quien tira o pega se delata. A pie se va 28 % más lento, a caballo 58 % y con cañones 70 %; los jinetes pegan 20 % menos. En duelos y práctica, solo en la Llanura del Litoral.
-- Uno contra uno, con código de sala: menú, Practicar una batalla, Jugar contra otra persona. No cambia nada en el mundo.
+- Uno contra uno, con código de sala: menú, Practicar una batalla, Jugar contra otra persona. No cambia el mundo.
 
 # Más pueblos
 

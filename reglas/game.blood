@@ -613,7 +613,10 @@ fn unhook(mut w: [f64], i: u64) {
 pub fn advance(mut w: [f64], mut aux: [f64], mut g: [u16], dt: f64) -> f64 {
     aux[EVENTS] = 0.0
     if w[2] != 0.0 { return w[2] }
-    if foggy(w) && (w[1]*20.0+0.5).to_u64()%LOOK == 0 { look(mut w) }
+    if foggy(w) && (w[1]*20.0+0.5).to_u64()%LOOK == 0 {
+        look(mut w)
+        if ranked(w) { spur(mut w) }
+    }
     let stakes = fenced(w)
     if battle(w) { command_battle(mut w,mut aux) }
     else if w[1] >= w[29] {
