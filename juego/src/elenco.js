@@ -8,6 +8,30 @@ const TROOP = [
   { rider: "fusilero" },
   { rider: "jinete", mount: "caballo" },
 ];
+/** The troop in which each faction beats the rest, by faction. It has a figure
+ * of its own, and is the one that the smithy makes the most of. */
+const PRIDE = { 0: { k: 4, rider: "coracero", coat: [0.4, 0.25, 0.17] } };
+/** Figures that show what the smithy made. */
+const DRESSED = new Set([4]);
+/** Is this kind the pride of that faction? From 5 on, the same factions with
+ * their second colour. */
+const pride = (civ, k) => {
+  const p = civ < 10 && PRIDE[civ % 5];
+  return p && p.k === k ? p : null;
+};
+/** What a soldier wears: his faction, and the arms and clothing that the
+ * smithies of his side made, or null for the plain figure. The rules keep those where a town game has its
+ * goods, so they only mean this in a battle. */
+export function gala(w, o) {
+  if (!DRESSED.has(o.k) || o.leader || o.warrior) return null;
+  const at = o.team === 1 ? 16 : 4,
+    level = (n) =>
+      w[31] === -1 ? Math.max(0, Math.min(3, Math.floor(w[at + n]) || 0)) : 0;
+  const own = !!pride(o.civ, o.k),
+    armas = level(0),
+    ropa = level(1);
+  return own || armas || ropa ? { own, armas, ropa } : null;
+}
 /** The kind of a field gun in the rules. */
 export const CANNON = 3.5;
 /** Soldiers on a battlefield are larger than life, to tell them apart from far
@@ -173,8 +197,9 @@ export function march(o, x, z, w, i, dt) {
 /** A unit of a battle, alive. */
 export function soldier(figures, o, game, dt, lag, tint) {
   const { w } = game,
-    { i, k } = o,
-    state = w[i + 18],
+    { i, k } = o;
+  o.gala ??= gala(w, o);
+  const state = w[i + 18],
     cooldown = w[i + 10],
     { due, engaged } = foresee(w, i, lag);
   // Below zero it only counts how long he has gone without a blow.
@@ -241,8 +266,14 @@ const dressed = (o, tint) =>
   o.warrior && !o.leader ? warrior(o, tint) : uniform(o, tint);
 const uniform = (o, tint) => ({
   ...(o.leader ? LEADER : TROOP[o.k]),
+  ...(o.gala?.own && { rider: pride(o.civ, o.k).rider }),
+  gala: o.gala,
   team: tint,
-  coat: o.leader ? [1.22, 1.2, 1.16] : o.coat,
+  coat: o.leader
+    ? [1.22, 1.2, 1.16]
+    : o.gala?.own
+      ? pride(o.civ, o.k).coat
+      : o.coat,
   cloth: linen(o.seed),
   scale: TROOPER * (o.leader ? 1.06 : 1),
 });

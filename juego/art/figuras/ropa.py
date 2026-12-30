@@ -302,6 +302,27 @@ def epaulettes(D, gold='caa03c', tris=60, size=1.):
         for r, y, rz in ((.004, .012, .004), (.04, .011, .038), (.058, .004, .052), (.06, -.006, .054), (.064, -.045, .058), (.058, -.047, .052)): rows.append(np.stack([np.sin(A) * r * size, y * size - np.sin(A) * SIDE[S] * .24 * r - .0 * A, np.cos(A) * rz * size], 1) + c)
         p = tube(rows, 'charretera' + S, tris=tris, tint=0, density=1.); w = np.zeros((len(p.v), len(D.B.names))); w[:, D.B.names.index('arm' + S)] = .55; w[:, D.B.names.index('clav' + S)] = .45; p.w = w; p.paint = lambda q, c=c: hexa(gold) * ((.75 + .35 * (np.sin(np.arctan2(q.p[:, 0] - c[0], q.p[:, 2] - c[2]) * 26) > -.2) * (q.p[:, 1] < c[1] - .008) + .25 * (q.p[:, 1] >= c[1] - .008)) * (.6 + .4 * q.ao))[:, None]; D.add(p)
 
+def helmet(D, brass='c9a042', mane='a3231f', tris=(170, 60, 90)):
+    """Cuirassier's helmet: steel bowl, brass comb and visor, and horsehair that falls down the back."""
+    ey = D.eye['L'][1]; n = 26; base = ring(D, ey + .046, .014, n, -.1); c = base.mean(0); X = base - c; A = np.arange(n) * 2 * np.pi / n; vis = np.maximum(np.cos(A), 0) ** 3; back = np.maximum(-np.cos(A), 0) ** 2; R = []
+    def add(scale, dy, extra=0., drop=0.): d = X * [1, 0, 1]; L = np.linalg.norm(d, axis=1, keepdims=True); R.append(c + X * [scale, 1, scale] + d / L * np.reshape(np.broadcast_to(extra, (n,)), (n, 1)) + np.stack([0 * A, dy - drop + 0 * A, 0 * A], 1))
+    add(.96, -.006); add(1, -.008, .055 * vis + .03 * back, .018 * vis + .03 * back); add(1, .0, .057 * vis + .032 * back, .018 * vis + .03 * back); add(1.02, .006); add(1.03, .03); add(1.02, .036); add(1., .06); add(.9, .1); add(.68, .134); add(.35, .15); add(.03, .154)
+    p = tube(np.array(R), 'casco', tint=0, tris=tris[0], density=1.1, bone='head'); p.metal = 1; p.floor = 80; h = lambda q: q.p[:, 1] - c[1] + .1 * (q.p[:, 2] - c[2])
+    p.paint = lambda q: mix(metal(q, '8d97a1'), metal(q, brass), np.maximum(ss(.037, .033, h(q)), 0)); D.add(p)
+    s = np.linspace(-1, 1, 11); top = lambda t: .146 * np.sqrt(np.maximum(1 - (t * .93) ** 2, 0)) + .008; z = lambda t: c[2] + t * .118 - .012; comb = [[[w, c[1] + top(t) + a + .012, z(t)] for w, a in ((-.012, -.02), (-.01, .03 + .012 * t), (.01, .03 + .012 * t), (.012, -.02))] for t in s]
+    p = tube(comb, 'cimera', tint=0, tris=tris[1], density=1., bone='head'); p.metal = 1; p.paint = lambda q: metal(q, brass); D.add(p)
+    path = [(.13, .17, .018), (.09, .205, .03), (.02, .222, .034), (-.06, .212, .036), (-.125, .165, .038), (-.16, .09, .042), (-.17, .0, .046), (-.168, -.09, .044), (-.158, -.16, .02)]; e = np.arange(8) * np.pi / 4; rows = []
+    for i, (pz, py, r) in enumerate(path):
+        a, b = path[max(i - 1, 0)], path[min(i + 1, len(path) - 1)]; d = unit(np.array([0, b[1] - a[1], b[0] - a[0]])); u = np.cross(d, [1., 0, 0]); rows.append([[np.cos(k) * r * .8, c[1] + py + np.sin(k) * r * u[1], c[2] + pz + np.sin(k) * r * u[2]] for k in e])
+    p = tube(rows, 'crines', tint=0, tris=tris[2], density=.9, bone='head'); p.paint = lambda q: hexa(mane) * ((.7 + .6 * noise(q.p * [3, .3, .6], 60, 2, 2)) * (.55 + .45 * q.ao))[:, None]; D.add(p)
+def cuirass(D, color='8d97a1', brass='c9a042', tris=230):
+    """Breast and back plates over the coat, edged in brass, with straps of scales on the shoulders."""
+    J = D.J; hip = J('hips')[1]; y0, y1 = hip + .085, J('neck')[1] - .03; ax = np.abs(J('armL')[0])
+    e = lambda v: .054 + .02 * ss(hip + .1, hip + .3, v[:, 1]) * ss(-.02, .1, v[:, 2]) + .012 * ss(y0 + .05, y0, v[:, 1]) - .004 * ss(.0, .035, np.abs(v[:, 0]) - ax + .03)
+    v, f, w = D.shell(lambda c, g: (c[:, 1] > y0) & (c[:, 1] < y1) & (D.w(g, 'armL', 'armR', 'foreL', 'foreR') < .22), e, 2, 5); v = hem(v, f, y0); p = Piece('coraza', v, f, cyl_uv(v, f, J('hips'), J('neck'), (0, 0, -1)), w=smooth(w, f, 10), tint=0, tris=tris, density=1.); p.metal = 1
+    def paint(c):
+        col = metal(c, color) * (.9 + .25 * ss(.09, .0, np.abs(c.p[:, 0])) * ss(0, .05, c.p[:, 2]))[:, None]; col = mix(col, col * .55, ss(.006, .002, np.abs(c.p[:, 0])) * ss(0, .05, c.p[:, 2]) * .6); return mix(col, metal(c, brass), ss(y0 + .032, y0 + .028, c.p[:, 1]))
+    p.paint = paint; return D.add(p)
 # ------------------------------------------------------------ hats
 def hat(D, kind='fieltro', color='2b2523', band_color='c9c7c3', band_tint=1, tris=170, brim=.075, height=.1, tilt=-.1):
     """Round hats from rings: fieltro, paja, copa, teja and morrion (shako)."""

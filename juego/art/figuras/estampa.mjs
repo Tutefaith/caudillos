@@ -7,7 +7,7 @@ import sharp from 'sharp';
 const [from, to] = process.argv.slice(2), who = basename(from, '.glb'), file = readFileSync(from), jl = file.readUInt32LE(12), doc = JSON.parse(file.subarray(20, 20 + jl)), bin = file.subarray(28 + jl);
 if (doc.asset.extras?.estampa) throw new Error(who + ' already has it');
 doc.asset.extras = { ...doc.asset.extras, estampa: 1 };
-const HORSE = who === 'caballo', FIGHTS = ['lancero', 'fusilero', 'jinete', 'caudillo', 'lanza'].includes(who), WOMAN = who === 'mujer', LANCE = ['lancero', 'lanza'].includes(who);
+const HORSE = who === 'caballo', FIGHTS = ['lancero', 'fusilero', 'jinete', 'coracero', 'caudillo', 'lanza'].includes(who), WOMAN = who === 'mujer', LANCE = ['lancero', 'lanza'].includes(who);
 const HEAD = FIGHTS ? 1.27 : 1.2, HAND = FIGHTS ? 1.6 : 1.35, ARM = FIGHTS ? 1.3 : WOMAN ? 1.1 : 1.2, WIDE = FIGHTS ? 1.13 : WOMAN ? 1.04 : 1.08;
 
 const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, T = { 5126: Float32Array, 5121: Uint8Array, 5123: Uint16Array }, views = doc.bufferViews.map(v => Buffer.from(bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength)));
@@ -33,7 +33,7 @@ function shape(n, p, tool) {
   if (/^shin/.test(n)) return limb(p, n, 'foot' + side, 1.14);
   if (/^(foot|toe)/.test(n)) return grow(p, of('foot' + side), [1.28, 1, 1]);
   if (n === 'arma' && WOMAN) return grow(p, of('handR'), [1.12, 1.12, 1.12]);
-  if (tool[n]) { const { c, d, middle } = tool[n]; if (n !== 'arma') return grow(p, middle, [1.3, 1.3, 1.3]); const t = p.reduce((s, v, k) => s + (v - c[k]) * (d[k] - c[k]), 0) / d.reduce((s, v, k) => s + (v - c[k]) ** 2, 0); return thick(p, c, d, LANCE && t > .86 ? 2.3 : who === 'jinete' || who === 'caudillo' ? 1.5 : 1.35); }
+  if (tool[n]) { const { c, d, middle } = tool[n]; if (n !== 'arma') return grow(p, middle, [1.3, 1.3, 1.3]); const t = p.reduce((s, v, k) => s + (v - c[k]) * (d[k] - c[k]), 0) / d.reduce((s, v, k) => s + (v - c[k]) ** 2, 0); return thick(p, c, d, LANCE && t > .86 ? 2.3 : ['jinete', 'coracero', 'caudillo'].includes(who) ? 1.5 : 1.35); }
   return p;
 }
 for (const m of doc.meshes) {

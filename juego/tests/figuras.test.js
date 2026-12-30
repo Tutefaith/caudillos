@@ -14,7 +14,7 @@ import {
   gait,
   glide,
 } from "../src/actuar.js";
-import { CANNON, facing, fallen, march, rushed } from "../src/elenco.js";
+import { CANNON, facing, fallen, gala, march, rushed } from "../src/elenco.js";
 import { Game } from "../src/game.js";
 import { NAMES, figure } from "../tools/figuras-prueba.mjs";
 
@@ -52,6 +52,20 @@ test("Las figuras publicadas cumplen el contrato", () => {
       s = new Skeleton(f);
     assert(s.count <= 48, name);
     assert(f.lods[0].index.length / 3 <= 4500, name);
+    if (name.startsWith("gala-")) {
+      // What is worn on top hangs from the very same bones.
+      const under = parse(
+        bytes(readFileSync(new URL(name.replace("gala-", ""), folder))),
+      );
+      const bones = (g) => g.joints.map((j) => g.nodes[j].name).join();
+      assert.equal(bones(f), bones(under), name);
+      assert.deepEqual([...f.inverse], [...under.inverse], name);
+      for (const l of f.lods) {
+        const all = l.galas.reduce((sum, g) => sum + g.count, 0);
+        assert.equal(all, l.index.length, name);
+      }
+      continue;
+    }
     assert(s.clips.walk?.stride > 0, name + " sin paso");
     for (const c of Object.values(s.clips)) s.outline(c, f.lods.at(-1));
   }
@@ -505,4 +519,25 @@ test("the charge, the kneeling lancer and the bayonet", () => {
   assert.equal(rushed(w, j, [i, j]), false);
   w[j + 1] = 0;
   assert.deepEqual(facing(w, i), {});
+});
+
+test("El jinete unitario es el coracero, y la herrería solo se ve en batalla", () => {
+  const w = new Float64Array(80),
+    rider = (civ, team = 0, more = {}) => ({ k: 4, civ, team, ...more });
+  w[31] = -1;
+  assert.deepEqual(gala(w, rider(0)), { own: true, armas: 0, ropa: 0 });
+  // Plain, for a faction that is no better on horseback.
+  assert.equal(gala(w, rider(3)), null);
+  // Arms and clothing of each side, where the rules keep them.
+  [w[4], w[5], w[16], w[17]] = [2, 1, 0, 3];
+  assert.deepEqual(gala(w, rider(0)), { own: true, armas: 2, ropa: 1 });
+  assert.deepEqual(gala(w, rider(3, 1)), { own: false, armas: 0, ropa: 3 });
+  // The same faction in its second colour is still the same.
+  assert.equal(gala(w, rider(5)).own, true);
+  // Neither a caudillo nor other nations, who have no smithy of a town.
+  assert.equal(gala(w, rider(0, 0, { leader: true })), null);
+  assert.equal(gala(w, rider(0, 1, { warrior: true })), null);
+  // In a town game those numbers are its food and its wood.
+  w[31] = 0;
+  assert.deepEqual(gala(w, rider(0)), { own: true, armas: 0, ropa: 0 });
 });
