@@ -120,7 +120,7 @@ test("A mine ends at its hour, however long nobody looks", async (t) => {
   const half = 0.5 * rule(398, 5);
   await edit(
     leave({ [MINE]: half, [QUARRY]: 30 }, pampa, DAY),
-    "UPDATE town SET res='[3000,3000,3000,3000,1000]'"
+    "UPDATE town SET res='[3000,3000,1000,3000,1000]'"
   );
   const state = await ask();
   const [town] = state.towns;
@@ -130,9 +130,10 @@ test("A mine ends at its hour, however long nobody looks", async (t) => {
   assert.ok(town.gives[STONE] > 100);
   const [news] = told(state, 3);
   assert.deepEqual(news.places, [MINE]);
-  // Half a day of gold came in, and not a whole one.
+  // Half a day of gold came in, and not a whole one. It all fits.
+  assert.ok(town.res[GOLD] < rule(4, 6));
   const wages = town.rates[GOLD];
-  const dug = town.res[GOLD] - 3000 - wages * 24;
+  const dug = town.res[GOLD] - 1000 - wages * 24;
   near(dug / (rule(3, GOLD, 5, 2, 1, 0) * 12), 1, 0.15);
   // It is told once, also if they do something.
   await ask({ amount: 100, give: 1, op: "cambiar", take: GOLD, town: 1 });

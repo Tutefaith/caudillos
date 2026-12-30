@@ -49,22 +49,60 @@ En el juego es un último recurso y se cuenta sin adornos: no hay imágenes ni p
 
 Son decisiones de juego, no datos históricos. Se eligieron con una simulación de 14 días de quien empieza de cero, y de pueblos chicos, medianos y grandes, con y sin mina.
 
-| Qué                      | Cuánto                                                                           | Por qué                                                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Lugar                    | 24, más 40 por nivel de casas, 16 por nivel de comandancia y 2 por nivel de obra | Con un cuarto de hombres, reclutarlos a todos da un ejército algo mayor que el máximo de antes de que hubiera población |
-| Peones por nivel de obra | 3                                                                                | Con 4, casi cualquier tropa dejaba obras sin gente. Con 3, un pueblo parejo cuida todo con un 17 % del lugar en armas   |
-| Sueldo por hora          | Peón 1, conchabado 4, soldado 1, jinete 2                                        | El oro pesa todos los días                                                                                              |
-| Compras e impuestos      | 0,4 de oro por hora cada habitante                                               | Sin esto, un pueblo sin mina quedaba trabado al pagar a los peones                                                      |
-| Comida por hora          | 0,3 cada uno; los de 0 a 13, la mitad                                            | Hay más gente que antes, y entre todos comen parecido                                                                   |
-| Peón que no cobra        | Rinde la mitad                                                                   | Nunca cero, para poder salir del pozo                                                                                   |
-| Gente que llega          | 4 % del lugar por hora, por lo que atrae el pueblo                               | Un pueblo más grande crece más rápido                                                                                   |
-| Chicos que nacen         | 0,03 por hora cada mujer de 18 a 49, si hay lugar y comida                       | A más gente, más hijos. Más que en la vida real, porque acá las semanas pasan en horas                                  |
-| Hombres que se reponen   | 1 % por hora de los que tendría que haber                                        | Perder un ejército se nota unos cuatro días                                                                             |
-| Hambre                   | 0,5 % por hora; 1 % los menores de 14 y los mayores de 49                        | Avisa y da tiempo a corregir                                                                                            |
-| Piso del hambre          | 20 personas o un quinto del lugar                                                | Todo pueblo se puede recuperar                                                                                          |
-| Leva de muchachos        | Doble de tiempo, −10 con la Iglesia, 48 horas sin gente nueva                    | Tiene que doler                                                                                                         |
+| Qué                      | Cuánto                                                                                                                            | Por qué                                                                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Lugar                    | 24, más las casas (40 el nivel 1 y 2 más cada nivel siguiente, hasta 58 el 10), 16 por nivel de comandancia y 2 por nivel de obra | Con un cuarto de hombres, reclutarlos a todos da un ejército algo mayor que el máximo de antes de que hubiera población |
+| Peones por nivel de obra | 3 en el ejido y 2 en las afueras                                                                                                  | Con 4, casi cualquier tropa dejaba obras sin gente. Con 3, un pueblo parejo cuida todo con un 17 % del lugar en armas   |
+| Sueldo por hora          | Peón 1, conchabado 4, soldado 1, jinete 2                                                                                         | El oro pesa todos los días                                                                                              |
+| Compras e impuestos      | 0,4 de oro por hora cada habitante                                                                                                | Sin esto, un pueblo sin mina quedaba trabado al pagar a los peones                                                      |
+| Comida por hora          | 0,3 cada uno; los de 0 a 13, la mitad                                                                                             | Hay más gente que antes, y entre todos comen parecido                                                                   |
+| Peón que no cobra        | Rinde la mitad                                                                                                                    | Nunca cero, para poder salir del pozo                                                                                   |
+| Gente que llega          | 4 % del lugar por hora, por lo que atrae el pueblo                                                                                | Un pueblo más grande crece más rápido                                                                                   |
+| Chicos que nacen         | 0,03 por hora cada mujer de 18 a 49, si hay lugar y comida                                                                        | A más gente, más hijos. Más que en la vida real, porque acá las semanas pasan en horas                                  |
+| Hombres que se reponen   | 1 % por hora de los que tendría que haber                                                                                         | Perder un ejército se nota unos cuatro días                                                                             |
+| Hambre                   | 0,5 % por hora; 1 % los menores de 14 y los mayores de 49                                                                         | Avisa y da tiempo a corregir                                                                                            |
+| Piso del hambre          | 20 personas o un quinto del lugar                                                                                                 | Todo pueblo se puede recuperar                                                                                          |
+| Leva de muchachos        | Doble de tiempo, −10 con la Iglesia, 48 horas sin gente nueva                                                                     | Tiene que doler                                                                                                         |
 
 La tropa se cuenta entre los hombres de su pueblo, esté donde esté. La gente entra, se va o muere solo cuando se cumple una hora del mundo, así que da lo mismo cuántas veces se mire.
+
+## Menos peones y mejores casas
+
+El 29 de diciembre de 2026 se tocaron tres números, porque a los pueblos grandes les faltaba gente casi siempre. Con las afueras y los negocios, un pueblo con todo en nivel 10 pedía más brazos de los que podía tener.
+
+| Qué                               | Antes       | Ahora                                   |
+| --------------------------------- | ----------- | --------------------------------------- |
+| Peones por nivel en las afueras   | 3           | 2                                       |
+| Dependientes por nivel de negocio | 2           | 1                                       |
+| Lugar por nivel de casas          | 40 cada uno | 40 el primero, 2 más cada uno, 58 el 10 |
+
+El ritmo al que llega la gente no cambió, y tampoco el de los hombres que se reponen después de una guerra.
+
+Con todo el pueblo en el mismo nivel, lleno y sin tropa:
+
+| Nivel | Hombres para la tropa, antes | Ahora | Gente que sobra tras cubrir las obras, antes | Ahora |
+| ----- | ---------------------------- | ----- | -------------------------------------------- | ----- |
+| 1     | 24                           | 24    |                                              |       |
+| 3     | 62                           | 63    |                                              |       |
+| 5     | 102                          | 107   | 33                                           | 65    |
+| 8     | 167                          | 180   |                                              |       |
+| 10    | 212                          | 234   | −44                                          | 96    |
+
+Se simularon 14 días de un pueblo que empieza, con los precios de las obras de ese momento. Horas en que faltaron peones, y cuánto se perdió de cosecha:
+
+| Cómo juega                               | Antes          | Ahora          |
+| ---------------------------------------- | -------------- | -------------- |
+| Parejo, 8 % en la tropa, entra cada hora | 19,1 h, 10,5 % | 0,7 h, 0,2 %   |
+| Parejo, 20 %, entra cada 6 horas         | 17,8 h, 10,7 % | 15,2 h, 5,1 %  |
+| Parejo, 20 %, entra cada 12 horas        | 11,3 h, 3,9 %  | 7,6 h, 1,8 %   |
+| Con pocas casas, entra cada 6 horas      | 21 h, 16,9 %   | 20,4 h, 12,6 % |
+| Guerrero, entra cada 6 horas             | 19 h, 15,4 %   | 18,2 h, 9,8 %  |
+
+Quien arma mucha tropa todavía elige entre soldados y cosecha. Esa decisión se quiere conservar.
+
+### Las batallas
+
+Se pelearon batallas completas de un pueblo de nivel 10 contra uno de nivel 5, con zanja, vecinos con lanza, cañones y monte. El grande gana en promedio lo mismo que antes: 87 de cada 100 pasó a 84 con cañones, y sin ellos quedó cerca de la mitad. Hay un caso donde el grande mejora: si manda dos tandas sin cañones y los dos tienen el 20 % de su lugar en armas, pasó de ganar 88 de cada 100 a 98. Los malones y las ciudades quedaron iguales o un poco más fáciles.
 
 ## Qué trae gente
 
