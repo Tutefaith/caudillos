@@ -875,8 +875,7 @@
     position: absolute;
     inset: -12px 0;
   }
-  #places button,
-  #r-score {
+  #places button {
     position: relative;
   }
   /* The size of the town and the date go straight over the picture. */

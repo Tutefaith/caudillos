@@ -347,6 +347,13 @@ time {
   place-items: center;
   overflow: hidden;
 }
+/* As tall as its place, which is lower on a short screen: cut, only the head of
+   each soldier was seen. */
+#commands .tile {
+  width: auto;
+  height: 100%;
+  min-height: 0;
+}
 #commands svg {
   color: var(--apagado);
 }
