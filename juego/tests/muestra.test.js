@@ -42,3 +42,26 @@ test("Nadie cambia de figura mientras no cae nadie, y al que cae lo releva el de
   assert.equal(relief.length, 1);
   assert.equal(Math.abs(men.find((m) => m.id === relief[0]).x - at), 1);
 });
+test("Los que aparecen por un costado se ven, aunque sean menos de una figura", () => {
+  const s = new Sample(6),
+    main = Array.from({ length: 30 }, (_, i) => ({
+      id: "m" + i,
+      key: "a",
+      x: i % 6,
+      z: Math.floor(i / 6),
+    })),
+    side = (x) =>
+      [0, 1, 2].map((i) => ({ id: "s" + i, key: "a", x: x + i, z: 0 }));
+  assert.equal(s.choose(main).size, 5);
+  // Thirty-three are six figures; the sixth may be anywhere, but not only there.
+  const seen = s.choose([
+    ...main,
+    ...side(20),
+    ...side(-20).map((m) => ({ ...m, id: "z" + m.id })),
+  ]);
+  assert.ok([...seen].some((id) => id[0] === "s"));
+  assert.ok([...seen].some((id) => id[0] === "z"));
+  // Back with the rest, there are again as many as they should.
+  const back = side(2).map((m) => ({ ...m, z: 2 }));
+  assert.ok(s.choose([...main, ...back]).size <= Math.ceil(33 / 6) + 1);
+});

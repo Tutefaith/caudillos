@@ -7,6 +7,11 @@ export const CROWD = 90;
 /** Nobody stands for more than this many. */
 export const MOST = 6;
 
+/** Nobody in sight is further than this from a figure of his kind, or he gets one
+ * of his own: a few who come round the side must be seen. */
+export const STRAY = 5;
+const BACK = 3.5; // and loses it when he is this near again
+
 /** How many soldiers each figure is, for a battle of so many. */
 export const share = (all, crowd = CROWD) =>
   Math.min(MOST, Math.max(1, Math.ceil(all / crowd)));
@@ -39,8 +44,10 @@ export class Sample {
         const m = alive.get(id);
         m ? now.push(m) : gaps.push(spot);
       }
-      // More of those nobody saw have fallen: the last ones leave with them.
-      if (now.length > want) now = now.slice(0, want);
+      // More of those nobody saw have fallen: the last ones leave with them, but
+      // for whoever is still on his own.
+      const over = now.slice(want);
+      now = now.slice(0, want);
       const taken = new Set(now.map((m) => m.id)),
         free = list.filter((m) => !taken.has(m.id));
       while (now.length < want) {
@@ -48,6 +55,9 @@ export class Sample {
           next = gap ? nearest(free, gap) : farthest(free, now);
         now.push(...free.splice(next, 1));
       }
+      const lone = (m, d) => now.every((o) => far(m, o) > d * d);
+      for (const m of over) if (lone(m, BACK)) now.push(m);
+      for (const m of free) if (lone(m, STRAY)) now.push(m);
       this.shown.set(key, new Map(now.map((m) => [m.id, m])));
       for (const m of now) seen.add(m.id);
     }

@@ -164,12 +164,16 @@
   border-color: #f2cf7a;
   background: #6b4320;
 }
+/* The others are cut in pieces too, like the ring they stand on: the colour
+   alone does not tell everybody. */
 #banderines [data-side="1"] {
-  border-color: #e0785a;
+  border: 2px dashed #f0a48c;
+  border-radius: 0;
   background: #6e1f14e6;
 }
 #banderines [data-side="1"]::after {
-  border-color: #e0785a;
+  border-left-style: dashed;
+  border-color: #f0a48c;
 }
 
 /* Lying down, one row: the troops for the left thumb, the orders for the right. */
@@ -185,14 +189,22 @@
     background: #2c1a10e0;
     pointer-events: auto;
   }
+  /* The five kinds and the four orders shrink together on a short phone. */
+  #mando .tropas {
+    flex: 0 1 374px;
+    min-width: 0;
+  }
   #mando .ordenes {
+    flex: 0 1 310px;
+    justify-content: flex-end;
+    min-width: 0;
     margin: 0;
   }
   #mando .tropas button {
-    flex: 0 0 70px;
+    max-width: 70px;
   }
   #mando .ordenes button {
-    flex: 0 0 82px;
+    max-width: 82px;
     flex-direction: column;
     gap: 3px;
     height: 70px;
@@ -210,5 +222,43 @@
     display: flex;
     width: auto;
     border: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 700px) {
+  #mando .tropas,
+  #mando .ordenes {
+    gap: 3px;
+  }
+  #mando em,
+  #mando .ordenes em {
+    font-size: 12px;
+  }
+  #mando small {
+    font-size: 11px;
+  }
+  #mando .ordenes [data-more] {
+    flex-basis: 36px;
+  }
+}
+@media (max-width: 350px) {
+  #mando .tropas,
+  #mando .ordenes {
+    gap: 3px;
+  }
+  #mando em {
+    font-size: 12px;
+  }
+  #mando small {
+    font-size: 11px;
+  }
+  #mando .ordenes button {
+    gap: 4px;
+  }
+  #mando .ordenes em {
+    font-size: 13px;
+  }
+  #mando .cara .tile {
+    width: 22px;
+    height: 22px;
   }
 }
