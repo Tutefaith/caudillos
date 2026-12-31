@@ -17,6 +17,8 @@ const PRIDE = [
   { k: 2, rider: "litoral" },
   { k: 2, rider: "montonero" },
 ];
+/** What the rules write on a neighbour who took up arms. */
+const LEVY = -1;
 /** Troops that show what the smithy made. */
 const DRESSED = new Set([2, 3, 4]);
 /** Is this kind the pride of that faction? From 5 on, the same factions with
@@ -30,6 +32,8 @@ const pride = (civ, k) => {
  * goods, so they only mean this in a battle. */
 export function gala(w, o) {
   if (!DRESSED.has(o.k) || (o.warrior && !o.leader)) return null;
+  // Neighbours who took up arms fight without any of it, as in `regular` of the rules.
+  if (w[o.i + 11] === LEVY) return null;
   const at = o.team === 1 ? 16 : 4,
     level = (n) =>
       w[31] === -1 ? Math.max(0, Math.min(3, Math.floor(w[at + n]) || 0)) : 0;
@@ -225,7 +229,7 @@ export function soldier(figures, o, game, dt, lag, tint) {
   // A look around now and then is enough.
   if (k === 2 && !o.warrior && (o.looked = (o.looked ?? o.seed) - dt) <= 0) {
     o.looked = 0.2;
-    o.brace = state === 0 && rushed(w, i, game.all());
+    o.brace = state === 0 && rushed(w, i, game.shown());
   }
   const gun = k === CANNON,
     who = gun

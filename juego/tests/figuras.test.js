@@ -548,6 +548,11 @@ test("Cada facción tiene una tropa distinguida, y la herrería solo se ve en ba
     ropa: 1,
   });
   assert.equal(gala(w, rider(0, 1, { warrior: true })), null);
+  // Neighbours who took up arms wear none of it: the rules give them nothing.
+  w[40 + 11] = -1;
+  assert.equal(gala(w, { i: 40, k: 2, civ: 3, team: 0 }), null);
+  w[40 + 11] = 0;
+  assert.equal(gala(w, { i: 40, k: 2, civ: 3, team: 0 }).own, true);
   // In a town game those numbers are its food and its wood.
   w[31] = 0;
   assert.deepEqual(gala(w, rider(0)), { own: true, armas: 0, ropa: 0 });
