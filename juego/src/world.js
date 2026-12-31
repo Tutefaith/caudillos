@@ -109,13 +109,29 @@ const coats = [
   [0.6, 0.31, 0.19],
 ];
 const BEAM = [0.36, 0.29, 0.22],
-  RAIL = [0.44, 0.34, 0.25];
+  RAIL = [0.5, 0.39, 0.28],
+  HIDE = [0.27, 0.17, 0.11];
 /** One of the rails that hold the stakes, to be drawn in its turn. */
 const rail = ([a, b]) => [
   Math.max(a[2], b[2]) + 0.12,
   8,
   [0, a, b, 0.065, RAIL],
 ];
+/** The two together that lash a rail to the stakes behind it. */
+const lashes = ([a, b]) =>
+  [0.2, 0.7].map((t) => {
+    const [x, y, z] = a.map((v, k) => v + (b[k] - v) * t),
+      foot = [x - 0.03, y - 0.1, z];
+    return [
+      Math.max(a[2], b[2]) + 0.13,
+      8,
+      [0, foot, [x + 0.03, y + 0.1, z], 0.05, HIDE],
+    ];
+  });
+/** How a piece of the ditch closes and, if it is near, how far from there it
+ * stops, in one number for the shader: see zanja-luz.js. */
+const ending = (turn, far) =>
+  (turn ?? 0) + (far < 2.5 ? 100 * (1 + Math.round(far * 20)) : 0);
 const GREY = [1.22, 1.2, 1.16],
   LEAF = [1, 0.99, 0.95];
 const FLOOR = [0.13, 0.13, 0.07]; // of a wood
@@ -912,8 +928,9 @@ export class World {
     divisa = 0,
     move = null,
   ) {
-    const [layer, u, v, w, h, ox, oy] = f,
-      k = scale / PPU[layer];
+    // Some are finer than their sheet: see tools/aire.mjs.
+    const [layer, u, v, w, h, ox, oy, dense = 1] = f,
+      k = scale / PPU[layer] / dense;
     if (layer > 2 && layer < 6 && !this.furniture) return;
     const sx = x - this.x - ox * k,
       sy = -(z - this.z) * FLAT + y * TALL - (h - oy) * k;
@@ -1027,7 +1044,7 @@ export class World {
     );
   }
   /** One piece of the ditch, painted on the ground. See zanja-luz.js. */
-  ditch({ a, b, out, from, to }) {
+  ditch({ a, b, out, from, to, left, right }) {
     const { wide, deep, bank } = this.works,
       at = ([x, z]) => [
         x - this.x,
@@ -1065,7 +1082,7 @@ export class World {
     this.push(
       ...[l, u, r - l, v - u],
       ...[p[0] - l, p[1] - u, q[0] - p[0], q[1] - p[1]],
-      [from ?? 99, to ?? 99, long],
+      [ending(from, left), ending(to, right), long],
       1,
       [out[0], out[1], wide],
       13,
@@ -1508,7 +1525,8 @@ export class World {
       Math.abs(x - this.x) < this.ex + 4 &&
       Math.abs(z - this.z) * FLAT < this.ey + 4;
     for (const p of this.fence) if (seen(p)) queue.push([p.z, 10, p, p.y]);
-    for (const line of this.rails) if (within(line)) queue.push(rail(line));
+    for (const line of this.rails)
+      if (within(line)) queue.push(rail(line), ...lashes(line));
     for (const [a, b] of this.gates) {
       const [p, q] = [a, b].map(([x, z]) => [x, this.floor(x, z), z]);
       for (const [x, y, z] of [p, q])
@@ -1532,7 +1550,8 @@ export class World {
           )
             queue.push([p.z, 10, p, p.y, light]);
         if (o.whole > 0.6)
-          for (const line of o.rails) if (within(line)) queue.push(rail(line));
+          for (const line of o.rails)
+            if (within(line)) queue.push(rail(line), ...lashes(line));
         if (o.ring) {
           const line = [o.a, o.b].map(([x, z]) => [
             x,
