@@ -10,6 +10,36 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-31",
+    title: "Todo más a mano, sobre todo en el teléfono",
+    items: [
+      {
+        title: "Reclutar y cambiar con un toque",
+        text: "En el Cuartel, reclutar queda arriba, y la obra que todavía no podés pagar se pliega en un renglón. Con el dedo, la cantidad cambia con − y +. En el mercado tocás qué das y qué recibís, y Máx. pone lo más que podés cambiar.",
+      },
+      {
+        title: "Un menú más corto",
+        text: "Tamaño, gráficos, interfaz, papel, colores, sonido y Recargar el juego ahora están juntos, en el menú, en Ajustes.",
+      },
+      {
+        title: "Pensado para el dedo",
+        text: "En el teléfono los avisos empiezan chicos y no tapan el pueblo. La batalla y Cómo jugar dicen qué tocar, en vez de hablar del mouse. El botón En marcha ahora se llama Marcha, para entrar en cualquier pantalla. Y si tu teléfono tiene notch, el juego llega hasta los bordes.",
+      },
+      {
+        title: "Instalá el juego",
+        text: "En el menú, Instalar el juego lo deja con su ícono en tu teléfono o tu compu. En iPhone te muestra los pasos. Aparece solo si tu navegador lo permite.",
+      },
+      {
+        title: "Detalles que se notan",
+        text: "Las ventanas y los botones responden con movimientos cortos, que se apagan si tu equipo pide menos movimiento. La carta del final de una batalla lleva su sello de lacre. Y el juego se entiende mejor con lector de pantalla. Todo esto lo hizo Fermin, un jugador. ¡Gracias!",
+      },
+      {
+        title: "Galpón lleno, a la vista",
+        text: "Cuando de un recurso no entra más, arriba dice «lleno» en vez de lo que dan las obras por hora. Con el juego cerrado los recursos siguen entrando, hasta que se llena el galpón.",
+      },
+    ],
+  },
+  {
     id: "2026-12-30-36",
     title: "Buscar a un jugador en el mapa",
     items: [
@@ -1901,7 +1931,6 @@ export function newsroom({
   const box = document.querySelector("#dialog");
   let shown = null,
     item = 0,
-    before = null,
     clip = null;
 
   /** Lets go of the clip on screen and of its download. */
@@ -2022,7 +2051,6 @@ export function newsroom({
   }
   function show(update) {
     drop();
-    const from = before ?? document.activeElement;
     const { items, letter } = update,
       others = updates.filter((u) => u !== update);
     modal(
@@ -2056,12 +2084,7 @@ export function newsroom({
           : ""
       }`,
     );
-    before = from;
     shown = update;
-    box.setAttribute("role", "dialog");
-    box.setAttribute("aria-modal", "true");
-    box.setAttribute("aria-label", "Novedades");
-    box.tabIndex = -1;
     if (box.querySelector("#close"))
       box.querySelector("#close").onclick = leave;
     const back = box.querySelector("#news-back"),
@@ -2113,10 +2136,6 @@ export function newsroom({
       drop();
       shown = null;
       box.replaceChildren();
-      for (const name of ["role", "aria-modal", "aria-label", "tabindex"])
-        box.removeAttribute(name);
-      if (before?.isConnected) before.focus({ preventScroll: true });
-      before = null;
     },
   };
 }
