@@ -53,6 +53,34 @@ button {
   padding: 0;
   cursor: pointer;
 }
+/* What gives an order gives way under the finger, before the server answers. */
+:is(
+  #board :is(.go, .council button),
+  #tarjeta .go,
+  #dialog :is(.primary, .danger, footer button),
+  #talk form button
+) {
+  transition: transform 0.16s var(--sale);
+}
+:is(
+    #board :is(.go, .council button),
+    #tarjeta .go,
+    #dialog :is(.primary, .danger, footer button),
+    #talk form button
+  ):active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+      #board :is(.go, .council button),
+      #tarjeta .go,
+      #dialog :is(.primary, .danger, footer button),
+      #talk form button
+    ):active:not(:disabled) {
+    transform: none;
+    filter: brightness(0.9);
+  }
+}
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,
