@@ -34,3 +34,12 @@ export function sail({ x, y, scale, cols, rows }, [dx, dy], dt) {
   const far = (PACE * dt) / scale / (Math.hypot(dx, dy) || 1);
   return [clamp(x + dx * far, 0, cols), clamp(y + dy * far, 0, rows)];
 }
+
+/** Of some places, the one nearest the middle of them all. */
+export function heart(places) {
+  const mean = (n) => places.reduce((sum, p) => sum + p[n], 0) / places.length,
+    x = mean(0),
+    z = mean(1),
+    far = (p) => Math.hypot(p[0] - x, p[1] - z);
+  return places.reduce((a, b) => (far(b) < far(a) ? b : a));
+}
