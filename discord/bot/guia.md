@@ -1,4 +1,4 @@
-Novedades incluidas hasta: 2026-12-31-6.
+Novedades incluidas hasta: 2026-12-31-7.
 
 # Qué es Caudillos
 
@@ -125,7 +125,7 @@ Cómo dirigir una batalla (más en el menú, en Cómo jugar):
 - Posturas: Ataque (persigue), Defensiva (cuida su lugar, es la de siempre), Mantener (no se mueve) y Alto el fuego.
 - Formaciones: Línea para todo; Abierta contra fusiles y torres, sufre a los jinetes; Cerrada, solo a pie, contra jinetes, marcha lento y sufre a los fusiles. Formarse lleva 4 s.
 - Niebla: ves lo que ven los tuyos. Desde una loma se ve más lejos, y fusiles y torres pegan hasta 15 % más hacia abajo.
-- Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. En duelos y práctica no hay.
+- Zanja: en las batallas rodea la comandancia y deja tres portones. Los tuyos pasan; a quien ataca lo frena, sobre todo a caballo. Del 1 al 3 se ensancha. En el 4 llegan los palos (palo a pique): tapan parte de los tiros y hay que abrir una brecha, más rápido con cañón. En duelos y práctica no hay. El dibujo nuevo, de Tute, no cambia lo que hace, tampoco el agua del fondo.
 - Monte: árboles oscuros en el norte, el Chaco y el Litoral. Adentro se ve y te ven a 5 pasos; quien tira o pega se delata. A pie se va 28 % más lento, a caballo 58 % y con cañones 70 %; los jinetes pegan 20 % menos. En duelos y práctica, solo en la Llanura del Litoral.
 - Uno contra uno, con código de sala: menú, Practicar una batalla, Jugar contra otra persona. No cambia el mundo.
 

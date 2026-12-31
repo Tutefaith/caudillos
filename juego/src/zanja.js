@@ -367,11 +367,13 @@ export function works({ rule, level, map, path, solid }) {
     if (!line[k].open || n - k < 4) continue;
     const row = line.slice(k, n),
       [p, q] = [last, row[0]].map((o) => o && [o.x, o.z]);
-    // Where a street goes through, and it is not too wide for a beam.
+    const gap = p ? Math.hypot(p[0] - q[0], p[1] - q[1]) : 0;
+    // Where a street goes through, and it is not too wide for a beam. One stake
+    // less is no way in: its two posts would stand on each other.
     if (
-      p &&
-      line.slice(line.indexOf(last) + 1, k).some((o) => o.street) &&
-      Math.hypot(p[0] - q[0], p[1] - q[1]) < 5
+      gap > 0.7 &&
+      gap < 5 &&
+      line.slice(line.indexOf(last) + 1, k).some((o) => o.street)
     )
       doors.push([p, q]);
     last = row.at(-1);

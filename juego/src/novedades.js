@@ -10,6 +10,18 @@ const AT = "caudillos/novedades/",
  * nobody misses it even if there is something newer. */
 export const UPDATES = [
   {
+    id: "2026-12-31-7",
+    title: "Una zanja de verdad",
+    items: [
+      {
+        title: "La zanja y el palo a pique, redibujados",
+        text: "Las estacas van pegadas, con corteza y la punta cortada a hachazos. La zanja muestra la tierra que se cavó, y las más hondas juntan agua. Se ve en tu pueblo y en las batallas. Es solo el dibujo: defiende y cuesta lo mismo. Lo hizo Tute, un jugador. ¡Gracias!",
+        poster: AT + "2026-12-31-7-zanja.jpg",
+        alt: "La esquina de un pueblo rodeado por estacas con punta, y delante la zanja con agua en el fondo",
+      },
+    ],
+  },
+  {
     id: "2026-12-31-6",
     title: "Tocá el signo de pregunta",
     items: [
