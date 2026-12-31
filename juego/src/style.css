@@ -2495,6 +2495,24 @@ body:not(.entry) #veil[hidden]:has(> #dialog:is(:empty, .libro)) {
   color: #fff;
   font-size: 12px;
 }
+/* What waits for somebody is stamped as it arrives: once, and not when only the
+   number changes. */
+#tabs [data-tab] b {
+  transition:
+    opacity 0.2s var(--sale),
+    transform 0.2s var(--sale);
+}
+@starting-style {
+  #tabs [data-tab] b:not([hidden]) {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tabs [data-tab] b {
+    transition: opacity 0.2s;
+  }
+}
 .landing #tabs,
 .landing #r-town,
 .landing #r-stock {
